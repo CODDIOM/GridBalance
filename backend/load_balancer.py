@@ -30,15 +30,24 @@ class LoadBalancer:
     def __init__(self, config: GridConfig = GRID_CONFIG) -> None:
         self.config = config
 
+    def effective_feeder_limit(self, transformer_temp_c: float = 45.0) -> float:
+        """Apply thermal derating above 65 C (1 A/C reduction, floored at 60 A)."""
+        if transformer_temp_c <= 65.0:
+            return self.config.feeder_limit_a
+        derated = self.config.feeder_limit_a - (transformer_temp_c - 65.0)
+        return round(max(60.0, derated), 1)
+
     def compute_allocations(
         self,
         base_load_a: float,
         evses: list[EVSETelemetry],
         mode: AllocationMode = AllocationMode.EQUAL,
+        feeder_limit_override_a: float | None = None,
     ) -> AllocationResult:
+        limit_a = feeder_limit_override_a if feeder_limit_override_a is not None else self.config.feeder_limit_a
         headroom_a = max(
             0.0,
-            self.config.feeder_limit_a - base_load_a - self.config.safety_margin_a,
+            limit_a - base_load_a - self.config.safety_margin_a,
         )
 
         # Eligible EVs: connected, not full, not offline

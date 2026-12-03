@@ -78,9 +78,20 @@
           <div><span class="dot ev"></span>EV Load: <strong id="ev-load">0.0 A</strong></div>
           <div><span class="dot headroom"></span>Headroom: <strong id="headroom">54.0 A</strong></div>
         </div>
+        <div class="feeder-stats" style="margin-top:-0.5rem;">
+          <div>Tariff: <strong id="tariff-badge">standard (3.20 TL/kWh)</strong></div>
+          <div>Delivered: <strong id="energy-kwh">0.000 kWh</strong></div>
+          <div>Eff. Limit: <strong id="eff-limit">100.0 A</strong></div>
+        </div>
+
+        <div class="scenario-panel" style="margin-bottom:0.85rem;">
+          <h3>Transformer Thermal Derating: <span id="temp-label">45°C</span></h3>
+          <input id="temp-slider" type="range" min="35" max="95" value="45" step="5"
+                 style="width:100%;accent-color:#14b8a6;" onchange="setDerating(this.value)" />
+        </div>
 
         <div class="scenario-panel">
-          <h3>Simulation & Stress-Test Triggers</h3>
+          <h3>Simulation &amp; Stress-Test Triggers</h3>
           <div class="scenario-buttons">
             <button onclick="triggerScenario('off_peak_night')">Off-Peak Night (20 A)</button>
             <button onclick="triggerScenario('daytime_peak')">Daytime Peak (45 A)</button>

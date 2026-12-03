@@ -38,11 +38,7 @@ async def test_e2e_kpi_targets_and_lwt_recovery(tmp_path: Path, monkeypatch):
         pytest.skip("Mosquitto binary not available")
 
     test_port = 18883
-    conf_file = tmp_path / "mosquitto_test.conf"
-    conf_file.write_text(
-        f"listener {test_port} 127.0.0.1\nallow_anonymous true\n",
-        encoding="utf-8",
-    )
+    conf_file = Path(__file__).resolve().parent.parent / "infra" / "mosquitto" / "mosquitto-ci.conf"
 
     broker_proc = subprocess.Popen(
         [mosquitto_bin, "-c", str(conf_file)],

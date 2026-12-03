@@ -86,6 +86,10 @@ function updateDashboard(snap) {
   document.getElementById("ev-load").textContent = `${snap.managed_ev_load_a.toFixed(1)} A`;
   document.getElementById("headroom").textContent = `${snap.headroom_a.toFixed(1)} A`;
   document.getElementById("scenario-badge").textContent = snap.active_scenario;
+  document.getElementById("tariff-badge").textContent = `${snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL/kWh)`;
+  document.getElementById("energy-kwh").textContent = `${snap.total_energy_kwh.toFixed(3)} kWh`;
+  document.getElementById("eff-limit").textContent = `${snap.effective_feeder_limit_a.toFixed(1)} A`;
+  document.getElementById("temp-label").textContent = `${snap.transformer_temp_c.toFixed(0)}°C`;
 
   const basePct = Math.min(100, (snap.base_load_a / snap.feeder_limit_a) * 100);
   const evPct = Math.min(100 - basePct, (snap.managed_ev_load_a / snap.feeder_limit_a) * 100);
@@ -173,6 +177,14 @@ async function inspectOCPP(evseId) {
   document.getElementById("ocpp-modal-title").textContent = `${evseId.toUpperCase()} · OCPP 1.6 SetChargingProfile`;
   document.getElementById("ocpp-modal-body").textContent = JSON.stringify(data, null, 2);
   document.getElementById("ocpp-modal").showModal();
+}
+
+async function setDerating(temp) {
+  await fetch("/api/derating", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ transformer_temp_c: Number(temp) }),
+  });
 }
 
 async function setMode(mode) {

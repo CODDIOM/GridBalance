@@ -46,7 +46,75 @@ class TelemetryDatabase:
             )
             """
         )
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS charging_sessions (
+                session_id TEXT PRIMARY KEY,
+                evse_id TEXT NOT NULL,
+                started_at TEXT NOT NULL,
+                ended_at TEXT,
+                energy_kwh REAL NOT NULL,
+                peak_current_a REAL NOT NULL,
+                throttle_events INTEGER NOT NULL,
+                status TEXT NOT NULL
+            )
+            """
+        )
         self._conn.commit()
+
+    def upsert_session(self, session: dict) -> None:
+        cur = self._conn.cursor()
+        cur.execute(
+            """
+            INSERT INTO charging_sessions (
+                session_id, evse_id, started_at, ended_at,
+                energy_kwh, peak_current_a, throttle_events, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(session_id) DO UPDATE SET
+                ended_at=excluded.ended_at,
+                energy_kwh=excluded.energy_kwh,
+                peak_current_a=excluded.peak_current_a,
+                throttle_events=excluded.throttle_events,
+                status=excluded.status
+            """,
+            (
+                session["session_id"],
+                session["evse_id"],
+                session["started_at"],
+                session.get("ended_at"),
+                session["energy_kwh"],
+                session["peak_current_a"],
+                session["throttle_events"],
+                session["status"],
+            ),
+        )
+        self._conn.commit()
+
+    def list_sessions(self, limit: int = 20) -> list[dict]:
+        cur = self._conn.cursor()
+        rows = cur.execute(
+            """
+            SELECT session_id, evse_id, started_at, ended_at,
+                   energy_kwh, peak_current_a, throttle_events, status
+            FROM charging_sessions
+            ORDER BY started_at DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+        return [
+            {
+                "session_id": r[0],
+                "evse_id": r[1],
+                "started_at": r[2],
+                "ended_at": r[3],
+                "energy_kwh": round(r[4], 3),
+                "peak_current_a": round(r[5], 1),
+                "throttle_events": r[6],
+                "status": r[7],
+            }
+            for r in rows
+        ]
 
     def log_snapshot(self, snapshot: SystemSnapshot) -> None:
         cur = self._conn.cursor()

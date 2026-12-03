@@ -90,16 +90,33 @@ class KPIMetrics(BaseModel):
     last_offline_recovery_s: Optional[float] = None  # Target: < 6.0 s
 
 
+class ChargingSession(BaseModel):
+    session_id: str
+    evse_id: str
+    started_at: str
+    ended_at: Optional[str] = None
+    energy_kwh: float = 0.0
+    peak_current_a: float = 0.0
+    throttle_events: int = 0
+    status: Literal["active", "completed"] = "active"
+
+
 class SystemSnapshot(BaseModel):
     timestamp: str = Field(default_factory=utc_now_iso)
     allocation_mode: AllocationMode
     feeder_limit_a: float
+    effective_feeder_limit_a: float = 100.0
+    transformer_temp_c: float = 45.0
     safety_margin_a: float
     base_load_a: float
     managed_ev_load_a: float
     managed_total_a: float
     unmanaged_total_a: float
     headroom_a: float
+    tariff_tier: str = "standard"
+    tariff_rate_per_kwh: float = 3.20
+    total_energy_kwh: float = 0.0
+    estimated_cost_saved_tl: float = 0.0
     evses: list[EVSETelemetry]
     kpis: KPIMetrics
     alerts: list[AlertEvent]

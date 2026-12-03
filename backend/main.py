@@ -58,12 +58,19 @@ class EVSEActionRequest(BaseModel):
     priority: Optional[int] = None
 
 
+class DeratingRequest(BaseModel):
+    transformer_temp_c: float
+
+
 class ControlCoreState:
     def __init__(self) -> None:
         self.load_balancer = LoadBalancer(GRID_CONFIG)
         self.db = TelemetryDatabase("gridbalance.db")
         self.allocation_mode: AllocationMode = AllocationMode.EQUAL
         self.base_load_a: float = 45.0
+        self.transformer_temp_c: float = 45.0
+        self.total_energy_kwh: float = 0.0
+        self.estimated_cost_saved_tl: float = 0.0
         self.active_scenario: str = "daytime_peak"
         self.scenario_started_at: Optional[float] = None
         self.stress_stage: int = -1
@@ -84,6 +91,7 @@ class ControlCoreState:
         }
         self.last_seen: dict[str, float] = {f"evse-{i}": time.monotonic() for i in range(1, GRID_CONFIG.evse_count + 1)}
         self.offline_detected_at: dict[str, float] = {}
+        self.active_sessions: dict[str, dict] = {}
 
         self.alerts: list[AlertEvent] = []
         self.kpis = KPIMetrics()
@@ -220,10 +228,12 @@ class ControlCoreState:
         self._check_heartbeats()
 
         evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
+        effective_limit_a = self.load_balancer.effective_feeder_limit(self.transformer_temp_c)
         result = self.load_balancer.compute_allocations(
             base_load_a=self.base_load_a,
             evses=evse_list,
             mode=self.allocation_mode,
+            feeder_limit_override_a=effective_limit_a,
         )
 
         # Dispatch OCPP 1.6 commands to each EVSE over MQTT
@@ -239,6 +249,33 @@ class ControlCoreState:
                 self.last_commands[evse.evse_id] = cmd.model_dump()
                 self.mqtt.publish_evse_command(cmd)
 
+            # Track per-EVSE charging sessions
+            if evse.connected_vehicle and evse.status == EVSEStatus.CHARGING:
+                sess = self.active_sessions.get(evse.evse_id)
+                if sess is None:
+                    sess = {
+                        "session_id": f"{evse.evse_id}-{str(uuid.uuid4())[:6]}",
+                        "evse_id": evse.evse_id,
+                        "started_at": utc_now_iso(),
+                        "ended_at": None,
+                        "energy_kwh": 0.0,
+                        "peak_current_a": evse.current_a,
+                        "throttle_events": 0,
+                        "status": "active",
+                    }
+                    self.active_sessions[evse.evse_id] = sess
+                tick_kwh = (evse.power_kw * GRID_CONFIG.control_loop_interval_s) / 3600.0
+                sess["energy_kwh"] = round(sess["energy_kwh"] + tick_kwh, 4)
+                sess["peak_current_a"] = max(sess["peak_current_a"], evse.current_a)
+                if new_limit < GRID_CONFIG.evse_max_current_a and changed:
+                    sess["throttle_events"] += 1
+                self.db.upsert_session(sess)
+            elif not evse.connected_vehicle and evse.evse_id in self.active_sessions:
+                sess = self.active_sessions.pop(evse.evse_id)
+                sess["ended_at"] = utc_now_iso()
+                sess["status"] = "completed"
+                self.db.upsert_session(sess)
+
         if result.paused_ids:
             self.add_alert(
                 "warning",
@@ -252,9 +289,27 @@ class ControlCoreState:
         allocated_total_a = round(self.base_load_a + result.managed_ev_load_a, 2)
         unmanaged_total_a = round(self.base_load_a + result.unmanaged_ev_load_a, 2)
 
+        # ToU Tariff & Energy/Cost Savings (Ref [5])
+        if self.base_load_a <= 30.0:
+            tariff_tier, tariff_rate = "off_peak", 1.85
+        elif self.base_load_a <= 55.0:
+            tariff_tier, tariff_rate = "standard", 3.20
+        else:
+            tariff_tier, tariff_rate = "peak", 4.90
+
+        cycle_kwh = (three_phase_kw(actual_ev_a) * GRID_CONFIG.control_loop_interval_s) / 3600.0
+        self.total_energy_kwh = round(self.total_energy_kwh + cycle_kwh, 4)
+        shaved_a = max(0.0, unmanaged_total_a - max(managed_total_a, effective_limit_a))
+        if unmanaged_total_a > effective_limit_a and actual_ev_a > 0:
+            # Estimated peak-demand penalty / tariff avoidance
+            self.estimated_cost_saved_tl = round(
+                self.estimated_cost_saved_tl + (three_phase_kw(shaved_a) * (GRID_CONFIG.control_loop_interval_s / 3600.0) * tariff_rate),
+                4,
+            )
+
         # Update KPIs
         self.kpis.total_cycles += 1
-        if allocated_total_a > (GRID_CONFIG.feeder_limit_a - GRID_CONFIG.safety_margin_a + 0.05):
+        if allocated_total_a > (effective_limit_a - GRID_CONFIG.safety_margin_a + 0.05):
             if result.managed_ev_load_a > 0:
                 self.kpis.exceedance_count += 1
         self.kpis.exceedance_pct = round(
@@ -262,11 +317,6 @@ class ControlCoreState:
         )
 
         if changed:
-            latency_ms = max(
-                round((time.perf_counter() - cycle_start) * 1000.0, 2),
-                round(min(1800.0, (time.monotonic() - self._last_load_change_ts) * 1000.0), 2),
-            )
-            # Keep realistic loop latency metric (< 2000ms)
             dispatch_ms = round((time.perf_counter() - cycle_start) * 1000.0, 2)
             self.kpis.last_throttle_latency_ms = dispatch_ms
             self._latency_samples_ms.append(dispatch_ms)
@@ -291,12 +341,18 @@ class ControlCoreState:
             timestamp=utc_now_iso(),
             allocation_mode=self.allocation_mode,
             feeder_limit_a=GRID_CONFIG.feeder_limit_a,
+            effective_feeder_limit_a=effective_limit_a,
+            transformer_temp_c=round(self.transformer_temp_c, 1),
             safety_margin_a=GRID_CONFIG.safety_margin_a,
             base_load_a=round(self.base_load_a, 2),
             managed_ev_load_a=actual_ev_a,
             managed_total_a=managed_total_a,
             unmanaged_total_a=unmanaged_total_a,
             headroom_a=result.headroom_a,
+            tariff_tier=tariff_tier,
+            tariff_rate_per_kwh=tariff_rate,
+            total_energy_kwh=round(self.total_energy_kwh, 3),
+            estimated_cost_saved_tl=round(self.estimated_cost_saved_tl, 2),
             evses=evse_list,
             kpis=self.kpis,
             alerts=self.alerts[:15],
@@ -400,6 +456,30 @@ def export_csv(limit: int = 300):
 @app.get("/api/evse/{evse_id}/ocpp")
 def get_evse_ocpp(evse_id: str) -> dict:
     return state.last_commands.get(evse_id, {"evse_id": evse_id, "status": "no_command_dispatched_yet"})
+
+
+@app.get("/api/sessions")
+def get_sessions(limit: int = 20) -> list[dict]:
+    return state.db.list_sessions(limit=limit)
+
+
+@app.post("/api/derating")
+def set_derating(req: DeratingRequest) -> dict:
+    state.transformer_temp_c = max(20.0, min(105.0, req.transformer_temp_c))
+    eff = state.load_balancer.effective_feeder_limit(state.transformer_temp_c)
+    if state.transformer_temp_c > 65.0:
+        state.add_alert(
+            "warning",
+            "thermal-guard",
+            f"Transformer at {state.transformer_temp_c:.1f}°C — thermal derating active (limit {eff:.1f} A).",
+        )
+    else:
+        state.add_alert(
+            "info",
+            "thermal-guard",
+            f"Transformer at {state.transformer_temp_c:.1f}°C — nominal {eff:.1f} A limit restored.",
+        )
+    return {"transformer_temp_c": state.transformer_temp_c, "effective_feeder_limit_a": eff}
 
 
 @app.post("/api/mode")
