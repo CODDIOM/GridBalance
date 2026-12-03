@@ -47,7 +47,7 @@ async def test_e2e_kpi_targets_and_lwt_recovery(tmp_path: Path, monkeypatch):
     broker_proc = subprocess.Popen(
         [mosquitto_bin, "-c", str(conf_file)],
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
     )
     monkeypatch.setenv("MQTT_HOST", "127.0.0.1")
     monkeypatch.setenv("MQTT_PORT", str(test_port))
@@ -66,13 +66,19 @@ async def test_e2e_kpi_targets_and_lwt_recovery(tmp_path: Path, monkeypatch):
     )
 
     import socket
-    for _ in range(30):
+    broker_ready = False
+    for _ in range(50):
+        if broker_proc.poll() is not None:
+            err = broker_proc.stderr.read().decode("utf-8", errors="ignore") if broker_proc.stderr else ""
+            pytest.fail(f"Mosquitto exited early (code {broker_proc.returncode}): {err}")
         try:
             with socket.create_connection(("127.0.0.1", test_port), timeout=0.2):
+                broker_ready = True
                 break
         except OSError:
             await asyncio.sleep(0.1)
 
+    assert broker_ready, "Mosquitto test broker did not open port 18883 in time"
     state.mqtt.start(loop)
 
     meter = VirtualFeederMeter(initial_base_load_a=45.0)
