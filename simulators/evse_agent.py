@@ -1,0 +1,192 @@
+"""Virtual EVSE Edge Agent (IEC 61851-1 Mode 3 + MQTT v5 LWT + OCPP 1.6 command consumer)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import time
+from typing import Optional
+
+import paho.mqtt.client as mqtt
+from paho.mqtt.enums import CallbackAPIVersion
+
+from shared.config import (
+    GRID_CONFIG,
+    three_phase_kw,
+    topic_evse_command,
+    topic_evse_status,
+    topic_evse_telemetry,
+)
+from shared.models import EVSEStatus, EVSETelemetry
+
+logger = logging.getLogger("gridbalance.evse")
+
+
+class VirtualEVSEAgent:
+    """Simulates a single EVSE connector communicating over MQTT v5."""
+
+    def __init__(
+        self,
+        evse_id: str,
+        initial_connected: bool = False,
+        initial_soc_pct: float = 40.0,
+        priority: int = 1,
+    ) -> None:
+        self.evse_id = evse_id
+        self.host = os.getenv("MQTT_HOST", "127.0.0.1")
+        self.port = int(os.getenv("MQTT_PORT", "1883"))
+
+        self.connected_vehicle = initial_connected
+        self.soc_pct = initial_soc_pct
+        self.priority = priority
+        self.allocated_limit_a = GRID_CONFIG.evse_max_current_a
+        self.command_mode = "charge"
+        self.last_command_ts = time.monotonic()
+        self.network_online = True
+        self._running = True
+
+        self._client = self._build_client()
+
+    def _build_client(self) -> mqtt.Client:
+        client = mqtt.Client(
+            callback_api_version=CallbackAPIVersion.VERSION2,
+            client_id=f"sim-{self.evse_id}",
+            protocol=mqtt.MQTTv5,
+        )
+        # Configure MQTT v5 Last Will and Testament (LWT)
+        lwt_payload = json.dumps({"evse_id": self.evse_id, "status": "offline"})
+        client.will_set(topic_evse_status(self.evse_id), payload=lwt_payload, qos=1, retain=False)
+        client.on_connect = self._on_connect
+        client.on_message = self._on_message
+        return client
+
+    def _on_connect(self, client, userdata, flags, reason_code, properties=None) -> None:
+        if reason_code == 0:
+            client.subscribe(
+                [
+                    (topic_evse_command(self.evse_id), 1),
+                    ("site1/sim/control", 1),
+                ]
+            )
+            online_payload = json.dumps({"evse_id": self.evse_id, "status": "online"})
+            client.publish(topic_evse_status(self.evse_id), online_payload, qos=1)
+            logger.info("%s connected to MQTT v5 broker", self.evse_id)
+
+    def _on_message(self, client, userdata, msg: mqtt.MQTTMessage) -> None:
+        try:
+            data = json.loads(msg.payload.decode("utf-8"))
+        except Exception:
+            return
+
+        if msg.topic == topic_evse_command(self.evse_id):
+            self.allocated_limit_a = float(data.get("allocated_limit_a", self.allocated_limit_a))
+            self.command_mode = data.get("mode", "charge")
+            self.last_command_ts = time.monotonic()
+
+        elif msg.topic == "site1/sim/control":
+            target = data.get("evse_id")
+            if target != self.evse_id:
+                return
+            action = data.get("type")
+            if action == "plug":
+                self.connected_vehicle = True
+                if "soc_pct" in data:
+                    self.soc_pct = float(data["soc_pct"])
+                if "priority" in data:
+                    self.priority = int(data["priority"])
+                self.command_mode = "charge"
+                self.last_command_ts = time.monotonic()
+            elif action == "unplug":
+                self.connected_vehicle = False
+            elif action == "set_soc" and "soc_pct" in data:
+                self.soc_pct = float(data["soc_pct"])
+            elif action == "disconnect":
+                self._simulate_abrupt_drop()
+            elif action == "reconnect":
+                self._simulate_reconnect()
+
+    def _simulate_abrupt_drop(self) -> None:
+        """Abruptly drop the TCP socket so Mosquitto triggers LWT without clean DISCONNECT."""
+        if not self.network_online:
+            return
+        self.network_online = False
+        # Safe 6 A local fallback when offline (Section 4.2)
+        self.allocated_limit_a = GRID_CONFIG.evse_min_current_a
+        try:
+            sock = self._client.socket()
+            if sock is not None:
+                sock.close()
+        except Exception:
+            pass
+        logger.warning("%s simulated abrupt network drop (LWT triggered, local 6A fallback)", self.evse_id)
+
+    def _simulate_reconnect(self) -> None:
+        if self.network_online:
+            return
+        self.network_online = True
+        self.last_command_ts = time.monotonic()
+        try:
+            self._client.reconnect()
+        except Exception:
+            pass
+        logger.info("%s reconnected to MQTT broker", self.evse_id)
+
+    def _step_physics(self, dt_s: float) -> EVSETelemetry:
+        # Check 6s backend heartbeat timeout -> revert to safe 6 A default
+        if (time.monotonic() - self.last_command_ts) > GRID_CONFIG.heartbeat_timeout_s:
+            effective_limit = min(self.allocated_limit_a, GRID_CONFIG.evse_min_current_a)
+        else:
+            effective_limit = self.allocated_limit_a
+
+        if not self.connected_vehicle:
+            status = EVSEStatus.IDLE
+            current_a = 0.0
+        elif self.soc_pct >= 100.0:
+            self.soc_pct = 100.0
+            status = EVSEStatus.FULL
+            current_a = 0.0
+        elif self.command_mode == "pause" or effective_limit < GRID_CONFIG.evse_min_current_a:
+            status = EVSEStatus.PAUSED_BY_LB
+            current_a = 0.0
+        else:
+            status = EVSEStatus.CHARGING
+            current_a = max(
+                GRID_CONFIG.evse_min_current_a,
+                min(GRID_CONFIG.evse_max_current_a, effective_limit),
+            )
+            # Increment SoC based on 3-phase power (scaled slightly for visible demo progress)
+            power_kw = three_phase_kw(current_a)
+            delta_kwh = (power_kw * dt_s) / 3600.0
+            # 10x time compression for SoC bar visibility during live demo
+            self.soc_pct = min(100.0, round(self.soc_pct + (delta_kwh / GRID_CONFIG.default_battery_kwh) * 100.0 * 10.0, 2))
+
+        power_kw = three_phase_kw(current_a)
+        return EVSETelemetry(
+            evse_id=self.evse_id,
+            status=status,
+            current_a=round(current_a, 1),
+            power_kw=power_kw,
+            soc_pct=round(self.soc_pct, 1),
+            priority=self.priority,
+            allocated_limit_a=round(effective_limit, 1),
+            connected_vehicle=self.connected_vehicle,
+        )
+
+    async def run(self) -> None:
+        self._client.connect_async(self.host, self.port, keepalive=4)
+        self._client.loop_start()
+        try:
+            while self._running:
+                telem = self._step_physics(GRID_CONFIG.control_loop_interval_s)
+                if self.network_online and self._client.is_connected():
+                    self._client.publish(
+                        topic_evse_telemetry(self.evse_id),
+                        telem.model_dump_json(),
+                        qos=1,
+                    )
+                await asyncio.sleep(GRID_CONFIG.control_loop_interval_s)
+        finally:
+            self._client.loop_stop()
+            self._client.disconnect()

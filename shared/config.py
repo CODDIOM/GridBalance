@@ -1,0 +1,43 @@
+"""System-wide electrical, protocol, and control-loop constants for GridBalance-IoT."""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class GridConfig:
+    site_id: str = "site1"
+    feeder_limit_a: float = 100.0        # 100 A per-phase main breaker
+    safety_margin_a: float = 1.0         # Keep total <= 99.0 A (0% exceedance target)
+    voltage_v: float = 400.0             # 400 V three-phase line-to-line
+    evse_min_current_a: float = 6.0      # IEC 61851-1 Mode 3 minimum pilot floor
+    evse_max_current_a: float = 32.0     # IEC 61851-1 Mode 3 maximum standard AC
+    control_loop_interval_s: float = 2.0 # 2-second closed-loop control cycle
+    heartbeat_timeout_s: float = 6.0     # 6-second offline fail-safe timeout
+    evse_count: int = 4
+    default_battery_kwh: float = 60.0
+
+
+GRID_CONFIG = GridConfig()
+
+# MQTT Topic Schema (Section 4.1 of Proposal)
+TOPIC_METER_TELEMETRY = f"{GRID_CONFIG.site_id}/meter/telemetry"
+TOPIC_EVSE_TELEMETRY_WILDCARD = f"{GRID_CONFIG.site_id}/evse/+/telemetry"
+TOPIC_EVSE_STATUS_WILDCARD = f"{GRID_CONFIG.site_id}/evse/+/status"
+TOPIC_ALERTS = f"{GRID_CONFIG.site_id}/alerts"
+
+
+def topic_evse_telemetry(evse_id: str) -> str:
+    return f"{GRID_CONFIG.site_id}/evse/{evse_id}/telemetry"
+
+
+def topic_evse_command(evse_id: str) -> str:
+    return f"{GRID_CONFIG.site_id}/evse/{evse_id}/command"
+
+
+def topic_evse_status(evse_id: str) -> str:
+    return f"{GRID_CONFIG.site_id}/evse/{evse_id}/status"
+
+
+def three_phase_kw(current_a: float, voltage_v: float = GRID_CONFIG.voltage_v) -> float:
+    """Compute 3-phase active power in kW: P = sqrt(3) * V_LL * I / 1000."""
+    return round((1.7320508075688772 * voltage_v * current_a) / 1000.0, 2)

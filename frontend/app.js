@@ -1,0 +1,211 @@
+const MAX_POINTS = 35;
+const labels = [];
+const managedSeries = [];
+const unmanagedSeries = [];
+const baseSeries = [];
+const limitSeries = [];
+
+const ctx = document.getElementById("feederChart").getContext("2d");
+const feederChart = new Chart(ctx, {
+  type: "line",
+  data: {
+    labels,
+    datasets: [
+      {
+        label: "Breaker Limit (100 A)",
+        data: limitSeries,
+        borderColor: "#ef4444",
+        borderDash: [6, 4],
+        borderWidth: 2,
+        pointRadius: 0,
+      },
+      {
+        label: "Unmanaged (No LB)",
+        data: unmanagedSeries,
+        borderColor: "#f97316",
+        borderDash: [5, 5],
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0.2,
+      },
+      {
+        label: "GridBalance-IoT Total",
+        data: managedSeries,
+        borderColor: "#14b8a6",
+        backgroundColor: "rgba(20, 184, 166, 0.12)",
+        borderWidth: 2.5,
+        fill: false,
+        pointRadius: 2,
+        tension: 0.2,
+      },
+      {
+        label: "Building Base Load",
+        data: baseSeries,
+        borderColor: "#64748b",
+        backgroundColor: "rgba(100, 116, 139, 0.2)",
+        borderWidth: 1.5,
+        fill: true,
+        pointRadius: 0,
+        tension: 0.2,
+      },
+    ],
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 250 },
+    scales: {
+      x: { ticks: { color: "#94a3b8", maxTicksLimit: 8 }, grid: { color: "#1e293b" } },
+      y: { min: 0, max: 170, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+    },
+    plugins: {
+      legend: { labels: { color: "#cbd5e1", boxWidth: 14, font: { size: 11 } } },
+    },
+  },
+});
+
+function updateDashboard(snap) {
+  const mqttBadge = document.getElementById("mqtt-badge");
+  mqttBadge.textContent = snap.mqtt_connected ? "MQTT v5: Online" : "MQTT v5: Offline";
+  mqttBadge.className = `status-pill ${snap.mqtt_connected ? "online" : "offline"}`;
+
+  document.getElementById("btn-mode-equal").classList.toggle("active", snap.allocation_mode === "equal");
+  document.getElementById("btn-mode-priority").classList.toggle("active", snap.allocation_mode === "soc_priority");
+
+  // KPIs
+  document.getElementById("kpi-exceedance").textContent = `${snap.kpis.exceedance_pct.toFixed(1)}%`;
+  document.getElementById("kpi-latency").textContent = `${snap.kpis.last_throttle_latency_ms.toFixed(1)} ms`;
+  document.getElementById("kpi-utilization").textContent = `${snap.kpis.night_utilization_pct.toFixed(1)}%`;
+  document.getElementById("kpi-recovery").textContent =
+    snap.kpis.last_offline_recovery_s !== null ? `${snap.kpis.last_offline_recovery_s.toFixed(2)} s` : "-- s";
+
+  // Feeder Overview
+  document.getElementById("managed-total").textContent = snap.managed_total_a.toFixed(1);
+  document.getElementById("unmanaged-total").textContent = `${snap.unmanaged_total_a.toFixed(1)} A`;
+  document.getElementById("base-load").textContent = `${snap.base_load_a.toFixed(1)} A`;
+  document.getElementById("ev-load").textContent = `${snap.managed_ev_load_a.toFixed(1)} A`;
+  document.getElementById("headroom").textContent = `${snap.headroom_a.toFixed(1)} A`;
+  document.getElementById("scenario-badge").textContent = snap.active_scenario;
+
+  const basePct = Math.min(100, (snap.base_load_a / snap.feeder_limit_a) * 100);
+  const evPct = Math.min(100 - basePct, (snap.managed_ev_load_a / snap.feeder_limit_a) * 100);
+  document.getElementById("feeder-base-bar").style.width = `${basePct}%`;
+  document.getElementById("feeder-ev-bar").style.width = `${evPct}%`;
+
+  const timerEl = document.getElementById("stress-timer");
+  if (snap.active_scenario === "stress_test_60s" && snap.scenario_elapsed_s !== null) {
+    timerEl.classList.remove("hidden");
+    timerEl.textContent = `${Math.min(60, snap.scenario_elapsed_s).toFixed(0)}s / 60s`;
+  } else {
+    timerEl.classList.add("hidden");
+  }
+
+  // Chart update
+  const ts = new Date(snap.timestamp).toLocaleTimeString();
+  labels.push(ts);
+  managedSeries.push(snap.managed_total_a);
+  unmanagedSeries.push(snap.unmanaged_total_a);
+  baseSeries.push(snap.base_load_a);
+  limitSeries.push(snap.feeder_limit_a);
+
+  if (labels.length > MAX_POINTS) {
+    labels.shift();
+    managedSeries.shift();
+    unmanagedSeries.shift();
+    baseSeries.shift();
+    limitSeries.shift();
+  }
+  feederChart.update();
+
+  // EVSE Cards
+  const evseGrid = document.getElementById("evse-grid");
+  evseGrid.innerHTML = snap.evses
+    .map((e) => {
+      const isOffline = e.status === "offline";
+      const plugBtn = e.connected_vehicle
+        ? `<button onclick="evseAction('${e.evse_id}', 'unplug')">Unplug EV</button>`
+        : `<button onclick="evseAction('${e.evse_id}', 'plug')">Plug EV</button>`;
+      const netBtn = isOffline
+        ? `<button onclick="evseAction('${e.evse_id}', 'reconnect')">Reconnect</button>`
+        : `<button class="btn-danger" onclick="evseAction('${e.evse_id}', 'disconnect')">Drop (LWT)</button>`;
+
+      return `
+        <div class="evse-card">
+          <div class="evse-header">
+            <span class="evse-title">${e.evse_id.toUpperCase()}</span>
+            <span class="evse-status status-${e.status}">${e.status.replace("_", " ")}</span>
+          </div>
+          <div class="evse-metrics">
+            <div><span class="evse-metric-label">Current</span><strong>${e.current_a.toFixed(1)} A</strong></div>
+            <div><span class="evse-metric-label">Power</span><strong>${e.power_kw.toFixed(1)} kW</strong></div>
+            <div><span class="evse-metric-label">OCPP Cap</span><strong>${e.allocated_limit_a.toFixed(1)} A</strong></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;">
+              <span>Battery SoC</span><span>${e.soc_pct.toFixed(1)}%</span>
+            </div>
+            <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
+          </div>
+          <div class="evse-actions">${plugBtn}${netBtn}</div>
+        </div>
+      `;
+    })
+    .join("");
+
+  // Alerts
+  const alertList = document.getElementById("alert-list");
+  if (snap.alerts.length > 0) {
+    alertList.innerHTML = snap.alerts
+      .map(
+        (a) => `
+        <li class="alert-item ${a.severity}">
+          <span class="alert-meta">${new Date(a.timestamp).toLocaleTimeString()} · ${a.source}</span>
+          ${a.message}
+        </li>`
+      )
+      .join("");
+  }
+}
+
+async function setMode(mode) {
+  await fetch("/api/mode", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode }),
+  });
+}
+
+async function triggerScenario(scenario) {
+  await fetch("/api/scenario", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario }),
+  });
+}
+
+async function evseAction(evseId, action) {
+  await fetch(`/api/evse/${evseId}/action`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action }),
+  });
+}
+
+function connectWS() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${proto}://${location.host}/ws`);
+  const wsBadge = document.getElementById("ws-badge");
+
+  ws.onopen = () => {
+    wsBadge.textContent = "WS: Live (2s)";
+    wsBadge.className = "status-pill online";
+  };
+  ws.onmessage = (ev) => updateDashboard(JSON.parse(ev.data));
+  ws.onclose = () => {
+    wsBadge.textContent = "WS: Reconnecting";
+    wsBadge.className = "status-pill offline";
+    setTimeout(connectWS, 2000);
+  };
+}
+
+connectWS();

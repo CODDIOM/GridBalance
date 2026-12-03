@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GridBalance-IoT · Smart EV Charging Load Balancer</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      <div>
+        <h1>GridBalance-IoT</h1>
+        <p class="subtitle">2s Closed-Loop EV Load Balancer · IEC 61851-1 · OCPP 1.6 · MQTT v5</p>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <div class="pill-group">
+        <span id="mqtt-badge" class="status-pill offline">MQTT: Connecting</span>
+        <span id="ws-badge" class="status-pill offline">WS: Connecting</span>
+      </div>
+      <div class="mode-switch">
+        <button id="btn-mode-equal" class="btn-mode active" onclick="setMode('equal')">Equal Split</button>
+        <button id="btn-mode-priority" class="btn-mode" onclick="setMode('soc_priority')">SoC-Priority</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Strip (Slide 8 Validation Targets) -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Breaker Exceedance (&le; 99 A)</span>
+        <span id="kpi-exceedance" class="kpi-value teal">0.0%</span>
+        <span class="kpi-target">Target: 0%</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Throttle Response Latency</span>
+        <span id="kpi-latency" class="kpi-value blue">-- ms</span>
+        <span class="kpi-target">Target: &lt; 2,000 ms</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Spare Capacity Utilization</span>
+        <span id="kpi-utilization" class="kpi-value teal">--%</span>
+        <span class="kpi-target">Target: &gt; 90%</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Offline LWT Recovery</span>
+        <span id="kpi-recovery" class="kpi-value blue">-- s</span>
+        <span class="kpi-target">Target: &lt; 6.0 s</span>
+      </div>
+    </section>
+
+    <!-- Feeder Gauge + Live Comparison Chart -->
+    <section class="main-grid">
+      <div class="card feeder-card">
+        <div class="card-header">
+          <h2>100 A Building Feeder (400 V 3-Phase)</h2>
+          <span id="scenario-badge" class="badge">daytime_peak</span>
+        </div>
+        <div class="feeder-readout">
+          <div class="feeder-main-number">
+            <span id="managed-total">0.0</span><span class="unit">A</span>
+          </div>
+          <div class="feeder-sub">
+            <span>Unmanaged would draw: <strong id="unmanaged-total" class="danger">0.0 A</strong></span>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="feeder-base-bar" class="progress-base" style="width: 45%"></div>
+          <div id="feeder-ev-bar" class="progress-ev" style="width: 0%"></div>
+          <div class="breaker-marker" title="100 A Main Breaker"></div>
+        </div>
+        <div class="feeder-stats">
+          <div><span class="dot base"></span>Base Load: <strong id="base-load">45.0 A</strong></div>
+          <div><span class="dot ev"></span>EV Load: <strong id="ev-load">0.0 A</strong></div>
+          <div><span class="dot headroom"></span>Headroom: <strong id="headroom">54.0 A</strong></div>
+        </div>
+
+        <div class="scenario-panel">
+          <h3>Simulation & Stress-Test Triggers</h3>
+          <div class="scenario-buttons">
+            <button onclick="triggerScenario('off_peak_night')">Off-Peak Night (20 A)</button>
+            <button onclick="triggerScenario('daytime_peak')">Daytime Peak (45 A)</button>
+            <button onclick="triggerScenario('hvac_surge')">HVAC Surge (60 A)</button>
+            <button onclick="triggerScenario('floor_6a_test')">6 A Floor Test (80 A)</button>
+            <button class="btn-stress" onclick="triggerScenario('stress_test_60s')">&#9654; Run 60s Stress Test</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="card-header">
+          <h2>Real-Time Feeder Load: GridBalance-IoT vs. Unmanaged</h2>
+          <span id="stress-timer" class="badge hidden">0.0s / 60s</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="feederChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- EVSE #1 - #4 Cards + Alert Feed -->
+    <section class="bottom-grid">
+      <div class="evse-grid" id="evse-grid">
+        <!-- Populated by app.js -->
+      </div>
+
+      <div class="card alerts-card">
+        <div class="card-header">
+          <h2>Live Alert &amp; Audit Feed</h2>
+          <span class="badge">TimescaleDB / SQLite</span>
+        </div>
+        <ul id="alert-list" class="alert-list">
+          <li class="alert-item info">Waiting for telemetry...</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
