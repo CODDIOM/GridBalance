@@ -65,7 +65,14 @@ async def test_e2e_kpi_targets_and_lwt_recovery(tmp_path: Path, monkeypatch):
         on_alert=state.on_alert,
     )
 
-    await asyncio.sleep(0.5)
+    import socket
+    for _ in range(30):
+        try:
+            with socket.create_connection(("127.0.0.1", test_port), timeout=0.2):
+                break
+        except OSError:
+            await asyncio.sleep(0.1)
+
     state.mqtt.start(loop)
 
     meter = VirtualFeederMeter(initial_base_load_a=45.0)
