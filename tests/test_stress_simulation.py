@@ -1,0 +1,127 @@
+"""End-to-end KPI & stress-test verification over a real Mosquitto v5 MQTT broker."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+import pytest
+
+from backend.main import ControlCoreState
+from backend.mqtt_worker import MQTTWorker
+from shared.models import AllocationMode, EVSEStatus
+from simulators.evse_agent import VirtualEVSEAgent
+from simulators.meter_agent import VirtualFeederMeter
+
+
+def _find_mosquitto() -> str | None:
+    for candidate in (
+        shutil.which("mosquitto"),
+        "/opt/homebrew/opt/mosquitto/sbin/mosquitto",
+        "/usr/local/opt/mosquitto/sbin/mosquitto",
+        "/usr/sbin/mosquitto",
+    ):
+        if candidate and Path(candidate).exists():
+            return candidate
+    return None
+
+
+@pytest.mark.asyncio
+async def test_e2e_kpi_targets_and_lwt_recovery(tmp_path: Path, monkeypatch):
+    mosquitto_bin = _find_mosquitto()
+    if mosquitto_bin is None:
+        pytest.skip("Mosquitto binary not available")
+
+    test_port = 18883
+    conf_file = tmp_path / "mosquitto_test.conf"
+    conf_file.write_text(
+        f"listener {test_port} 127.0.0.1\nallow_anonymous true\n",
+        encoding="utf-8",
+    )
+
+    broker_proc = subprocess.Popen(
+        [mosquitto_bin, "-c", str(conf_file)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    monkeypatch.setenv("MQTT_HOST", "127.0.0.1")
+    monkeypatch.setenv("MQTT_PORT", str(test_port))
+
+    state = ControlCoreState()
+    state.db.close()
+    from backend.database import TelemetryDatabase
+    state.db = TelemetryDatabase(str(tmp_path / "test_gridbalance.db"))
+
+    loop = asyncio.get_running_loop()
+    state.mqtt = MQTTWorker(
+        on_meter_telemetry=state.on_meter_telemetry,
+        on_evse_telemetry=state.on_evse_telemetry,
+        on_evse_status=state.on_evse_status,
+        on_alert=state.on_alert,
+    )
+
+    await asyncio.sleep(0.5)
+    state.mqtt.start(loop)
+
+    meter = VirtualFeederMeter(initial_base_load_a=45.0)
+    evses = [
+        VirtualEVSEAgent("evse-1", initial_connected=True, initial_soc_pct=30.0),
+        VirtualEVSEAgent("evse-2", initial_connected=True, initial_soc_pct=45.0),
+        VirtualEVSEAgent("evse-3", initial_connected=True, initial_soc_pct=60.0),
+        VirtualEVSEAgent("evse-4", initial_connected=False, initial_soc_pct=50.0),
+    ]
+
+    sim_tasks = [asyncio.create_task(meter.run())] + [asyncio.create_task(e.run()) for e in evses]
+
+    try:
+        # Wait for MQTT connection & initial telemetry
+        for _ in range(25):
+            if state.mqtt.connected and state.evses["evse-1"].connected_vehicle:
+                break
+            await asyncio.sleep(0.2)
+
+        assert state.mqtt.connected, "Backend failed to connect to Mosquitto test broker"
+
+        # 1. Daytime Peak (45 A + 3 EVs -> managed <= 99 A, unmanaged = 141 A)
+        snap = state.run_control_cycle()
+        await asyncio.sleep(2.2)
+        snap = state.run_control_cycle()
+        assert snap.managed_total_a <= 99.0
+        assert snap.unmanaged_total_a == 141.0
+
+        # 2. HVAC Surge (60 A + 3 EVs -> managed <= 99 A, unmanaged = 156 A)
+        state._send_sim_action({"type": "set_base_load", "base_load_a": 60.0})
+        await asyncio.sleep(4.5)
+        snap = state.run_control_cycle()
+        assert snap.base_load_a == 60.0
+        assert snap.managed_total_a <= 99.0
+        assert snap.unmanaged_total_a == 156.0
+
+        # 3. Off-Peak Night Utilization (> 90% target)
+        state._send_sim_action({"type": "set_base_load", "base_load_a": 20.0})
+        state._send_sim_action({"type": "unplug", "evse_id": "evse-3"})
+        await asyncio.sleep(2.5)
+        snap = state.run_control_cycle()
+        assert snap.kpis.night_utilization_pct >= 90.0
+
+        # 4. LWT Offline Recovery (< 6.0 s target)
+        state.on_evse_status("evse-2", {"evse_id": "evse-2", "status": "offline"})
+        assert state.evses["evse-2"].status == EVSEStatus.OFFLINE
+        assert state.kpis.last_offline_recovery_s is not None
+        assert state.kpis.last_offline_recovery_s < 6.0
+
+        # Final KPI Assertions
+        assert snap.kpis.exceedance_pct == 0.0
+        assert snap.kpis.last_throttle_latency_ms < 2000.0
+    finally:
+        for t in sim_tasks:
+            t.cancel()
+        state.mqtt.stop()
+        state.db.close()
+        broker_proc.terminate()
+        broker_proc.wait(timeout=5)

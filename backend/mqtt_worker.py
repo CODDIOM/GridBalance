@@ -19,6 +19,7 @@ from shared.config import (
     topic_evse_command,
 )
 from shared.models import EVSECommand
+from shared.mqtt_config import configure_mqtt_security
 
 logger = logging.getLogger("gridbalance.mqtt")
 
@@ -35,7 +36,6 @@ class MQTTWorker:
     ) -> None:
         self.host = os.getenv("MQTT_HOST", "127.0.0.1")
         self.port = int(os.getenv("MQTT_PORT", "1883"))
-        self.tls_ca = os.getenv("MQTT_TLS_CA")
 
         self._on_meter = on_meter_telemetry
         self._on_evse = on_evse_telemetry
@@ -49,8 +49,7 @@ class MQTTWorker:
             client_id="backend-core",
             protocol=mqtt.MQTTv5,
         )
-        if self.tls_ca and os.path.exists(self.tls_ca):
-            self._client.tls_set(ca_certs=self.tls_ca)
+        configure_mqtt_security(self._client, default_username="backend-core")
 
         self._client.on_connect = self._handle_connect
         self._client.on_disconnect = self._handle_disconnect

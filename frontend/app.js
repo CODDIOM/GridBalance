@@ -146,7 +146,7 @@ function updateDashboard(snap) {
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions">${plugBtn}${netBtn}</div>
+          <div class="evse-actions">${plugBtn}${netBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
         </div>
       `;
     })
@@ -165,6 +165,14 @@ function updateDashboard(snap) {
       )
       .join("");
   }
+}
+
+async function inspectOCPP(evseId) {
+  const res = await fetch(`/api/evse/${evseId}/ocpp`);
+  const data = await res.json();
+  document.getElementById("ocpp-modal-title").textContent = `${evseId.toUpperCase()} · OCPP 1.6 SetChargingProfile`;
+  document.getElementById("ocpp-modal-body").textContent = JSON.stringify(data, null, 2);
+  document.getElementById("ocpp-modal").showModal();
 }
 
 async function setMode(mode) {

@@ -12,6 +12,7 @@ from paho.mqtt.enums import CallbackAPIVersion
 
 from shared.config import GRID_CONFIG, TOPIC_METER_TELEMETRY
 from shared.models import MeterTelemetry
+from shared.mqtt_config import configure_mqtt_security
 
 logger = logging.getLogger("gridbalance.meter")
 
@@ -30,6 +31,7 @@ class VirtualFeederMeter:
             client_id="sim-meter-1",
             protocol=mqtt.MQTTv5,
         )
+        configure_mqtt_security(self._client, default_username="meter-1")
         self._client.on_connect = self._on_connect
         self._client.on_message = self._on_message
 

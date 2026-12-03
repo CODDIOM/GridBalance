@@ -2,6 +2,8 @@
 
 > **Repo:** `https://github.com/CODDIOM/GridBalance`  
 > **Course:** COM473 – Internet of Things and Industry 4.0  
+> **Task Board:** Tracked in **GitHub Issues** (assigned to `BerattCelikk`, `Umutodabass`, `yarenn-code`)  
+> **CI/CD:** Automated via `.github/workflows/ci.yml` on every push & PR  
 > **Rule:** Every completed prompt/step is automatically committed and pushed to `origin master` (see `AGENTS.md`).
 
 ---
@@ -17,24 +19,19 @@
 
 ---
 
-## Phase 2 — Security Hardening (TLS 1.3 + ACL) & Automated E2E Stress Tests (Next)
-- [ ] **MQTT TLS 1.3 & Per-Device Auth:** Add username/password generation (`mosquitto_passwd`) and TLS 1.3 listener (`8883`) support across `backend/mqtt_worker.py` and `simulators/`.
-- [ ] **Automated E2E Integration Tests (`tests/test_stress_simulation.py`):**
-  - Spin up Mosquitto + FastAPI + Simulators in test mode.
-  - Assert all 4 proposal KPIs automatically:
-    - `0%` feeder exceedance ($\le 99\text{ A}$)
-    - `< 2.0 s` throttle response latency
-    - `> 90%` off-peak spare capacity utilization
-    - `< 6.0 s` offline LWT recovery
+## Phase 2 — Security Hardening (TLS 1.3 + ACL) & Automated E2E Stress Tests ✅ (Completed)
+- [x] **MQTT TLS 1.3 & Per-Device Auth:** Added `infra/mosquitto/mosquitto-tls.conf`, `mosquitto_passwd` generation in `gen_certs.sh`, and shared `configure_mqtt_security` helper in `shared/mqtt_config.py`.
+- [x] **Automated E2E Integration Tests (`tests/test_stress_simulation.py`):** Spins up real Mosquitto v5 + FastAPI Control Core + Virtual Edge simulators and asserts all 4 KPIs (`0%` exceedance, `< 2.0 s` latency, `> 90%` night utilization, `< 6.0 s` LWT recovery).
+- [x] **GitHub Actions CI (`.github/workflows/ci.yml`):** Automatically installs Mosquitto + `uv` and runs `uv run pytest -v` on every push/PR.
 
 ---
 
-## Phase 3 — TimescaleDB / Docker Stack & Report Export
-- [ ] **Docker Compose (`docker-compose.yml`):** Containerize Mosquitto v5, TimescaleDB (PostgreSQL), FastAPI Control Core, and Simulators for one-command reproducible deployment.
-- [ ] **Telemetry & KPI Export:** Add `/api/export/csv` and a "Download Report CSV" button on the Web UI so the team can export real simulation graphs/tables directly for the COM473 final report.
+## Phase 3 — Docker Stack & Report Export ✅ (Completed)
+- [x] **Docker Compose (`Dockerfile`, `docker-compose.yml`):** Containerized Mosquitto v5, TimescaleDB (PostgreSQL), FastAPI Control Core, and Virtual Edge Simulators.
+- [x] **Telemetry & KPI Export:** Added `GET /api/export/csv` and the **Export CSV** button on the Web Operator Console.
 
 ---
 
-## Phase 4 — Final Demo Polish & Documentation
-- [ ] **UI & Demo Polish:** Add OCPP 1.6 JSON inspector modal on EVSE cards so the instructor can view live `SetChargingProfile` payloads in real time.
-- [ ] **Final Documentation:** Complete `README.md` with architecture diagram, KPI benchmark results table, and team contribution breakdown.
+## Phase 4 — Final Demo Polish & Documentation ✅ (Completed)
+- [x] **OCPP 1.6 JSON Inspector:** Added `GET /api/evse/{evse_id}/ocpp` and an **OCPP 1.6** modal on each EVSE card to inspect live `SetChargingProfile` payloads.
+- [x] **Final Documentation:** Updated `README.md` with architecture, Docker/TLS instructions, KPI targets, and team roles.

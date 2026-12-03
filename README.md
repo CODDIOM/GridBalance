@@ -2,26 +2,48 @@
 
 **Smart EV Charging Load Balancing System** — COM473 (Internet of Things and Industry 4.0) Capstone Project, Istanbul Aydın University.
 
-## Architecture (2-Second Closed Loop)
-1. **Virtual Edge (`simulators/`):** Python `asyncio` agents modeling **EVSE #1–#4** (IEC 61851-1 Mode 3, 6 A–32 A) and a **400 V 3-Phase Building Feeder Meter** (`100 A` main breaker).
-2. **MQTT v5 Broker (`infra/mosquitto/`):** Mosquitto v5 with per-device topic ACLs, TLS 1.3 certificate generator, QoS 1, and **Last Will and Testament (LWT)** + 6 s heartbeat timeout fail-safe.
-3. **Control Core (`backend/`):** FastAPI service running the 2 s dynamic load-balancing engine (`Equal` & `SoC-Priority` modes), **OCPP 1.6 `SetChargingProfile`** mapping, SQLite/TimescaleDB-compatible audit logging, and real-time KPI tracking.
-4. **Web Operator Console (`frontend/`):** WebSocket-driven dashboard with live 100 A feeder gauge, **GridBalance-IoT vs. Unmanaged** chart, per-EVSE controls, and one-click **60-Second Stress Test**.
+## Team & Responsibilities
+| Member | GitHub | Role |
+| :--- | :--- | :--- |
+| **Berat Erol Çelik** | `@BerattCelikk` | Group Leader; System Architecture, Load-Balancing Engine, FastAPI Control Core |
+| **Umut Odabaş** | `@Umutodabass` | Virtual EVSE & Feeder Meter Simulators, Mosquitto v5 Broker, OCPP 1.6 Mapping |
+| **Elif Yaren Evin** | `@yarenn-code` | Web Operator Console, Live Telemetry Charts, Overload Alert Feed |
 
-## Quick Start
+## Architecture (2-Second Closed Loop)
+1. **Virtual Edge (`simulators/`):** Python `asyncio` agents modeling **EVSE #1–#4** (IEC 61851-1 Mode 3, `6 A–32 A`) and a **400 V 3-Phase Building Feeder Meter** (`100 A` main breaker).
+2. **MQTT v5 Broker (`infra/mosquitto/`):** Mosquitto v5 with per-device topic ACLs, TLS 1.3 (`mosquitto-tls.conf` + `gen_certs.sh`), QoS 1, and **Last Will and Testament (LWT)** + `6 s` heartbeat timeout fail-safe.
+3. **Control Core (`backend/`):** FastAPI service running the 2 s dynamic load-balancing engine (`Equal` & `SoC-Priority` modes), **OCPP 1.6 `SetChargingProfile`** mapping, SQLite/TimescaleDB-compatible audit logging, CSV export (`/api/export/csv`), and real-time KPI tracking.
+4. **Web Operator Console (`frontend/`):** WebSocket-driven dashboard with live 100 A feeder gauge, **GridBalance-IoT vs. Unmanaged** chart, per-EVSE controls, OCPP 1.6 JSON inspector, CSV export, and one-click **60-Second Stress Test**.
+
+## Quick Start (Local Python + Mosquitto)
 
 ```bash
-# 1. Install dependencies
 uv sync --extra dev
-
-# 2. Run the full simulation (Mosquitto + FastAPI + Simulators)
 uv run python scripts/run_demo.py
 ```
-
 Open **http://127.0.0.1:8000** in your browser.
 
-## Run Tests
+## Quick Start (Docker Compose + TimescaleDB)
 
+```bash
+docker compose up --build
+```
+
+## Enable TLS 1.3 & Per-Device Auth (Optional)
+
+```bash
+./infra/mosquitto/gen_certs.sh
+mosquitto -c infra/mosquitto/mosquitto-tls.conf
+```
+
+## Validation Targets & Tests
+
+* **0%** feeder limit exceedance ($\le 99\text{ A}$ on a $100\text{ A}$ breaker)
+* **< 2.0 s** throttle response latency
+* **> 90%** off-peak spare capacity utilization
+* **< 6.0 s** offline charger LWT recovery
+
+Run the full unit + E2E MQTT test suite:
 ```bash
 uv run pytest -v
 ```

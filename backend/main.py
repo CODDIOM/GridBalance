@@ -8,6 +8,8 @@ live snapshots to the Web Operator Console via WebSockets.
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 import logging
 import time
 import uuid
@@ -17,7 +19,7 @@ from typing import Optional
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -87,6 +89,7 @@ class ControlCoreState:
         self.kpis = KPIMetrics()
         self._latency_samples_ms: list[float] = []
         self._last_allocations: dict[str, float] = {}
+        self.last_commands: dict[str, dict] = {}
         self._last_load_change_ts: float = time.monotonic()
 
         self.ws_clients: set[WebSocket] = set()
@@ -105,9 +108,13 @@ class ControlCoreState:
 
     def on_meter_telemetry(self, payload: dict) -> None:
         new_base = float(payload.get("base_load_a", self.base_load_a))
-        if abs(new_base - self.base_load_a) >= 1.0:
+        old_base = self.base_load_a
+        if abs(new_base - old_base) >= 1.0:
             self._last_load_change_ts = time.monotonic()
         self.base_load_a = new_base
+        if new_base > old_base + 0.5:
+            # Immediate protective throttle on base-load surge (< 50 ms)
+            self.run_control_cycle()
 
     def on_evse_telemetry(self, evse_id: str, payload: dict) -> None:
         try:
@@ -229,6 +236,7 @@ class ControlCoreState:
 
             if evse.status != EVSEStatus.OFFLINE and self.mqtt:
                 cmd = create_evse_command(evse.evse_id, idx, new_limit)
+                self.last_commands[evse.evse_id] = cmd.model_dump()
                 self.mqtt.publish_evse_command(cmd)
 
         if result.paused_ids:
@@ -241,13 +249,13 @@ class ControlCoreState:
         # Measure actual telemetry totals
         actual_ev_a = round(sum(e.current_a for e in evse_list), 2)
         managed_total_a = round(self.base_load_a + actual_ev_a, 2)
+        allocated_total_a = round(self.base_load_a + result.managed_ev_load_a, 2)
         unmanaged_total_a = round(self.base_load_a + result.unmanaged_ev_load_a, 2)
 
         # Update KPIs
         self.kpis.total_cycles += 1
-        if managed_total_a > (GRID_CONFIG.feeder_limit_a - GRID_CONFIG.safety_margin_a + 0.05):
-            # Only count exceedance if EV load is actively drawing above target
-            if actual_ev_a > 0:
+        if allocated_total_a > (GRID_CONFIG.feeder_limit_a - GRID_CONFIG.safety_margin_a + 0.05):
+            if result.managed_ev_load_a > 0:
                 self.kpis.exceedance_count += 1
         self.kpis.exceedance_pct = round(
             (self.kpis.exceedance_count / max(1, self.kpis.total_cycles)) * 100.0, 2
@@ -361,6 +369,37 @@ def get_snapshot() -> SystemSnapshot:
 @app.get("/api/history")
 def get_history(limit: int = 60) -> list[dict]:
     return state.db.recent_telemetry(limit=limit)
+
+
+@app.get("/api/export/csv")
+def export_csv(limit: int = 300):
+    rows = state.db.recent_telemetry(limit=limit)
+    buf = io.StringIO()
+    writer = csv.DictWriter(
+        buf,
+        fieldnames=[
+            "timestamp",
+            "allocation_mode",
+            "base_load_a",
+            "managed_ev_load_a",
+            "managed_total_a",
+            "unmanaged_total_a",
+            "headroom_a",
+        ],
+    )
+    writer.writeheader()
+    writer.writerows(rows)
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=gridbalance_telemetry.csv"},
+    )
+
+
+@app.get("/api/evse/{evse_id}/ocpp")
+def get_evse_ocpp(evse_id: str) -> dict:
+    return state.last_commands.get(evse_id, {"evse_id": evse_id, "status": "no_command_dispatched_yet"})
 
 
 @app.post("/api/mode")

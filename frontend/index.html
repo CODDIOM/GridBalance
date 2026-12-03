@@ -111,7 +111,7 @@
       <div class="card alerts-card">
         <div class="card-header">
           <h2>Live Alert &amp; Audit Feed</h2>
-          <span class="badge">TimescaleDB / SQLite</span>
+          <a href="/api/export/csv" class="badge" style="text-decoration:none;">&#8681; Export CSV</a>
         </div>
         <ul id="alert-list" class="alert-list">
           <li class="alert-item info">Waiting for telemetry...</li>
@@ -119,6 +119,14 @@
       </div>
     </section>
   </main>
+
+  <dialog id="ocpp-modal" class="ocpp-modal">
+    <div class="ocpp-modal-header">
+      <h3 id="ocpp-modal-title">OCPP 1.6 SetChargingProfile</h3>
+      <button onclick="document.getElementById('ocpp-modal').close()">&times;</button>
+    </div>
+    <pre id="ocpp-modal-body" class="ocpp-pre"></pre>
+  </dialog>
 
   <script src="/static/app.js"></script>
 </body>

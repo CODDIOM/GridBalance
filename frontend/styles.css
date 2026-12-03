@@ -435,3 +435,42 @@ body {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .main-grid, .bottom-grid { grid-template-columns: 1fr; }
 }
+
+.ocpp-modal {
+  margin: auto;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--teal);
+  border-radius: 12px;
+  padding: 1.25rem;
+  max-width: 620px;
+  width: 92%;
+}
+
+.ocpp-modal::backdrop {
+  background: rgba(2, 6, 23, 0.75);
+}
+
+.ocpp-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.ocpp-modal-header button {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.ocpp-pre {
+  background: #0b1120;
+  padding: 0.9rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  overflow-x: auto;
+  color: var(--teal);
+}

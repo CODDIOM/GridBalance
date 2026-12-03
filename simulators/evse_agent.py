@@ -20,6 +20,7 @@ from shared.config import (
     topic_evse_telemetry,
 )
 from shared.models import EVSEStatus, EVSETelemetry
+from shared.mqtt_config import configure_mqtt_security
 
 logger = logging.getLogger("gridbalance.evse")
 
@@ -55,6 +56,7 @@ class VirtualEVSEAgent:
             client_id=f"sim-{self.evse_id}",
             protocol=mqtt.MQTTv5,
         )
+        configure_mqtt_security(client, default_username=self.evse_id)
         # Configure MQTT v5 Last Will and Testament (LWT)
         lwt_payload = json.dumps({"evse_id": self.evse_id, "status": "offline"})
         client.will_set(topic_evse_status(self.evse_id), payload=lwt_payload, qos=1, retain=False)
