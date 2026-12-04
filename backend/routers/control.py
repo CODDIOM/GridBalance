@@ -72,6 +72,7 @@ def set_derating(request: Request, req: DeratingRequest) -> dict:
 def set_solar(request: Request, req: SolarRequest) -> dict:
     core = request.app.state.core
     core.solar_generation_a = round(max(0.0, min(40.0, req.solar_generation_a)), 1)
+    core.run_control_cycle()
     core.add_alert("info", "solar-pv", f"Solar PV self-consumption offset set to {core.solar_generation_a:.1f} A.")
     return {"solar_generation_a": core.solar_generation_a}
 
@@ -82,6 +83,7 @@ def set_bess(request: Request, req: BessRequest) -> dict:
     core.bess_discharge_a = round(max(0.0, min(20.0, req.bess_discharge_a)), 1)
     if req.bess_soc_pct is not None:
         core.bess_soc_pct = round(max(0.0, min(100.0, req.bess_soc_pct)), 1)
+    core.run_control_cycle()
     core.add_alert(
         "info",
         "bess",

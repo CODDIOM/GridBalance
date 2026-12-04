@@ -113,7 +113,8 @@ body {
 
 .mode-switch {
   display: flex;
-  background: #1e293b;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 3px;
 }
@@ -297,9 +298,9 @@ body {
 }
 
 .scenario-buttons button {
-  background: #1e293b;
+  background: var(--surface);
   color: var(--text);
-  border: 1px solid #334155;
+  border: 1px solid var(--border);
   padding: 0.45rem 0.75rem;
   border-radius: 8px;
   font-size: 0.78rem;
@@ -405,8 +406,8 @@ body {
   padding: 0.38rem 0.5rem;
   font-size: 0.75rem;
   border-radius: 6px;
-  border: 1px solid #334155;
-  background: #1e293b;
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--text);
   cursor: pointer;
 }
@@ -417,7 +418,7 @@ body {
 
 .evse-actions button.btn-danger {
   border-color: rgba(239, 68, 68, 0.5);
-  color: #fca5a5;
+  color: var(--red);
 }
 
 .alert-list {
