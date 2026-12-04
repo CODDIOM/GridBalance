@@ -1,14 +1,13 @@
 """Single-command demo launcher for GridBalance-IoT.
 
 Starts:
-  1. Mosquitto v5 MQTT Broker (127.0.0.1:1883)
+  1. Mosquitto v5 MQTT Broker (127.0.0.1:1883 — local binary or Docker fallback)
   2. FastAPI Control Core + Web Operator Console (http://127.0.0.1:8000)
   3. Virtual Edge Simulators (Feeder Meter + EVSE #1-#4)
 """
 
 from __future__ import annotations
 
-import os
 import shutil
 import signal
 import subprocess
@@ -19,32 +18,59 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def find_mosquitto() -> str:
+def find_mosquitto() -> str | None:
     candidates = [
         shutil.which("mosquitto"),
         "/opt/homebrew/opt/mosquitto/sbin/mosquitto",
         "/usr/local/opt/mosquitto/sbin/mosquitto",
+        "/usr/sbin/mosquitto",
     ]
     for c in candidates:
         if c and Path(c).exists():
             return c
-    raise FileNotFoundError("Mosquitto binary not found. Install with: brew install mosquitto")
+    return None
 
 
 def main() -> None:
     mosquitto_bin = find_mosquitto()
-    mosquitto_conf = ROOT / "infra" / "mosquitto" / "mosquitto.conf"
+    docker_bin = shutil.which("docker")
+    used_docker = False
 
     procs: list[subprocess.Popen] = []
     try:
-        print("[1/3] Starting Mosquitto v5 MQTT broker...")
-        procs.append(
-            subprocess.Popen(
-                [mosquitto_bin, "-c", str(mosquitto_conf)],
-                cwd=str(ROOT),
+        if mosquitto_bin is not None:
+            print("[1/3] Starting local Mosquitto v5 MQTT broker...")
+            mosquitto_conf = ROOT / "infra" / "mosquitto" / "mosquitto.conf"
+            procs.append(subprocess.Popen([mosquitto_bin, "-c", str(mosquitto_conf)], cwd=str(ROOT)))
+        elif docker_bin is not None:
+            print("[1/3] Local Mosquitto not found — starting Docker Mosquitto v5 container...")
+            subprocess.run([docker_bin, "rm", "-f", "gridbalance-mosquitto"], capture_output=True)
+            docker_conf = ROOT / "infra" / "mosquitto" / "mosquitto-docker.conf"
+            acl_conf = ROOT / "infra" / "mosquitto" / "acl.conf"
+            used_docker = True
+            procs.append(
+                subprocess.Popen(
+                    [
+                        docker_bin,
+                        "run",
+                        "--rm",
+                        "--name",
+                        "gridbalance-mosquitto",
+                        "-p",
+                        "1883:1883",
+                        "-v",
+                        f"{docker_conf}:/mosquitto/config/mosquitto.conf:ro",
+                        "-v",
+                        f"{acl_conf}:/mosquitto/config/acl.conf:ro",
+                        "eclipse-mosquitto:2.0",
+                    ],
+                    cwd=str(ROOT),
+                )
             )
-        )
-        time.sleep(1.0)
+        else:
+            raise FileNotFoundError("Neither mosquitto nor docker is installed.")
+
+        time.sleep(1.5)
 
         print("[2/3] Starting FastAPI Control Core & Web Console on http://127.0.0.1:8000 ...")
         procs.append(
@@ -80,6 +106,8 @@ def main() -> None:
                 p.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 p.kill()
+        if used_docker and docker_bin is not None:
+            subprocess.run([docker_bin, "rm", "-f", "gridbalance-mosquitto"], capture_output=True)
 
 
 if __name__ == "__main__":

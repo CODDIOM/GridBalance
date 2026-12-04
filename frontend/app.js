@@ -191,6 +191,9 @@ function updateDashboard(snap) {
       const phaseLabel = e.phases === 1 ? `1P-${e.assigned_phase || "L1"}` : "3P";
       const nextPhases = e.phases === 1 ? 3 : 1;
       const phaseBtn = `<button onclick="togglePhase('${e.evse_id}', ${nextPhases})">${phaseLabel} &#8644;</button>`;
+      const depMin = e.departure_minutes || 120;
+      const targetSoc = e.target_soc_pct || 80;
+      const urgentBtn = `<button onclick="setUrgent('${e.evse_id}', ${depMin <= 30 ? 120 : 30})">${depMin <= 30 ? "Normal" : "Urgent (30m)"}</button>`;
 
       return `
         <div class="evse-card">
@@ -205,11 +208,11 @@ function updateDashboard(snap) {
           </div>
           <div>
             <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;">
-              <span>Battery SoC</span><span>${e.soc_pct.toFixed(1)}%</span>
+              <span>SoC (Target ${targetSoc.toFixed(0)}% · ${depMin}m)</span><span>${e.soc_pct.toFixed(1)}%</span>
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${urgentBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
         </div>
       `;
     })
@@ -295,6 +298,14 @@ async function togglePhase(evseId, phases) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "set_phase", phases, assigned_phase: "L1" }),
+  });
+}
+
+async function setUrgent(evseId, departure_minutes) {
+  await fetch(`/api/evse/${evseId}/action`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "set_schedule", target_soc_pct: 90.0, departure_minutes }),
   });
 }
 

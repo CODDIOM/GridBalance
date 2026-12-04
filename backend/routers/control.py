@@ -23,8 +23,10 @@ class ScenarioRequest(BaseModel):
 
 
 class EVSEActionRequest(BaseModel):
-    action: str  # "plug", "unplug", "disconnect", "reconnect", "set_soc", "set_phase"
+    action: str  # "plug", "unplug", "disconnect", "reconnect", "set_soc", "set_phase", "set_schedule"
     soc_pct: Optional[float] = None
+    target_soc_pct: Optional[float] = None
+    departure_minutes: Optional[int] = None
     priority: Optional[int] = None
     phases: Optional[int] = None
     assigned_phase: Optional[str] = None
@@ -166,6 +168,10 @@ def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
     payload: dict = {"type": req.action, "evse_id": evse_id}
     if req.soc_pct is not None:
         payload["soc_pct"] = req.soc_pct
+    if req.target_soc_pct is not None:
+        payload["target_soc_pct"] = req.target_soc_pct
+    if req.departure_minutes is not None:
+        payload["departure_minutes"] = req.departure_minutes
     if req.priority is not None:
         payload["priority"] = req.priority
     if req.phases is not None:

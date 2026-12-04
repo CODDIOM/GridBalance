@@ -41,6 +41,8 @@ class EVSETelemetry(BaseModel):
     current_a: float = Field(ge=0.0, le=32.0)
     power_kw: float = Field(ge=0.0)
     soc_pct: float = Field(ge=0.0, le=100.0)
+    target_soc_pct: float = Field(default=80.0, ge=10.0, le=100.0)
+    departure_minutes: int = Field(default=120, ge=5, le=1440)
     priority: int = Field(default=1, ge=1, le=10)
     phases: int = Field(default=3, ge=1, le=3)
     assigned_phase: Literal["L1", "L2", "L3"] = "L1"

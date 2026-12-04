@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 2s
+
+scrape_configs:
+  - job_name: "gridbalance_control_core"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["backend:8000"]

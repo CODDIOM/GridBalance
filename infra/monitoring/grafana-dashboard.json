@@ -1,0 +1,42 @@
+{
+  "title": "GridBalance-IoT · Smart EV Load Balancer",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "gauge",
+      "title": "Feeder Managed Load (A)",
+      "targets": [{ "expr": "gridbalance_feeder_managed_a" }],
+      "fieldConfig": { "defaults": { "min": 0, "max": 100, "unit": "amp" } }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Available EV Headroom (A)",
+      "targets": [{ "expr": "gridbalance_feeder_headroom_a" }]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "DER Offsets (Solar PV & BESS)",
+      "targets": [
+        { "expr": "gridbalance_solar_generation_a", "legendFormat": "Solar PV (A)" },
+        { "expr": "gridbalance_bess_discharge_a", "legendFormat": "BESS (A)" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Breaker Exceedance (%)",
+      "targets": [{ "expr": "gridbalance_exceedance_pct" }]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Total EV Energy Delivered (kWh)",
+      "targets": [{ "expr": "gridbalance_total_energy_kwh" }]
+    }
+  ]
+}

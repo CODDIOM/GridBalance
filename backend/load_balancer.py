@@ -144,7 +144,7 @@ class LoadBalancer:
                 e.evse_id: (
                     1.0
                     if mode == AllocationMode.EQUAL
-                    else max(1.0, (105.0 - e.soc_pct) * e.priority)
+                    else self._soc_urgency_weight(e)
                 )
                 for e in unsaturated
             }
@@ -170,3 +170,10 @@ class LoadBalancer:
 
         # Floor to 0.1 A so per-phase sum never exceeds headroom_a
         return {k: int(v * 10) / 10.0 for k, v in result.items()}
+
+    @staticmethod
+    def _soc_urgency_weight(e: EVSETelemetry) -> float:
+        """Combine SoC deficit, operator priority, and departure-time urgency."""
+        needed_soc = max(5.0, e.target_soc_pct - e.soc_pct)
+        urgency = (needed_soc / max(15, e.departure_minutes)) * 60.0
+        return max(1.0, (105.0 - e.soc_pct) * e.priority * (1.0 + urgency * 0.25))

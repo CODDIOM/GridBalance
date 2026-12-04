@@ -34,8 +34,9 @@ def _find_mosquitto() -> str | None:
 @pytest.mark.asyncio
 async def test_e2e_kpi_targets_and_lwt_recovery(tmp_path: Path, monkeypatch):
     mosquitto_bin = _find_mosquitto()
-    if mosquitto_bin is None:
-        pytest.skip("Mosquitto binary not available")
+    use_docker = mosquitto_bin is None and os.getenv("GRIDBALANCE_DOCKER_E2E") == "1" and shutil.which("docker") is not None
+    if mosquitto_bin is None and not use_docker:
+        pytest.skip("Mosquitto binary not available (set GRIDBALANCE_DOCKER_E2E=1 to run via Docker)")
 
     import socket
 

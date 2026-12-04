@@ -41,6 +41,8 @@ class VirtualEVSEAgent:
 
         self.connected_vehicle = initial_connected
         self.soc_pct = initial_soc_pct
+        self.target_soc_pct: float = 80.0
+        self.departure_minutes: int = 120
         self.priority = priority
         self.phases: int = 3
         self.assigned_phase: str = "L1"
@@ -112,6 +114,11 @@ class VirtualEVSEAgent:
                 self.connected_vehicle = False
             elif action == "set_soc" and "soc_pct" in data:
                 self.soc_pct = float(data["soc_pct"])
+            elif action == "set_schedule":
+                if "target_soc_pct" in data:
+                    self.target_soc_pct = max(10.0, min(100.0, float(data["target_soc_pct"])))
+                if "departure_minutes" in data:
+                    self.departure_minutes = max(5, min(1440, int(data["departure_minutes"])))
             elif action == "set_phase":
                 if "phases" in data:
                     self.phases = 1 if int(data["phases"]) == 1 else 3
@@ -187,6 +194,8 @@ class VirtualEVSEAgent:
             current_a=round(current_a, 1),
             power_kw=power_kw,
             soc_pct=round(self.soc_pct, 1),
+            target_soc_pct=round(self.target_soc_pct, 1),
+            departure_minutes=self.departure_minutes,
             priority=self.priority,
             phases=self.phases,
             assigned_phase=self.assigned_phase,  # type: ignore[arg-type]

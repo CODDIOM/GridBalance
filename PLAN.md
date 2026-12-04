@@ -140,3 +140,35 @@
 
 ## Phase 38 — `PLAN.md` Sync & `v1.2.0` Release Prep ✅
 - [x] Mark Phases 29–38 complete in `PLAN.md` and push to `origin master`.
+
+---
+
+## Phase 39 — `scripts/run_demo.py` Docker Mosquitto Fallback ✅
+- [x] Automatically fall back to `docker run eclipse-mosquitto:2.0` in `scripts/run_demo.py` when local `mosquitto` binary is unavailable.
+
+## Phase 40 — Departure-Time & Target-SoC Urgency Weighting ✅
+- [x] Add `target_soc_pct` & `departure_minutes` to `EVSETelemetry` and factor departure urgency into `SoC-Priority` water-filling.
+
+## Phase 41 — EVSE Schedule Action API & Simulator Support ✅
+- [x] Support `set_schedule` in `simulators/evse_agent.py` and `POST /api/evse/{evse_id}/action`.
+
+## Phase 42 — Web UI Departure/Target-SoC Badge & Quick-Set Control ✅
+- [x] Display target SoC & departure time and add a quick `Urgent (30m)` toggle on EVSE cards in `frontend/app.js`.
+
+## Phase 43 — Physical Edge Hardware Client (`edge_hw/`) ✅
+- [x] Add `edge_hw/esp32_mqtt_node.py` and `edge_hw/README.md` for Raspberry Pi / ESP32 MQTT v5 integration.
+
+## Phase 44 — Prometheus + Grafana Observability Stack (`infra/monitoring/`) ✅
+- [x] Add `infra/monitoring/prometheus.yml` and `infra/monitoring/grafana-dashboard.json` for `/metrics` visualization.
+
+## Phase 45 — E2E Stress Test Docker Support ✅
+- [x] Allow `tests/test_stress_simulation.py` to use Docker Mosquitto when `GRIDBALANCE_DOCKER_E2E=1` is set.
+
+## Phase 46 — Comprehensive Test Suite for Phases 39–44 ✅
+- [x] Add `tests/test_phases_39_44.py` covering departure-time urgency, `set_schedule`, `edge_hw`, and monitoring configs.
+
+## Phase 47 — Full Verification & Benchmark Refresh ✅
+- [x] Refresh `docs/BENCHMARK_REPORT.md` and run `uv run pytest -v`.
+
+## Phase 48 — `PLAN.md` Sync & `v1.3.0` Release Prep ✅
+- [x] Mark Phases 39–48 complete in `PLAN.md` and push to `origin master`.
