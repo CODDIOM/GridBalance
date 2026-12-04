@@ -163,7 +163,23 @@
       <div class="card alerts-card">
         <div class="card-header">
           <h2>Live Alert &amp; Audit Feed</h2>
-          <a href="/api/export/csv" class="badge" style="text-decoration:none;">&#8681; Export CSV</a>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <a href="/api/export/csv" class="badge" style="text-decoration:none;">&#8681; CSV</a>
+            <a href="/api/export/audit" class="badge" style="text-decoration:none;">&#8681; Audit JSON</a>
+            <button class="badge" style="cursor:pointer;border:none;" onclick="clearAlerts()">Clear</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button class="badge" style="cursor:pointer;border:none;" onclick="setAlertFilter('all')">All</button>
+          <button class="badge" style="cursor:pointer;border:none;" onclick="setAlertFilter('critical')">Critical</button>
+          <button class="badge" style="cursor:pointer;border:none;" onclick="setAlertFilter('warning')">Warning</button>
+          <button class="badge" style="cursor:pointer;border:none;" onclick="setAlertFilter('info')">Info</button>
+          <select id="sim-speed-select" class="badge" style="cursor:pointer;border:none;" onchange="setSimSpeed(this.value)">
+            <option value="1">Sim: 1x</option>
+            <option value="2">Sim: 2x</option>
+            <option value="5">Sim: 5x</option>
+            <option value="paused">Sim: Pause</option>
+          </select>
         </div>
         <ul id="alert-list" class="alert-list">
           <li class="alert-item info">Waiting for telemetry...</li>

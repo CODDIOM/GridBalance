@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 import uuid
 from typing import Optional
@@ -30,12 +31,22 @@ logger = logging.getLogger("gridbalance.core")
 class ControlCoreState:
     """Holds live EVSE/meter state, runs the 2 s control cycle, and tracks KPIs & sessions."""
 
-    def __init__(self, db_path: str = "gridbalance.db") -> None:
+    def __init__(self, db_path: str | None = None) -> None:
+        resolved_db = db_path if db_path is not None else os.getenv("GRIDBALANCE_DB_PATH", "gridbalance.db")
         self.load_balancer = LoadBalancer(GRID_CONFIG)
-        self.db = TelemetryDatabase(db_path)
+        self.db = TelemetryDatabase(resolved_db)
         self.allocation_mode: AllocationMode = AllocationMode.EQUAL
         self.base_load_a: float = 45.0
         self.transformer_temp_c: float = 45.0
+        self.safety_margin_a: float = GRID_CONFIG.safety_margin_a
+        self.tariff_rates: dict[str, float] = {
+            "off_peak": 1.85,
+            "standard": 3.20,
+            "peak": 4.90,
+        }
+        self.sim_speed_multiplier: float = 1.0
+        self.sim_paused: bool = False
+        self.peak_shaved_a: float = 0.0
         self.total_energy_kwh: float = 0.0
         self.estimated_cost_saved_tl: float = 0.0
         self.active_scenario: str = "daytime_peak"
@@ -218,10 +229,53 @@ class ControlCoreState:
 
     def _tou_tariff(self) -> tuple[str, float]:
         if self.base_load_a <= 30.0:
-            return "off_peak", 1.85
+            return "off_peak", self.tariff_rates["off_peak"]
         if self.base_load_a <= 55.0:
-            return "standard", 3.20
-        return "peak", 4.90
+            return "standard", self.tariff_rates["standard"]
+        return "peak", self.tariff_rates["peak"]
+
+    def get_analytics(self) -> dict:
+        sessions = self.db.list_sessions(limit=100)
+        evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
+        effective_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c)
+        phase_util = {
+            p: round(
+                min(
+                    100.0,
+                    ((self.base_load_a + sum(e.current_a for e in evse_list if p in evse_phases(e))) / max(1.0, effective_limit))
+                    * 100.0,
+                ),
+                1,
+            )
+            for p in ("L1", "L2", "L3")
+        }
+        return {
+            "peak_shaved_a": round(self.peak_shaved_a, 2),
+            "peak_shaved_kw": three_phase_kw(self.peak_shaved_a),
+            "total_energy_kwh": round(self.total_energy_kwh, 3),
+            "estimated_cost_saved_tl": round(self.estimated_cost_saved_tl, 2),
+            "phase_utilization_pct": phase_util,
+            "active_sessions": sum(1 for s in sessions if s.get("status") == "active"),
+            "completed_sessions": sum(1 for s in sessions if s.get("status") == "completed"),
+            "kpis": self.kpis.model_dump(),
+        }
+
+    def get_audit_bundle(self) -> dict:
+        return {
+            "generated_at": utc_now_iso(),
+            "site_config": {
+                "site_id": GRID_CONFIG.site_id,
+                "feeder_limit_a": GRID_CONFIG.feeder_limit_a,
+                "effective_feeder_limit_a": self.load_balancer.effective_feeder_limit(self.transformer_temp_c),
+                "safety_margin_a": self.safety_margin_a,
+                "allocation_mode": self.allocation_mode.value,
+                "tariff_rates": self.tariff_rates,
+            },
+            "analytics": self.get_analytics(),
+            "recent_alerts": [a.model_dump() for a in self.alerts[:25]],
+            "sessions": self.db.list_sessions(limit=50),
+            "last_ocpp_commands": self.last_commands,
+        }
 
     def run_control_cycle(self) -> SystemSnapshot:
         cycle_start = time.perf_counter()
@@ -267,6 +321,7 @@ class ControlCoreState:
         cycle_kwh = (three_phase_kw(actual_ev_a) * GRID_CONFIG.control_loop_interval_s) / 3600.0
         self.total_energy_kwh = round(self.total_energy_kwh + cycle_kwh, 4)
         shaved_a = max(0.0, unmanaged_total_a - max(managed_total_a, effective_limit_a))
+        self.peak_shaved_a = max(self.peak_shaved_a, shaved_a)
         if unmanaged_total_a > effective_limit_a and actual_ev_a > 0:
             self.estimated_cost_saved_tl = round(
                 self.estimated_cost_saved_tl

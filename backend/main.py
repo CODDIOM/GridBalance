@@ -16,12 +16,13 @@ from typing import Optional
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.control_core import ControlCoreState
 from backend.mqtt_worker import MQTTWorker
+from backend.ocpp_ws import handle_ocpp_websocket
 from shared.config import GRID_CONFIG
 from shared.models import AllocationMode, SystemSnapshot
 
@@ -40,13 +41,25 @@ class ScenarioRequest(BaseModel):
 
 
 class EVSEActionRequest(BaseModel):
-    action: str  # "plug", "unplug", "disconnect", "reconnect", "set_soc"
+    action: str  # "plug", "unplug", "disconnect", "reconnect", "set_soc", "set_phase"
     soc_pct: Optional[float] = None
     priority: Optional[int] = None
+    phases: Optional[int] = None
+    assigned_phase: Optional[str] = None
 
 
 class DeratingRequest(BaseModel):
     transformer_temp_c: float
+
+
+class ConfigUpdateRequest(BaseModel):
+    safety_margin_a: Optional[float] = None
+    tariff_rates: Optional[dict[str, float]] = None
+
+
+class SimSpeedRequest(BaseModel):
+    speed_multiplier: float = 1.0
+    paused: bool = False
 
 
 state = ControlCoreState()
@@ -148,6 +161,69 @@ def get_sessions(limit: int = 20) -> list[dict]:
     return state.db.list_sessions(limit=limit)
 
 
+@app.get("/api/config")
+def get_config() -> dict:
+    return {
+        "site_id": GRID_CONFIG.site_id,
+        "feeder_limit_a": GRID_CONFIG.feeder_limit_a,
+        "safety_margin_a": state.safety_margin_a,
+        "allocation_mode": state.allocation_mode.value,
+        "tariff_rates": state.tariff_rates,
+        "sim_speed_multiplier": state.sim_speed_multiplier,
+        "sim_paused": state.sim_paused,
+    }
+
+
+@app.post("/api/config")
+def update_config(req: ConfigUpdateRequest) -> dict:
+    if req.safety_margin_a is not None:
+        state.safety_margin_a = max(0.5, min(15.0, req.safety_margin_a))
+    if req.tariff_rates is not None:
+        for k in ("off_peak", "standard", "peak"):
+            if k in req.tariff_rates:
+                state.tariff_rates[k] = max(0.1, float(req.tariff_rates[k]))
+    state.add_alert("info", "config", "Site configuration updated.")
+    return get_config()
+
+
+@app.get("/api/analytics")
+def get_analytics() -> dict:
+    return state.get_analytics()
+
+
+@app.get("/api/export/audit")
+def export_audit() -> JSONResponse:
+    return JSONResponse(
+        content=state.get_audit_bundle(),
+        headers={"Content-Disposition": "attachment; filename=gridbalance_audit.json"},
+    )
+
+
+@app.post("/api/sim/speed")
+def set_sim_speed(req: SimSpeedRequest) -> dict:
+    state.sim_speed_multiplier = max(0.5, min(10.0, req.speed_multiplier))
+    state.sim_paused = req.paused
+    state._send_sim_action(
+        {
+            "type": "set_sim_speed",
+            "speed_multiplier": state.sim_speed_multiplier,
+            "paused": state.sim_paused,
+        }
+    )
+    state.add_alert(
+        "info",
+        "simulator",
+        f"Simulation speed set to {state.sim_speed_multiplier:.1f}x ({'paused' if state.sim_paused else 'running'}).",
+    )
+    return {"speed_multiplier": state.sim_speed_multiplier, "paused": state.sim_paused}
+
+
+@app.delete("/api/alerts")
+def clear_alerts() -> dict:
+    state.alerts.clear()
+    return {"status": "cleared"}
+
+
 @app.post("/api/derating")
 def set_derating(req: DeratingRequest) -> dict:
     state.transformer_temp_c = max(20.0, min(105.0, req.transformer_temp_c))
@@ -224,9 +300,18 @@ def evse_action(evse_id: str, req: EVSEActionRequest) -> dict:
         payload["soc_pct"] = req.soc_pct
     if req.priority is not None:
         payload["priority"] = req.priority
+    if req.phases is not None:
+        payload["phases"] = req.phases
+    if req.assigned_phase is not None:
+        payload["assigned_phase"] = req.assigned_phase
     state._send_sim_action(payload)
     state.add_alert("info", evse_id, f"Operator action '{req.action}' sent to {evse_id}.")
     return {"status": "sent", "payload": payload}
+
+
+@app.websocket("/ocpp/{evse_id}")
+async def ocpp_endpoint(ws: WebSocket, evse_id: str) -> None:
+    await handle_ocpp_websocket(ws, evse_id, state)
 
 
 @app.websocket("/ws")

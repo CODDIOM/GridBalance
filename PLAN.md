@@ -75,3 +75,36 @@
 
 ## Phase 18 — L1 / L2 / L3 Per-Phase Current Monitoring ✅
 - [x] Added `phases` (1-phase / 3-phase) to `EVSETelemetry` and live `L1 / L2 / L3` per-phase load calculation (`phase_loads_a`) to `SystemSnapshot` and Web UI.
+
+---
+
+## Phase 19 — Phase-Aware UI Controls & 1P/3P EVSE Simulation ✅
+- [x] Support `set_phase` (`phases: 1|3`, `assigned_phase: L1|L2|L3`) in `simulators/evse_agent.py` and `POST /api/evse/{evse_id}/action`.
+- [x] Display per-EVSE phase badges (`3P` / `1P-L1` / `1P-L2` / `1P-L3`) and phase-toggle controls in `frontend/index.html` & `frontend/app.js`.
+
+## Phase 20 — Configurable Site & Tariff Settings API ✅
+- [x] Add `GET /api/config` and `POST /api/config` for runtime inspection and adjustment of `safety_margin_a` and ToU tariff rates.
+
+## Phase 21 — OCPP 1.6J WebSocket Charge Point Adapter ✅
+- [x] Add `backend/ocpp_ws.py` exposing `ws://.../ocpp/{evse_id}` for `BootNotification`, `Heartbeat`, `StatusNotification`, and `MeterValues` frames.
+
+## Phase 22 — Automated Peak-Shaving & Energy Analytics Endpoint ✅
+- [x] Add `GET /api/analytics` returning peak shaved (A/kW), total energy (kWh), cost saved (TL), per-phase utilization, and session counts.
+
+## Phase 23 — JSON Audit Bundle & Compliance Report Export ✅
+- [x] Add `GET /api/export/audit` and an **Export Audit JSON** button in the Web UI.
+
+## Phase 24 — Simulation Speed Multiplier (`1x / 2x / 5x`) & Pause Control ✅
+- [x] Add `POST /api/sim/speed` and speed-multiplier handling in `simulators/evse_agent.py` & `simulators/meter_agent.py`.
+
+## Phase 25 — Alert Feed Severity Filtering & Clear Action ✅
+- [x] Add `DELETE /api/alerts` and severity filter pills (`All`, `Critical`, `Warning`, `Info`) in the Web UI.
+
+## Phase 26 — In-Memory SQLite Test Isolation ✅
+- [x] Support `:memory:` SQLite in `backend/database.py` and `ControlCoreState` so unit tests do not pollute the workspace with `gridbalance.db`.
+
+## Phase 27 — Comprehensive Test Suite for Phases 19–26 ✅
+- [x] Add `tests/test_phases_19_26.py` covering OCPP 1.6J WebSocket, analytics, audit export, config, sim speed, and 1P/3P phase simulation.
+
+## Phase 28 — Benchmark Report Refresh & `v1.1.0` Release Prep ✅
+- [x] Refresh `docs/BENCHMARK_REPORT.md` & `docs/stress_test_report.csv`, verify `uv run pytest -v`, and sync `PLAN.md`.

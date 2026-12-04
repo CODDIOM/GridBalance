@@ -24,6 +24,8 @@ class VirtualFeederMeter:
         self.host = os.getenv("MQTT_HOST", "127.0.0.1")
         self.port = int(os.getenv("MQTT_PORT", "1883"))
         self.base_load_a = initial_base_load_a
+        self.speed_multiplier: float = 1.0
+        self.sim_paused: bool = False
         self._running = True
 
         self._client = mqtt.Client(
@@ -47,6 +49,9 @@ class VirtualFeederMeter:
             return
         if data.get("type") == "set_base_load" and "base_load_a" in data:
             self.base_load_a = max(0.0, min(GRID_CONFIG.feeder_limit_a, float(data["base_load_a"])))
+        elif data.get("type") == "set_sim_speed":
+            self.speed_multiplier = max(0.5, min(10.0, float(data.get("speed_multiplier", 1.0))))
+            self.sim_paused = bool(data.get("paused", False))
 
     async def run(self) -> None:
         self._client.connect_async(self.host, self.port, keepalive=15)

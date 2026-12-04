@@ -1,0 +1,105 @@
+"""Lightweight OCPP 1.6J WebSocket Charge Point Adapter for GridBalance-IoT."""
+
+from __future__ import annotations
+
+import json
+import time
+from typing import TYPE_CHECKING
+
+from fastapi import WebSocket, WebSocketDisconnect
+
+from shared.config import three_phase_kw
+from shared.models import EVSEStatus, utc_now_iso
+
+if TYPE_CHECKING:
+    from backend.control_core import ControlCoreState
+
+_OCPP_STATUS_MAP: dict[str, EVSEStatus] = {
+    "Available": EVSEStatus.IDLE,
+    "Preparing": EVSEStatus.IDLE,
+    "Charging": EVSEStatus.CHARGING,
+    "SuspendedEVSE": EVSEStatus.PAUSED_BY_LB,
+    "SuspendedEV": EVSEStatus.PAUSED_BY_LB,
+    "Finishing": EVSEStatus.FULL,
+    "Faulted": EVSEStatus.OFFLINE,
+    "Unavailable": EVSEStatus.OFFLINE,
+}
+
+
+def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | None:
+    """Parse an OCPP 1.6J CALL frame and return a serialized CALLRESULT/CALLERROR."""
+    try:
+        frame = json.loads(raw)
+    except Exception:
+        return None
+
+    if not isinstance(frame, list) or len(frame) < 4 or frame[0] != 2:
+        return None
+
+    unique_id = str(frame[1])
+    action = str(frame[2])
+    payload = frame[3] if isinstance(frame[3], dict) else {}
+    now_iso = utc_now_iso()
+
+    if action == "BootNotification":
+        core.last_seen[evse_id] = time.monotonic()
+        core.add_alert("info", evse_id, f"OCPP 1.6J BootNotification accepted ({payload.get('chargePointModel', 'CP')}).")
+        return json.dumps([3, unique_id, {"status": "Accepted", "currentTime": now_iso, "interval": 10}])
+
+    if action == "Heartbeat":
+        core.last_seen[evse_id] = time.monotonic()
+        return json.dumps([3, unique_id, {"currentTime": now_iso}])
+
+    if action == "StatusNotification":
+        ocpp_status = str(payload.get("status", "Available"))
+        mapped = _OCPP_STATUS_MAP.get(ocpp_status, EVSEStatus.IDLE)
+        if evse_id in core.evses:
+            evse = core.evses[evse_id]
+            evse.status = mapped
+            evse.connected_vehicle = mapped in (EVSEStatus.CHARGING, EVSEStatus.PAUSED_BY_LB, EVSEStatus.FULL)
+            core.last_seen[evse_id] = time.monotonic()
+        return json.dumps([3, unique_id, {}])
+
+    if action == "MeterValues":
+        if evse_id in core.evses:
+            evse = core.evses[evse_id]
+            current_a = evse.current_a
+            soc_pct = evse.soc_pct
+            for mv in payload.get("meterValue", []):
+                for sv in mv.get("sampledValue", []):
+                    measurand = sv.get("measurand", "Current.Import")
+                    try:
+                        val = float(sv["value"])
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                    if measurand == "Current.Import":
+                        current_a = max(0.0, min(32.0, val))
+                    elif measurand == "SoC":
+                        soc_pct = max(0.0, min(100.0, val))
+            updated = evse.model_copy(
+                update={
+                    "current_a": round(current_a, 1),
+                    "power_kw": three_phase_kw(current_a),
+                    "soc_pct": round(soc_pct, 1),
+                    "status": EVSEStatus.CHARGING if current_a > 0 else evse.status,
+                    "connected_vehicle": True,
+                }
+            )
+            core.on_evse_telemetry(evse_id, updated.model_dump())
+        return json.dumps([3, unique_id, {}])
+
+    return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
+
+
+async def handle_ocpp_websocket(ws: WebSocket, evse_id: str, core: ControlCoreState) -> None:
+    """Accept an OCPP 1.6J Charge Point WebSocket connection and process frames."""
+    subprotocol = "ocpp1.6" if "ocpp1.6" in ws.headers.get("sec-websocket-protocol", "") else None
+    await ws.accept(subprotocol=subprotocol)
+    try:
+        while True:
+            raw = await ws.receive_text()
+            reply = process_ocpp_frame(evse_id, raw, core)
+            if reply is not None:
+                await ws.send_text(reply)
+    except WebSocketDisconnect:
+        pass

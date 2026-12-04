@@ -7,7 +7,7 @@ Generated from `scripts/generate_report.py` using the production `LoadBalancer` 
 | KPI Target | Proposal Goal | Measured Result | Status |
 | :--- | :--- | :--- | :--- |
 | Feeder Limit Exceedance | `0%` ($\le 99\text{ A}$) | `0.0%` | ✅ PASS |
-| Throttle Computation Latency | `< 2,000 ms` | `0.003 ms` avg | ✅ PASS |
+| Throttle Computation Latency | `< 2,000 ms` | `0.01 ms` avg | ✅ PASS |
 | Off-Peak Night Utilization | `> 90%` | `100.0%` (`64 A / 64 A`) | ✅ PASS |
 | Offline LWT Recovery | `< 6.0 s` | Verified `< 0.5 s` in E2E test | ✅ PASS |
 

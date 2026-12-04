@@ -42,6 +42,10 @@ class VirtualEVSEAgent:
         self.connected_vehicle = initial_connected
         self.soc_pct = initial_soc_pct
         self.priority = priority
+        self.phases: int = 3
+        self.assigned_phase: str = "L1"
+        self.speed_multiplier: float = 1.0
+        self.sim_paused: bool = False
         self.allocated_limit_a = GRID_CONFIG.evse_max_current_a
         self.command_mode = "charge"
         self.last_command_ts = time.monotonic()
@@ -88,10 +92,14 @@ class VirtualEVSEAgent:
             self.last_command_ts = time.monotonic()
 
         elif msg.topic == "site1/sim/control":
+            action = data.get("type")
+            if action == "set_sim_speed":
+                self.speed_multiplier = max(0.5, min(10.0, float(data.get("speed_multiplier", 1.0))))
+                self.sim_paused = bool(data.get("paused", False))
+                return
             target = data.get("evse_id")
             if target != self.evse_id:
                 return
-            action = data.get("type")
             if action == "plug":
                 self.connected_vehicle = True
                 if "soc_pct" in data:
@@ -104,6 +112,11 @@ class VirtualEVSEAgent:
                 self.connected_vehicle = False
             elif action == "set_soc" and "soc_pct" in data:
                 self.soc_pct = float(data["soc_pct"])
+            elif action == "set_phase":
+                if "phases" in data:
+                    self.phases = 1 if int(data["phases"]) == 1 else 3
+                if "assigned_phase" in data and data["assigned_phase"] in ("L1", "L2", "L3"):
+                    self.assigned_phase = data["assigned_phase"]
             elif action == "disconnect":
                 self._simulate_abrupt_drop()
             elif action == "reconnect":
@@ -158,13 +171,16 @@ class VirtualEVSEAgent:
                 GRID_CONFIG.evse_min_current_a,
                 min(GRID_CONFIG.evse_max_current_a, effective_limit),
             )
-            # Increment SoC based on 3-phase power (scaled slightly for visible demo progress)
-            power_kw = three_phase_kw(current_a)
-            delta_kwh = (power_kw * dt_s) / 3600.0
-            # 10x time compression for SoC bar visibility during live demo
-            self.soc_pct = min(100.0, round(self.soc_pct + (delta_kwh / GRID_CONFIG.default_battery_kwh) * 100.0 * 10.0, 2))
+            # Increment SoC based on 1-phase or 3-phase power (scaled for demo visibility)
+            power_kw = self._compute_power_kw(current_a)
+            if not self.sim_paused:
+                delta_kwh = (power_kw * dt_s * self.speed_multiplier) / 3600.0
+                self.soc_pct = min(
+                    100.0,
+                    round(self.soc_pct + (delta_kwh / GRID_CONFIG.default_battery_kwh) * 100.0 * 10.0, 2),
+                )
 
-        power_kw = three_phase_kw(current_a)
+        power_kw = self._compute_power_kw(current_a)
         return EVSETelemetry(
             evse_id=self.evse_id,
             status=status,
@@ -172,9 +188,16 @@ class VirtualEVSEAgent:
             power_kw=power_kw,
             soc_pct=round(self.soc_pct, 1),
             priority=self.priority,
+            phases=self.phases,
+            assigned_phase=self.assigned_phase,  # type: ignore[arg-type]
             allocated_limit_a=round(effective_limit, 1),
             connected_vehicle=self.connected_vehicle,
         )
+
+    def _compute_power_kw(self, current_a: float) -> float:
+        if self.phases == 1:
+            return round(((GRID_CONFIG.voltage_v / 1.7320508075688772) * current_a) / 1000.0, 2)
+        return three_phase_kw(current_a)
 
     async def run(self) -> None:
         self._client.connect_async(self.host, self.port, keepalive=4)

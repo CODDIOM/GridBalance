@@ -184,10 +184,14 @@ function updateDashboard(snap) {
         ? `<button onclick="evseAction('${e.evse_id}', 'reconnect')">Reconnect</button>`
         : `<button class="btn-danger" onclick="evseAction('${e.evse_id}', 'disconnect')">Drop (LWT)</button>`;
 
+      const phaseLabel = e.phases === 1 ? `1P-${e.assigned_phase || "L1"}` : "3P";
+      const nextPhases = e.phases === 1 ? 3 : 1;
+      const phaseBtn = `<button onclick="togglePhase('${e.evse_id}', ${nextPhases})">${phaseLabel} &#8644;</button>`;
+
       return `
         <div class="evse-card">
           <div class="evse-header">
-            <span class="evse-title">${e.evse_id.toUpperCase()}</span>
+            <span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span></span>
             <span class="evse-status status-${e.status}">${e.status.replace("_", " ")}</span>
           </div>
           <div class="evse-metrics">
@@ -201,7 +205,7 @@ function updateDashboard(snap) {
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions">${plugBtn}${netBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
         </div>
       `;
     })
@@ -209,8 +213,10 @@ function updateDashboard(snap) {
 
   // Alerts
   const alertList = document.getElementById("alert-list");
-  if (snap.alerts.length > 0) {
-    alertList.innerHTML = snap.alerts
+  const filter = window._alertFilter || "all";
+  const filteredAlerts = filter === "all" ? snap.alerts : snap.alerts.filter((a) => a.severity === filter);
+  if (filteredAlerts.length > 0) {
+    alertList.innerHTML = filteredAlerts
       .map(
         (a) => `
         <li class="alert-item ${a.severity}">
@@ -219,6 +225,8 @@ function updateDashboard(snap) {
         </li>`
       )
       .join("");
+  } else {
+    alertList.innerHTML = `<li class="alert-item info">No alerts matching filter (${filter}).</li>`;
   }
 }
 
@@ -259,6 +267,32 @@ async function evseAction(evseId, action) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action }),
+  });
+}
+
+async function togglePhase(evseId, phases) {
+  await fetch(`/api/evse/${evseId}/action`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "set_phase", phases, assigned_phase: "L1" }),
+  });
+}
+
+function setAlertFilter(severity) {
+  window._alertFilter = severity;
+}
+
+async function clearAlerts() {
+  await fetch("/api/alerts", { method: "DELETE" });
+}
+
+async function setSimSpeed(val) {
+  const paused = val === "paused";
+  const speed_multiplier = paused ? 1.0 : Number(val);
+  await fetch("/api/sim/speed", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ speed_multiplier, paused }),
   });
 }
 

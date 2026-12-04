@@ -34,8 +34,9 @@ class TelemetryDatabase:
                 logger.warning("TimescaleDB unavailable (%s); falling back to SQLite.", exc)
 
         if not self._is_pg:
-            self.db_path = Path(db_path)
-            self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
+            target = ":memory:" if db_path == ":memory:" else str(Path(db_path))
+            self.db_path = Path(db_path) if db_path != ":memory:" else None
+            self._conn = sqlite3.connect(target, check_same_thread=False)
 
         self._init_schema()
 
