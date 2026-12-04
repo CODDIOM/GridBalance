@@ -5,7 +5,7 @@ services:
       - "1883:1883"
       - "9001:9001"
     volumes:
-      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/mosquitto/mosquitto-docker.conf:/mosquitto/config/mosquitto.conf:ro
       - ./infra/mosquitto/acl.conf:/mosquitto/config/acl.conf:ro
 
   timescaledb:

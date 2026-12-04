@@ -11,6 +11,8 @@ def make_evse(
     status: EVSEStatus = EVSEStatus.CHARGING,
     connected: bool = True,
     priority: int = 1,
+    phases: int = 3,
+    assigned_phase: str = "L1",
 ) -> EVSETelemetry:
     return EVSETelemetry(
         evse_id=evse_id,
@@ -19,6 +21,8 @@ def make_evse(
         power_kw=0.0,
         soc_pct=soc_pct,
         priority=priority,
+        phases=phases,
+        assigned_phase=assigned_phase,  # type: ignore[arg-type]
         allocated_limit_a=32.0,
         connected_vehicle=connected,
     )
@@ -110,3 +114,28 @@ def test_ocpp_set_charging_profile_mapping():
     pause_cmd = create_evse_command("evse-4", connector_id=4, allocated_limit_a=0.0)
     assert pause_cmd.mode == "pause"
     assert pause_cmd.allocated_limit_a == 0.0
+
+
+def test_phase_aware_independent_1phase_evses_get_full_32a():
+    lb = LoadBalancer()
+    evses = [
+        make_evse("evse-1", phases=1, assigned_phase="L1"),
+        make_evse("evse-2", phases=1, assigned_phase="L2"),
+    ]
+    # 60 A base -> 39 A headroom per phase; since L1 and L2 are independent, both get 32 A
+    res = lb.compute_allocations(base_load_a=60.0, evses=evses, mode=AllocationMode.EQUAL)
+    assert res.allocations["evse-1"] == 32.0
+    assert res.allocations["evse-2"] == 32.0
+
+
+def test_phase_aware_mixed_1phase_and_3phase_protects_l1():
+    lb = LoadBalancer()
+    evses = [
+        make_evse("evse-1", phases=1, assigned_phase="L1"),
+        make_evse("evse-2", phases=3),
+    ]
+    # Both share L1 (39 A headroom) -> 19.5 A each, L1 total = 60 + 39 = 99 A
+    res = lb.compute_allocations(base_load_a=60.0, evses=evses, mode=AllocationMode.EQUAL)
+    assert res.allocations["evse-1"] == 19.5
+    assert res.allocations["evse-2"] == 19.5
+    assert 60.0 + res.allocations["evse-1"] + res.allocations["evse-2"] <= 99.0

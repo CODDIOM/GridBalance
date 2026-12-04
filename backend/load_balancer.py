@@ -1,4 +1,4 @@
-"""Real-time dynamic load-balancing engine for GridBalance-IoT."""
+"""Real-time phase-aware dynamic load-balancing engine for GridBalance-IoT."""
 
 from __future__ import annotations
 
@@ -6,6 +6,15 @@ from dataclasses import dataclass
 
 from shared.config import GRID_CONFIG, GridConfig
 from shared.models import AllocationMode, EVSEStatus, EVSETelemetry
+
+PHASES: tuple[str, ...] = ("L1", "L2", "L3")
+
+
+def evse_phases(evse: EVSETelemetry) -> tuple[str, ...]:
+    """Return the electrical phases drawn by an EVSE (all 3 for 3-phase, assigned_phase for 1-phase)."""
+    if evse.phases == 3:
+        return PHASES
+    return (evse.assigned_phase,)
 
 
 @dataclass
@@ -22,9 +31,10 @@ class LoadBalancer:
 
     Formula:
         I_avail = max(0, I_max - I_base - I_margin)
-    Enforces IEC 61851-1 bounds [6 A, 32 A]. If sharing I_avail across active EVs
-    drops below 6 A per EV, the highest-SoC vehicle is temporarily paused so
-    remaining sessions continue safely without tripping the 100 A main breaker.
+    Enforces IEC 61851-1 bounds [6 A, 32 A] per phase (L1/L2/L3). If sharing
+    I_avail across active EVs on any phase drops below 6 A per EV, the
+    highest-SoC vehicle on that phase is temporarily paused so remaining
+    sessions continue safely without tripping the 100 A main breaker.
     """
 
     def __init__(self, config: GridConfig = GRID_CONFIG) -> None:
@@ -71,26 +81,29 @@ class LoadBalancer:
             )
 
         unmanaged_ev_load_a = len(eligible) * self.config.evse_max_current_a
+        min_a = self.config.evse_min_current_a
 
-        # Iteratively pause highest-SoC vehicle if per-EV share < 6 A IEC 61851-1 floor
+        # Iteratively pause highest-SoC vehicle on any overloaded phase to honor 6 A IEC floor
         active = list(eligible)
-        while active and (headroom_a / len(active)) < self.config.evse_min_current_a:
-            # Pause highest-SoC vehicle (tie-break by lower priority, then id)
-            victim = max(active, key=lambda e: (e.soc_pct, -e.priority, e.evse_id))
+        while active:
+            overloaded_phase = next(
+                (
+                    p
+                    for p in PHASES
+                    if sum(min_a for e in active if p in evse_phases(e)) > headroom_a + 1e-6
+                ),
+                None,
+            )
+            if overloaded_phase is None:
+                break
+            on_phase = [e for e in active if overloaded_phase in evse_phases(e)]
+            victim = max(on_phase, key=lambda e: (e.soc_pct, -e.priority, e.evse_id))
             active.remove(victim)
             paused_ids.append(victim.evse_id)
             allocations[victim.evse_id] = 0.0
 
         if active:
-            if mode == AllocationMode.EQUAL:
-                raw_share = headroom_a / len(active)
-                capped = min(self.config.evse_max_current_a, raw_share)
-                # Round down to 0.1 A to guarantee <= headroom_a
-                safe_share = int(capped * 10) / 10.0
-                for e in active:
-                    allocations[e.evse_id] = safe_share
-            else:
-                allocations.update(self._allocate_soc_priority(active, headroom_a))
+            allocations.update(self._allocate_phase_aware(active, headroom_a, mode))
 
         managed_ev_load_a = round(sum(allocations.values()), 2)
         return AllocationResult(
@@ -101,43 +114,59 @@ class LoadBalancer:
             managed_ev_load_a=managed_ev_load_a,
         )
 
-    def _allocate_soc_priority(
+    def _allocate_phase_aware(
         self,
         active: list[EVSETelemetry],
         headroom_a: float,
+        mode: AllocationMode,
     ) -> dict[str, float]:
-        """Distribute headroom above the 6 A floor weighted by remaining SoC need & priority."""
+        """Distribute per-phase headroom above the 6 A floor via phase-safe water-filling."""
         min_a = self.config.evse_min_current_a
         max_a = self.config.evse_max_current_a
 
-        # Start every active charger at the 6 A floor
         result = {e.evse_id: min_a for e in active}
-        remaining = max(0.0, headroom_a - min_a * len(active))
+        rem = {
+            p: max(0.0, headroom_a - sum(result[e.evse_id] for e in active if p in evse_phases(e)))
+            for p in PHASES
+        }
 
-        # Iterative water-filling weighted by (100 - soc_pct + 5) * priority
-        unsaturated = list(active)
-        while remaining > 0.05 and unsaturated:
+        while True:
+            unsaturated = [
+                e
+                for e in active
+                if result[e.evse_id] < max_a - 1e-6
+                and min(rem[p] for p in evse_phases(e)) > 0.05
+            ]
+            if not unsaturated:
+                break
+
             weights = {
-                e.evse_id: max(1.0, (105.0 - e.soc_pct) * e.priority)
+                e.evse_id: (
+                    1.0
+                    if mode == AllocationMode.EQUAL
+                    else max(1.0, (105.0 - e.soc_pct) * e.priority)
+                )
                 for e in unsaturated
             }
-            total_weight = sum(weights.values())
-            progress = 0.0
-            still_unsaturated: list[EVSETelemetry] = []
+            phase_weights = {
+                p: sum(weights[e.evse_id] for e in unsaturated if p in evse_phases(e))
+                for p in PHASES
+            }
 
+            rem_snapshot = dict(rem)
+            progress = 0.0
             for e in unsaturated:
-                extra = remaining * (weights[e.evse_id] / total_weight)
-                room_to_max = max_a - result[e.evse_id]
-                grant = min(extra, room_to_max)
-                result[e.evse_id] += grant
-                progress += grant
-                if result[e.evse_id] < max_a - 1e-6:
-                    still_unsaturated.append(e)
+                phases = evse_phases(e)
+                step_rate = min(rem_snapshot[p] / phase_weights[p] for p in phases)
+                grant = min(weights[e.evse_id] * step_rate, max_a - result[e.evse_id])
+                if grant > 0.0:
+                    result[e.evse_id] += grant
+                    for p in phases:
+                        rem[p] = max(0.0, rem[p] - grant)
+                    progress += grant
 
             if progress < 1e-4:
                 break
-            remaining -= progress
-            unsaturated = still_unsaturated
 
-        # Floor to 0.1 A so sum never exceeds headroom_a
+        # Floor to 0.1 A so per-phase sum never exceeds headroom_a
         return {k: int(v * 10) / 10.0 for k, v in result.items()}
