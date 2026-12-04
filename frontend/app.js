@@ -298,8 +298,18 @@ async function togglePhase(evseId, phases) {
   });
 }
 
-function setAlertFilter(severity) {
+function setAlertFilter(severity, btn) {
   window._alertFilter = severity;
+  document.querySelectorAll(".filter-pill").forEach((el) => el.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+}
+
+function switchControlTab(tab) {
+  const isScenarios = tab === "scenarios";
+  document.getElementById("tab-panel-scenarios").classList.toggle("hidden", !isScenarios);
+  document.getElementById("tab-panel-der").classList.toggle("hidden", isScenarios);
+  document.getElementById("tab-btn-scenarios").classList.toggle("active", isScenarios);
+  document.getElementById("tab-btn-der").classList.toggle("active", !isScenarios);
 }
 
 async function clearAlerts() {

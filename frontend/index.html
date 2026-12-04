@@ -30,7 +30,7 @@
   </header>
 
   <main class="container">
-    <!-- Phase 14: Live Power Topology Flow (Slide 4) -->
+    <!-- Live Power Topology Strip -->
     <section class="card topology-card" aria-label="Live Power and Protocol Topology">
       <div class="topology-row">
         <div class="topo-node topo-meter">
@@ -52,7 +52,7 @@
       </div>
     </section>
 
-    <!-- KPI Strip (Slide 8 Validation Targets) -->
+    <!-- KPI Strip -->
     <section class="kpi-grid">
       <div class="kpi-card">
         <span class="kpi-label">Breaker Exceedance (&le; 99 A)</span>
@@ -76,11 +76,11 @@
       </div>
     </section>
 
-    <!-- Feeder Gauge + Live Comparison Chart -->
+    <!-- Main Grid: Feeder Telemetry (Left) + Chart & Control Deck (Right) -->
     <section class="main-grid">
       <div class="card feeder-card">
         <div class="card-header">
-          <h2>100 A Building Feeder (400 V 3-Phase)</h2>
+          <h2>100 A Building Feeder</h2>
           <span id="scenario-badge" class="badge">daytime_peak</span>
         </div>
         <div class="feeder-readout">
@@ -94,74 +94,94 @@
             </div>
           </div>
           <div class="feeder-sub">
-            <span>Unmanaged would draw:<br><strong id="unmanaged-total" class="danger">0.0 A</strong></span>
+            <span class="sub-caption">Unmanaged Load</span>
+            <strong id="unmanaged-total" class="danger">0.0 A</strong>
           </div>
         </div>
+
         <div class="progress-track">
           <div id="feeder-base-bar" class="progress-base" style="width: 45%"></div>
           <div id="feeder-ev-bar" class="progress-ev" style="width: 0%"></div>
           <div class="breaker-marker" title="100 A Main Breaker"></div>
         </div>
-        <div class="feeder-stats">
-          <div><span class="dot base"></span>Base Load: <strong id="base-load">45.0 A</strong></div>
-          <div><span class="dot ev"></span>EV Load: <strong id="ev-load">0.0 A</strong></div>
-          <div><span class="dot headroom"></span>Headroom: <strong id="headroom">54.0 A</strong></div>
-        </div>
-        <div class="feeder-stats" style="margin-top:-0.5rem;">
-          <div>Tariff: <strong id="tariff-badge">standard (3.20 TL/kWh)</strong></div>
-          <div>Delivered: <strong id="energy-kwh">0.000 kWh</strong></div>
-          <div>Eff. Limit: <strong id="eff-limit">100.0 A</strong></div>
-        </div>
-        <div class="feeder-stats" style="margin-top:-0.5rem;">
-          <div>L1: <strong id="phase-l1">0.0 A</strong></div>
-          <div>L2: <strong id="phase-l2">0.0 A</strong></div>
-          <div>L3: <strong id="phase-l3">0.0 A</strong></div>
+
+        <div class="stat-grid">
+          <div class="stat-box"><span class="stat-lbl"><span class="dot base"></span>Base Load</span><strong id="base-load">45.0 A</strong></div>
+          <div class="stat-box"><span class="stat-lbl"><span class="dot ev"></span>EV Load</span><strong id="ev-load">0.0 A</strong></div>
+          <div class="stat-box"><span class="stat-lbl"><span class="dot headroom"></span>Headroom</span><strong id="headroom">54.0 A</strong></div>
+          <div class="stat-box"><span class="stat-lbl">Tariff</span><strong id="tariff-badge">standard (3.20 TL/kWh)</strong></div>
+          <div class="stat-box"><span class="stat-lbl">Delivered</span><strong id="energy-kwh">0.000 kWh</strong></div>
+          <div class="stat-box"><span class="stat-lbl">Eff. Limit</span><strong id="eff-limit">100.0 A</strong></div>
         </div>
 
-        <div class="scenario-panel" style="margin-bottom:0.85rem;">
-          <h3>Transformer Thermal Derating: <span id="temp-label">45°C</span></h3>
-          <input id="temp-slider" type="range" min="35" max="95" value="45" step="5"
-                 style="width:100%;accent-color:#14b8a6;" onchange="setDerating(this.value)" />
-          <div class="der-grid">
-            <div>
-              <h3>Solar PV Offset: <span id="solar-label">0.0 A</span></h3>
-              <input id="solar-slider" type="range" min="0" max="30" value="0" step="2"
-                     style="width:100%;accent-color:#f59e0b;" onchange="setSolar(this.value)" />
-            </div>
-            <div>
-              <h3>BESS Discharge: <span id="bess-label">0.0 A</span></h3>
-              <input id="bess-slider" type="range" min="0" max="20" value="0" step="2"
-                     style="width:100%;accent-color:#3b82f6;" onchange="setBess(this.value)" />
-            </div>
-          </div>
-        </div>
-
-        <div class="scenario-panel">
-          <h3>Simulation &amp; Stress-Test Triggers</h3>
-          <div class="scenario-buttons">
-            <button onclick="triggerScenario('off_peak_night')">Off-Peak Night (20 A)</button>
-            <button onclick="triggerScenario('daytime_peak')">Daytime Peak (45 A)</button>
-            <button onclick="triggerScenario('hvac_surge')">HVAC Surge (60 A)</button>
-            <button onclick="triggerScenario('floor_6a_test')">6 A Floor Test (80 A)</button>
-            <button class="btn-stress" onclick="triggerScenario('stress_test_60s')">&#9654; Run 60s Stress Test</button>
-          </div>
-          <!-- Phase 15: 4-Stage 60s Stress Test Stepper -->
-          <div id="stress-stepper" class="stress-stepper hidden">
-            <span id="step-1" class="step-pill">0s Idle (45A)</span>
-            <span id="step-2" class="step-pill">10s 3 EVs (141A)</span>
-            <span id="step-3" class="step-pill">30s HVAC (156A)</span>
-            <span id="step-4" class="step-pill">45s 1 EV Full</span>
-          </div>
+        <div class="phase-strip">
+          <span class="phase-pill">L1 <strong id="phase-l1">0.0 A</strong></span>
+          <span class="phase-pill">L2 <strong id="phase-l2">0.0 A</strong></span>
+          <span class="phase-pill">L3 <strong id="phase-l3">0.0 A</strong></span>
         </div>
       </div>
 
-      <div class="card chart-card">
-        <div class="card-header">
-          <h2>Real-Time Feeder Load: GridBalance-IoT vs. Unmanaged</h2>
-          <span id="stress-timer" class="badge hidden">0.0s / 60s</span>
+      <div class="right-stack">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h2>Real-Time Feeder Load: GridBalance-IoT vs. Unmanaged</h2>
+            <span id="stress-timer" class="badge hidden">0.0s / 60s</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="feederChart"></canvas>
+          </div>
         </div>
-        <div class="chart-wrapper">
-          <canvas id="feederChart"></canvas>
+
+        <!-- Tabbed Control Deck -->
+        <div class="card control-deck">
+          <div class="deck-header">
+            <div class="deck-tabs">
+              <button id="tab-btn-scenarios" class="deck-tab active" onclick="switchControlTab('scenarios')">Scenarios &amp; Stress Test</button>
+              <button id="tab-btn-der" class="deck-tab" onclick="switchControlTab('der')">DER &amp; Thermal Controls</button>
+            </div>
+            <select id="sim-speed-select" class="badge select-badge" onchange="setSimSpeed(this.value)">
+              <option value="1">Sim: 1x</option>
+              <option value="2">Sim: 2x</option>
+              <option value="5">Sim: 5x</option>
+              <option value="paused">Sim: Pause</option>
+            </select>
+          </div>
+
+          <div id="tab-panel-scenarios" class="deck-panel">
+            <div class="scenario-buttons">
+              <button onclick="triggerScenario('off_peak_night')">Off-Peak Night (20 A)</button>
+              <button onclick="triggerScenario('daytime_peak')">Daytime Peak (45 A)</button>
+              <button onclick="triggerScenario('hvac_surge')">HVAC Surge (60 A)</button>
+              <button onclick="triggerScenario('floor_6a_test')">6 A Floor Test (80 A)</button>
+              <button class="btn-stress" onclick="triggerScenario('stress_test_60s')">&#9654; Run 60s Stress Test</button>
+            </div>
+            <div id="stress-stepper" class="stress-stepper hidden">
+              <span id="step-1" class="step-pill">0s Idle (45A)</span>
+              <span id="step-2" class="step-pill">10s 3 EVs (141A)</span>
+              <span id="step-3" class="step-pill">30s HVAC (156A)</span>
+              <span id="step-4" class="step-pill">45s 1 EV Full</span>
+            </div>
+          </div>
+
+          <div id="tab-panel-der" class="deck-panel hidden">
+            <div class="der-sliders">
+              <div class="slider-item">
+                <div class="slider-head"><span>Transformer Temp</span><strong id="temp-label">45°C</strong></div>
+                <input id="temp-slider" type="range" min="35" max="95" value="45" step="5"
+                       style="accent-color:#14b8a6;" onchange="setDerating(this.value)" />
+              </div>
+              <div class="slider-item">
+                <div class="slider-head"><span>Solar PV Offset</span><strong id="solar-label">0.0 A</strong></div>
+                <input id="solar-slider" type="range" min="0" max="30" value="0" step="2"
+                       style="accent-color:#f59e0b;" onchange="setSolar(this.value)" />
+              </div>
+              <div class="slider-item">
+                <div class="slider-head"><span>BESS Discharge</span><strong id="bess-label">0.0 A</strong></div>
+                <input id="bess-slider" type="range" min="0" max="20" value="0" step="2"
+                       style="accent-color:#3b82f6;" onchange="setBess(this.value)" />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -174,24 +194,18 @@
 
       <div class="card alerts-card">
         <div class="card-header">
-          <h2>Live Alert &amp; Audit Feed</h2>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <a href="/api/export/csv" class="badge" style="text-decoration:none;">&#8681; CSV</a>
-            <a href="/api/export/audit" class="badge" style="text-decoration:none;">&#8681; Audit JSON</a>
-            <button class="badge" style="cursor:pointer;border:none;" onclick="clearAlerts()">Clear</button>
+          <h2>Alert &amp; Audit Feed</h2>
+          <div class="toolbar-actions">
+            <a href="/api/export/csv" class="badge action-link">&#8681; CSV</a>
+            <a href="/api/export/audit" class="badge action-link">&#8681; Audit</a>
+            <button class="badge action-btn" onclick="clearAlerts()">Clear</button>
           </div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          <button class="badge" style="cursor:pointer;border:none;" onclick="setAlertFilter('all')">All</button>
-          <button class="badge" style="cursor:pointer;border:none;" onclick="setAlertFilter('critical')">Critical</button>
-          <button class="badge" style="cursor:pointer;border:none;" onclick="setAlertFilter('warning')">Warning</button>
-          <button class="badge" style="cursor:pointer;border:none;" onclick="setAlertFilter('info')">Info</button>
-          <select id="sim-speed-select" class="badge" style="cursor:pointer;border:none;" onchange="setSimSpeed(this.value)">
-            <option value="1">Sim: 1x</option>
-            <option value="2">Sim: 2x</option>
-            <option value="5">Sim: 5x</option>
-            <option value="paused">Sim: Pause</option>
-          </select>
+        <div class="filter-bar">
+          <button class="filter-pill active" onclick="setAlertFilter('all', this)">All</button>
+          <button class="filter-pill" onclick="setAlertFilter('critical', this)">Critical</button>
+          <button class="filter-pill" onclick="setAlertFilter('warning', this)">Warning</button>
+          <button class="filter-pill" onclick="setAlertFilter('info', this)">Info</button>
         </div>
         <ul id="alert-list" class="alert-list">
           <li class="alert-item info">Waiting for telemetry...</li>
@@ -199,16 +213,16 @@
       </div>
     </section>
 
-    <!-- Phase 11: 60s Stress Test Verification Banner -->
+    <!-- 60s Stress Test Verification Banner -->
     <section id="stress-summary" class="card stress-summary hidden">
       <div class="card-header">
         <h2>&#9989; 60-Second Stress Test Passed — Zero Breaker Trips</h2>
         <span class="badge">COM473 Validation</span>
       </div>
-      <p id="stress-summary-text" style="font-size:0.88rem;color:#cbd5e1;"></p>
+      <p id="stress-summary-text" class="stress-summary-text"></p>
     </section>
 
-    <!-- Phase 11: Live Charging Sessions Table -->
+    <!-- Live Charging Sessions Table -->
     <section class="card">
       <div class="card-header">
         <h2>Charging Sessions &amp; Energy Audit</h2>
