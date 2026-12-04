@@ -90,6 +90,11 @@ function updateDashboard(snap) {
   document.getElementById("energy-kwh").textContent = `${snap.total_energy_kwh.toFixed(3)} kWh`;
   document.getElementById("eff-limit").textContent = `${snap.effective_feeder_limit_a.toFixed(1)} A`;
   document.getElementById("temp-label").textContent = `${snap.transformer_temp_c.toFixed(0)}°C`;
+  if (snap.phase_loads_a) {
+    document.getElementById("phase-l1").textContent = `${snap.phase_loads_a.L1.toFixed(1)} A`;
+    document.getElementById("phase-l2").textContent = `${snap.phase_loads_a.L2.toFixed(1)} A`;
+    document.getElementById("phase-l3").textContent = `${snap.phase_loads_a.L3.toFixed(1)} A`;
+  }
 
   const basePct = Math.min(100, (snap.base_load_a / snap.feeder_limit_a) * 100);
   const evPct = Math.min(100 - basePct, (snap.managed_ev_load_a / snap.feeder_limit_a) * 100);

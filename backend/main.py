@@ -337,6 +337,16 @@ class ControlCoreState:
             else None
         )
 
+        # Per-phase L1/L2/L3 currents (3-phase EVs draw on all 3; 1-phase EVs draw on L1)
+        l1_ev = sum(e.current_a for e in evse_list)
+        l2_ev = sum(e.current_a for e in evse_list if e.phases == 3)
+        l3_ev = sum(e.current_a for e in evse_list if e.phases == 3)
+        phase_loads_a = {
+            "L1": round(self.base_load_a + l1_ev, 1),
+            "L2": round(self.base_load_a + l2_ev, 1),
+            "L3": round(self.base_load_a + l3_ev, 1),
+        }
+
         snapshot = SystemSnapshot(
             timestamp=utc_now_iso(),
             allocation_mode=self.allocation_mode,
@@ -349,6 +359,7 @@ class ControlCoreState:
             managed_total_a=managed_total_a,
             unmanaged_total_a=unmanaged_total_a,
             headroom_a=result.headroom_a,
+            phase_loads_a=phase_loads_a,
             tariff_tier=tariff_tier,
             tariff_rate_per_kwh=tariff_rate,
             total_energy_kwh=round(self.total_energy_kwh, 3),

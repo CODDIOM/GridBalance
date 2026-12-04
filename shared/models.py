@@ -42,6 +42,7 @@ class EVSETelemetry(BaseModel):
     power_kw: float = Field(ge=0.0)
     soc_pct: float = Field(ge=0.0, le=100.0)
     priority: int = Field(default=1, ge=1, le=10)
+    phases: int = Field(default=3, ge=1, le=3)
     allocated_limit_a: float = Field(default=32.0, ge=0.0, le=32.0)
     connected_vehicle: bool = True
     timestamp: str = Field(default_factory=utc_now_iso)
@@ -113,6 +114,7 @@ class SystemSnapshot(BaseModel):
     managed_total_a: float
     unmanaged_total_a: float
     headroom_a: float
+    phase_loads_a: dict[str, float] = Field(default_factory=lambda: {"L1": 0.0, "L2": 0.0, "L3": 0.0})
     tariff_tier: str = "standard"
     tariff_rate_per_kwh: float = 3.20
     total_energy_kwh: float = 0.0

@@ -1,5 +1,7 @@
 # GridBalance-IoT
 
+[![GridBalance-IoT CI](https://github.com/CODDIOM/GridBalance/actions/workflows/ci.yml/badge.svg)](https://github.com/CODDIOM/GridBalance/actions/workflows/ci.yml)
+
 **Smart EV Charging Load Balancing System** — COM473 (Internet of Things and Industry 4.0) Capstone Project, Istanbul Aydın University.
 
 ## Team & Responsibilities

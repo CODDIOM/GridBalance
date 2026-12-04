@@ -69,3 +69,9 @@
 
 ## Phase 16 — Light/Dark Projector Mode & Reduced-Motion Support ✅
 - [x] Added Light/Dark theme switcher (`localStorage` + Chart.js dynamic palette) and `@media (prefers-reduced-motion: reduce)`.
+
+## Phase 17 — Live CI Badge & `v1.0.0` Release Package ✅
+- [x] Added GitHub Actions CI status badge to `README.md` and published `v1.0.0` release on `CODDIOM/GridBalance`.
+
+## Phase 18 — L1 / L2 / L3 Per-Phase Current Monitoring ✅
+- [x] Added `phases` (1-phase / 3-phase) to `EVSETelemetry` and live `L1 / L2 / L3` per-phase load calculation (`phase_loads_a`) to `SystemSnapshot` and Web UI.
