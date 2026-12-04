@@ -312,6 +312,17 @@ function switchControlTab(tab) {
   document.getElementById("tab-btn-der").classList.toggle("active", !isScenarios);
 }
 
+function switchPage(page, btn) {
+  document.querySelectorAll(".view-section").forEach((el) => el.classList.add("hidden"));
+  const target = document.getElementById(`view-${page}`);
+  if (target) target.classList.remove("hidden");
+  document.querySelectorAll(".nav-tab").forEach((el) => el.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  if (page === "overview" && typeof feederChart !== "undefined") {
+    feederChart.resize();
+  }
+}
+
 async function clearAlerts() {
   await fetch("/api/alerts", { method: "DELETE" });
 }
