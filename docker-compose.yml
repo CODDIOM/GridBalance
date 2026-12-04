@@ -22,10 +22,12 @@ services:
     environment:
       MQTT_HOST: mosquitto
       MQTT_PORT: "1883"
+      DATABASE_URL: postgresql://gridbalance:gridbalance_pass@timescaledb:5432/gridbalance
     ports:
       - "8000:8000"
     depends_on:
       - mosquitto
+      - timescaledb
 
   simulators:
     build: .

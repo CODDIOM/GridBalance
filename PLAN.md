@@ -47,4 +47,16 @@
 - [x] Added `tests/test_api_and_features.py` covering REST endpoints, thermal derating, ToU tariff, sessions, and CSV export.
 
 ## Phase 10 — Final GitHub Issues Sync & Green CI Verification ✅
-- [x] All 10 phases verified with `uv run pytest -v` and synced to GitHub Issues & GitHub Actions CI.
+- [x] All 10 phases verified with `uv run pytest -v` and synced to GitHub Issues & GitHub Actions CI (`47181503221` green).
+
+## Phase 11 — Web UI Live Charging Sessions & Stress-Test Summary ✅
+- [x] Added live **Charging Sessions & Energy Audit** table (`GET /api/sessions`) to `frontend/index.html` & `frontend/app.js`.
+- [x] Added automatic **60-Second Stress Test Verification Banner** showing final exceedance, latency, energy, and peak savings.
+
+## Phase 12 — Dual-Mode Database Adapter (SQLite + TimescaleDB) ✅
+- [x] Updated `backend/database.py` to auto-connect to TimescaleDB/PostgreSQL (`DATABASE_URL` + hypertable) with zero-config SQLite fallback.
+- [x] Wired `DATABASE_URL` in `docker-compose.yml` and added optional `timescale` dependency in `pyproject.toml`.
+
+## Phase 13 — MQTT ACL Security Verification & Issue #5 Closure ✅
+- [x] Added `tests/test_security_acl.py` verifying per-device `acl.conf` isolation and live Mosquitto broker spoofing rejection.
+- [x] Closed GitHub Issue `#5` after full project verification.

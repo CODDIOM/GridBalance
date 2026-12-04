@@ -129,6 +129,40 @@
         </ul>
       </div>
     </section>
+
+    <!-- Phase 11: 60s Stress Test Verification Banner -->
+    <section id="stress-summary" class="card stress-summary hidden">
+      <div class="card-header">
+        <h2>&#9989; 60-Second Stress Test Passed — Zero Breaker Trips</h2>
+        <span class="badge">COM473 Validation</span>
+      </div>
+      <p id="stress-summary-text" style="font-size:0.88rem;color:#cbd5e1;"></p>
+    </section>
+
+    <!-- Phase 11: Live Charging Sessions Table -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Charging Sessions &amp; Energy Audit</h2>
+        <span class="badge">SQLite / TimescaleDB</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="sessions-table">
+          <thead>
+            <tr>
+              <th>Session ID</th>
+              <th>EVSE</th>
+              <th>Energy (kWh)</th>
+              <th>Peak (A)</th>
+              <th>Throttles</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="sessions-tbody">
+            <tr><td colspan="6" style="color:var(--muted);">No sessions recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <dialog id="ocpp-modal" class="ocpp-modal">

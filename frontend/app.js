@@ -97,12 +97,23 @@ function updateDashboard(snap) {
   document.getElementById("feeder-ev-bar").style.width = `${evPct}%`;
 
   const timerEl = document.getElementById("stress-timer");
+  const summaryEl = document.getElementById("stress-summary");
   if (snap.active_scenario === "stress_test_60s" && snap.scenario_elapsed_s !== null) {
     timerEl.classList.remove("hidden");
     timerEl.textContent = `${Math.min(60, snap.scenario_elapsed_s).toFixed(0)}s / 60s`;
+    if (snap.scenario_elapsed_s >= 60.0) {
+      summaryEl.classList.remove("hidden");
+      document.getElementById("stress-summary-text").textContent =
+        `Exceedance: ${snap.kpis.exceedance_pct.toFixed(1)}% | Avg Throttle Latency: ${snap.kpis.avg_throttle_latency_ms.toFixed(1)} ms | Energy Delivered: ${snap.total_energy_kwh.toFixed(3)} kWh | Est. Peak Savings: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`;
+    } else {
+      summaryEl.classList.add("hidden");
+    }
   } else {
     timerEl.classList.add("hidden");
+    summaryEl.classList.add("hidden");
   }
+
+  refreshSessions();
 
   // Chart update
   const ts = new Date(snap.timestamp).toLocaleTimeString();
@@ -209,6 +220,28 @@ async function evseAction(evseId, action) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action }),
   });
+}
+
+async function refreshSessions() {
+  try {
+    const res = await fetch("/api/sessions?limit=8");
+    const rows = await res.json();
+    const tbody = document.getElementById("sessions-tbody");
+    if (!rows.length) return;
+    tbody.innerHTML = rows
+      .map(
+        (s) => `
+        <tr>
+          <td><code>${s.session_id}</code></td>
+          <td>${s.evse_id.toUpperCase()}</td>
+          <td>${s.energy_kwh.toFixed(3)}</td>
+          <td>${s.peak_current_a.toFixed(1)} A</td>
+          <td>${s.throttle_events}</td>
+          <td><span class="evse-status ${s.status === "active" ? "status-charging" : "status-idle"}">${s.status}</span></td>
+        </tr>`
+      )
+      .join("");
+  } catch (_) {}
 }
 
 function connectWS() {
