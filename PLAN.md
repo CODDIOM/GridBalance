@@ -60,3 +60,12 @@
 ## Phase 13 — MQTT ACL Security Verification & Issue #5 Closure ✅
 - [x] Added `tests/test_security_acl.py` verifying per-device `acl.conf` isolation and live Mosquitto broker spoofing rejection.
 - [x] Closed GitHub Issue `#5` after full project verification.
+
+## Phase 14 — Live Power Topology Flow Diagram (Slide 4 Concept) ✅
+- [x] Added interactive Feeder Meter $\rightarrow$ Control Core (MQTT v5 / OCPP 1.6) $\rightarrow$ EVSE #1–#4 status topology bar in `frontend/index.html`.
+
+## Phase 15 — 100 A Radial Gauge, `tabular-nums` & 60s Timeline Stepper ✅
+- [x] Added SVG radial arc gauge for the `100 A` feeder, `tabular-nums` numeric stability, and 4-stage `stress_test_60s` stepper.
+
+## Phase 16 — Light/Dark Projector Mode & Reduced-Motion Support ✅
+- [x] Added Light/Dark theme switcher (`localStorage` + Chart.js dynamic palette) and `@media (prefers-reduced-motion: reduce)`.

@@ -1,5 +1,7 @@
 :root {
   --bg: #0b1120;
+  --topbar: #0f172a;
+  --surface: #0f172a;
   --card: #111827;
   --border: #1e293b;
   --text: #f1f5f9;
@@ -8,6 +10,21 @@
   --blue: #38bdf8;
   --amber: #f97316;
   --red: #ef4444;
+  --slate: #64748b;
+}
+
+:root[data-theme="light"] {
+  --bg: #f1f5f9;
+  --topbar: #ffffff;
+  --surface: #f8fafc;
+  --card: #ffffff;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --teal: #0d9488;
+  --blue: #0284c7;
+  --amber: #ea580c;
+  --red: #dc2626;
   --slate: #64748b;
 }
 
@@ -497,4 +514,163 @@ body {
   font-weight: 600;
   font-size: 0.75rem;
   text-transform: uppercase;
+}
+
+.topbar { background: var(--topbar); }
+.alert-item { background: var(--surface); }
+
+.kpi-value, .feeder-main-number, .evse-metrics strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-theme {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.pass-tag {
+  color: var(--teal);
+  font-size: 0.7rem;
+}
+
+.topology-card {
+  padding: 0.85rem 1.15rem;
+}
+
+.topology-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.topo-node {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.5rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.topo-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.topo-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.topo-wire {
+  flex: 1;
+  min-width: 70px;
+  border-top: 2px dashed var(--teal);
+  text-align: center;
+  position: relative;
+}
+
+.topo-wire span {
+  position: relative;
+  top: -10px;
+  background: var(--card);
+  padding: 0 6px;
+  font-size: 0.7rem;
+  color: var(--teal);
+  font-weight: 600;
+}
+
+.topo-evses {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.topo-chip {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.topo-chip.charging { border-color: var(--teal); color: var(--teal); }
+.topo-chip.paused_by_lb { border-color: var(--amber); color: var(--amber); }
+.topo-chip.offline { border-color: var(--red); color: var(--red); }
+.topo-chip.idle, .topo-chip.full { color: var(--muted); }
+
+.radial-gauge-wrap {
+  position: relative;
+  width: 145px;
+  height: 82px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.radial-gauge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gauge-bg {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.gauge-fill {
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.35s ease, stroke 0.35s ease;
+}
+
+.radial-gauge-wrap .feeder-main-number {
+  font-size: 1.55rem;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stress-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.step-pill {
+  text-align: center;
+  font-size: 0.7rem;
+  padding: 0.35rem 0.25rem;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.step-pill.active {
+  border-color: var(--teal);
+  color: var(--teal);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gauge-fill, .progress-base, .progress-ev, .soc-bar-fill {
+    transition: none;
+  }
 }

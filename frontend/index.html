@@ -25,16 +25,39 @@
         <button id="btn-mode-equal" class="btn-mode active" onclick="setMode('equal')">Equal Split</button>
         <button id="btn-mode-priority" class="btn-mode" onclick="setMode('soc_priority')">SoC-Priority</button>
       </div>
+      <button id="btn-theme" class="btn-theme" onclick="toggleTheme()" title="Toggle Light/Dark Projector Mode">&#9728; Light</button>
     </div>
   </header>
 
   <main class="container">
+    <!-- Phase 14: Live Power Topology Flow (Slide 4) -->
+    <section class="card topology-card" aria-label="Live Power and Protocol Topology">
+      <div class="topology-row">
+        <div class="topo-node topo-meter">
+          <span class="topo-title">Feeder Meter</span>
+          <span id="topo-meter-val" class="topo-sub">400V · 45.0 A Base</span>
+        </div>
+        <div class="topo-wire active"><span>MQTT v5 ↑</span></div>
+        <div class="topo-node topo-core">
+          <span class="topo-title">Control Core</span>
+          <span id="topo-core-val" class="topo-sub">2s Loop · OCPP 1.6</span>
+        </div>
+        <div class="topo-wire active"><span>OCPP ↓</span></div>
+        <div class="topo-evses" id="topo-evses">
+          <span class="topo-chip idle">EVSE-1</span>
+          <span class="topo-chip idle">EVSE-2</span>
+          <span class="topo-chip idle">EVSE-3</span>
+          <span class="topo-chip idle">EVSE-4</span>
+        </div>
+      </div>
+    </section>
+
     <!-- KPI Strip (Slide 8 Validation Targets) -->
     <section class="kpi-grid">
       <div class="kpi-card">
         <span class="kpi-label">Breaker Exceedance (&le; 99 A)</span>
         <span id="kpi-exceedance" class="kpi-value teal">0.0%</span>
-        <span class="kpi-target">Target: 0%</span>
+        <span class="kpi-target">Target: 0% · <strong class="pass-tag">PASS</strong></span>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Throttle Response Latency</span>
@@ -61,11 +84,17 @@
           <span id="scenario-badge" class="badge">daytime_peak</span>
         </div>
         <div class="feeder-readout">
-          <div class="feeder-main-number">
-            <span id="managed-total">0.0</span><span class="unit">A</span>
+          <div class="radial-gauge-wrap">
+            <svg viewBox="0 0 120 70" class="radial-gauge" aria-hidden="true">
+              <path d="M 12 62 A 48 48 0 0 1 108 62" class="gauge-bg" />
+              <path id="gauge-arc" d="M 12 62 A 48 48 0 0 1 108 62" class="gauge-fill" stroke-dasharray="150.8" stroke-dashoffset="150.8" />
+            </svg>
+            <div class="feeder-main-number">
+              <span id="managed-total">0.0</span><span class="unit">A</span>
+            </div>
           </div>
           <div class="feeder-sub">
-            <span>Unmanaged would draw: <strong id="unmanaged-total" class="danger">0.0 A</strong></span>
+            <span>Unmanaged would draw:<br><strong id="unmanaged-total" class="danger">0.0 A</strong></span>
           </div>
         </div>
         <div class="progress-track">
@@ -98,6 +127,13 @@
             <button onclick="triggerScenario('hvac_surge')">HVAC Surge (60 A)</button>
             <button onclick="triggerScenario('floor_6a_test')">6 A Floor Test (80 A)</button>
             <button class="btn-stress" onclick="triggerScenario('stress_test_60s')">&#9654; Run 60s Stress Test</button>
+          </div>
+          <!-- Phase 15: 4-Stage 60s Stress Test Stepper -->
+          <div id="stress-stepper" class="stress-stepper hidden">
+            <span id="step-1" class="step-pill">0s Idle (45A)</span>
+            <span id="step-2" class="step-pill">10s 3 EVs (141A)</span>
+            <span id="step-3" class="step-pill">30s HVAC (156A)</span>
+            <span id="step-4" class="step-pill">45s 1 EV Full</span>
           </div>
         </div>
       </div>

@@ -98,10 +98,19 @@ function updateDashboard(snap) {
 
   const timerEl = document.getElementById("stress-timer");
   const summaryEl = document.getElementById("stress-summary");
+  const stepperEl = document.getElementById("stress-stepper");
   if (snap.active_scenario === "stress_test_60s" && snap.scenario_elapsed_s !== null) {
+    const el = snap.scenario_elapsed_s;
     timerEl.classList.remove("hidden");
-    timerEl.textContent = `${Math.min(60, snap.scenario_elapsed_s).toFixed(0)}s / 60s`;
-    if (snap.scenario_elapsed_s >= 60.0) {
+    stepperEl.classList.remove("hidden");
+    timerEl.textContent = `${Math.min(60, el).toFixed(0)}s / 60s`;
+
+    const activeStep = el < 10 ? 1 : el < 30 ? 2 : el < 45 ? 3 : 4;
+    for (let s = 1; s <= 4; s++) {
+      document.getElementById(`step-${s}`).classList.toggle("active", s === activeStep);
+    }
+
+    if (el >= 60.0) {
       summaryEl.classList.remove("hidden");
       document.getElementById("stress-summary-text").textContent =
         `Exceedance: ${snap.kpis.exceedance_pct.toFixed(1)}% | Avg Throttle Latency: ${snap.kpis.avg_throttle_latency_ms.toFixed(1)} ms | Energy Delivered: ${snap.total_energy_kwh.toFixed(3)} kWh | Est. Peak Savings: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`;
@@ -111,6 +120,32 @@ function updateDashboard(snap) {
   } else {
     timerEl.classList.add("hidden");
     summaryEl.classList.add("hidden");
+    stepperEl.classList.add("hidden");
+  }
+
+  // Radial SVG Gauge (arc length = 150.8)
+  const gaugeArc = document.getElementById("gauge-arc");
+  if (gaugeArc) {
+    const ratio = Math.min(1, Math.max(0, snap.managed_total_a / snap.feeder_limit_a));
+    gaugeArc.style.strokeDashoffset = (150.8 * (1 - ratio)).toFixed(1);
+    gaugeArc.style.stroke =
+      snap.managed_total_a > snap.effective_feeder_limit_a
+        ? "var(--red)"
+        : snap.managed_total_a > snap.effective_feeder_limit_a - 5
+        ? "var(--teal)"
+        : "var(--teal)";
+  }
+
+  // Phase 14: Live Topology Flow
+  const topoMeter = document.getElementById("topo-meter-val");
+  if (topoMeter) {
+    topoMeter.textContent = `400V · ${snap.base_load_a.toFixed(1)} A Base · ${snap.managed_total_a.toFixed(1)} A Total`;
+  }
+  const topoEvses = document.getElementById("topo-evses");
+  if (topoEvses) {
+    topoEvses.innerHTML = snap.evses
+      .map((e) => `<span class="topo-chip ${e.status}">${e.evse_id.toUpperCase()} (${e.current_a.toFixed(0)}A)</span>`)
+      .join("");
   }
 
   refreshSessions();
@@ -261,4 +296,26 @@ function connectWS() {
   };
 }
 
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  const btn = document.getElementById("btn-theme");
+  if (btn) btn.innerHTML = theme === "light" ? "&#9790; Dark" : "&#9728; Light";
+  const gridColor = theme === "light" ? "#e2e8f0" : "#1e293b";
+  const tickColor = theme === "light" ? "#475569" : "#94a3b8";
+  feederChart.options.scales.x.grid.color = gridColor;
+  feederChart.options.scales.y.grid.color = gridColor;
+  feederChart.options.scales.x.ticks.color = tickColor;
+  feederChart.options.scales.y.ticks.color = tickColor;
+  feederChart.options.plugins.legend.labels.color = tickColor;
+  feederChart.update("none");
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  const next = current === "light" ? "dark" : "light";
+  localStorage.setItem("gridbalance-theme", next);
+  applyTheme(next);
+}
+
+applyTheme(localStorage.getItem("gridbalance-theme") || "dark");
 connectWS();
