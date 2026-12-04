@@ -108,3 +108,35 @@
 
 ## Phase 28 — Benchmark Report Refresh & `v1.1.0` Release Prep ✅
 - [x] Refresh `docs/BENCHMARK_REPORT.md` & `docs/stress_test_report.csv`, verify `uv run pytest -v`, and sync `PLAN.md`.
+
+---
+
+## Phase 29 — Solar PV Self-Consumption Offset ✅
+- [x] Add `solar_generation_a` (`POST /api/solar`) and `net_base_load_a` to `ControlCoreState` and `SystemSnapshot`.
+
+## Phase 30 — Stationary BESS Peak-Shaving Support ✅
+- [x] Add `bess_discharge_a` & `bess_soc_pct` (`POST /api/bess`) to inject up to `20 A` peak-shaving relief during surges.
+
+## Phase 31 — Prometheus `/metrics` Observability Endpoint ✅
+- [x] Add `GET /metrics` exposing feeder load, headroom, exceedance %, latency, and energy metrics in Prometheus format.
+
+## Phase 32 — FastAPI Router Modularization (`backend/routers/`) ✅
+- [x] Split REST endpoints from `backend/main.py` into `backend/routers/control.py` and `backend/routers/telemetry.py`.
+
+## Phase 33 — CORS & Optional Operator API Key Guard ✅
+- [x] Support `GRIDBALANCE_CORS_ORIGINS` and optional `GRIDBALANCE_API_KEY` (`X-API-Key`) on mutating endpoints.
+
+## Phase 34 — Web UI Solar/BESS Controls & CSS Polish ✅
+- [x] Add Solar PV & BESS sliders to `frontend/index.html` & `frontend/app.js`, and polish badge/filter/select styles in `frontend/styles.css`.
+
+## Phase 35 — Jury Demo & Presentation Guide (`docs/DEMO_GUIDE.md`) ✅
+- [x] Document step-by-step live jury demo flow, Docker commands, OCPP 1.6J inspection, and KPI targets.
+
+## Phase 36 — Comprehensive Test Suite for Phases 29–35 ✅
+- [x] Add `tests/test_phases_29_35.py` covering Solar PV, BESS, `/metrics`, router endpoints, and API key guard.
+
+## Phase 37 — End-to-End Verification & Modularity Audit ✅
+- [x] Run `uv run pytest -v` and verify all backend modules remain concise and typed.
+
+## Phase 38 — `PLAN.md` Sync & `v1.2.0` Release Prep ✅
+- [x] Mark Phases 29–38 complete in `PLAN.md` and push to `origin master`.

@@ -90,6 +90,10 @@ function updateDashboard(snap) {
   document.getElementById("energy-kwh").textContent = `${snap.total_energy_kwh.toFixed(3)} kWh`;
   document.getElementById("eff-limit").textContent = `${snap.effective_feeder_limit_a.toFixed(1)} A`;
   document.getElementById("temp-label").textContent = `${snap.transformer_temp_c.toFixed(0)}°C`;
+  const solarLabel = document.getElementById("solar-label");
+  if (solarLabel) solarLabel.textContent = `${(snap.solar_generation_a || 0).toFixed(1)} A`;
+  const bessLabel = document.getElementById("bess-label");
+  if (bessLabel) bessLabel.textContent = `${(snap.bess_discharge_a || 0).toFixed(1)} A`;
   if (snap.phase_loads_a) {
     document.getElementById("phase-l1").textContent = `${snap.phase_loads_a.L1.toFixed(1)} A`;
     document.getElementById("phase-l2").textContent = `${snap.phase_loads_a.L2.toFixed(1)} A`;
@@ -243,6 +247,22 @@ async function setDerating(temp) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ transformer_temp_c: Number(temp) }),
+  });
+}
+
+async function setSolar(amps) {
+  await fetch("/api/solar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ solar_generation_a: Number(amps) }),
+  });
+}
+
+async function setBess(amps) {
+  await fetch("/api/bess", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bess_discharge_a: Number(amps) }),
   });
 }
 

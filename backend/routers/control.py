@@ -1,0 +1,175 @@
+"""Operator control, scenario, DER (Solar/BESS), and EVSE action endpoints."""
+
+from __future__ import annotations
+
+import time
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel
+
+from backend.routers.security import require_api_key
+from shared.models import AllocationMode
+
+router = APIRouter(dependencies=[Depends(require_api_key)])
+
+
+class ModeRequest(BaseModel):
+    mode: AllocationMode
+
+
+class ScenarioRequest(BaseModel):
+    scenario: str
+
+
+class EVSEActionRequest(BaseModel):
+    action: str  # "plug", "unplug", "disconnect", "reconnect", "set_soc", "set_phase"
+    soc_pct: Optional[float] = None
+    priority: Optional[int] = None
+    phases: Optional[int] = None
+    assigned_phase: Optional[str] = None
+
+
+class DeratingRequest(BaseModel):
+    transformer_temp_c: float
+
+
+class SolarRequest(BaseModel):
+    solar_generation_a: float
+
+
+class BessRequest(BaseModel):
+    bess_discharge_a: float
+    bess_soc_pct: Optional[float] = None
+
+
+class SimSpeedRequest(BaseModel):
+    speed_multiplier: float = 1.0
+    paused: bool = False
+
+
+@router.post("/api/derating")
+def set_derating(request: Request, req: DeratingRequest) -> dict:
+    core = request.app.state.core
+    core.transformer_temp_c = max(20.0, min(105.0, req.transformer_temp_c))
+    eff = core.load_balancer.effective_feeder_limit(core.transformer_temp_c)
+    if core.transformer_temp_c > 65.0:
+        core.add_alert(
+            "warning",
+            "thermal-guard",
+            f"Transformer at {core.transformer_temp_c:.1f}°C — thermal derating active (limit {eff:.1f} A).",
+        )
+    else:
+        core.add_alert(
+            "info",
+            "thermal-guard",
+            f"Transformer at {core.transformer_temp_c:.1f}°C — nominal {eff:.1f} A limit restored.",
+        )
+    return {"transformer_temp_c": core.transformer_temp_c, "effective_feeder_limit_a": eff}
+
+
+@router.post("/api/solar")
+def set_solar(request: Request, req: SolarRequest) -> dict:
+    core = request.app.state.core
+    core.solar_generation_a = round(max(0.0, min(40.0, req.solar_generation_a)), 1)
+    core.add_alert("info", "solar-pv", f"Solar PV self-consumption offset set to {core.solar_generation_a:.1f} A.")
+    return {"solar_generation_a": core.solar_generation_a}
+
+
+@router.post("/api/bess")
+def set_bess(request: Request, req: BessRequest) -> dict:
+    core = request.app.state.core
+    core.bess_discharge_a = round(max(0.0, min(20.0, req.bess_discharge_a)), 1)
+    if req.bess_soc_pct is not None:
+        core.bess_soc_pct = round(max(0.0, min(100.0, req.bess_soc_pct)), 1)
+    core.add_alert(
+        "info",
+        "bess",
+        f"Stationary BESS discharging {core.bess_discharge_a:.1f} A (SoC {core.bess_soc_pct:.1f}%).",
+    )
+    return {"bess_discharge_a": core.bess_discharge_a, "bess_soc_pct": core.bess_soc_pct}
+
+
+@router.post("/api/mode")
+def set_mode(request: Request, req: ModeRequest) -> dict:
+    core = request.app.state.core
+    core.allocation_mode = req.mode
+    core.add_alert("info", "operator", f"Allocation mode switched to {req.mode.value.upper()}.")
+    return {"allocation_mode": core.allocation_mode}
+
+
+@router.post("/api/scenario")
+def trigger_scenario(request: Request, req: ScenarioRequest) -> dict:
+    core = request.app.state.core
+    sc = req.scenario
+    core.active_scenario = sc
+    core.scenario_started_at = time.monotonic()
+    core.stress_stage = -1
+
+    if sc == "off_peak_night":
+        core._send_sim_action({"type": "set_base_load", "base_load_a": 20.0})
+        core._send_sim_action({"type": "plug", "evse_id": "evse-1", "soc_pct": 25.0})
+        core._send_sim_action({"type": "plug", "evse_id": "evse-2", "soc_pct": 40.0})
+        core._send_sim_action({"type": "unplug", "evse_id": "evse-3"})
+        core._send_sim_action({"type": "unplug", "evse_id": "evse-4"})
+        core.add_alert("info", "scenario", "Off-Peak Night activated: 20 A base, 2 EVs @ full 32 A (84 A total).")
+    elif sc == "daytime_peak":
+        core._send_sim_action({"type": "set_base_load", "base_load_a": 45.0})
+        core._send_sim_action({"type": "plug", "evse_id": "evse-1", "soc_pct": 30.0})
+        core._send_sim_action({"type": "plug", "evse_id": "evse-2", "soc_pct": 45.0})
+        core._send_sim_action({"type": "plug", "evse_id": "evse-3", "soc_pct": 60.0})
+        core._send_sim_action({"type": "unplug", "evse_id": "evse-4"})
+        core.add_alert("info", "scenario", "Campus Daytime Peak activated: 45 A base, 3 EVs (Unmanaged = 141 A Trip).")
+    elif sc == "hvac_surge":
+        core._send_sim_action({"type": "set_base_load", "base_load_a": 60.0})
+        core._send_sim_action({"type": "plug", "evse_id": "evse-1", "soc_pct": 30.0})
+        core._send_sim_action({"type": "plug", "evse_id": "evse-2", "soc_pct": 50.0})
+        core._send_sim_action({"type": "plug", "evse_id": "evse-3", "soc_pct": 70.0})
+        core._send_sim_action({"type": "unplug", "evse_id": "evse-4"})
+        core.add_alert("critical", "scenario", "Peak + HVAC Surge activated: 60 A base, 3 EVs (13 A safe throttle).")
+    elif sc == "floor_6a_test":
+        core._send_sim_action({"type": "set_base_load", "base_load_a": 80.0})
+        for i, soc in [(1, 20.0), (2, 45.0), (3, 70.0), (4, 88.0)]:
+            core._send_sim_action({"type": "plug", "evse_id": f"evse-{i}", "soc_pct": soc})
+        core.add_alert("warning", "scenario", "6 A IEC Floor Test: 80 A base + 4 EVs -> highest-SoC EVSE paused.")
+    elif sc == "stress_test_60s":
+        core.add_alert("info", "stress-test", "Started 60-Second Stress Test (Zero Breaker Trips proof).")
+
+    return {"scenario": sc}
+
+
+@router.post("/api/sim/speed")
+def set_sim_speed(request: Request, req: SimSpeedRequest) -> dict:
+    core = request.app.state.core
+    core.sim_speed_multiplier = max(0.5, min(10.0, req.speed_multiplier))
+    core.sim_paused = req.paused
+    core._send_sim_action(
+        {
+            "type": "set_sim_speed",
+            "speed_multiplier": core.sim_speed_multiplier,
+            "paused": core.sim_paused,
+        }
+    )
+    core.add_alert(
+        "info",
+        "simulator",
+        f"Simulation speed set to {core.sim_speed_multiplier:.1f}x ({'paused' if core.sim_paused else 'running'}).",
+    )
+    return {"speed_multiplier": core.sim_speed_multiplier, "paused": core.sim_paused}
+
+
+@router.post("/api/evse/{evse_id}/action")
+def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
+    core = request.app.state.core
+    payload: dict = {"type": req.action, "evse_id": evse_id}
+    if req.soc_pct is not None:
+        payload["soc_pct"] = req.soc_pct
+    if req.priority is not None:
+        payload["priority"] = req.priority
+    if req.phases is not None:
+        payload["phases"] = req.phases
+    if req.assigned_phase is not None:
+        payload["assigned_phase"] = req.assigned_phase
+    core._send_sim_action(payload)
+    core.add_alert("info", evse_id, f"Operator action '{req.action}' sent to {evse_id}.")
+    return {"status": "sent", "payload": payload}

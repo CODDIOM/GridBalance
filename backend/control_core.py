@@ -37,6 +37,9 @@ class ControlCoreState:
         self.db = TelemetryDatabase(resolved_db)
         self.allocation_mode: AllocationMode = AllocationMode.EQUAL
         self.base_load_a: float = 45.0
+        self.solar_generation_a: float = 0.0
+        self.bess_discharge_a: float = 0.0
+        self.bess_soc_pct: float = 80.0
         self.transformer_temp_c: float = 45.0
         self.safety_margin_a: float = GRID_CONFIG.safety_margin_a
         self.tariff_rates: dict[str, float] = {
@@ -277,6 +280,38 @@ class ControlCoreState:
             "last_ocpp_commands": self.last_commands,
         }
 
+    def format_prometheus_metrics(self) -> str:
+        evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
+        net_base = max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a)
+        actual_ev = sum(e.current_a for e in evse_list)
+        managed_total = net_base + actual_ev
+        eff_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c)
+        headroom = max(0.0, eff_limit - net_base - self.safety_margin_a)
+        lines = [
+            "# HELP gridbalance_feeder_managed_a Total managed feeder current in Amperes",
+            "# TYPE gridbalance_feeder_managed_a gauge",
+            f"gridbalance_feeder_managed_a {managed_total:.2f}",
+            "# HELP gridbalance_feeder_headroom_a Available EV charging headroom in Amperes",
+            "# TYPE gridbalance_feeder_headroom_a gauge",
+            f"gridbalance_feeder_headroom_a {headroom:.2f}",
+            "# HELP gridbalance_solar_generation_a Solar PV self-consumption offset in Amperes",
+            "# TYPE gridbalance_solar_generation_a gauge",
+            f"gridbalance_solar_generation_a {self.solar_generation_a:.2f}",
+            "# HELP gridbalance_bess_discharge_a Stationary BESS discharge in Amperes",
+            "# TYPE gridbalance_bess_discharge_a gauge",
+            f"gridbalance_bess_discharge_a {self.bess_discharge_a:.2f}",
+            "# HELP gridbalance_exceedance_pct Feeder limit exceedance percentage",
+            "# TYPE gridbalance_exceedance_pct gauge",
+            f"gridbalance_exceedance_pct {self.kpis.exceedance_pct:.2f}",
+            "# HELP gridbalance_throttle_latency_ms Average throttle dispatch latency in ms",
+            "# TYPE gridbalance_throttle_latency_ms gauge",
+            f"gridbalance_throttle_latency_ms {self.kpis.avg_throttle_latency_ms:.2f}",
+            "# HELP gridbalance_total_energy_kwh Cumulative delivered EV energy in kWh",
+            "# TYPE gridbalance_total_energy_kwh counter",
+            f"gridbalance_total_energy_kwh {self.total_energy_kwh:.4f}",
+        ]
+        return "\n".join(lines) + "\n"
+
     def run_control_cycle(self) -> SystemSnapshot:
         cycle_start = time.perf_counter()
         self._advance_stress_test_if_active()
@@ -284,8 +319,9 @@ class ControlCoreState:
 
         evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
         effective_limit_a = self.load_balancer.effective_feeder_limit(self.transformer_temp_c)
+        net_base_a = round(max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a), 2)
         result = self.load_balancer.compute_allocations(
-            base_load_a=self.base_load_a,
+            base_load_a=net_base_a,
             evses=evse_list,
             mode=self.allocation_mode,
             feeder_limit_override_a=effective_limit_a,
@@ -313,8 +349,8 @@ class ControlCoreState:
             )
 
         actual_ev_a = round(sum(e.current_a for e in evse_list), 2)
-        managed_total_a = round(self.base_load_a + actual_ev_a, 2)
-        allocated_total_a = round(self.base_load_a + result.managed_ev_load_a, 2)
+        managed_total_a = round(net_base_a + actual_ev_a, 2)
+        allocated_total_a = round(net_base_a + result.managed_ev_load_a, 2)
         unmanaged_total_a = round(self.base_load_a + result.unmanaged_ev_load_a, 2)
 
         tariff_tier, tariff_rate = self._tou_tariff()
@@ -359,7 +395,7 @@ class ControlCoreState:
 
         phase_loads_a = {
             p: round(
-                self.base_load_a + sum(e.current_a for e in evse_list if p in evse_phases(e)),
+                net_base_a + sum(e.current_a for e in evse_list if p in evse_phases(e)),
                 1,
             )
             for p in ("L1", "L2", "L3")
@@ -371,8 +407,12 @@ class ControlCoreState:
             feeder_limit_a=GRID_CONFIG.feeder_limit_a,
             effective_feeder_limit_a=effective_limit_a,
             transformer_temp_c=round(self.transformer_temp_c, 1),
-            safety_margin_a=GRID_CONFIG.safety_margin_a,
+            safety_margin_a=self.safety_margin_a,
             base_load_a=round(self.base_load_a, 2),
+            solar_generation_a=round(self.solar_generation_a, 2),
+            bess_discharge_a=round(self.bess_discharge_a, 2),
+            bess_soc_pct=round(self.bess_soc_pct, 1),
+            net_base_load_a=net_base_a,
             managed_ev_load_a=actual_ev_a,
             managed_total_a=managed_total_a,
             unmanaged_total_a=unmanaged_total_a,

@@ -111,6 +111,10 @@ class SystemSnapshot(BaseModel):
     transformer_temp_c: float = 45.0
     safety_margin_a: float
     base_load_a: float
+    solar_generation_a: float = 0.0
+    bess_discharge_a: float = 0.0
+    bess_soc_pct: float = 80.0
+    net_base_load_a: float = 0.0
     managed_ev_load_a: float
     managed_total_a: float
     unmanaged_total_a: float

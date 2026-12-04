@@ -122,6 +122,18 @@
           <h3>Transformer Thermal Derating: <span id="temp-label">45°C</span></h3>
           <input id="temp-slider" type="range" min="35" max="95" value="45" step="5"
                  style="width:100%;accent-color:#14b8a6;" onchange="setDerating(this.value)" />
+          <div class="der-grid">
+            <div>
+              <h3>Solar PV Offset: <span id="solar-label">0.0 A</span></h3>
+              <input id="solar-slider" type="range" min="0" max="30" value="0" step="2"
+                     style="width:100%;accent-color:#f59e0b;" onchange="setSolar(this.value)" />
+            </div>
+            <div>
+              <h3>BESS Discharge: <span id="bess-label">0.0 A</span></h3>
+              <input id="bess-slider" type="range" min="0" max="20" value="0" step="2"
+                     style="width:100%;accent-color:#3b82f6;" onchange="setBess(this.value)" />
+            </div>
+          </div>
         </div>
 
         <div class="scenario-panel">

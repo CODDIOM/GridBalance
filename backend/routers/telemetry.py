@@ -1,0 +1,127 @@
+"""Telemetry, analytics, export, config, and Prometheus /metrics endpoints."""
+
+from __future__ import annotations
+
+import csv
+import io
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
+from pydantic import BaseModel
+
+from backend.routers.security import require_api_key
+from shared.config import GRID_CONFIG
+from shared.models import SystemSnapshot
+
+router = APIRouter()
+
+
+class ConfigUpdateRequest(BaseModel):
+    safety_margin_a: Optional[float] = None
+    tariff_rates: Optional[dict[str, float]] = None
+
+
+@router.get("/api/health")
+def health(request: Request) -> dict:
+    core = request.app.state.core
+    return {"status": "ok", "mqtt_connected": bool(core.mqtt and core.mqtt.connected)}
+
+
+@router.get("/api/snapshot")
+def get_snapshot(request: Request) -> SystemSnapshot:
+    return request.app.state.core.run_control_cycle()
+
+
+@router.get("/api/history")
+def get_history(request: Request, limit: int = 60) -> list[dict]:
+    return request.app.state.core.db.recent_telemetry(limit=limit)
+
+
+@router.get("/api/export/csv")
+def export_csv(request: Request, limit: int = 300):
+    rows = request.app.state.core.db.recent_telemetry(limit=limit)
+    buf = io.StringIO()
+    writer = csv.DictWriter(
+        buf,
+        fieldnames=[
+            "timestamp",
+            "allocation_mode",
+            "base_load_a",
+            "managed_ev_load_a",
+            "managed_total_a",
+            "unmanaged_total_a",
+            "headroom_a",
+        ],
+    )
+    writer.writeheader()
+    writer.writerows(rows)
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=gridbalance_telemetry.csv"},
+    )
+
+
+@router.get("/api/evse/{evse_id}/ocpp")
+def get_evse_ocpp(request: Request, evse_id: str) -> dict:
+    return request.app.state.core.last_commands.get(
+        evse_id, {"evse_id": evse_id, "status": "no_command_dispatched_yet"}
+    )
+
+
+@router.get("/api/sessions")
+def get_sessions(request: Request, limit: int = 20) -> list[dict]:
+    return request.app.state.core.db.list_sessions(limit=limit)
+
+
+@router.get("/api/config")
+def get_config(request: Request) -> dict:
+    core = request.app.state.core
+    return {
+        "site_id": GRID_CONFIG.site_id,
+        "feeder_limit_a": GRID_CONFIG.feeder_limit_a,
+        "safety_margin_a": core.safety_margin_a,
+        "allocation_mode": core.allocation_mode.value,
+        "tariff_rates": core.tariff_rates,
+        "sim_speed_multiplier": core.sim_speed_multiplier,
+        "sim_paused": core.sim_paused,
+    }
+
+
+@router.post("/api/config", dependencies=[Depends(require_api_key)])
+def update_config(request: Request, req: ConfigUpdateRequest) -> dict:
+    core = request.app.state.core
+    if req.safety_margin_a is not None:
+        core.safety_margin_a = max(0.5, min(15.0, req.safety_margin_a))
+    if req.tariff_rates is not None:
+        for k in ("off_peak", "standard", "peak"):
+            if k in req.tariff_rates:
+                core.tariff_rates[k] = max(0.1, float(req.tariff_rates[k]))
+    core.add_alert("info", "config", "Site configuration updated.")
+    return get_config(request)
+
+
+@router.get("/api/analytics")
+def get_analytics(request: Request) -> dict:
+    return request.app.state.core.get_analytics()
+
+
+@router.get("/api/export/audit")
+def export_audit(request: Request) -> JSONResponse:
+    return JSONResponse(
+        content=request.app.state.core.get_audit_bundle(),
+        headers={"Content-Disposition": "attachment; filename=gridbalance_audit.json"},
+    )
+
+
+@router.delete("/api/alerts", dependencies=[Depends(require_api_key)])
+def clear_alerts(request: Request) -> dict:
+    request.app.state.core.alerts.clear()
+    return {"status": "cleared"}
+
+
+@router.get("/metrics", response_class=PlainTextResponse)
+def prometheus_metrics(request: Request) -> str:
+    return request.app.state.core.format_prometheus_metrics()
