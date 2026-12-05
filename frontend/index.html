@@ -226,14 +226,14 @@
           <div class="toolbar-actions">
             <a href="/api/export/csv" class="badge action-link">&#8681; CSV</a>
             <a href="/api/export/audit" class="badge action-link">&#8681; Audit</a>
-            <button class="badge action-btn" onclick="clearAlerts()">Clear</button>
+            <button class="badge action-btn" data-i18n="btn_clear" onclick="clearAlerts()">Clear</button>
           </div>
         </div>
         <div class="filter-bar">
-          <button class="filter-pill active" onclick="setAlertFilter('all', this)">All</button>
-          <button class="filter-pill" onclick="setAlertFilter('critical', this)">Critical</button>
-          <button class="filter-pill" onclick="setAlertFilter('warning', this)">Warning</button>
-          <button class="filter-pill" onclick="setAlertFilter('info', this)">Info</button>
+          <button class="filter-pill active" data-i18n="filter_all" onclick="setAlertFilter('all', this)">All</button>
+          <button class="filter-pill" data-i18n="filter_critical" onclick="setAlertFilter('critical', this)">Critical</button>
+          <button class="filter-pill" data-i18n="filter_warning" onclick="setAlertFilter('warning', this)">Warning</button>
+          <button class="filter-pill" data-i18n="filter_info" onclick="setAlertFilter('info', this)">Info</button>
         </div>
         <ul id="alert-list" class="alert-list">
           <li class="alert-item info">Waiting for telemetry...</li>
@@ -245,16 +245,16 @@
           <h2 data-i18n="sessions_title">Charging Sessions &amp; Energy Audit</h2>
           <div class="toolbar-actions">
             <select id="session-evse-filter" class="badge select-badge" onchange="refreshSessions()">
-              <option value="">All EVSEs</option>
+              <option value="" data-i18n="opt_all_evses">All EVSEs</option>
               <option value="evse-1">EVSE-1</option>
               <option value="evse-2">EVSE-2</option>
               <option value="evse-3">EVSE-3</option>
               <option value="evse-4">EVSE-4</option>
             </select>
             <select id="session-status-filter" class="badge select-badge" onchange="refreshSessions()">
-              <option value="">All Status</option>
-              <option value="active">Active</option>
-              <option value="completed">Completed</option>
+              <option value="" data-i18n="opt_all_status">All Status</option>
+              <option value="active" data-i18n="opt_active">Active</option>
+              <option value="completed" data-i18n="opt_completed">Completed</option>
             </select>
             <span class="badge">SQLite / TimescaleDB</span>
           </div>

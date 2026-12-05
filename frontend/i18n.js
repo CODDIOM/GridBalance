@@ -32,6 +32,15 @@ const I18N = {
     th_peak: "Peak (A)",
     th_throttles: "Throttles",
     th_status: "Status",
+    btn_clear: "Clear",
+    filter_all: "All",
+    filter_critical: "Critical",
+    filter_warning: "Warning",
+    filter_info: "Info",
+    opt_all_evses: "All EVSEs",
+    opt_all_status: "All Status",
+    opt_active: "Active",
+    opt_completed: "Completed",
     plug_ev: "Plug EV",
     unplug_ev: "Unplug EV",
     no_sessions: "No matching sessions.",
@@ -76,6 +85,15 @@ const I18N = {
     th_peak: "Pik (A)",
     th_throttles: "Kısma",
     th_status: "Durum",
+    btn_clear: "Temizle",
+    filter_all: "Tümü",
+    filter_critical: "Kritik",
+    filter_warning: "Uyarı",
+    filter_info: "Bilgi",
+    opt_all_evses: "Tüm İstasyonlar",
+    opt_all_status: "Tüm Durumlar",
+    opt_active: "Aktif",
+    opt_completed: "Tamamlandı",
     plug_ev: "Araç Bağla",
     unplug_ev: "Araç Ayır",
     no_sessions: "Eşleşen oturum yok.",
@@ -112,6 +130,9 @@ function toggleLang() {
   const next = currentLang() === "en" ? "tr" : "en";
   localStorage.setItem("gridbalance-lang", next);
   applyLang(next);
+  if (window._lastSnapshot && typeof updateDashboard === "function") {
+    updateDashboard(window._lastSnapshot, true);
+  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {

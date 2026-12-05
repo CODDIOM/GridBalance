@@ -1,6 +1,7 @@
 // Chart.js & theme helpers are loaded from /static/chart.js
 
-function updateDashboard(snap) {
+function updateDashboard(snap, skipChart = false) {
+  window._lastSnapshot = snap;
   const mqttBadge = document.getElementById("mqtt-badge");
   mqttBadge.textContent = snap.mqtt_connected ? "MQTT v5: Online" : "MQTT v5: Offline";
   mqttBadge.className = `status-pill ${snap.mqtt_connected ? "online" : "offline"}`;
@@ -112,21 +113,23 @@ function updateDashboard(snap) {
   refreshSessions();
 
   // Chart update
-  const ts = new Date(snap.timestamp).toLocaleTimeString();
-  labels.push(ts);
-  managedSeries.push(snap.managed_total_a);
-  unmanagedSeries.push(snap.unmanaged_total_a);
-  baseSeries.push(snap.base_load_a);
-  limitSeries.push(snap.feeder_limit_a);
+  if (!skipChart) {
+    const ts = new Date(snap.timestamp).toLocaleTimeString();
+    labels.push(ts);
+    managedSeries.push(snap.managed_total_a);
+    unmanagedSeries.push(snap.unmanaged_total_a);
+    baseSeries.push(snap.base_load_a);
+    limitSeries.push(snap.feeder_limit_a);
 
-  if (labels.length > MAX_POINTS) {
-    labels.shift();
-    managedSeries.shift();
-    unmanagedSeries.shift();
-    baseSeries.shift();
-    limitSeries.shift();
+    if (labels.length > MAX_POINTS) {
+      labels.shift();
+      managedSeries.shift();
+      unmanagedSeries.shift();
+      baseSeries.shift();
+      limitSeries.shift();
+    }
+    feederChart.update();
   }
-  feederChart.update();
 
   // EVSE Cards
   const evseGrid = document.getElementById("evse-grid");
