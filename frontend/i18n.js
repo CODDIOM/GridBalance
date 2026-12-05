@@ -45,6 +45,17 @@ const I18N = {
     opt_completed: "Completed",
     plug_ev: "Plug EV",
     unplug_ev: "Unplug EV",
+    evse_current: "Current",
+    evse_power: "Power",
+    evse_cap: "OCPP Cap",
+    bar_actual: "Actual (A)",
+    bar_cap: "OCPP Cap (A)",
+    btn_drop_lwt: "Drop (LWT)",
+    btn_reconnect: "Reconnect",
+    btn_urgent: "Urgent (30m)",
+    btn_normal: "Normal",
+    btn_remote_start: "Remote Start",
+    btn_remote_stop: "Remote Stop",
     no_sessions: "No matching sessions.",
     status_charging: "charging",
     status_idle: "idle",
@@ -100,6 +111,17 @@ const I18N = {
     opt_completed: "Tamamlandı",
     plug_ev: "Araç Bağla",
     unplug_ev: "Araç Ayır",
+    evse_current: "Akım",
+    evse_power: "Güç",
+    evse_cap: "OCPP Limiti",
+    bar_actual: "Gerçekleşen (A)",
+    bar_cap: "OCPP Limiti (A)",
+    btn_drop_lwt: "Düşür (LWT)",
+    btn_reconnect: "Bağlan",
+    btn_urgent: "Acil (30dk)",
+    btn_normal: "Normal",
+    btn_remote_start: "Uzaktan Başlat",
+    btn_remote_stop: "Uzaktan Durdur",
     no_sessions: "Eşleşen oturum yok.",
     status_charging: "şarj oluyor",
     status_idle: "boşta",
@@ -134,6 +156,11 @@ function toggleLang() {
   const next = currentLang() === "en" ? "tr" : "en";
   localStorage.setItem("gridbalance-lang", next);
   applyLang(next);
+  if (typeof evseBarChart !== "undefined" && evseBarChart) {
+    evseBarChart.data.datasets[0].label = t("bar_actual");
+    evseBarChart.data.datasets[1].label = t("bar_cap");
+    evseBarChart.update("none");
+  }
   if (window._lastSnapshot && typeof updateDashboard === "function") {
     updateDashboard(window._lastSnapshot, true);
   }

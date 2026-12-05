@@ -143,17 +143,19 @@ function updateDashboard(snap, skipChart = false) {
         ? `<button onclick="evseAction('${e.evse_id}', 'unplug')">${typeof t === "function" ? t("unplug_ev") : "Unplug EV"}</button>`
         : `<button onclick="evseAction('${e.evse_id}', 'plug')">${typeof t === "function" ? t("plug_ev") : "Plug EV"}</button>`;
       const netBtn = isOffline
-        ? `<button onclick="evseAction('${e.evse_id}', 'reconnect')">Reconnect</button>`
-        : `<button class="btn-danger" onclick="evseAction('${e.evse_id}', 'disconnect')">Drop (LWT)</button>`;
+        ? `<button onclick="evseAction('${e.evse_id}', 'reconnect')">${typeof t === "function" ? t("btn_reconnect") : "Reconnect"}</button>`
+        : `<button class="btn-danger" onclick="evseAction('${e.evse_id}', 'disconnect')">${typeof t === "function" ? t("btn_drop_lwt") : "Drop (LWT)"}</button>`;
 
       const assignedPhase = e.assigned_phase || "L1";
       const phaseLabel = e.phases === 1 ? `1P-${assignedPhase}` : "3P";
       const phaseBtn = `<button onclick="togglePhase('${e.evse_id}', ${e.phases}, '${assignedPhase}')">${phaseLabel} &#8644;</button>`;
       const depMin = e.departure_minutes || 120;
       const targetSoc = e.target_soc_pct || 80;
-      const urgentBtn = `<button onclick="setUrgent('${e.evse_id}', ${depMin <= 30 ? 120 : 30})">${depMin <= 30 ? "Normal" : "Urgent (30m)"}</button>`;
+      const urgentLabel = depMin <= 30 ? (typeof t === "function" ? t("btn_normal") : "Normal") : (typeof t === "function" ? t("btn_urgent") : "Urgent (30m)");
+      const urgentBtn = `<button onclick="setUrgent('${e.evse_id}', ${depMin <= 30 ? 120 : 30})">${urgentLabel}</button>`;
       const v2gBtn = `<button onclick="toggleV2G('${e.evse_id}', ${!e.v2g_enabled})">${e.v2g_enabled ? "V2G: ON" : "V2G"}</button>`;
-      const ocppRemoteBtn = `<button onclick="remoteStartStop('${e.evse_id}', ${e.connected_vehicle})">${e.connected_vehicle ? "Remote Stop" : "Remote Start"}</button>`;
+      const remoteLabel = e.connected_vehicle ? (typeof t === "function" ? t("btn_remote_stop") : "Remote Stop") : (typeof t === "function" ? t("btn_remote_start") : "Remote Start");
+      const ocppRemoteBtn = `<button onclick="remoteStartStop('${e.evse_id}', ${e.connected_vehicle})">${remoteLabel}</button>`;
 
       return `
         <div class="evse-card">
@@ -162,9 +164,9 @@ function updateDashboard(snap, skipChart = false) {
             <span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>
           </div>
           <div class="evse-metrics">
-            <div><span class="evse-metric-label">Current</span><strong>${e.current_a.toFixed(1)} A</strong></div>
-            <div><span class="evse-metric-label">Power</span><strong>${e.power_kw.toFixed(1)} kW</strong></div>
-            <div><span class="evse-metric-label">OCPP Cap</span><strong>${e.allocated_limit_a.toFixed(1)} A</strong></div>
+            <div><span class="evse-metric-label">${typeof t === "function" ? t("evse_current") : "Current"}</span><strong>${e.current_a.toFixed(1)} A</strong></div>
+            <div><span class="evse-metric-label">${typeof t === "function" ? t("evse_power") : "Power"}</span><strong>${e.power_kw.toFixed(1)} kW</strong></div>
+            <div><span class="evse-metric-label">${typeof t === "function" ? t("evse_cap") : "OCPP Cap"}</span><strong>${e.allocated_limit_a.toFixed(1)} A</strong></div>
           </div>
           <div>
             <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;">
