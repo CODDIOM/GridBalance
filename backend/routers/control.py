@@ -23,13 +23,20 @@ class ScenarioRequest(BaseModel):
 
 
 class EVSEActionRequest(BaseModel):
-    action: str  # "plug", "unplug", "disconnect", "reconnect", "set_soc", "set_phase", "set_schedule"
+    action: str  # "plug", "unplug", "disconnect", "reconnect", "set_soc", "set_phase", "set_schedule", "set_v2g"
     soc_pct: Optional[float] = None
     target_soc_pct: Optional[float] = None
     departure_minutes: Optional[int] = None
     priority: Optional[int] = None
     phases: Optional[int] = None
     assigned_phase: Optional[str] = None
+    v2g_enabled: Optional[bool] = None
+    v2g_discharge_a: Optional[float] = None
+
+
+class RemoteStartRequest(BaseModel):
+    idTag: str = "RFID-DEMO-01"
+    connectorId: int = 1
 
 
 class DeratingRequest(BaseModel):
@@ -178,6 +185,34 @@ def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
         payload["phases"] = req.phases
     if req.assigned_phase is not None:
         payload["assigned_phase"] = req.assigned_phase
+    if req.v2g_enabled is not None:
+        payload["v2g_enabled"] = req.v2g_enabled
+    if req.v2g_discharge_a is not None:
+        payload["v2g_discharge_a"] = req.v2g_discharge_a
     core._send_sim_action(payload)
     core.add_alert("info", evse_id, f"Operator action '{req.action}' sent to {evse_id}.")
     return {"status": "sent", "payload": payload}
+
+
+@router.post("/api/evse/{evse_id}/remote-start")
+def remote_start_transaction(request: Request, evse_id: str, req: RemoteStartRequest) -> dict:
+    core = request.app.state.core
+    core._send_sim_action({"type": "plug", "evse_id": evse_id})
+    ocpp_cmd = {
+        "action": "RemoteStartTransaction",
+        "connectorId": req.connectorId,
+        "idTag": req.idTag,
+    }
+    core.last_commands[evse_id] = ocpp_cmd
+    core.add_alert("info", evse_id, f"OCPP 1.6J RemoteStartTransaction accepted (idTag={req.idTag}).")
+    return {"status": "Accepted", "ocpp": ocpp_cmd}
+
+
+@router.post("/api/evse/{evse_id}/remote-stop")
+def remote_stop_transaction(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    core._send_sim_action({"type": "unplug", "evse_id": evse_id})
+    ocpp_cmd = {"action": "RemoteStopTransaction", "transactionId": 1}
+    core.last_commands[evse_id] = ocpp_cmd
+    core.add_alert("info", evse_id, "OCPP 1.6J RemoteStopTransaction accepted.")
+    return {"status": "Accepted", "ocpp": ocpp_cmd}

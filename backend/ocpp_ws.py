@@ -88,6 +88,16 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
             core.on_evse_telemetry(evse_id, updated.model_dump())
         return json.dumps([3, unique_id, {}])
 
+    if action == "RemoteStartTransaction":
+        core._send_sim_action({"type": "plug", "evse_id": evse_id})
+        core.add_alert("info", evse_id, f"OCPP WS RemoteStartTransaction accepted (idTag={payload.get('idTag', 'RFID')}).")
+        return json.dumps([3, unique_id, {"status": "Accepted"}])
+
+    if action == "RemoteStopTransaction":
+        core._send_sim_action({"type": "unplug", "evse_id": evse_id})
+        core.add_alert("info", evse_id, "OCPP WS RemoteStopTransaction accepted.")
+        return json.dumps([3, unique_id, {"status": "Accepted"}])
+
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 
 

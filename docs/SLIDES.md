@@ -1,0 +1,43 @@
+# GridBalance-IoT — COM473 Capstone Presentation Deck (10 Slides)
+
+## Slide 1 — Title & Team
+- **Title:** GridBalance-IoT: Smart EV Charging Load Balancing System
+- **Course:** COM473 — Internet of Things and Industry 4.0 (Istanbul Aydın University)
+- **Team:** Berat Erol Çelik (Group Leader / Architecture & Engine), Umut Odabaş (Simulators / MQTT / OCPP), Elif Yaren Evin (Web Console / Telemetry UI)
+
+## Slide 2 — Problem Statement
+- Unmanaged EV charging (`3 × 32 A = 96 A`) + building daytime base load (`45 A`) = **`141 A`**, tripping a **`100 A`** main breaker.
+- Upgrading building transformers costs tens of thousands of dollars; software-defined dynamic load balancing solves this in real time.
+
+## Slide 3 — System Objectives & KPIs
+- **0%** feeder exceedance ($\le 99.0\text{ A}$ on a $100\text{ A}$ breaker)
+- **< 2.0 s** throttle dispatch latency
+- **> 90%** off-peak spare capacity utilization
+- **< 6.0 s** offline charger LWT fail-safe recovery
+
+## Slide 4 — 4-Tier IoT Architecture
+- **Tier 1 (Edge):** Virtual & Physical (`edge_hw/`) EVSEs (IEC 61851-1 `6 A–32 A`) + 400 V 3-Phase Feeder Meter.
+- **Tier 2 (Broker):** Mosquitto MQTT v5 with QoS 1, TLS 1.3, Per-Device ACL, and LWT.
+- **Tier 3 (Control Core):** FastAPI 2 s closed-loop engine, OCPP 1.6J mapper & WS adapter, SQLite/TimescaleDB.
+- **Tier 4 (Operator Console):** 3-view Navbar Dashboard (`Overview`, `Chargers & Control`, `Audit & Sessions`).
+
+## Slide 5 — Dynamic Load-Balancing & Phase-Aware Math
+- $I_{\text{avail}} = \max(0, I_{\text{eff}}(T_{\text{tx}}) - I_{\text{net\_base}} - 1.0\text{ A})$.
+- Enforces per-phase (`L1 / L2 / L3`) limits, IEC 61851-1 `6 A` floor (pauses highest-SoC vehicle), and departure-time urgency weighting.
+
+## Slide 6 — DER Integration (Solar PV, BESS & V2G)
+- Net base load offset via rooftop Solar PV, stationary BESS, and bidirectional **V2G** EV discharge.
+- Immediate rebalance on DER drop prevents transient breaker spikes.
+
+## Slide 7 — Industrial Protocols: MQTT v5 & OCPP 1.6J
+- Per-device ACLs prevent current-limit spoofing; LWT releases `32 A` reservations in `< 0.5 s`.
+- OCPP 1.6J `SetChargingProfile`, `RemoteStartTransaction`, `RemoteStopTransaction`, and live WS Charge Point adapter.
+
+## Slide 8 — Live Demo & 60-Second Stress Test
+- Walkthrough: `Daytime Peak (141 A -> 99 A)` $\rightarrow$ `HVAC Surge (156 A -> 99 A)` $\rightarrow$ `LWT Drop` $\rightarrow$ `60s Stress Test`.
+
+## Slide 9 — Benchmark & Test Results
+- `0.0%` breaker exceedance, `< 1 ms` computation latency, `100.0%` off-peak utilization, automated pytest & GitHub Actions CI.
+
+## Slide 10 — Conclusion & Future Work
+- Ready for deployment via `docker compose up --build` or `uv run python scripts/run_demo.py`, with Prometheus `/metrics` & Grafana support.

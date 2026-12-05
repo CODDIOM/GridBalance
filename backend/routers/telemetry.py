@@ -125,3 +125,21 @@ def clear_alerts(request: Request) -> dict:
 @router.get("/metrics", response_class=PlainTextResponse)
 def prometheus_metrics(request: Request) -> str:
     return request.app.state.core.format_prometheus_metrics()
+
+
+@router.get("/api/sites")
+def list_sites(request: Request) -> list[dict]:
+    core = request.app.state.core
+    snap = core.run_control_cycle()
+    active_evses = sum(1 for e in snap.evses if e.connected_vehicle)
+    return [
+        {
+            "site_id": GRID_CONFIG.site_id,
+            "name": "Istanbul Aydın University · Engineering Block A",
+            "feeder_limit_a": snap.effective_feeder_limit_a,
+            "managed_total_a": snap.managed_total_a,
+            "active_evses": active_evses,
+            "v2g_total_a": snap.v2g_total_a,
+            "status": "online" if snap.mqtt_connected else "standby",
+        }
+    ]

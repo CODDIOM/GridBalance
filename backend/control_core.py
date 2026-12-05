@@ -319,7 +319,18 @@ class ControlCoreState:
 
         evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
         effective_limit_a = self.load_balancer.effective_feeder_limit(self.transformer_temp_c)
-        net_base_a = round(max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a), 2)
+        v2g_total_a = round(
+            sum(
+                e.v2g_discharge_a
+                for e in evse_list
+                if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status != EVSEStatus.OFFLINE
+            ),
+            2,
+        )
+        net_base_a = round(
+            max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a - v2g_total_a),
+            2,
+        )
         result = self.load_balancer.compute_allocations(
             base_load_a=net_base_a,
             evses=evse_list,
@@ -411,6 +422,7 @@ class ControlCoreState:
             base_load_a=round(self.base_load_a, 2),
             solar_generation_a=round(self.solar_generation_a, 2),
             bess_discharge_a=round(self.bess_discharge_a, 2),
+            v2g_total_a=v2g_total_a,
             bess_soc_pct=round(self.bess_soc_pct, 1),
             net_base_load_a=net_base_a,
             managed_ev_load_a=actual_ev_a,

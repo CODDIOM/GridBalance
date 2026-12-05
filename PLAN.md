@@ -172,3 +172,35 @@
 
 ## Phase 48 — `PLAN.md` Sync & `v1.3.0` Release Prep ✅
 - [x] Mark Phases 39–48 complete in `PLAN.md` and push to `origin master`.
+
+---
+
+## Phase 49 — V2G (Vehicle-to-Grid) Bidirectional Discharge Support ✅
+- [x] Add `v2g_enabled` & `v2g_discharge_a` to `EVSETelemetry` and `v2g_total_a` offset to `ControlCoreState` & `SystemSnapshot`.
+
+## Phase 50 — V2G Simulator & API Action (`set_v2g`) ✅
+- [x] Support `set_v2g` in `simulators/evse_agent.py` and `POST /api/evse/{evse_id}/action`.
+
+## Phase 51 — OCPP 1.6J `RemoteStartTransaction` & `RemoteStopTransaction` ✅
+- [x] Add `/api/evse/{evse_id}/remote-start` & `/api/evse/{evse_id}/remote-stop` and OCPP WS frame support in `backend/ocpp_ws.py`.
+
+## Phase 52 — Multi-Site Fleet Overview Endpoint (`GET /api/sites`) ✅
+- [x] Add `GET /api/sites` in `backend/routers/telemetry.py` exposing live site & fleet summary metrics.
+
+## Phase 53 — Web UI V2G Toggle & Remote Controls ✅
+- [x] Add `V2G` toggle button on EVSE cards and V2G readout in `frontend/app.js`.
+
+## Phase 54 — Animated Topology Flow & Live Status Pulse ✅
+- [x] Add `prefers-reduced-motion`-safe pulse animation on `.topo-wire.active` and `.status-pill.online` in `frontend/styles.css`.
+
+## Phase 55 — COM473 Jury Presentation Slide Deck (`docs/SLIDES.md`) ✅
+- [x] Create a 10-slide capstone presentation outline with speaker notes in `docs/SLIDES.md`.
+
+## Phase 56 — Comprehensive Test Suite for Phases 49–54 ✅
+- [x] Add `tests/test_phases_49_54.py` covering V2G, RemoteStart/Stop, `/api/sites`, and OCPP WS.
+
+## Phase 57 — Full Verification & Benchmark Refresh ✅
+- [x] Refresh `docs/BENCHMARK_REPORT.md` and run `uv run pytest -v`.
+
+## Phase 58 — `PLAN.md` Sync & `v1.4.0` Release Prep ✅
+- [x] Mark Phases 49–58 complete in `PLAN.md` and push to `origin master`.

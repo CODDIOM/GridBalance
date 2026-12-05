@@ -46,6 +46,8 @@ class EVSETelemetry(BaseModel):
     priority: int = Field(default=1, ge=1, le=10)
     phases: int = Field(default=3, ge=1, le=3)
     assigned_phase: Literal["L1", "L2", "L3"] = "L1"
+    v2g_enabled: bool = False
+    v2g_discharge_a: float = Field(default=0.0, ge=0.0, le=16.0)
     allocated_limit_a: float = Field(default=32.0, ge=0.0, le=32.0)
     connected_vehicle: bool = True
     timestamp: str = Field(default_factory=utc_now_iso)
@@ -115,6 +117,7 @@ class SystemSnapshot(BaseModel):
     base_load_a: float
     solar_generation_a: float = 0.0
     bess_discharge_a: float = 0.0
+    v2g_total_a: float = 0.0
     bess_soc_pct: float = 80.0
     net_base_load_a: float = 0.0
     managed_ev_load_a: float

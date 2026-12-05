@@ -933,3 +933,18 @@ button.badge:hover, select.badge:hover {
 .view-section.hidden {
   display: none;
 }
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+.status-pill.online, .topo-wire.active {
+  animation: pulseGlow 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-pill.online, .topo-wire.active {
+    animation: none;
+  }
+}

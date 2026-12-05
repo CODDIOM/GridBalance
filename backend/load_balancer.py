@@ -60,11 +60,12 @@ class LoadBalancer:
             limit_a - base_load_a - self.config.safety_margin_a,
         )
 
-        # Eligible EVs: connected, not full, not offline
+        # Eligible EVs: connected, not full, not offline, not discharging V2G
         eligible = [
             e
             for e in evses
             if e.connected_vehicle
+            and not (e.v2g_enabled and e.v2g_discharge_a > 0.0)
             and e.status not in (EVSEStatus.IDLE, EVSEStatus.FULL, EVSEStatus.OFFLINE)
         ]
 

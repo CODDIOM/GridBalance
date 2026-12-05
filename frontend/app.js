@@ -194,6 +194,7 @@ function updateDashboard(snap) {
       const depMin = e.departure_minutes || 120;
       const targetSoc = e.target_soc_pct || 80;
       const urgentBtn = `<button onclick="setUrgent('${e.evse_id}', ${depMin <= 30 ? 120 : 30})">${depMin <= 30 ? "Normal" : "Urgent (30m)"}</button>`;
+      const v2gBtn = `<button onclick="toggleV2G('${e.evse_id}', ${!e.v2g_enabled})">${e.v2g_enabled ? "V2G: ON" : "V2G"}</button>`;
 
       return `
         <div class="evse-card">
@@ -212,7 +213,7 @@ function updateDashboard(snap) {
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${urgentBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${urgentBtn}${v2gBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
         </div>
       `;
     })
@@ -306,6 +307,14 @@ async function setUrgent(evseId, departure_minutes) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "set_schedule", target_soc_pct: 90.0, departure_minutes }),
+  });
+}
+
+async function toggleV2G(evseId, v2g_enabled) {
+  await fetch(`/api/evse/${evseId}/action`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "set_v2g", v2g_enabled, v2g_discharge_a: v2g_enabled ? 10.0 : 0.0 }),
   });
 }
 

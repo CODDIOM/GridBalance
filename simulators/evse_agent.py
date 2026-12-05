@@ -46,6 +46,8 @@ class VirtualEVSEAgent:
         self.priority = priority
         self.phases: int = 3
         self.assigned_phase: str = "L1"
+        self.v2g_enabled: bool = False
+        self.v2g_discharge_a: float = 0.0
         self.speed_multiplier: float = 1.0
         self.sim_paused: bool = False
         self.allocated_limit_a = GRID_CONFIG.evse_max_current_a
@@ -124,6 +126,9 @@ class VirtualEVSEAgent:
                     self.phases = 1 if int(data["phases"]) == 1 else 3
                 if "assigned_phase" in data and data["assigned_phase"] in ("L1", "L2", "L3"):
                     self.assigned_phase = data["assigned_phase"]
+            elif action == "set_v2g":
+                self.v2g_enabled = bool(data.get("v2g_enabled", False))
+                self.v2g_discharge_a = max(0.0, min(16.0, float(data.get("v2g_discharge_a", 10.0 if self.v2g_enabled else 0.0))))
             elif action == "disconnect":
                 self._simulate_abrupt_drop()
             elif action == "reconnect":
@@ -165,6 +170,13 @@ class VirtualEVSEAgent:
         if not self.connected_vehicle:
             status = EVSEStatus.IDLE
             current_a = 0.0
+        elif self.v2g_enabled and self.v2g_discharge_a > 0.0 and self.soc_pct > 25.0:
+            status = EVSEStatus.CHARGING
+            current_a = 0.0
+            if not self.sim_paused:
+                v2g_kw = self._compute_power_kw(self.v2g_discharge_a)
+                delta_kwh = (v2g_kw * dt_s * self.speed_multiplier) / 3600.0
+                self.soc_pct = max(25.0, round(self.soc_pct - (delta_kwh / GRID_CONFIG.default_battery_kwh) * 100.0 * 10.0, 2))
         elif self.soc_pct >= 100.0:
             self.soc_pct = 100.0
             status = EVSEStatus.FULL
@@ -199,6 +211,8 @@ class VirtualEVSEAgent:
             priority=self.priority,
             phases=self.phases,
             assigned_phase=self.assigned_phase,  # type: ignore[arg-type]
+            v2g_enabled=self.v2g_enabled,
+            v2g_discharge_a=round(self.v2g_discharge_a, 1) if self.v2g_enabled else 0.0,
             allocated_limit_a=round(effective_limit, 1),
             connected_vehicle=self.connected_vehicle,
         )
