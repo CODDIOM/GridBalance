@@ -18,9 +18,9 @@
     </div>
 
     <nav class="main-nav" aria-label="Dashboard Sections">
-      <button class="nav-tab active" onclick="switchPage('overview', this)">Overview</button>
-      <button class="nav-tab" onclick="switchPage('chargers', this)">Chargers &amp; Control</button>
-      <button class="nav-tab" onclick="switchPage('audit', this)">Audit &amp; Sessions</button>
+      <button class="nav-tab active" data-i18n="nav_overview" onclick="switchPage('overview', this)">Overview</button>
+      <button class="nav-tab" data-i18n="nav_chargers" onclick="switchPage('chargers', this)">Chargers &amp; Control</button>
+      <button class="nav-tab" data-i18n="nav_audit" onclick="switchPage('audit', this)">Audit &amp; Sessions</button>
     </nav>
 
     <div class="topbar-controls">
@@ -32,6 +32,7 @@
         <button id="btn-mode-equal" class="btn-mode active" onclick="setMode('equal')">Equal Split</button>
         <button id="btn-mode-priority" class="btn-mode" onclick="setMode('soc_priority')">SoC-Priority</button>
       </div>
+      <button id="btn-lang" class="btn-theme" onclick="toggleLang()" title="Switch EN / TR">TR</button>
       <button id="btn-theme" class="btn-theme" onclick="toggleTheme()" title="Toggle Light/Dark Projector Mode">&#9728; Light</button>
     </div>
   </header>
@@ -41,22 +42,22 @@
     <div id="view-overview" class="view-section">
       <section class="kpi-grid">
         <div class="kpi-card">
-          <span class="kpi-label">Breaker Exceedance (&le; 99 A)</span>
+          <span class="kpi-label" data-i18n="kpi_exceedance">Breaker Exceedance (&le; 99 A)</span>
           <span id="kpi-exceedance" class="kpi-value teal">0.0%</span>
           <span class="kpi-target">Target: 0% · <strong class="pass-tag">PASS</strong></span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Throttle Response Latency</span>
+          <span class="kpi-label" data-i18n="kpi_latency">Throttle Response Latency</span>
           <span id="kpi-latency" class="kpi-value blue">-- ms</span>
           <span class="kpi-target">Target: &lt; 2,000 ms</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Spare Capacity Utilization</span>
+          <span class="kpi-label" data-i18n="kpi_utilization">Spare Capacity Utilization</span>
           <span id="kpi-utilization" class="kpi-value teal">--%</span>
           <span class="kpi-target">Target: &gt; 90%</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Offline LWT Recovery</span>
+          <span class="kpi-label" data-i18n="kpi_recovery">Offline LWT Recovery</span>
           <span id="kpi-recovery" class="kpi-value blue">-- s</span>
           <span class="kpi-target">Target: &lt; 6.0 s</span>
         </div>
@@ -65,7 +66,7 @@
       <section class="main-grid">
         <div class="card feeder-card">
           <div class="card-header">
-            <h2>100 A Building Feeder</h2>
+            <h2 data-i18n="feeder_title">100 A Building Feeder</h2>
             <span id="scenario-badge" class="badge">daytime_peak</span>
           </div>
           <div class="feeder-readout">
@@ -111,7 +112,7 @@
 
         <div class="card chart-card">
           <div class="card-header">
-            <h2>Real-Time Feeder Load: GridBalance-IoT vs. Unmanaged</h2>
+            <h2 data-i18n="chart_title">Real-Time Feeder Load: GridBalance-IoT vs. Unmanaged</h2>
             <span id="stress-timer" class="badge hidden">0.0s / 60s</span>
           </div>
           <div class="chart-wrapper">
@@ -200,6 +201,13 @@
                      style="accent-color:#3b82f6;" onchange="setBess(this.value)" />
             </div>
           </div>
+          <div class="toolbar-actions" style="margin-top:0.75rem;flex-wrap:wrap;">
+            <span style="font-size:0.76rem;color:var(--muted);">Dynamic Spot Tariff (TL/kWh):</span>
+            <input id="spot-price-input" type="number" min="0.5" max="25" step="0.25" value="6.50"
+                   class="badge" style="width:82px;" />
+            <button class="badge action-btn" onclick="applySpotTariff()">Apply Spot</button>
+            <button class="badge action-btn" onclick="resetSpotTariff()">Auto ToU</button>
+          </div>
         </div>
       </section>
 
@@ -212,7 +220,7 @@
     <div id="view-audit" class="view-section hidden">
       <section class="card alerts-card">
         <div class="card-header">
-          <h2>Alert &amp; Audit Feed</h2>
+          <h2 data-i18n="alerts_title">Alert &amp; Audit Feed</h2>
           <div class="toolbar-actions">
             <a href="/api/export/csv" class="badge action-link">&#8681; CSV</a>
             <a href="/api/export/audit" class="badge action-link">&#8681; Audit</a>
@@ -232,7 +240,7 @@
 
       <section class="card">
         <div class="card-header">
-          <h2>Charging Sessions &amp; Energy Audit</h2>
+          <h2 data-i18n="sessions_title">Charging Sessions &amp; Energy Audit</h2>
           <div class="toolbar-actions">
             <select id="session-evse-filter" class="badge select-badge" onchange="refreshSessions()">
               <option value="">All EVSEs</option>
@@ -278,6 +286,7 @@
     <pre id="ocpp-modal-body" class="ocpp-pre"></pre>
   </dialog>
 
-  <script src="/static/app.js?v=1.5.0"></script>
+  <script src="/static/i18n.js?v=1.6.0"></script>
+  <script src="/static/app.js?v=1.6.0"></script>
 </body>
 </html>

@@ -1,0 +1,22 @@
+# Optional Prometheus + Grafana observability overlay:
+# Usage: docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up --build
+
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - backend
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: gridbalance_grafana
+    depends_on:
+      - prometheus

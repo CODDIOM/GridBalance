@@ -196,6 +196,7 @@ function updateDashboard(snap) {
       const targetSoc = e.target_soc_pct || 80;
       const urgentBtn = `<button onclick="setUrgent('${e.evse_id}', ${depMin <= 30 ? 120 : 30})">${depMin <= 30 ? "Normal" : "Urgent (30m)"}</button>`;
       const v2gBtn = `<button onclick="toggleV2G('${e.evse_id}', ${!e.v2g_enabled})">${e.v2g_enabled ? "V2G: ON" : "V2G"}</button>`;
+      const ocppRemoteBtn = `<button onclick="remoteStartStop('${e.evse_id}', ${e.connected_vehicle})">${e.connected_vehicle ? "Remote Stop" : "Remote Start"}</button>`;
 
       return `
         <div class="evse-card">
@@ -214,7 +215,7 @@ function updateDashboard(snap) {
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${urgentBtn}${v2gBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${urgentBtn}${v2gBtn}${ocppRemoteBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
         </div>
       `;
     })
@@ -317,6 +318,43 @@ async function toggleV2G(evseId, v2g_enabled) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "set_v2g", v2g_enabled, v2g_discharge_a: v2g_enabled ? 10.0 : 0.0 }),
   });
+}
+
+async function remoteStartStop(evseId, isConnected) {
+  const endpoint = isConnected ? `/api/evse/${evseId}/remote-stop` : `/api/evse/${evseId}/remote-start`;
+  await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: isConnected ? undefined : JSON.stringify({ idTag: "RFID-UI-01", connectorId: 1 }),
+  });
+}
+
+async function applySpotTariff() {
+  const val = Number(document.getElementById("spot-price-input")?.value || 6.5);
+  await fetch("/api/tariff/spot", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ spot_price_tl: val }),
+  });
+}
+
+async function resetSpotTariff() {
+  await fetch("/api/tariff/spot", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ spot_price_tl: null }),
+  });
+}
+
+async function refreshSiteInfo() {
+  try {
+    const res = await fetch("/api/sites");
+    const sites = await res.json();
+    const sub = document.querySelector(".subtitle");
+    if (sub && sites.length > 0) {
+      sub.textContent = `${sites[0].name} · IEC 61851-1 · OCPP 1.6 · MQTT v5`;
+    }
+  } catch (_) {}
 }
 
 function setAlertFilter(severity, btn) {
@@ -438,4 +476,5 @@ function toggleTheme() {
 }
 
 applyTheme(localStorage.getItem("gridbalance-theme") || "dark");
+refreshSiteInfo();
 connectWS();

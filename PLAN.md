@@ -236,3 +236,35 @@
 
 ## Phase 68 — `PLAN.md` Sync & `v1.5.0` Release Prep ✅
 - [x] Mark Phases 59–68 complete in `PLAN.md` and push to `origin master`.
+
+---
+
+## Phase 69 — Prometheus + Grafana Docker Compose Overlay (`docker-compose.monitoring.yml`) ✅
+- [x] Add `docker-compose.monitoring.yml` for one-command Prometheus + Grafana observability.
+
+## Phase 70 — Bilingual TR / EN Web UI Switcher (`frontend/i18n.js`) ✅
+- [x] Add `EN / TR` language toggle in the topbar translating navbar, KPIs, and section headers.
+
+## Phase 71 — Web UI Dynamic Spot Tariff Control ✅
+- [x] Add Spot Price (`TL/kWh`) input + `Apply` / `Auto ToU` controls in `DER & Thermal Controls`.
+
+## Phase 72 — Web UI OCPP `RemoteStart` / `RemoteStop` Control ✅
+- [x] Add `Remote` OCPP transaction start/stop button on EVSE cards.
+
+## Phase 73 — Live Site Fleet Header Sync (`GET /api/sites`) ✅
+- [x] Sync live site name from `GET /api/sites` into the dashboard header.
+
+## Phase 74 — Capstone Final Report Summary (`docs/FINAL_REPORT.md`) ✅
+- [x] Create `docs/FINAL_REPORT.md` summarizing COM473 architecture, KPIs, and deliverables.
+
+## Phase 75 — Comprehensive Test Suite for Phases 69–74 ✅
+- [x] Add `tests/test_phases_69_74.py` validating monitoring compose, `i18n.js`, `FINAL_REPORT.md`, and API integration.
+
+## Phase 76 — Repo Audit (`proje-denetle`) & Modularity Check ✅
+- [x] Verify 0 oversized files (`<= 500` lines), 0 secrets, and 0 tracked `.env` files.
+
+## Phase 77 — Full Test Verification (`GRIDBALANCE_DOCKER_E2E=1`) ✅
+- [x] Run the complete test suite including Docker Mosquitto E2E stress test.
+
+## Phase 78 — `PLAN.md` Sync & `v1.6.0` Release Prep ✅
+- [x] Mark Phases 69–78 complete in `PLAN.md`, tag `v1.6.0`, and push to `origin master`.
