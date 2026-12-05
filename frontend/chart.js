@@ -118,8 +118,10 @@ function updateEvseBarChart(evses) {
 }
 
 function toggleTheme() {
-  const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
   const next = current === "light" ? "dark" : "light";
   localStorage.setItem("gridbalance-theme", next);
   applyTheme(next);
 }
+
+applyTheme(localStorage.getItem("gridbalance-theme") || "light");

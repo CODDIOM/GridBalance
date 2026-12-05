@@ -14,13 +14,13 @@
 }
 
 :root[data-theme="light"] {
-  --bg: #f1f5f9;
-  --topbar: #ffffff;
+  --bg: #f4f7fb;
+  --topbar: rgba(255, 255, 255, 0.88);
   --surface: #f8fafc;
   --card: #ffffff;
-  --border: #cbd5e1;
+  --border: #e2e8f0;
   --text: #0f172a;
-  --muted: #475569;
+  --muted: #64748b;
   --teal: #0d9488;
   --blue: #0284c7;
   --amber: #ea580c;
@@ -132,7 +132,7 @@ body {
 
 .btn-mode.active {
   background: var(--teal);
-  color: #042f2e;
+  color: #ffffff;
 }
 
 .container {
@@ -153,8 +153,8 @@ body {
 .kpi-card, .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 0.8rem 1rem;
+  border-radius: 14px;
+  padding: 0.85rem 1.05rem;
 }
 
 .kpi-card {
@@ -707,13 +707,14 @@ button.badge:hover, select.badge:hover {
 }
 
 .kpi-card, .card {
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-  transition: border-color 0.2s ease, transform 0.15s ease;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 
 .evse-card:hover {
   border-color: var(--teal);
-  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(13, 148, 136, 0.1);
+  transform: translateY(-2px);
 }
 
 .feeder-card {
@@ -811,9 +812,9 @@ button.badge:hover, select.badge:hover {
   cursor: pointer;
 }
 
-.deck-tab.active {
+.deck-tab.active, .nav-tab.active {
   background: var(--teal);
-  color: #042f2e;
+  color: #ffffff;
 }
 
 .der-sliders {

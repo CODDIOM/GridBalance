@@ -429,6 +429,6 @@ function connectWS() {
   };
 }
 
-applyTheme(localStorage.getItem("gridbalance-theme") || "dark");
+// Theme initialized in chart.js (defaults to modern Light theme)
 refreshSiteInfo();
 connectWS();
