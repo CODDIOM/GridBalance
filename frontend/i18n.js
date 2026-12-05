@@ -15,6 +15,11 @@ const I18N = {
     stat_tariff: "Tariff",
     stat_delivered: "Delivered",
     stat_eff_limit: "Eff. Limit",
+    stat_cost_saved: "Cost Saved",
+    forecast_lbl: "+5m / +15m Forecast",
+    risk_low: "low",
+    risk_medium: "medium",
+    risk_high: "high",
     chart_title: "Real-Time Feeder Load: GridBalance-IoT vs. Unmanaged",
     tab_scenarios: "Scenarios & Stress Test",
     tab_der: "DER & Thermal Controls",
@@ -26,6 +31,9 @@ const I18N = {
     th_peak: "Peak (A)",
     th_throttles: "Throttles",
     th_status: "Status",
+    plug_ev: "Plug EV",
+    unplug_ev: "Unplug EV",
+    no_sessions: "No matching sessions.",
   },
   tr: {
     nav_overview: "Genel Özet",
@@ -43,6 +51,11 @@ const I18N = {
     stat_tariff: "Tarife",
     stat_delivered: "Aktarılan",
     stat_eff_limit: "Etkin Limit",
+    stat_cost_saved: "Tasarruf",
+    forecast_lbl: "+5dk / +15dk Tahmin",
+    risk_low: "düşük",
+    risk_medium: "orta",
+    risk_high: "yüksek",
     chart_title: "Anlık Besleyici Yükü: GridBalance-IoT vs. Yönetimsiz",
     tab_scenarios: "Senaryolar & Stres Testi",
     tab_der: "DER & Termal Kontroller",
@@ -54,8 +67,20 @@ const I18N = {
     th_peak: "Pik (A)",
     th_throttles: "Kısma",
     th_status: "Durum",
+    plug_ev: "Araç Bağla",
+    unplug_ev: "Araç Ayır",
+    no_sessions: "Eşleşen oturum yok.",
   },
 };
+
+function currentLang() {
+  return localStorage.getItem("gridbalance-lang") || "en";
+}
+
+function t(key) {
+  const dict = I18N[currentLang()] || I18N.en;
+  return dict[key] || I18N.en[key] || key;
+}
 
 function applyLang(lang) {
   const dict = I18N[lang] || I18N.en;
@@ -68,12 +93,11 @@ function applyLang(lang) {
 }
 
 function toggleLang() {
-  const current = localStorage.getItem("gridbalance-lang") || "en";
-  const next = current === "en" ? "tr" : "en";
+  const next = currentLang() === "en" ? "tr" : "en";
   localStorage.setItem("gridbalance-lang", next);
   applyLang(next);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  applyLang(localStorage.getItem("gridbalance-lang") || "en");
+  applyLang(currentLang());
 });

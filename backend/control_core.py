@@ -449,6 +449,11 @@ class ControlCoreState:
             tariff_rate_per_kwh=tariff_rate,
             total_energy_kwh=round(self.total_energy_kwh, 3),
             estimated_cost_saved_tl=round(self.estimated_cost_saved_tl, 2),
+            forecast=self.forecaster.predict(
+                current_base_a=net_base_a,
+                effective_limit_a=effective_limit_a,
+                safety_margin_a=self.safety_margin_a,
+            ),
             evses=evse_list,
             kpis=self.kpis,
             alerts=self.alerts[:15],

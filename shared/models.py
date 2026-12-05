@@ -129,6 +129,7 @@ class SystemSnapshot(BaseModel):
     tariff_rate_per_kwh: float = 3.20
     total_energy_kwh: float = 0.0
     estimated_cost_saved_tl: float = 0.0
+    forecast: dict = Field(default_factory=dict)
     evses: list[EVSETelemetry]
     kpis: KPIMetrics
     alerts: list[AlertEvent]

@@ -89,6 +89,17 @@ function updateDashboard(snap) {
   document.getElementById("tariff-badge").textContent = `${snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL/kWh)`;
   document.getElementById("energy-kwh").textContent = `${snap.total_energy_kwh.toFixed(3)} kWh`;
   document.getElementById("eff-limit").textContent = `${snap.effective_feeder_limit_a.toFixed(1)} A`;
+  const costSavedEl = document.getElementById("cost-saved");
+  if (costSavedEl) costSavedEl.textContent = `${(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
+  if (snap.forecast && snap.forecast.predicted_base_5m_a !== undefined) {
+    const f = snap.forecast;
+    const fcEl = document.getElementById("forecast-pill");
+    if (fcEl) {
+      const riskLabel = typeof t === "function" ? t(`risk_${f.congestion_risk}`) : f.congestion_risk;
+      fcEl.textContent = `${f.predicted_base_5m_a.toFixed(1)} / ${f.predicted_base_15m_a.toFixed(1)} A (${riskLabel})`;
+      fcEl.style.color = f.congestion_risk === "high" ? "var(--red)" : f.congestion_risk === "medium" ? "var(--amber)" : "var(--teal)";
+    }
+  }
   document.getElementById("temp-label").textContent = `${snap.transformer_temp_c.toFixed(0)}°C`;
   const solarLabel = document.getElementById("solar-label");
   if (solarLabel) solarLabel.textContent = `${(snap.solar_generation_a || 0).toFixed(1)} A`;
@@ -183,15 +194,15 @@ function updateDashboard(snap) {
     .map((e) => {
       const isOffline = e.status === "offline";
       const plugBtn = e.connected_vehicle
-        ? `<button onclick="evseAction('${e.evse_id}', 'unplug')">Unplug EV</button>`
-        : `<button onclick="evseAction('${e.evse_id}', 'plug')">Plug EV</button>`;
+        ? `<button onclick="evseAction('${e.evse_id}', 'unplug')">${typeof t === "function" ? t("unplug_ev") : "Unplug EV"}</button>`
+        : `<button onclick="evseAction('${e.evse_id}', 'plug')">${typeof t === "function" ? t("plug_ev") : "Plug EV"}</button>`;
       const netBtn = isOffline
         ? `<button onclick="evseAction('${e.evse_id}', 'reconnect')">Reconnect</button>`
         : `<button class="btn-danger" onclick="evseAction('${e.evse_id}', 'disconnect')">Drop (LWT)</button>`;
 
-      const phaseLabel = e.phases === 1 ? `1P-${e.assigned_phase || "L1"}` : "3P";
-      const nextPhases = e.phases === 1 ? 3 : 1;
-      const phaseBtn = `<button onclick="togglePhase('${e.evse_id}', ${nextPhases})">${phaseLabel} &#8644;</button>`;
+      const assignedPhase = e.assigned_phase || "L1";
+      const phaseLabel = e.phases === 1 ? `1P-${assignedPhase}` : "3P";
+      const phaseBtn = `<button onclick="togglePhase('${e.evse_id}', ${e.phases}, '${assignedPhase}')">${phaseLabel} &#8644;</button>`;
       const depMin = e.departure_minutes || 120;
       const targetSoc = e.target_soc_pct || 80;
       const urgentBtn = `<button onclick="setUrgent('${e.evse_id}', ${depMin <= 30 ? 120 : 30})">${depMin <= 30 ? "Normal" : "Urgent (30m)"}</button>`;
@@ -296,11 +307,26 @@ async function evseAction(evseId, action) {
   });
 }
 
-async function togglePhase(evseId, phases) {
+async function togglePhase(evseId, currentPhases, currentAssigned) {
+  let phases = 1;
+  let assigned_phase = "L1";
+  if (currentPhases === 3) {
+    phases = 1;
+    assigned_phase = "L1";
+  } else if (currentAssigned === "L1") {
+    phases = 1;
+    assigned_phase = "L2";
+  } else if (currentAssigned === "L2") {
+    phases = 1;
+    assigned_phase = "L3";
+  } else {
+    phases = 3;
+    assigned_phase = "L1";
+  }
   await fetch(`/api/evse/${evseId}/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "set_phase", phases, assigned_phase: "L1" }),
+    body: JSON.stringify({ action: "set_phase", phases, assigned_phase }),
   });
 }
 
@@ -418,7 +444,7 @@ async function refreshSessions() {
     const rows = await res.json();
     const tbody = document.getElementById("sessions-tbody");
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">No matching sessions.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">${typeof t === "function" ? t("no_sessions") : "No matching sessions."}</td></tr>`;
       return;
     }
     tbody.innerHTML = rows
