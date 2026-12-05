@@ -959,3 +959,73 @@ button.badge:hover, select.badge:hover {
   flex: 1 1 auto;
   white-space: nowrap;
 }
+
+/* Responsive Breakpoints (Tablet & Mobile) */
+@media (max-width: 768px) {
+  .topbar {
+    padding: 0.65rem 0.9rem;
+  }
+  .main-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .nav-tab {
+    flex: 1;
+    text-align: center;
+    padding: 0.45rem 0.4rem;
+  }
+  .topbar-controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.45rem;
+  }
+  .evse-grid {
+    grid-template-columns: 1fr;
+  }
+  .topology-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .topo-wire {
+    transform: rotate(90deg);
+    margin: 0.2rem auto;
+  }
+  .topo-evses {
+    justify-content: center;
+  }
+  .stress-stepper {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .container {
+    padding: 0.65rem 0.75rem;
+    gap: 0.75rem;
+  }
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .stat-grid, .der-sliders, .phase-strip {
+    grid-template-columns: 1fr;
+  }
+  .phase-strip .phase-pill[style*="span 2"] {
+    grid-column: span 1 !important;
+  }
+  .feeder-readout {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.5rem;
+  }
+  .chart-wrapper {
+    height: 195px;
+  }
+  .card-header {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .btn-mode, .btn-theme, .nav-tab, .filter-pill, .evse-actions button {
+    min-height: 36px;
+  }
+}
