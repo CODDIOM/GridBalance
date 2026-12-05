@@ -311,7 +311,11 @@ if (window.IS_STATIC_PAGES) {
         if (url.endsWith("/reset")) {
           const id = url.split("/")[3];
           const ev = demoState.evses.find((x) => x.evse_id === id);
-          if (ev) { ev.status = ev.connected_vehicle ? "charging" : "idle"; ev.allocated_limit_a = 32; }
+          if (ev) {
+            ev.status = ev.connected_vehicle ? "charging" : "idle";
+            ev.allocated_limit_a = 32;
+            addAlert("info", id, "OCPP 1.6 Soft Reset executed; EVSE restored.");
+          }
           return new Response(JSON.stringify({ status: "Reset", evse_id: id }), { status: 200 });
         }
         if (url.includes("/ocpp")) {

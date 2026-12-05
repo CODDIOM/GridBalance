@@ -340,3 +340,8 @@
 
 ## Phase 100 — `v2.0.0` Capstone Release & Green CI Verification ✅
 - [x] Publish `v2.0.0` GitHub Release on `CODDIOM/GridBalance` and confirm green CI & GitHub Pages deployment.
+
+## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
+- [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
+- [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
+- [x] Add bilingual `Reset` (`Sıfırla`) OCPP 1.6 button on EVSE cards wired to `POST /api/evse/{id}/reset`.

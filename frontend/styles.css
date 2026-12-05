@@ -969,6 +969,11 @@ button.badge:hover, select.badge:hover {
   display: none;
 }
 
+.evse-bar-wrap {
+  height: 175px;
+  position: relative;
+}
+
 @media (min-width: 1025px) {
   .view-section {
     flex: 1;
@@ -987,6 +992,20 @@ button.badge:hover, select.badge:hover {
     min-height: 300px;
   }
   #view-overview .chart-wrapper canvas {
+    position: absolute;
+    inset: 0;
+  }
+  #view-chargers > .card:last-child {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  #view-chargers .evse-bar-wrap {
+    flex: 1;
+    height: 0;
+    min-height: 175px;
+  }
+  #view-chargers .evse-bar-wrap canvas {
     position: absolute;
     inset: 0;
   }

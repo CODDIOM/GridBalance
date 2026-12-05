@@ -158,6 +158,8 @@ function updateDashboard(snap, skipChart = false) {
       const v2gBtn = `<button onclick="toggleV2G('${e.evse_id}', ${!e.v2g_enabled})">${e.v2g_enabled ? "V2G: ON" : "V2G"}</button>`;
       const remoteLabel = e.connected_vehicle ? (typeof t === "function" ? t("btn_remote_stop") : "Remote Stop") : (typeof t === "function" ? t("btn_remote_start") : "Remote Start");
       const ocppRemoteBtn = `<button onclick="remoteStartStop('${e.evse_id}', ${e.connected_vehicle})">${remoteLabel}</button>`;
+      const resetLabel = typeof t === "function" ? t("btn_reset") : "Reset";
+      const resetBtn = `<button onclick="resetEVSE('${e.evse_id}')">${resetLabel}</button>`;
 
       return `
         <div class="evse-card">
@@ -176,7 +178,7 @@ function updateDashboard(snap, skipChart = false) {
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${urgentBtn}${v2gBtn}${ocppRemoteBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${urgentBtn}${v2gBtn}${ocppRemoteBtn}${resetBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
         </div>
       `;
     })
@@ -208,6 +210,14 @@ async function inspectOCPP(evseId) {
   document.getElementById("ocpp-modal-title").textContent = `${evseId.toUpperCase()} · OCPP 1.6 SetChargingProfile`;
   document.getElementById("ocpp-modal-body").textContent = JSON.stringify(data, null, 2);
   document.getElementById("ocpp-modal").showModal();
+}
+
+async function resetEVSE(evseId) {
+  await fetch(`/api/evse/${evseId}/reset`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "Soft" }),
+  });
 }
 
 async function setDerating(temp) {
