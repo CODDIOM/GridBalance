@@ -25,6 +25,7 @@ def test_rest_api_endpoints_and_csv_export():
     snap = snap_res.json()
     assert "tariff_tier" in snap
     assert "effective_feeder_limit_a" in snap
+    assert "forecast" in snap
     assert set(snap["phase_loads_a"].keys()) == {"L1", "L2", "L3"}
 
     # Switch mode
