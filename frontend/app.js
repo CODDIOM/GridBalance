@@ -53,7 +53,8 @@ function updateDashboard(snap, skipChart = false) {
     document.getElementById("phase-l3").textContent = `${snap.phase_loads_a.L3.toFixed(1)} A`;
   }
 
-  const basePct = Math.min(100, (snap.base_load_a / snap.feeder_limit_a) * 100);
+  const netBase = snap.net_base_load_a !== undefined ? snap.net_base_load_a : snap.base_load_a;
+  const basePct = Math.min(100, (netBase / snap.feeder_limit_a) * 100);
   const evPct = Math.min(100 - basePct, (snap.managed_ev_load_a / snap.feeder_limit_a) * 100);
   document.getElementById("feeder-base-bar").style.width = `${basePct}%`;
   document.getElementById("feeder-ev-bar").style.width = `${evPct}%`;
@@ -195,7 +196,8 @@ function updateDashboard(snap, skipChart = false) {
       )
       .join("");
   } else {
-    alertList.innerHTML = `<li class="alert-item info">No alerts matching filter (${filter}).</li>`;
+    const emptyMsg = typeof t === "function" ? t("no_alerts") : "No alerts matching filter";
+    alertList.innerHTML = `<li class="alert-item info">${emptyMsg} (${filter}).</li>`;
   }
 }
 
@@ -335,6 +337,7 @@ function setAlertFilter(severity, btn) {
   window._alertFilter = severity;
   document.querySelectorAll(".filter-pill").forEach((el) => el.classList.remove("active"));
   if (btn) btn.classList.add("active");
+  if (window._lastSnapshot) updateDashboard(window._lastSnapshot, true);
 }
 
 function switchControlTab(tab) {
@@ -351,6 +354,7 @@ function switchPage(page, btn) {
   if (target) target.classList.remove("hidden");
   document.querySelectorAll(".nav-tab").forEach((el) => el.classList.remove("active"));
   if (btn) btn.classList.add("active");
+  window.scrollTo({ top: 0, behavior: "instant" });
   if (page === "overview" && typeof feederChart !== "undefined") {
     feederChart.resize();
   }

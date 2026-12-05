@@ -9,6 +9,7 @@ window.IS_STATIC_PAGES =
 
 if (window.IS_STATIC_PAGES) {
   (function () {
+    const PHASES = ["L1", "L2", "L3"];
     const demoState = {
       mode: "equal",
       baseLoadA: 45.0,
@@ -22,6 +23,8 @@ if (window.IS_STATIC_PAGES) {
       energyKwh: 0.0,
       costSavedTl: 0.0,
       cycles: 0,
+      telemetryHistory: [],
+      completedSessions: [],
       alerts: [
         {
           id: "demo-1",
@@ -32,12 +35,21 @@ if (window.IS_STATIC_PAGES) {
         },
       ],
       evses: [
-        { evse_id: "evse-1", status: "charging", current_a: 18.0, power_kw: 12.5, soc_pct: 32.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 18.0, connected_vehicle: true },
-        { evse_id: "evse-2", status: "charging", current_a: 18.0, power_kw: 12.5, soc_pct: 46.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 18.0, connected_vehicle: true },
-        { evse_id: "evse-3", status: "charging", current_a: 18.0, power_kw: 12.5, soc_pct: 61.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 18.0, connected_vehicle: true },
-        { evse_id: "evse-4", status: "idle", current_a: 0.0, power_kw: 0.0, soc_pct: 50.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 32.0, connected_vehicle: false },
+        { evse_id: "evse-1", status: "charging", current_a: 18.0, peak_a: 18.0, power_kw: 12.5, soc_pct: 32.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 18.0, connected_vehicle: true },
+        { evse_id: "evse-2", status: "charging", current_a: 18.0, peak_a: 18.0, power_kw: 12.5, soc_pct: 46.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 18.0, connected_vehicle: true },
+        { evse_id: "evse-3", status: "charging", current_a: 18.0, peak_a: 18.0, power_kw: 12.5, soc_pct: 61.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 18.0, connected_vehicle: true },
+        { evse_id: "evse-4", status: "idle", current_a: 0.0, peak_a: 0.0, power_kw: 0.0, soc_pct: 50.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 32.0, connected_vehicle: false },
       ],
     };
+
+    function evsePhases(e) {
+      return e.phases === 3 ? PHASES : [e.assigned_phase || "L1"];
+    }
+
+    function computePowerKw(e, amps) {
+      if (e.phases === 1) return Number((((400.0 / 1.7320508) * amps) / 1000.0).toFixed(2));
+      return Number(((1.7320508 * 400.0 * amps) / 1000.0).toFixed(2));
+    }
 
     function addAlert(severity, source, message) {
       demoState.alerts.unshift({
@@ -50,13 +62,29 @@ if (window.IS_STATIC_PAGES) {
       demoState.alerts = demoState.alerts.slice(0, 30);
     }
 
+    function archiveSessionIfNeeded(e) {
+      if (e.peak_a > 0) {
+        demoState.completedSessions.unshift({
+          session_id: `${e.evse_id}-${Math.random().toString(36).slice(2, 6)}`,
+          evse_id: e.evse_id,
+          energy_kwh: Number((demoState.energyKwh / 3).toFixed(3)),
+          cost_tl: Number((demoState.energyKwh * 1.1).toFixed(2)),
+          peak_current_a: e.peak_a,
+          throttle_events: 1,
+          status: "completed",
+        });
+        demoState.completedSessions = demoState.completedSessions.slice(0, 12);
+        e.peak_a = 0.0;
+      }
+    }
+
     function stepDemo() {
       if (demoState.scenario === "stress_test_60s" && demoState.scenarioStart !== null) {
         const elapsed = (Date.now() - demoState.scenarioStart) / 1000;
         if (elapsed < 10 && demoState.stressStage !== 0) {
           demoState.stressStage = 0;
           demoState.baseLoadA = 45;
-          demoState.evses.forEach((e) => (e.connected_vehicle = false));
+          demoState.evses.forEach((e) => { archiveSessionIfNeeded(e); e.connected_vehicle = false; });
           addAlert("info", "stress-test", "Stage 1 (0–10s): Building idle at 45 A base load.");
         } else if (elapsed >= 10 && elapsed < 30 && demoState.stressStage !== 1) {
           demoState.stressStage = 1;
@@ -69,6 +97,7 @@ if (window.IS_STATIC_PAGES) {
           addAlert("critical", "stress-test", "Stage 3 (30–45s): HVAC Surge (60 A base; Unmanaged = 156 A Fault!).");
         } else if (elapsed >= 45 && elapsed < 60 && demoState.stressStage !== 3) {
           demoState.stressStage = 3;
+          archiveSessionIfNeeded(demoState.evses[2]);
           demoState.evses[2].connected_vehicle = false;
           addAlert("info", "stress-test", "Stage 4 (45–60s): EVSE-3 unplugged; headroom redistributed.");
         } else if (elapsed >= 60 && demoState.stressStage !== 4) {
@@ -84,15 +113,47 @@ if (window.IS_STATIC_PAGES) {
 
       const eligible = demoState.evses.filter((e) => e.connected_vehicle && e.status !== "offline" && !(e.v2g_enabled && e.v2g_discharge_a > 0));
       const active = [...eligible];
-      while (active.length > 0 && headroom / active.length < 6.0) {
-        active.sort((a, b) => b.soc_pct - a.soc_pct);
-        const paused = active.shift();
-        paused.allocated_limit_a = 0;
-        paused.current_a = 0;
-        paused.status = "paused_by_lb";
+      while (active.length > 0) {
+        const overloaded = PHASES.find((p) => active.filter((e) => evsePhases(e).includes(p)).length * 6.0 > headroom + 1e-6);
+        if (!overloaded) break;
+        const onPhase = active.filter((e) => evsePhases(e).includes(overloaded)).sort((a, b) => b.soc_pct - a.soc_pct);
+        const victim = onPhase[0];
+        active.splice(active.indexOf(victim), 1);
+        victim.allocated_limit_a = 0;
+        victim.current_a = 0;
+        victim.power_kw = 0;
+        victim.status = "paused_by_lb";
       }
 
-      const share = active.length > 0 ? Math.min(32.0, Math.floor((headroom / active.length) * 10) / 10) : 0;
+      const alloc = {};
+      active.forEach((e) => (alloc[e.evse_id] = 6.0));
+      const rem = {};
+      PHASES.forEach((p) => {
+        rem[p] = Math.max(0, headroom - active.filter((e) => evsePhases(e).includes(p)).length * 6.0);
+      });
+      for (let iter = 0; iter < 5; iter++) {
+        const unsat = active.filter((e) => alloc[e.evse_id] < 31.95 && Math.min(...evsePhases(e).map((p) => rem[p])) > 0.05);
+        if (!unsat.length) break;
+        const weights = {};
+        unsat.forEach((e) => {
+          weights[e.evse_id] = demoState.mode === "equal" ? 1.0 : Math.max(1.0, (105 - e.soc_pct) * e.priority);
+        });
+        const phaseW = {};
+        PHASES.forEach((p) => {
+          phaseW[p] = unsat.filter((e) => evsePhases(e).includes(p)).reduce((s, e) => s + weights[e.evse_id], 0);
+        });
+        const remSnap = { ...rem };
+        unsat.forEach((e) => {
+          const ps = evsePhases(e);
+          const rate = Math.min(...ps.map((p) => remSnap[p] / phaseW[p]));
+          const grant = Math.min(weights[e.evse_id] * rate, 32.0 - alloc[e.evse_id]);
+          if (grant > 0) {
+            alloc[e.evse_id] += grant;
+            ps.forEach((p) => (rem[p] = Math.max(0, rem[p] - grant)));
+          }
+        });
+      }
+
       demoState.evses.forEach((e) => {
         if (!e.connected_vehicle) {
           e.status = "idle";
@@ -107,14 +168,20 @@ if (window.IS_STATIC_PAGES) {
           e.current_a = 0;
           e.power_kw = 0;
         } else if (active.includes(e)) {
+          const share = Math.floor(alloc[e.evse_id] * 10) / 10;
           e.status = "charging";
           e.allocated_limit_a = share;
           e.current_a = share;
-          e.power_kw = Number(((1.73205 * 400 * share) / 1000).toFixed(2));
+          e.peak_a = Math.max(e.peak_a || 0, share);
+          e.power_kw = computePowerKw(e, share);
           e.soc_pct = Math.min(100, Number((e.soc_pct + 0.05).toFixed(1)));
         }
       });
 
+      const phaseLoads = {};
+      PHASES.forEach((p) => {
+        phaseLoads[p] = Number((netBase + demoState.evses.filter((e) => evsePhases(e).includes(p)).reduce((s, e) => s + e.current_a, 0)).toFixed(1));
+      });
       const evLoad = demoState.evses.reduce((s, e) => s + e.current_a, 0);
       const managedTotal = Number((netBase + evLoad).toFixed(1));
       const unmanagedTotal = Number((demoState.baseLoadA + eligible.length * 32.0).toFixed(1));
@@ -126,23 +193,29 @@ if (window.IS_STATIC_PAGES) {
         demoState.costSavedTl = Number((demoState.costSavedTl + ((unmanagedTotal - effLimit) * 0.692 * 2 * rate) / 3600).toFixed(2));
       }
 
-      return {
+      const row = {
         timestamp: new Date().toISOString(),
         allocation_mode: demoState.mode,
-        feeder_limit_a: 100.0,
-        effective_feeder_limit_a: effLimit,
-        transformer_temp_c: demoState.tempC,
-        safety_margin_a: 1.0,
         base_load_a: demoState.baseLoadA,
-        solar_generation_a: demoState.solarA,
-        bess_discharge_a: demoState.bessA,
-        v2g_total_a: v2gTotal,
-        net_base_load_a: netBase,
         managed_ev_load_a: Number(evLoad.toFixed(1)),
         managed_total_a: managedTotal,
         unmanaged_total_a: unmanagedTotal,
         headroom_a: Number(headroom.toFixed(1)),
-        phase_loads_a: { L1: managedTotal, L2: managedTotal, L3: managedTotal },
+      };
+      demoState.telemetryHistory.push(row);
+      if (demoState.telemetryHistory.length > 300) demoState.telemetryHistory.shift();
+
+      return {
+        ...row,
+        feeder_limit_a: 100.0,
+        effective_feeder_limit_a: effLimit,
+        transformer_temp_c: demoState.tempC,
+        safety_margin_a: 1.0,
+        solar_generation_a: demoState.solarA,
+        bess_discharge_a: demoState.bessA,
+        v2g_total_a: v2gTotal,
+        net_base_load_a: netBase,
+        phase_loads_a: phaseLoads,
         tariff_tier: tier,
         tariff_rate_per_kwh: rate,
         total_energy_kwh: demoState.energyKwh,
@@ -168,6 +241,52 @@ if (window.IS_STATIC_PAGES) {
       };
     }
 
+    function buildSessionsList(url) {
+      const qs = new URLSearchParams(url.split("?")[1] || "");
+      const evseFilter = qs.get("evse_id") || "";
+      const statusFilter = qs.get("status") || "";
+      const activeRows = demoState.evses
+        .filter((e) => e.connected_vehicle)
+        .map((e) => ({
+          session_id: `${e.evse_id}-demo`,
+          evse_id: e.evse_id,
+          energy_kwh: Number((demoState.energyKwh / 3).toFixed(3)),
+          cost_tl: Number((demoState.energyKwh * 1.1).toFixed(2)),
+          peak_current_a: e.peak_a || e.current_a,
+          throttle_events: 1,
+          status: "active",
+        }));
+      return [...activeRows, ...demoState.completedSessions].filter(
+        (r) => (!evseFilter || r.evse_id === evseFilter) && (!statusFilter || r.status === statusFilter)
+      );
+    }
+
+    function downloadBlob(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    document.addEventListener("click", (ev) => {
+      const link = ev.target.closest("a");
+      if (!link) return;
+      const href = link.getAttribute("href") || "";
+      if (href === "/api/export/csv") {
+        ev.preventDefault();
+        const header = "timestamp,allocation_mode,base_load_a,managed_ev_load_a,managed_total_a,unmanaged_total_a,headroom_a";
+        const lines = demoState.telemetryHistory.map((r) => [r.timestamp, r.allocation_mode, r.base_load_a, r.managed_ev_load_a, r.managed_total_a, r.unmanaged_total_a, r.headroom_a].join(","));
+        downloadBlob("gridbalance_telemetry.csv", [header, ...lines].join("\n"), "text/csv");
+      } else if (href === "/api/export/audit") {
+        ev.preventDefault();
+        const bundle = { generated_at: new Date().toISOString(), mode: demoState.mode, alerts: demoState.alerts, sessions: buildSessionsList("/api/sessions") };
+        downloadBlob("gridbalance_audit.json", JSON.stringify(bundle, null, 2), "application/json");
+      }
+    });
+
     const origFetch = window.fetch.bind(window);
     window.fetch = async function (url, opts = {}) {
       if (typeof url === "string" && url.startsWith("/api/")) {
@@ -176,16 +295,7 @@ if (window.IS_STATIC_PAGES) {
           return new Response(JSON.stringify([{ site_id: "site1", name: "GitHub Pages Interactive Demo · Istanbul Aydın Univ." }]), { status: 200 });
         }
         if (url.startsWith("/api/sessions")) {
-          const rows = demoState.evses.filter((e) => e.connected_vehicle).map((e) => ({
-            session_id: `${e.evse_id}-demo`,
-            evse_id: e.evse_id,
-            energy_kwh: Number((demoState.energyKwh / 3).toFixed(3)),
-            cost_tl: Number((demoState.energyKwh * 1.1).toFixed(2)),
-            peak_current_a: e.current_a,
-            throttle_events: 1,
-            status: "active",
-          }));
-          return new Response(JSON.stringify(rows), { status: 200 });
+          return new Response(JSON.stringify(buildSessionsList(url)), { status: 200 });
         }
         if (url.includes("/ocpp")) {
           const id = url.split("/")[3];
@@ -202,27 +312,24 @@ if (window.IS_STATIC_PAGES) {
           demoState.scenario = body.scenario;
           demoState.scenarioStart = Date.now();
           demoState.stressStage = -1;
-          if (body.scenario === "off_peak_night") { demoState.baseLoadA = 20; [0, 1].forEach((i) => (demoState.evses[i].connected_vehicle = true)); [2, 3].forEach((i) => (demoState.evses[i].connected_vehicle = false)); }
-          if (body.scenario === "daytime_peak") { demoState.baseLoadA = 45; [0, 1, 2].forEach((i) => (demoState.evses[i].connected_vehicle = true)); demoState.evses[3].connected_vehicle = false; }
-          if (body.scenario === "hvac_surge") { demoState.baseLoadA = 60; [0, 1, 2].forEach((i) => (demoState.evses[i].connected_vehicle = true)); demoState.evses[3].connected_vehicle = false; }
+          if (body.scenario === "off_peak_night") { demoState.baseLoadA = 20; [0, 1].forEach((i) => (demoState.evses[i].connected_vehicle = true)); [2, 3].forEach((i) => { archiveSessionIfNeeded(demoState.evses[i]); demoState.evses[i].connected_vehicle = false; }); }
+          if (body.scenario === "daytime_peak") { demoState.baseLoadA = 45; [0, 1, 2].forEach((i) => (demoState.evses[i].connected_vehicle = true)); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; }
+          if (body.scenario === "hvac_surge") { demoState.baseLoadA = 60; [0, 1, 2].forEach((i) => (demoState.evses[i].connected_vehicle = true)); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; }
           if (body.scenario === "floor_6a_test") { demoState.baseLoadA = 80; demoState.evses.forEach((e) => (e.connected_vehicle = true)); }
         }
         if (url.endsWith("/remote-start")) {
-          const id = url.split("/")[3];
-          const ev = demoState.evses.find((x) => x.evse_id === id);
+          const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
           if (ev) ev.connected_vehicle = true;
         }
         if (url.endsWith("/remote-stop")) {
-          const id = url.split("/")[3];
-          const ev = demoState.evses.find((x) => x.evse_id === id);
-          if (ev) ev.connected_vehicle = false;
+          const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
+          if (ev) { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; }
         }
         if (url.endsWith("/action")) {
-          const id = url.split("/")[3];
-          const ev = demoState.evses.find((x) => x.evse_id === id);
+          const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
           if (ev) {
             if (body.action === "plug") ev.connected_vehicle = true;
-            if (body.action === "unplug") ev.connected_vehicle = false;
+            if (body.action === "unplug") { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; }
             if (body.action === "disconnect") ev.status = "offline";
             if (body.action === "reconnect") ev.status = "charging";
             if (body.action === "set_phase") { ev.phases = body.phases; ev.assigned_phase = body.assigned_phase; }
