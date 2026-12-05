@@ -326,3 +326,17 @@
 
 ## Phase 96 — Final GitHub Actions CI & Pages Deploy Verification ✅
 - [x] Verify both `GridBalance-IoT CI` and `Deploy Web Console to GitHub Pages` complete green.
+
+---
+
+## Phase 97 — Billing Summary `TR / EN` Localization (`i18n.js`) ✅
+- [x] Add `bill_energy_lbl`, `bill_cost_lbl`, and `bill_saved_lbl` translations in `frontend/i18n.js` and `frontend/index.html`.
+
+## Phase 98 — Final Test Verification & Milestone 100 Sync ✅
+- [x] Verify all 39+ unit, API, ACL, modularity, and E2E Mosquitto v5 tests pass via `uv run pytest -v`.
+
+## Phase 99 — GitHub Issue #12 Sync & `origin/master` Push ✅
+- [x] Commit and push Phase 97–100 changes to `origin master` and close GitHub Issue `#12`.
+
+## Phase 100 — `v2.0.0` Capstone Release & Green CI Verification ✅
+- [x] Publish `v2.0.0` GitHub Release on `CODDIOM/GridBalance` and confirm green CI & GitHub Pages deployment.

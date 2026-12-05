@@ -70,6 +70,10 @@ def test_demo_sim_and_ui_billing_parity():
     assert 'id="bill-energy"' in index_html
     assert 'id="bill-cost"' in index_html
     assert 'id="bill-saved"' in index_html
+    i18n_js = (ROOT / "frontend" / "i18n.js").read_text(encoding="utf-8")
+    assert "bill_energy_lbl" in i18n_js
+    assert "bill_cost_lbl" in i18n_js
+    assert "bill_saved_lbl" in i18n_js
 
 
 def test_codebase_modularity_under_500_lines():
