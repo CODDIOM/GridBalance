@@ -922,7 +922,7 @@ button.badge:hover, select.badge:hover {
 
 .nav-tab.active {
   background: var(--teal);
-  color: #042f2e;
+  color: #ffffff;
 }
 
 .view-section {
