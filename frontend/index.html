@@ -80,7 +80,7 @@
               </div>
             </div>
             <div class="feeder-sub">
-              <span class="sub-caption">Unmanaged Load</span>
+              <span class="sub-caption" data-i18n="unmanaged_lbl">Unmanaged Load</span>
               <strong id="unmanaged-total" class="danger">0.0 A</strong>
             </div>
           </div>
@@ -92,12 +92,12 @@
           </div>
 
           <div class="stat-grid">
-            <div class="stat-box"><span class="stat-lbl"><span class="dot base"></span>Base Load</span><strong id="base-load">45.0 A</strong></div>
-            <div class="stat-box"><span class="stat-lbl"><span class="dot ev"></span>EV Load</span><strong id="ev-load">0.0 A</strong></div>
-            <div class="stat-box"><span class="stat-lbl"><span class="dot headroom"></span>Headroom</span><strong id="headroom">54.0 A</strong></div>
-            <div class="stat-box"><span class="stat-lbl">Tariff</span><strong id="tariff-badge">standard (3.20 TL/kWh)</strong></div>
-            <div class="stat-box"><span class="stat-lbl">Delivered</span><strong id="energy-kwh">0.000 kWh</strong></div>
-            <div class="stat-box"><span class="stat-lbl">Eff. Limit</span><strong id="eff-limit">100.0 A</strong></div>
+            <div class="stat-box"><span class="stat-lbl"><span class="dot base"></span><span data-i18n="stat_base">Base Load</span></span><strong id="base-load">45.0 A</strong></div>
+            <div class="stat-box"><span class="stat-lbl"><span class="dot ev"></span><span data-i18n="stat_ev">EV Load</span></span><strong id="ev-load">0.0 A</strong></div>
+            <div class="stat-box"><span class="stat-lbl"><span class="dot headroom"></span><span data-i18n="stat_headroom">Headroom</span></span><strong id="headroom">54.0 A</strong></div>
+            <div class="stat-box"><span class="stat-lbl" data-i18n="stat_tariff">Tariff</span><strong id="tariff-badge">standard (3.20 TL/kWh)</strong></div>
+            <div class="stat-box"><span class="stat-lbl" data-i18n="stat_delivered">Delivered</span><strong id="energy-kwh">0.000 kWh</strong></div>
+            <div class="stat-box"><span class="stat-lbl" data-i18n="stat_eff_limit">Eff. Limit</span><strong id="eff-limit">100.0 A</strong></div>
           </div>
 
           <div class="phase-strip">
@@ -156,8 +156,8 @@
       <section class="card control-deck">
         <div class="deck-header">
           <div class="deck-tabs">
-            <button id="tab-btn-scenarios" class="deck-tab active" onclick="switchControlTab('scenarios')">Scenarios &amp; Stress Test</button>
-            <button id="tab-btn-der" class="deck-tab" onclick="switchControlTab('der')">DER &amp; Thermal Controls</button>
+            <button id="tab-btn-scenarios" class="deck-tab active" data-i18n="tab_scenarios" onclick="switchControlTab('scenarios')">Scenarios &amp; Stress Test</button>
+            <button id="tab-btn-der" class="deck-tab" data-i18n="tab_der" onclick="switchControlTab('der')">DER &amp; Thermal Controls</button>
           </div>
           <select id="sim-speed-select" class="badge select-badge" onchange="setSimSpeed(this.value)">
             <option value="1">Sim: 1x</option>
@@ -261,12 +261,12 @@
           <table class="sessions-table">
             <thead>
               <tr>
-                <th>Session ID</th>
-                <th>EVSE</th>
-                <th>Energy (kWh)</th>
-                <th>Peak (A)</th>
-                <th>Throttles</th>
-                <th>Status</th>
+                <th data-i18n="th_session">Session ID</th>
+                <th data-i18n="th_evse">EVSE</th>
+                <th data-i18n="th_energy">Energy (kWh)</th>
+                <th data-i18n="th_peak">Peak (A)</th>
+                <th data-i18n="th_throttles">Throttles</th>
+                <th data-i18n="th_status">Status</th>
               </tr>
             </thead>
             <tbody id="sessions-tbody">
