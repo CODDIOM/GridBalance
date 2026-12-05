@@ -405,6 +405,10 @@ async function refreshSessions() {
 }
 
 function connectWS() {
+  if (window.IS_STATIC_PAGES && typeof window.startBrowserDemo === "function") {
+    window.startBrowserDemo();
+    return;
+  }
   const proto = location.protocol === "https:" ? "wss" : "ws";
   const ws = new WebSocket(`${proto}://${location.host}/ws`);
   const wsBadge = document.getElementById("ws-badge");
