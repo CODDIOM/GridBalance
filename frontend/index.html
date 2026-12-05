@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=2.1.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.2.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -45,22 +45,34 @@
     <div id="view-overview" class="view-section">
       <section class="kpi-grid">
         <div class="kpi-card">
-          <span class="kpi-label" data-i18n="kpi_exceedance">Breaker Exceedance (&le; 99 A)</span>
+          <div class="kpi-top">
+            <span class="kpi-label" data-i18n="kpi_exceedance">Breaker Exceedance (&le; 99 A)</span>
+            <span class="kpi-icon teal" aria-hidden="true">&#128737;&#65039;</span>
+          </div>
           <span id="kpi-exceedance" class="kpi-value teal">0.0%</span>
           <span class="kpi-target">Target: 0% · <strong class="pass-tag">PASS</strong></span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label" data-i18n="kpi_latency">Throttle Response Latency</span>
+          <div class="kpi-top">
+            <span class="kpi-label" data-i18n="kpi_latency">Throttle Response Latency</span>
+            <span class="kpi-icon blue" aria-hidden="true">&#9889;</span>
+          </div>
           <span id="kpi-latency" class="kpi-value blue">-- ms</span>
           <span class="kpi-target">Target: &lt; 2,000 ms</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label" data-i18n="kpi_utilization">Spare Capacity Utilization</span>
+          <div class="kpi-top">
+            <span class="kpi-label" data-i18n="kpi_utilization">Spare Capacity Utilization</span>
+            <span class="kpi-icon teal" aria-hidden="true">&#128202;</span>
+          </div>
           <span id="kpi-utilization" class="kpi-value teal">--%</span>
           <span class="kpi-target">Target: &gt; 90%</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label" data-i18n="kpi_recovery">Offline LWT Recovery</span>
+          <div class="kpi-top">
+            <span class="kpi-label" data-i18n="kpi_recovery">Offline LWT Recovery</span>
+            <span class="kpi-icon blue" aria-hidden="true">&#128260;</span>
+          </div>
           <span id="kpi-recovery" class="kpi-value blue">-- s</span>
           <span class="kpi-target">Target: &lt; 6.0 s</span>
         </div>
@@ -75,6 +87,12 @@
           <div class="feeder-readout">
             <div class="radial-gauge-wrap">
               <svg viewBox="0 0 120 70" class="radial-gauge" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#0d9488" />
+                    <stop offset="100%" stop-color="#0284c7" />
+                  </linearGradient>
+                </defs>
                 <path d="M 12 62 A 48 48 0 0 1 108 62" class="gauge-bg" />
                 <path id="gauge-arc" d="M 12 62 A 48 48 0 0 1 108 62" class="gauge-fill" stroke-dasharray="150.8" stroke-dashoffset="150.8" />
               </svg>
@@ -131,12 +149,12 @@
       <section class="card topology-card" aria-label="Live Power and Protocol Topology">
         <div class="topology-row">
           <div class="topo-node topo-meter">
-            <span class="topo-title">Feeder Meter</span>
+            <span class="topo-title">&#9889; Feeder Meter</span>
             <span id="topo-meter-val" class="topo-sub">400V · 45.0 A Base</span>
           </div>
           <div class="topo-wire active"><span>MQTT v5 ↑</span></div>
           <div class="topo-node topo-core">
-            <span class="topo-title">Control Core</span>
+            <span class="topo-title">&#129504; Control Core</span>
             <span id="topo-core-val" class="topo-sub">2s Loop · OCPP 1.6</span>
           </div>
           <div class="topo-wire active"><span>OCPP ↓</span></div>
@@ -309,9 +327,9 @@
     <pre id="ocpp-modal-body" class="ocpp-pre"></pre>
   </dialog>
 
-  <script src="/static/i18n.js?v=2.1.0"></script>
-  <script src="/static/chart.js?v=2.1.0"></script>
-  <script src="/static/demo-sim.js?v=2.1.0"></script>
-  <script src="/static/app.js?v=2.1.0"></script>
+  <script src="/static/i18n.js?v=2.2.0"></script>
+  <script src="/static/chart.js?v=2.2.0"></script>
+  <script src="/static/demo-sim.js?v=2.2.0"></script>
+  <script src="/static/app.js?v=2.2.0"></script>
 </body>
 </html>

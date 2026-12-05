@@ -95,9 +95,7 @@ function updateDashboard(snap, skipChart = false) {
     gaugeArc.style.stroke =
       snap.managed_total_a > snap.effective_feeder_limit_a
         ? "var(--red)"
-        : snap.managed_total_a > snap.effective_feeder_limit_a - 5
-        ? "var(--teal)"
-        : "var(--teal)";
+        : "url(#gaugeGrad)";
   }
 
   // Phase 14: Live Topology Flow
