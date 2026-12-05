@@ -229,6 +229,7 @@ if (window.IS_STATIC_PAGES) {
         evses: demoState.evses,
         kpis: {
           exceedance_pct: 0.0,
+          avg_throttle_latency_ms: 0.4,
           last_throttle_latency_ms: 0.4,
           night_utilization_pct: 100.0,
           last_offline_recovery_s: 0.12,
@@ -303,7 +304,7 @@ if (window.IS_STATIC_PAGES) {
           return new Response(JSON.stringify({
             total_energy_kwh: Number(demoState.energyKwh.toFixed(3)),
             total_session_cost_tl: Number(totalCost.toFixed(2)),
-            estimated_cost_saved_tl: Number(demoState.costSaved.toFixed(2)),
+            estimated_cost_saved_tl: Number(demoState.costSavedTl.toFixed(2)),
             active_tariff: demoState.spotPrice !== null ? "spot" : "standard",
           }), { status: 200 });
         }

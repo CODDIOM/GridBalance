@@ -75,8 +75,9 @@ function updateDashboard(snap, skipChart = false) {
 
     if (el >= 60.0) {
       summaryEl.classList.remove("hidden");
+      const latMs = snap.kpis.avg_throttle_latency_ms ?? snap.kpis.last_throttle_latency_ms ?? 0;
       document.getElementById("stress-summary-text").textContent =
-        `Exceedance: ${snap.kpis.exceedance_pct.toFixed(1)}% | Avg Throttle Latency: ${snap.kpis.avg_throttle_latency_ms.toFixed(1)} ms | Energy Delivered: ${snap.total_energy_kwh.toFixed(3)} kWh | Est. Peak Savings: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`;
+        `Exceedance: ${snap.kpis.exceedance_pct.toFixed(1)}% | Avg Throttle Latency: ${latMs.toFixed(1)} ms | Energy Delivered: ${snap.total_energy_kwh.toFixed(3)} kWh | Est. Peak Savings: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`;
     } else {
       summaryEl.classList.add("hidden");
     }
