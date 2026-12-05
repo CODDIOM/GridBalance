@@ -878,7 +878,7 @@ button.badge:hover, select.badge:hover {
   margin-bottom: 0.85rem;
 }
 
-#view-audit .feeder-stats > span {
+#view-audit .feeder-stats > div {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
