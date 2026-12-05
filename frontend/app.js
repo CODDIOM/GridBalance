@@ -384,7 +384,19 @@ async function refreshSessions() {
     const params = new URLSearchParams({ limit: "8" });
     if (evseFilter) params.set("evse_id", evseFilter);
     if (statusFilter) params.set("status", statusFilter);
-    const res = await fetch(`/api/sessions?${params.toString()}`);
+    const [res, billRes] = await Promise.all([
+      fetch(`/api/sessions?${params.toString()}`),
+      fetch("/api/billing"),
+    ]);
+    if (billRes.ok) {
+      const b = await billRes.json();
+      const be = document.getElementById("bill-energy");
+      const bc = document.getElementById("bill-cost");
+      const bs = document.getElementById("bill-saved");
+      if (be) be.textContent = `${Number(b.total_energy_kwh || 0).toFixed(3)} kWh`;
+      if (bc) bc.textContent = `${Number(b.total_session_cost_tl || 0).toFixed(2)} TL`;
+      if (bs) bs.textContent = `${Number(b.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
+    }
     const rows = await res.json();
     const tbody = document.getElementById("sessions-tbody");
     if (!rows.length) {

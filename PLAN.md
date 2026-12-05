@@ -300,3 +300,29 @@
 
 ## Phase 88 — `PLAN.md` Sync & `v1.7.0` Release Prep ✅
 - [x] Mark Phases 79–88 complete in `PLAN.md`, tag `v1.7.0`, and push to `origin master`.
+
+---
+
+## Phase 89 — Backend `SessionManager` Extraction (`backend/session_manager.py`) ✅
+- [x] Extract active/completed session & `cost_tl` tracking from `backend/control_core.py` into `backend/session_manager.py`.
+
+## Phase 90 — Audit & Sessions Live Billing Summary Strip ✅
+- [x] Display live `Total Energy (kWh)`, `Session Cost (TL)`, and `Peak Savings (TL)` in `Audit & Sessions` via `/api/billing`.
+
+## Phase 91 — Browser Demo Mode (`demo-sim.js`) Full Parity ✅
+- [x] Add `/api/billing` and `/api/evse/{id}/reset` handlers to `frontend/demo-sim.js` for GitHub Pages parity.
+
+## Phase 92 — Edge-Case, Overload & Modularity Test Suite (`tests/test_phases_89_96.py`) ✅
+- [x] Add unit tests for `SessionManager`, extreme overload (`95 A` base), `demo-sim.js` parity, and `<= 500` line modularity.
+
+## Phase 93 — Security & Static Code Audit ✅
+- [x] Verify all backend/frontend/simulator files `<= 500` lines, 0 secrets, and 100% passing test suite.
+
+## Phase 94 — Benchmark Report Refresh (`scripts/generate_report.py`) ✅
+- [x] Refresh `docs/BENCHMARK_REPORT.md` & `docs/stress_test_report.csv`.
+
+## Phase 95 — Git Commit, Push & GitHub Issues Sync ✅
+- [x] Commit and push Phases 89–96 to `origin master` and sync GitHub Issues.
+
+## Phase 96 — Final GitHub Actions CI & Pages Deploy Verification ✅
+- [x] Verify both `GridBalance-IoT CI` and `Deploy Web Console to GitHub Pages` complete green.

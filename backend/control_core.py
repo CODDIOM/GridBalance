@@ -15,6 +15,7 @@ from backend.forecaster import LoadForecaster
 from backend.load_balancer import LoadBalancer, evse_phases
 from backend.mqtt_worker import MQTTWorker
 from backend.ocpp_mapper import create_evse_command
+from backend.session_manager import SessionManager
 from shared.config import GRID_CONFIG, three_phase_kw
 from shared.models import (
     AlertEvent,
@@ -77,7 +78,8 @@ class ControlCoreState:
             f"evse-{i}": time.monotonic() for i in range(1, GRID_CONFIG.evse_count + 1)
         }
         self.offline_detected_at: dict[str, float] = {}
-        self.active_sessions: dict[str, dict] = {}
+        self.session_manager = SessionManager(self.db)
+        self.active_sessions = self.session_manager.active_sessions
 
         self.alerts: list[AlertEvent] = []
         self.kpis = KPIMetrics()
@@ -207,34 +209,9 @@ class ControlCoreState:
             self.mqtt.publish_sim_control(action)
 
     def _update_session(self, evse: EVSETelemetry, new_limit: float, changed: bool) -> None:
-        if evse.connected_vehicle and evse.status == EVSEStatus.CHARGING:
-            sess = self.active_sessions.get(evse.evse_id)
-            if sess is None:
-                sess = {
-                    "session_id": f"{evse.evse_id}-{str(uuid.uuid4())[:6]}",
-                    "evse_id": evse.evse_id,
-                    "started_at": utc_now_iso(),
-                    "ended_at": None,
-                    "energy_kwh": 0.0,
-                    "cost_tl": 0.0,
-                    "peak_current_a": evse.current_a,
-                    "throttle_events": 0,
-                    "status": "active",
-                }
-                self.active_sessions[evse.evse_id] = sess
-            tick_kwh = (evse.power_kw * GRID_CONFIG.control_loop_interval_s) / 3600.0
-            _, tariff_rate = self._tou_tariff()
-            sess["energy_kwh"] = round(sess["energy_kwh"] + tick_kwh, 4)
-            sess["cost_tl"] = round(sess.get("cost_tl", 0.0) + tick_kwh * tariff_rate, 4)
-            sess["peak_current_a"] = max(sess["peak_current_a"], evse.current_a)
-            if new_limit < GRID_CONFIG.evse_max_current_a and changed:
-                sess["throttle_events"] += 1
-            self.db.upsert_session(sess)
-        elif not evse.connected_vehicle and evse.evse_id in self.active_sessions:
-            sess = self.active_sessions.pop(evse.evse_id)
-            sess["ended_at"] = utc_now_iso()
-            sess["status"] = "completed"
-            self.db.upsert_session(sess)
+        self.session_manager.db = self.db
+        _, tariff_rate = self._tou_tariff()
+        self.session_manager.update(evse, new_limit, changed, tariff_rate)
 
     def _tou_tariff(self) -> tuple[str, float]:
         if self.spot_price_override_tl is not None:

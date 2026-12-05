@@ -297,6 +297,22 @@ if (window.IS_STATIC_PAGES) {
         if (url.startsWith("/api/sessions")) {
           return new Response(JSON.stringify(buildSessionsList(url)), { status: 200 });
         }
+        if (url === "/api/billing") {
+          const all = buildSessionsList("/api/sessions");
+          const totalCost = all.reduce((s, r) => s + (r.cost_tl || 0), 0);
+          return new Response(JSON.stringify({
+            total_energy_kwh: Number(demoState.energyKwh.toFixed(3)),
+            total_session_cost_tl: Number(totalCost.toFixed(2)),
+            estimated_cost_saved_tl: Number(demoState.costSaved.toFixed(2)),
+            active_tariff: demoState.spotPrice !== null ? "spot" : "standard",
+          }), { status: 200 });
+        }
+        if (url.endsWith("/reset")) {
+          const id = url.split("/")[3];
+          const ev = demoState.evses.find((x) => x.evse_id === id);
+          if (ev) { ev.status = ev.connected_vehicle ? "charging" : "idle"; ev.allocated_limit_a = 32; }
+          return new Response(JSON.stringify({ status: "Reset", evse_id: id }), { status: 200 });
+        }
         if (url.includes("/ocpp")) {
           const id = url.split("/")[3];
           const ev = demoState.evses.find((x) => x.evse_id === id) || demoState.evses[0];
