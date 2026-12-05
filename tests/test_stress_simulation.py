@@ -51,11 +51,32 @@ async def test_e2e_kpi_targets_and_lwt_recovery(tmp_path: Path, monkeypatch):
 
     if not already_running:
         conf_file = Path(__file__).resolve().parent.parent / "infra" / "mosquitto" / "mosquitto-ci.conf"
-        broker_proc = subprocess.Popen(
-            [mosquitto_bin, "-c", str(conf_file)],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-        )
+        if mosquitto_bin is not None:
+            broker_proc = subprocess.Popen(
+                [mosquitto_bin, "-c", str(conf_file)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
+        else:
+            docker_bin = shutil.which("docker")
+            assert docker_bin is not None
+            subprocess.run([docker_bin, "rm", "-f", "gridbalance-e2e-mosquitto"], capture_output=True)
+            broker_proc = subprocess.Popen(
+                [
+                    docker_bin,
+                    "run",
+                    "--rm",
+                    "--network",
+                    "host",
+                    "--name",
+                    "gridbalance-e2e-mosquitto",
+                    "-v",
+                    f"{conf_file}:/mosquitto/config/mosquitto.conf:ro",
+                    "eclipse-mosquitto:2.0",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
 
     monkeypatch.setenv("MQTT_HOST", "127.0.0.1")
     monkeypatch.setenv("MQTT_PORT", str(test_port))
@@ -147,3 +168,7 @@ async def test_e2e_kpi_targets_and_lwt_recovery(tmp_path: Path, monkeypatch):
         if broker_proc is not None:
             broker_proc.terminate()
             broker_proc.wait(timeout=5)
+        if use_docker:
+            docker_bin = shutil.which("docker")
+            if docker_bin:
+                subprocess.run([docker_bin, "rm", "-f", "gridbalance-e2e-mosquitto"], capture_output=True)

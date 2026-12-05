@@ -948,3 +948,13 @@ button.badge:hover, select.badge:hover {
     animation: none;
   }
 }
+
+.evse-actions {
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.evse-actions button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
