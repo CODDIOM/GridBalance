@@ -27,6 +27,11 @@ function updateDashboard(snap) {
   document.getElementById("eff-limit").textContent = `${snap.effective_feeder_limit_a.toFixed(1)} A`;
   const costSavedEl = document.getElementById("cost-saved");
   if (costSavedEl) costSavedEl.textContent = `${(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
+  const peakShavedEl = document.getElementById("peak-shaved");
+  if (peakShavedEl) {
+    const shaved = Math.max(0, snap.unmanaged_total_a - snap.managed_total_a);
+    peakShavedEl.textContent = `${shaved.toFixed(1)} A`;
+  }
   if (snap.forecast && snap.forecast.predicted_base_5m_a !== undefined) {
     const f = snap.forecast;
     const fcEl = document.getElementById("forecast-pill");
@@ -148,7 +153,7 @@ function updateDashboard(snap) {
         <div class="evse-card">
           <div class="evse-header">
             <span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span></span>
-            <span class="evse-status status-${e.status}">${e.status.replace("_", " ")}</span>
+            <span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>
           </div>
           <div class="evse-metrics">
             <div><span class="evse-metric-label">Current</span><strong>${e.current_a.toFixed(1)} A</strong></div>
@@ -380,7 +385,7 @@ async function refreshSessions() {
           <td>${s.energy_kwh.toFixed(3)}</td>
           <td>${s.peak_current_a.toFixed(1)} A</td>
           <td>${s.throttle_events}</td>
-          <td><span class="evse-status ${s.status === "active" ? "status-charging" : "status-idle"}">${s.status}</span></td>
+          <td><span class="evse-status ${s.status === "active" ? "status-charging" : "status-idle"}">${typeof t === "function" ? t(`status_${s.status}`) : s.status}</span></td>
         </tr>`
       )
       .join("");
