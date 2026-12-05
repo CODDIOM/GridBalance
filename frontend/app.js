@@ -158,6 +158,7 @@ function updateDashboard(snap) {
   }
 
   refreshSessions();
+  refreshForecast();
 
   // Chart update
   const ts = new Date(snap.timestamp).toLocaleTimeString();
@@ -357,12 +358,31 @@ async function setSimSpeed(val) {
   });
 }
 
+async function refreshForecast() {
+  try {
+    const res = await fetch("/api/forecast");
+    const f = await res.json();
+    const el = document.getElementById("forecast-pill");
+    if (el) {
+      el.textContent = `${f.predicted_base_5m_a.toFixed(1)} A base · ${f.predicted_headroom_5m_a.toFixed(1)} A free (${f.congestion_risk})`;
+    }
+  } catch (_) {}
+}
+
 async function refreshSessions() {
   try {
-    const res = await fetch("/api/sessions?limit=8");
+    const evseFilter = document.getElementById("session-evse-filter")?.value || "";
+    const statusFilter = document.getElementById("session-status-filter")?.value || "";
+    const params = new URLSearchParams({ limit: "8" });
+    if (evseFilter) params.set("evse_id", evseFilter);
+    if (statusFilter) params.set("status", statusFilter);
+    const res = await fetch(`/api/sessions?${params.toString()}`);
     const rows = await res.json();
     const tbody = document.getElementById("sessions-tbody");
-    if (!rows.length) return;
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">No matching sessions.</td></tr>`;
+      return;
+    }
     tbody.innerHTML = rows
       .map(
         (s) => `

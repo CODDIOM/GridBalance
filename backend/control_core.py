@@ -11,6 +11,7 @@ from typing import Optional
 from fastapi import WebSocket
 
 from backend.database import TelemetryDatabase
+from backend.forecaster import LoadForecaster
 from backend.load_balancer import LoadBalancer, evse_phases
 from backend.mqtt_worker import MQTTWorker
 from backend.ocpp_mapper import create_evse_command
@@ -47,6 +48,8 @@ class ControlCoreState:
             "standard": 3.20,
             "peak": 4.90,
         }
+        self.spot_price_override_tl: Optional[float] = None
+        self.forecaster = LoadForecaster()
         self.sim_speed_multiplier: float = 1.0
         self.sim_paused: bool = False
         self.peak_shaved_a: float = 0.0
@@ -231,11 +234,22 @@ class ControlCoreState:
             self.db.upsert_session(sess)
 
     def _tou_tariff(self) -> tuple[str, float]:
+        if self.spot_price_override_tl is not None:
+            return "spot", self.spot_price_override_tl
         if self.base_load_a <= 30.0:
             return "off_peak", self.tariff_rates["off_peak"]
         if self.base_load_a <= 55.0:
             return "standard", self.tariff_rates["standard"]
         return "peak", self.tariff_rates["peak"]
+
+    def get_forecast(self) -> dict:
+        eff_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c)
+        net_base = max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a)
+        return self.forecaster.predict(
+            current_base_a=net_base,
+            effective_limit_a=eff_limit,
+            safety_margin_a=self.safety_margin_a,
+        )
 
     def get_analytics(self) -> dict:
         sessions = self.db.list_sessions(limit=100)
@@ -331,6 +345,7 @@ class ControlCoreState:
             max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a - v2g_total_a),
             2,
         )
+        self.forecaster.record(net_base_a)
         result = self.load_balancer.compute_allocations(
             base_load_a=net_base_a,
             evses=evse_list,

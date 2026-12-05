@@ -142,19 +142,35 @@ class TelemetryDatabase:
         )
         self._commit()
 
-    def list_sessions(self, limit: int = 20) -> list[dict]:
+    def list_sessions(
+        self,
+        limit: int = 20,
+        evse_id: str | None = None,
+        status: str | None = None,
+    ) -> list[dict]:
         cur = self._conn.cursor()
+        clauses: list[str] = []
+        params: list[Any] = []
+        if evse_id:
+            clauses.append("evse_id = ?")
+            params.append(evse_id)
+        if status:
+            clauses.append("status = ?")
+            params.append(status)
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        params.append(limit)
         cur.execute(
             self._q(
-                """
+                f"""
                 SELECT session_id, evse_id, started_at, ended_at,
                        energy_kwh, peak_current_a, throttle_events, status
                 FROM charging_sessions
+                {where_sql}
                 ORDER BY started_at DESC
                 LIMIT ?
                 """
             ),
-            (limit,),
+            tuple(params),
         )
         rows = cur.fetchall()
         return [

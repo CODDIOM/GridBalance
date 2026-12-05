@@ -104,6 +104,9 @@
             <span class="phase-pill">L2 <strong id="phase-l2">0.0 A</strong></span>
             <span class="phase-pill">L3 <strong id="phase-l3">0.0 A</strong></span>
           </div>
+          <div class="phase-strip" style="margin-top:-0.25rem;">
+            <span class="phase-pill" style="grid-column:span 3;">+5m Forecast: <strong id="forecast-pill">-- A (low risk)</strong></span>
+          </div>
         </div>
 
         <div class="card chart-card">
@@ -230,7 +233,21 @@
       <section class="card">
         <div class="card-header">
           <h2>Charging Sessions &amp; Energy Audit</h2>
-          <span class="badge">SQLite / TimescaleDB</span>
+          <div class="toolbar-actions">
+            <select id="session-evse-filter" class="badge select-badge" onchange="refreshSessions()">
+              <option value="">All EVSEs</option>
+              <option value="evse-1">EVSE-1</option>
+              <option value="evse-2">EVSE-2</option>
+              <option value="evse-3">EVSE-3</option>
+              <option value="evse-4">EVSE-4</option>
+            </select>
+            <select id="session-status-filter" class="badge select-badge" onchange="refreshSessions()">
+              <option value="">All Status</option>
+              <option value="active">Active</option>
+              <option value="completed">Completed</option>
+            </select>
+            <span class="badge">SQLite / TimescaleDB</span>
+          </div>
         </div>
         <div style="overflow-x:auto;">
           <table class="sessions-table">

@@ -39,6 +39,10 @@ class RemoteStartRequest(BaseModel):
     connectorId: int = 1
 
 
+class SpotTariffRequest(BaseModel):
+    spot_price_tl: Optional[float] = None
+
+
 class DeratingRequest(BaseModel):
     transformer_temp_c: float
 
@@ -208,6 +212,19 @@ def remote_start_transaction(request: Request, evse_id: str, req: RemoteStartReq
     return {"status": "Accepted", "ocpp": ocpp_cmd}
 
 
+@router.post("/api/tariff/spot")
+def set_spot_tariff(request: Request, req: SpotTariffRequest) -> dict:
+    core = request.app.state.core
+    if req.spot_price_tl is None:
+        core.spot_price_override_tl = None
+        core.add_alert("info", "tariff", "Restored automatic ToU tariff schedule.")
+    else:
+        core.spot_price_override_tl = round(max(0.1, min(25.0, req.spot_price_tl)), 2)
+        core.add_alert("info", "tariff", f"Dynamic spot tariff active: {core.spot_price_override_tl:.2f} TL/kWh.")
+    tier, rate = core._tou_tariff()
+    return {"tariff_tier": tier, "tariff_rate_per_kwh": rate}
+
+
 @router.post("/api/evse/{evse_id}/remote-stop")
 def remote_stop_transaction(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
@@ -216,3 +233,16 @@ def remote_stop_transaction(request: Request, evse_id: str) -> dict:
     core.last_commands[evse_id] = ocpp_cmd
     core.add_alert("info", evse_id, "OCPP 1.6J RemoteStopTransaction accepted.")
     return {"status": "Accepted", "ocpp": ocpp_cmd}
+
+
+@router.post("/api/tariff/spot")
+def set_spot_tariff(request: Request, req: SpotTariffRequest) -> dict:
+    core = request.app.state.core
+    if req.spot_price_tl is None:
+        core.spot_price_override_tl = None
+        core.add_alert("info", "tariff", "Restored automatic ToU tariff schedule.")
+    else:
+        core.spot_price_override_tl = round(max(0.1, min(25.0, req.spot_price_tl)), 2)
+        core.add_alert("info", "tariff", f"Dynamic spot tariff active: {core.spot_price_override_tl:.2f} TL/kWh.")
+    tier, rate = core._tou_tariff()
+    return {"tariff_tier": tier, "tariff_rate_per_kwh": rate}

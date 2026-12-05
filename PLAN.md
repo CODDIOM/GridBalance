@@ -204,3 +204,35 @@
 
 ## Phase 58 — `PLAN.md` Sync & `v1.4.0` Release Prep ✅
 - [x] Mark Phases 49–58 complete in `PLAN.md` and push to `origin master`.
+
+---
+
+## Phase 59 — Rolling Base-Load & Headroom Forecaster (`backend/forecaster.py`) ✅
+- [x] Add lightweight moving-average + trend `LoadForecaster` predicting `+5m` and `+15m` base load and EV headroom.
+
+## Phase 60 — Load Forecast Endpoint (`GET /api/forecast`) ✅
+- [x] Expose `GET /api/forecast` returning predicted base load, headroom, and congestion risk (`low` / `medium` / `high`).
+
+## Phase 61 — Dynamic Spot-Price Tariff Engine (`POST /api/tariff/spot`) ✅
+- [x] Support live spot-price override (`TL/kWh`) in `ControlCoreState` and `POST /api/tariff/spot`.
+
+## Phase 62 — Session Filtering (`GET /api/sessions?evse_id=&status=`) ✅
+- [x] Add optional `evse_id` and `status` filtering in `TelemetryDatabase.list_sessions` and `GET /api/sessions`.
+
+## Phase 63 — Filtered CSV Export (`GET /api/export/csv?mode=`) ✅
+- [x] Add optional `mode` (`equal` / `soc_priority`) filtering to `GET /api/export/csv`.
+
+## Phase 64 — Web UI Forecast Pill & Session Filters ✅
+- [x] Display `+5m` load forecast & congestion risk in `Overview` and add EVSE/status filters in `Audit & Sessions`.
+
+## Phase 65 — Comprehensive Test Suite for Phases 59–64 ✅
+- [x] Add `tests/test_phases_59_64.py` covering `LoadForecaster`, `/api/forecast`, `/api/tariff/spot`, and filtered exports/sessions.
+
+## Phase 66 — Full Repo Audit (`proje-denetle`) & Modularity Check ✅
+- [x] Verify 0 oversized files (`<= 500` lines), 0 secrets, and 0 tracked `.env` files.
+
+## Phase 67 — Full Test Verification & Benchmark Refresh ✅
+- [x] Refresh `docs/BENCHMARK_REPORT.md` and run `uv run pytest -v`.
+
+## Phase 68 — `PLAN.md` Sync & `v1.5.0` Release Prep ✅
+- [x] Mark Phases 59–68 complete in `PLAN.md` and push to `origin master`.

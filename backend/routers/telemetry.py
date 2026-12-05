@@ -39,8 +39,10 @@ def get_history(request: Request, limit: int = 60) -> list[dict]:
 
 
 @router.get("/api/export/csv")
-def export_csv(request: Request, limit: int = 300):
+def export_csv(request: Request, limit: int = 300, mode: Optional[str] = None):
     rows = request.app.state.core.db.recent_telemetry(limit=limit)
+    if mode:
+        rows = [r for r in rows if r.get("allocation_mode") == mode]
     buf = io.StringIO()
     writer = csv.DictWriter(
         buf,
@@ -72,8 +74,18 @@ def get_evse_ocpp(request: Request, evse_id: str) -> dict:
 
 
 @router.get("/api/sessions")
-def get_sessions(request: Request, limit: int = 20) -> list[dict]:
-    return request.app.state.core.db.list_sessions(limit=limit)
+def get_sessions(
+    request: Request,
+    limit: int = 20,
+    evse_id: Optional[str] = None,
+    status: Optional[str] = None,
+) -> list[dict]:
+    return request.app.state.core.db.list_sessions(limit=limit, evse_id=evse_id, status=status)
+
+
+@router.get("/api/forecast")
+def get_forecast(request: Request) -> dict:
+    return request.app.state.core.get_forecast()
 
 
 @router.get("/api/config")
