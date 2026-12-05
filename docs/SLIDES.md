@@ -39,5 +39,7 @@
 ## Slide 9 — Benchmark & Test Results
 - `0.0%` breaker exceedance, `< 1 ms` computation latency, `100.0%` off-peak utilization, automated pytest & GitHub Actions CI.
 
-## Slide 10 — Conclusion & Future Work
+## Slide 10 — Conclusion & Live Access
 - Ready for deployment via `docker compose up --build` or `uv run python scripts/run_demo.py`, with Prometheus `/metrics` & Grafana support.
+- **Live Interactive Demo (Zero-Install):** `https://coddiom.github.io/GridBalance/`
+- **GitHub Repository & Release:** `https://github.com/CODDIOM/GridBalance/releases/tag/v2.0.0` (39/39 tests, Green CI)

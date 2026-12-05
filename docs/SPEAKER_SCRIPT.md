@@ -61,3 +61,10 @@
   * *Cevap:* **IEC 61851-1 Mode 3** standardına göre AC şarjda minimum pilot sinyali **6 A**'dir; 6 A altında PWM sinyali şarjı durdurur. Bu yüzden en dolu aracı (`paused_by_lb`) geçici olarak duraklatıp diğerlerinin kesintisiz şarj olmasını sağlıyoruz.
 * **S3: "Gerçek donanıma nasıl bağlanabilir?"**
   * *Cevap:* `edge_hw/esp32_mqtt_node.py` ve `backend/ocpp_ws.py` (`ws://.../ocpp/{evse_id}`) sayesinde hem MQTT v5 destekli ESP32/Raspberry Pi düğümleri hem de gerçek OCPP 1.6J şarj istasyonları doğrudan sisteme bağlanabilir.
+
+---
+
+## 4. Sunum Öncesi 1 Dakikalık Kontrol Listesi
+- [ ] **GitHub Pages Yedeği Açık:** `https://coddiom.github.io/GridBalance/` sekmede hazır (`Light` mod + `EN` veya `TR`).
+- [ ] **Yerel Sunucu (Opsiyonel):** `uv run python scripts/run_demo.py` (`http://127.0.0.1:8000`) çalışıyor.
+- [ ] **Zaman Tutma:** Slaytlar ~5 dk, Canlı Demo ~3 dk, Jüri Q&A ~2 dk.
