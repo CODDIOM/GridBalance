@@ -216,13 +216,16 @@ class ControlCoreState:
                     "started_at": utc_now_iso(),
                     "ended_at": None,
                     "energy_kwh": 0.0,
+                    "cost_tl": 0.0,
                     "peak_current_a": evse.current_a,
                     "throttle_events": 0,
                     "status": "active",
                 }
                 self.active_sessions[evse.evse_id] = sess
             tick_kwh = (evse.power_kw * GRID_CONFIG.control_loop_interval_s) / 3600.0
+            _, tariff_rate = self._tou_tariff()
             sess["energy_kwh"] = round(sess["energy_kwh"] + tick_kwh, 4)
+            sess["cost_tl"] = round(sess.get("cost_tl", 0.0) + tick_kwh * tariff_rate, 4)
             sess["peak_current_a"] = max(sess["peak_current_a"], evse.current_a)
             if new_limit < GRID_CONFIG.evse_max_current_a and changed:
                 sess["throttle_events"] += 1
@@ -250,6 +253,26 @@ class ControlCoreState:
             effective_limit_a=eff_limit,
             safety_margin_a=self.safety_margin_a,
         )
+
+    def get_billing(self) -> dict:
+        sessions = self.db.list_sessions(limit=200)
+        per_evse: dict[str, dict] = {
+            f"evse-{i}": {"energy_kwh": 0.0, "cost_tl": 0.0, "sessions": 0}
+            for i in range(1, GRID_CONFIG.evse_count + 1)
+        }
+        for s in sessions:
+            bucket = per_evse.setdefault(s["evse_id"], {"energy_kwh": 0.0, "cost_tl": 0.0, "sessions": 0})
+            bucket["energy_kwh"] = round(bucket["energy_kwh"] + float(s.get("energy_kwh", 0.0)), 3)
+            bucket["cost_tl"] = round(bucket["cost_tl"] + float(s.get("cost_tl", 0.0)), 2)
+            bucket["sessions"] += 1
+        tier, rate = self._tou_tariff()
+        return {
+            "tariff_tier": tier,
+            "tariff_rate_per_kwh": rate,
+            "total_energy_kwh": round(self.total_energy_kwh, 3),
+            "estimated_cost_saved_tl": round(self.estimated_cost_saved_tl, 2),
+            "per_evse": per_evse,
+        }
 
     def get_analytics(self) -> dict:
         sessions = self.db.list_sessions(limit=100)

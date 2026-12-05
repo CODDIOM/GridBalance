@@ -268,3 +268,35 @@
 
 ## Phase 78 — `PLAN.md` Sync & `v1.6.0` Release Prep ✅
 - [x] Mark Phases 69–78 complete in `PLAN.md`, tag `v1.6.0`, and push to `origin master`.
+
+---
+
+## Phase 79 — Per-EVSE Real-Time Session Cost (`cost_tl`) Tracking ✅
+- [x] Track `cost_tl` in `ControlCoreState._update_session` and persist in `charging_sessions` (`backend/database.py`).
+
+## Phase 80 — OCPP 1.6J `GetConfiguration` & `Reset` Support ✅
+- [x] Support `GetConfiguration` & `Reset` frames in `backend/ocpp_ws.py` and `POST /api/evse/{evse_id}/reset`.
+
+## Phase 81 — Energy & Cost Billing Endpoint (`GET /api/billing`) ✅
+- [x] Add `GET /api/billing` returning per-EVSE kWh, session cost (`TL`), active tariff, and total savings.
+
+## Phase 82 — Web UI Session Cost Column (`Audit & Sessions`) ✅
+- [x] Display `Cost (TL)` column in the `Charging Sessions & Energy Audit` table.
+
+## Phase 83 — Live Per-EVSE Current vs. OCPP Cap Bar Chart ✅
+- [x] Add `#evseBarChart` in `Chargers & Control` updating live over WebSocket.
+
+## Phase 84 — `TR / EN` Localization for Billing & Bar Chart ✅
+- [x] Add `th_cost` and `evse_bar_title` translations to `frontend/i18n.js`.
+
+## Phase 85 — Comprehensive Test Suite for Phases 79–84 ✅
+- [x] Add `tests/test_phases_79_84.py` covering `cost_tl`, `/api/billing`, `/api/evse/{id}/reset`, and OCPP WS `GetConfiguration` / `Reset`.
+
+## Phase 86 — Repo Audit (`proje-denetle`) & Modularity Check ✅
+- [x] Verify 0 oversized files (`<= 500` lines), 0 secrets, and 0 tracked `.env` files.
+
+## Phase 87 — Full Test Verification (`GRIDBALANCE_DOCKER_E2E=1`) & Live Demo Refresh ✅
+- [x] Run all tests including Docker Mosquitto E2E and refresh `http://127.0.0.1:8001`.
+
+## Phase 88 — `PLAN.md` Sync & `v1.7.0` Release Prep ✅
+- [x] Mark Phases 79–88 complete in `PLAN.md`, tag `v1.7.0`, and push to `origin master`.

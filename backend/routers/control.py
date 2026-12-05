@@ -235,6 +235,16 @@ def remote_stop_transaction(request: Request, evse_id: str) -> dict:
     return {"status": "Accepted", "ocpp": ocpp_cmd}
 
 
+@router.post("/api/evse/{evse_id}/reset")
+def reset_evse(request: Request, evse_id: str, reset_type: str = "Soft") -> dict:
+    core = request.app.state.core
+    core._send_sim_action({"type": "unplug", "evse_id": evse_id})
+    ocpp_cmd = {"action": "Reset", "type": reset_type}
+    core.last_commands[evse_id] = ocpp_cmd
+    core.add_alert("warning", evse_id, f"OCPP 1.6J Reset ({reset_type}) accepted.")
+    return {"status": "Accepted", "ocpp": ocpp_cmd}
+
+
 @router.post("/api/tariff/spot")
 def set_spot_tariff(request: Request, req: SpotTariffRequest) -> dict:
     core = request.app.state.core

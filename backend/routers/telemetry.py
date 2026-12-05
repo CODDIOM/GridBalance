@@ -88,6 +88,11 @@ def get_forecast(request: Request) -> dict:
     return request.app.state.core.get_forecast()
 
 
+@router.get("/api/billing")
+def get_billing(request: Request) -> dict:
+    return request.app.state.core.get_billing()
+
+
 @router.get("/api/config")
 def get_config(request: Request) -> dict:
     core = request.app.state.core

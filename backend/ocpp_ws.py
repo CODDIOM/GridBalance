@@ -98,6 +98,28 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         core.add_alert("info", evse_id, "OCPP WS RemoteStopTransaction accepted.")
         return json.dumps([3, unique_id, {"status": "Accepted"}])
 
+    if action == "GetConfiguration":
+        return json.dumps(
+            [
+                3,
+                unique_id,
+                {
+                    "configurationKey": [
+                        {"key": "MeterValueSampleInterval", "readonly": False, "value": "2"},
+                        {"key": "HeartbeatInterval", "readonly": False, "value": "6"},
+                        {"key": "ChargingScheduleMaxPeriods", "readonly": True, "value": "1"},
+                    ],
+                    "unknownKey": [],
+                },
+            ]
+        )
+
+    if action == "Reset":
+        reset_type = str(payload.get("type", "Soft"))
+        core._send_sim_action({"type": "unplug", "evse_id": evse_id})
+        core.add_alert("warning", evse_id, f"OCPP WS Reset ({reset_type}) accepted.")
+        return json.dumps([3, unique_id, {"status": "Accepted"}])
+
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 
 

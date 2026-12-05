@@ -99,12 +99,17 @@ class TelemetryDatabase:
                 started_at TEXT NOT NULL,
                 ended_at TEXT,
                 energy_kwh REAL NOT NULL,
+                cost_tl REAL NOT NULL DEFAULT 0.0,
                 peak_current_a REAL NOT NULL,
                 throttle_events INTEGER NOT NULL,
                 status TEXT NOT NULL
             )
             """
         )
+        try:
+            cur.execute("ALTER TABLE charging_sessions ADD COLUMN cost_tl REAL NOT NULL DEFAULT 0.0")
+        except Exception:
+            pass
         if not self._is_pg:
             self._conn.commit()
 
@@ -119,11 +124,12 @@ class TelemetryDatabase:
                 """
                 INSERT INTO charging_sessions (
                     session_id, evse_id, started_at, ended_at,
-                    energy_kwh, peak_current_a, throttle_events, status
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    energy_kwh, cost_tl, peak_current_a, throttle_events, status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(session_id) DO UPDATE SET
                     ended_at=excluded.ended_at,
                     energy_kwh=excluded.energy_kwh,
+                    cost_tl=excluded.cost_tl,
                     peak_current_a=excluded.peak_current_a,
                     throttle_events=excluded.throttle_events,
                     status=excluded.status
@@ -135,6 +141,7 @@ class TelemetryDatabase:
                 session["started_at"],
                 session.get("ended_at"),
                 session["energy_kwh"],
+                session.get("cost_tl", 0.0),
                 session["peak_current_a"],
                 session["throttle_events"],
                 session["status"],
@@ -163,7 +170,7 @@ class TelemetryDatabase:
             self._q(
                 f"""
                 SELECT session_id, evse_id, started_at, ended_at,
-                       energy_kwh, peak_current_a, throttle_events, status
+                       energy_kwh, cost_tl, peak_current_a, throttle_events, status
                 FROM charging_sessions
                 {where_sql}
                 ORDER BY started_at DESC
@@ -180,9 +187,10 @@ class TelemetryDatabase:
                 "started_at": r[2],
                 "ended_at": r[3],
                 "energy_kwh": round(r[4], 3),
-                "peak_current_a": round(r[5], 1),
-                "throttle_events": r[6],
-                "status": r[7],
+                "cost_tl": round(r[5], 2),
+                "peak_current_a": round(r[6], 1),
+                "throttle_events": r[7],
+                "status": r[8],
             }
             for r in rows
         ]

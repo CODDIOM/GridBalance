@@ -130,6 +130,9 @@ function updateDashboard(snap, skipChart = false) {
     }
     feederChart.update();
   }
+  if (typeof updateEvseBarChart === "function") {
+    updateEvseBarChart(snap.evses);
+  }
 
   // EVSE Cards
   const evseGrid = document.getElementById("evse-grid");
@@ -349,6 +352,9 @@ function switchPage(page, btn) {
   if (page === "overview" && typeof feederChart !== "undefined") {
     feederChart.resize();
   }
+  if (page === "chargers" && typeof evseBarChart !== "undefined" && evseBarChart) {
+    evseBarChart.resize();
+  }
 }
 
 async function clearAlerts() {
@@ -376,7 +382,7 @@ async function refreshSessions() {
     const rows = await res.json();
     const tbody = document.getElementById("sessions-tbody");
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">${typeof t === "function" ? t("no_sessions") : "No matching sessions."}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">${typeof t === "function" ? t("no_sessions") : "No matching sessions."}</td></tr>`;
       return;
     }
     tbody.innerHTML = rows
@@ -386,6 +392,7 @@ async function refreshSessions() {
           <td><code>${s.session_id}</code></td>
           <td>${s.evse_id.toUpperCase()}</td>
           <td>${s.energy_kwh.toFixed(3)}</td>
+          <td>${(s.cost_tl || 0).toFixed(2)} TL</td>
           <td>${s.peak_current_a.toFixed(1)} A</td>
           <td>${s.throttle_events}</td>
           <td><span class="evse-status ${s.status === "active" ? "status-charging" : "status-idle"}">${typeof t === "function" ? t(`status_${s.status}`) : s.status}</span></td>

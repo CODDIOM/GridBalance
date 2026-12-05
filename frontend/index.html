@@ -216,6 +216,16 @@
       <section class="evse-grid" id="evse-grid">
         <!-- Populated by app.js -->
       </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 data-i18n="evse_bar_title">Per-EVSE Current vs. OCPP Cap</h2>
+          <span class="badge">IEC 61851-1 (6–32 A)</span>
+        </div>
+        <div style="height:175px;">
+          <canvas id="evseBarChart"></canvas>
+        </div>
+      </section>
     </div>
 
     <!-- VIEW 3: AUDIT & SESSIONS -->
@@ -266,13 +276,14 @@
                 <th data-i18n="th_session">Session ID</th>
                 <th data-i18n="th_evse">EVSE</th>
                 <th data-i18n="th_energy">Energy (kWh)</th>
+                <th data-i18n="th_cost">Cost (TL)</th>
                 <th data-i18n="th_peak">Peak (A)</th>
                 <th data-i18n="th_throttles">Throttles</th>
                 <th data-i18n="th_status">Status</th>
               </tr>
             </thead>
             <tbody id="sessions-tbody">
-              <tr><td colspan="6" style="color:var(--muted);">No sessions recorded yet.</td></tr>
+              <tr><td colspan="7" style="color:var(--muted);">No sessions recorded yet.</td></tr>
             </tbody>
           </table>
         </div>
@@ -288,8 +299,8 @@
     <pre id="ocpp-modal-body" class="ocpp-pre"></pre>
   </dialog>
 
-  <script src="/static/i18n.js?v=1.6.1"></script>
-  <script src="/static/chart.js?v=1.6.1"></script>
-  <script src="/static/app.js?v=1.6.1"></script>
+  <script src="/static/i18n.js?v=1.7.0"></script>
+  <script src="/static/chart.js?v=1.7.0"></script>
+  <script src="/static/app.js?v=1.7.0"></script>
 </body>
 </html>

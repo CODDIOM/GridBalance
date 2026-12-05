@@ -76,6 +76,45 @@ function applyTheme(theme) {
   feederChart.options.scales.y.ticks.color = tickColor;
   feederChart.options.plugins.legend.labels.color = tickColor;
   feederChart.update("none");
+  if (typeof evseBarChart !== "undefined" && evseBarChart) {
+    evseBarChart.options.scales.x.grid.color = gridColor;
+    evseBarChart.options.scales.y.grid.color = gridColor;
+    evseBarChart.options.scales.x.ticks.color = tickColor;
+    evseBarChart.options.scales.y.ticks.color = tickColor;
+    evseBarChart.options.plugins.legend.labels.color = tickColor;
+    evseBarChart.update("none");
+  }
+}
+
+const barCanvas = document.getElementById("evseBarChart");
+const evseBarChart = barCanvas
+  ? new Chart(barCanvas.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: ["EVSE-1", "EVSE-2", "EVSE-3", "EVSE-4"],
+        datasets: [
+          { label: "Actual (A)", data: [0, 0, 0, 0], backgroundColor: "#14b8a6", borderRadius: 4 },
+          { label: "OCPP Cap (A)", data: [32, 32, 32, 32], backgroundColor: "rgba(56, 189, 248, 0.35)", borderRadius: 4 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 200 },
+        scales: {
+          x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+          y: { min: 0, max: 35, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+        },
+        plugins: { legend: { labels: { color: "#cbd5e1", boxWidth: 12, font: { size: 11 } } } },
+      },
+    })
+  : null;
+
+function updateEvseBarChart(evses) {
+  if (!evseBarChart) return;
+  evseBarChart.data.datasets[0].data = evses.map((e) => e.current_a);
+  evseBarChart.data.datasets[1].data = evses.map((e) => e.allocated_limit_a);
+  evseBarChart.update("none");
 }
 
 function toggleTheme() {
