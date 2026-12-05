@@ -12,10 +12,10 @@
 | **Elif Yaren Evin** | `@yarenn-code` | Web Operator Console, Live Telemetry Charts, Overload Alert Feed |
 
 ## Architecture (2-Second Closed Loop)
-1. **Virtual Edge (`simulators/`):** Python `asyncio` agents modeling **EVSE #1–#4** (IEC 61851-1 Mode 3, `6 A–32 A`) and a **400 V 3-Phase Building Feeder Meter** (`100 A` main breaker).
+1. **Virtual & Physical Edge (`simulators/`, `edge_hw/`):** Python `asyncio` agents modeling **EVSE #1–#4** (IEC 61851-1 Mode 3, `6 A–32 A`, `1P/3P`, V2G discharge) and a **400 V 3-Phase Building Feeder Meter** (`100 A` main breaker), plus a Raspberry Pi / ESP32 HIL node (`edge_hw/esp32_mqtt_node.py`).
 2. **MQTT v5 Broker (`infra/mosquitto/`):** Mosquitto v5 with per-device topic ACLs, TLS 1.3 (`mosquitto-tls.conf` + `gen_certs.sh`), QoS 1, and **Last Will and Testament (LWT)** + `6 s` heartbeat timeout fail-safe.
-3. **Control Core (`backend/`):** FastAPI service running the 2 s dynamic load-balancing engine (`Equal` & `SoC-Priority` modes), **OCPP 1.6 `SetChargingProfile`** mapping, SQLite/TimescaleDB-compatible audit logging, CSV export (`/api/export/csv`), and real-time KPI tracking.
-4. **Web Operator Console (`frontend/`):** WebSocket-driven dashboard with live 100 A feeder gauge, **GridBalance-IoT vs. Unmanaged** chart, per-EVSE controls, OCPP 1.6 JSON inspector, CSV export, and one-click **60-Second Stress Test**.
+3. **Control Core (`backend/`):** FastAPI service running the 2 s phase-aware (`L1/L2/L3`) load-balancing engine (`Equal` & `SoC-Priority` with departure-time urgency), **Solar PV / BESS / V2G** DER offsets, **LoadForecaster** (`/api/forecast`), **OCPP 1.6J** (`SetChargingProfile`, `RemoteStart/Stop`, WS `/ocpp/{evse_id}`), SQLite/TimescaleDB audit logging, Prometheus `/metrics`, and CSV / Audit JSON exports.
+4. **Web Operator Console (`frontend/`):** 3-view Navbar dashboard (`Overview`, `Chargers & Control`, `Audit & Sessions`) with live 100 A radial gauge, **GridBalance-IoT vs. Unmanaged** chart, Light/Dark projector mode, and one-click **60-Second Stress Test**.
 
 ## Quick Start (Local Python + Mosquitto)
 
