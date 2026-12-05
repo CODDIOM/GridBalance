@@ -139,12 +139,12 @@ body {
 }
 
 .container {
-  max-width: 1440px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 0.85rem 1.25rem;
+  padding: 1rem 1.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 1rem;
 }
 
 .kpi-grid {
@@ -333,8 +333,15 @@ body {
   font-weight: 700;
 }
 
+.chart-card {
+  display: flex;
+  flex-direction: column;
+}
+
 .chart-wrapper {
-  height: 225px;
+  flex: 1;
+  min-height: 320px;
+  position: relative;
 }
 
 .bottom-grid {
@@ -759,6 +766,13 @@ button.badge:hover, select.badge:hover {
   flex-direction: column;
   gap: 0.15rem;
   font-size: 0.78rem;
+}
+
+.stat-box strong {
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .stat-lbl {

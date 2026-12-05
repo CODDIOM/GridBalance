@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.9.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.9.1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -108,9 +108,11 @@
             <span class="phase-pill">L2 <strong id="phase-l2">0.0 A</strong></span>
             <span class="phase-pill">L3 <strong id="phase-l3">0.0 A</strong></span>
           </div>
-          <div class="phase-strip" style="margin-top:-0.25rem;">
+          <div class="phase-strip" style="margin-top:-0.25rem;grid-template-columns:1fr 1fr;">
             <span class="phase-pill"><span data-i18n="stat_cost_saved">Cost Saved</span> <strong id="cost-saved" style="color:var(--teal);">0.00 TL</strong></span>
             <span class="phase-pill"><span data-i18n="stat_peak_shaved">Peak Shaved</span> <strong id="peak-shaved">0.0 A</strong></span>
+          </div>
+          <div class="phase-strip" style="margin-top:-0.25rem;grid-template-columns:1fr;">
             <span class="phase-pill"><span data-i18n="forecast_lbl">+5m / +15m Forecast</span> <strong id="forecast-pill">-- A</strong></span>
           </div>
         </div>
@@ -302,9 +304,9 @@
     <pre id="ocpp-modal-body" class="ocpp-pre"></pre>
   </dialog>
 
-  <script src="/static/i18n.js?v=1.9.0"></script>
-  <script src="/static/chart.js?v=1.9.0"></script>
-  <script src="/static/demo-sim.js?v=1.9.0"></script>
-  <script src="/static/app.js?v=1.9.0"></script>
+  <script src="/static/i18n.js?v=1.9.1"></script>
+  <script src="/static/chart.js?v=1.9.1"></script>
+  <script src="/static/demo-sim.js?v=1.9.1"></script>
+  <script src="/static/app.js?v=1.9.1"></script>
 </body>
 </html>
