@@ -1043,10 +1043,33 @@ button.badge:hover, select.badge:hover {
   .topology-row {
     flex-direction: column;
     align-items: stretch;
+    gap: 0.25rem;
   }
   .topo-wire {
-    transform: rotate(90deg);
-    margin: 0.2rem auto;
+    transform: none;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    border-top: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+  }
+  .topo-wire::before,
+  .topo-wire::after {
+    content: "";
+    width: 0;
+    height: 10px;
+    border-left: 2px dashed var(--teal);
+  }
+  .topo-wire span {
+    position: static;
+    top: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.15rem 0.65rem;
   }
   .topo-evses {
     justify-content: center;
@@ -1077,7 +1100,9 @@ button.badge:hover, select.badge:hover {
     gap: 0.5rem;
   }
   .chart-wrapper {
-    height: 195px;
+    flex: none;
+    min-height: 220px;
+    height: 220px;
   }
   .card-header {
     flex-wrap: wrap;
