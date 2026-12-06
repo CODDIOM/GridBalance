@@ -1,26 +1,86 @@
-"""Dataset CSV uploader and Audit & Sessions / Billing table renderer."""
+"""Dataset CSV uploader (with automatic Kaggle kW/W/MW -> 400V 3-phase A converter) and Audit table."""
+
+function parseSmartMeterCSV(text) {
+  const lines = text.trim().split(/\r?\n/).filter(Boolean);
+  if (lines.length < 2) return [];
+
+  const delim = lines[0].includes(";") && !lines[0].includes(",") ? ";" : ",";
+  const headers = lines[0].split(delim).map((h) => h.trim().toLowerCase().replace(/["']/g, ""));
+
+  const findCol = (candidates) => headers.findIndex((h) => candidates.some((c) => h === c || h.includes(c)));
+  const ampIdx = findCol(["base_load_a", "base", "current_a", "global_intensity"]);
+  const kwIdx = findCol(["global_active_power", "power_kw", "load_kw", "kw", "power", "mw", "watt"]);
+  const solarAmpIdx = findCol(["solar_a", "solar"]);
+  const solarPowerIdx = findCol(["ac_power", "pv_kw", "solar_kw"]);
+  const evIdx = findCol(["evs_connected", "active_evs", "evs"]);
+
+  const toAmps = (val, headerName) => {
+    const n = Number(val);
+    if (Number.isNaN(n)) return null;
+    if (headerName.includes("mw")) return (n * 1_000_000) / (Math.sqrt(3) * 400);
+    if (headerName.includes("watt") || headerName === "w") return n / (Math.sqrt(3) * 400);
+    // Default power unit: kW -> 400V 3-phase A
+    return (n * 1000) / (Math.sqrt(3) * 400);
+  };
+
+  const rawRows = lines
+    .slice(1, 241) // Cap at 240 rows for smooth 2s replay
+    .map((line) => {
+      const cols = line.split(delim).map((c) => c.trim().replace(/["']/g, ""));
+      let baseA = null;
+      if (ampIdx >= 0) baseA = Number(cols[ampIdx]);
+      else if (kwIdx >= 0) baseA = toAmps(cols[kwIdx], headers[kwIdx]);
+      else baseA = Number(cols[0]);
+
+      if (baseA === null || Number.isNaN(baseA)) return null;
+
+      let solarA = 0;
+      if (solarAmpIdx >= 0 && !headers[solarAmpIdx].includes("kw")) {
+        solarA = Number(cols[solarAmpIdx]) || 0;
+      } else if (solarPowerIdx >= 0) {
+        solarA = toAmps(cols[solarPowerIdx], headers[solarPowerIdx]) || 0;
+      }
+
+      const evs = evIdx >= 0 ? Math.max(0, Math.min(4, Math.round(Number(cols[evIdx]) || 3))) : 3;
+      return { base_load_a: baseA, solar_a: Math.max(0, solarA), evs_connected: evs };
+    })
+    .filter(Boolean);
+
+  if (!rawRows.length) return [];
+
+  // Normalize large regional/MW datasets into 15-82 A building feeder scale
+  const maxBase = Math.max(...rawRows.map((r) => r.base_load_a));
+  const minBase = Math.min(...rawRows.map((r) => r.base_load_a));
+  if (maxBase > 90) {
+    const span = Math.max(1e-3, maxBase - minBase);
+    rawRows.forEach((r) => {
+      r.base_load_a = Number((15 + ((r.base_load_a - minBase) / span) * 67).toFixed(1));
+    });
+  } else {
+    rawRows.forEach((r) => {
+      r.base_load_a = Number(Math.max(5, Math.min(90, r.base_load_a)).toFixed(1));
+    });
+  }
+
+  const maxSolar = Math.max(...rawRows.map((r) => r.solar_a));
+  if (maxSolar > 30) {
+    rawRows.forEach((r) => {
+      r.solar_a = Number(((r.solar_a / maxSolar) * 28).toFixed(1));
+    });
+  } else {
+    rawRows.forEach((r) => {
+      r.solar_a = Number(r.solar_a.toFixed(1));
+    });
+  }
+
+  return rawRows;
+}
 
 async function uploadDatasetCSV(input) {
   const file = input.files?.[0];
   if (!file) return;
   const text = await file.text();
-  const lines = text.trim().split(/\r?\n/).filter(Boolean);
-  if (lines.length < 2) return;
-  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
-  const samples = lines
-    .slice(1)
-    .map((line) => {
-      const cols = line.split(",").map((c) => c.trim());
-      const row = {};
-      headers.forEach((h, idx) => (row[h] = cols[idx]));
-      return {
-        base_load_a: Number(row.base_load_a ?? row.base ?? cols[0] ?? 45),
-        solar_a: Number(row.solar_a ?? row.solar ?? 0),
-        evs_connected: Number(row.evs_connected ?? 3),
-      };
-    })
-    .filter((s) => !Number.isNaN(s.base_load_a));
-
+  const samples = parseSmartMeterCSV(text);
   if (samples.length > 0) {
     await fetch("/api/dataset/replay", {
       method: "POST",

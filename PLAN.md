@@ -373,6 +373,9 @@
 ## Phase 111 — Real-Data Replay Verification Suite ✅
 - [x] Verified `real_data_replay`, custom CSV upload, and `demo-sim.js` dataset parity in `tests/test_advanced_features.py`.
 
+## Phase 112 — Automatic Kaggle CSV Detector (`kW / W / MW` $\rightarrow$ `400 V` Amper) ✅
+- [x] Added `parseSmartMeterCSV` in `frontend/audit.js` supporting `;`/`,` delimiters, `Global_active_power`, `kW`, `Power`, `AC_POWER`, `Watt`, and `MW` auto-normalization (`15–82 A`), plus `data/sample_kaggle_smart_meter.csv`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

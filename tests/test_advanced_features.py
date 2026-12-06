@@ -129,3 +129,13 @@ def test_real_campus_dataset_and_custom_csv_replay():
     # Restore default state for subsequent tests
     client.post("/api/scenario", json={"scenario": "daytime_peak"})
     client.post("/api/solar", json={"solar_generation_a": 0.0})
+
+
+def test_kaggle_csv_auto_converter_present():
+    audit_js = (ROOT / "frontend" / "audit.js").read_text(encoding="utf-8")
+    assert "parseSmartMeterCSV" in audit_js
+    assert "global_active_power" in audit_js
+    assert "ac_power" in audit_js
+    sample_csv = ROOT / "data" / "sample_kaggle_smart_meter.csv"
+    assert sample_csv.exists()
+    assert "Global_active_power" in sample_csv.read_text(encoding="utf-8")
