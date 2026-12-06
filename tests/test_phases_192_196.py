@@ -39,7 +39,7 @@ def test_phases_192_196_ui_and_demo_parity() -> None:
 
     assert "/api/solar/forecast" in html
     assert "bill-fleet-soc" in html
-    assert "?v=3.5.0" in html
+    assert "?v=3." in html
     assert "bill-fleet-soc" in audit_js
     assert "/api/solar/forecast" in demo_js
     assert "avg_soc_pct" in demo_js

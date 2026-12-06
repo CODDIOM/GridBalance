@@ -570,6 +570,12 @@
 ## Phase 195–196 — `v3.5.0` Cache-Busting, Tests (`tests/test_phases_192_196.py`) & Git Sync ✅
 - [x] Bumped `?v=3.5.0`, added `tests/test_phases_192_196.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 197–198 — EPDK 3-Time ToU Schedule API (`GET /api/tariffs/epdk`) & `EPDK JSON` Link ✅
+- [x] Added `GET /api/tariffs/epdk` (`telemetry.py`, `demo-sim.js`) exposing official EPDK time windows, active tier, and `0.42 kg CO₂/kWh` factor, plus **EPDK JSON** link (`index.html`, `i18n.js`).
+
+## Phase 199–200 — `v3.6.0` Milestone Sync, Tests (`tests/test_phases_197_200.py`) & Git Push ✅
+- [x] Synced `docs/SLIDES.md` (`v3.6.0`, `85+` tests), bumped `?v=3.6.0`, added `tests/test_phases_197_200.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

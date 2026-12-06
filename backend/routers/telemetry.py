@@ -135,6 +135,23 @@ def get_solar_forecast(request: Request) -> dict:
     return {"peak_solar_hour": peak["hour"], "peak_solar_a": peak["solar_a"], "next_intervals": next_steps}
 
 
+@router.get("/api/tariffs/epdk")
+def get_epdk_tariffs(request: Request) -> dict:
+    core = request.app.state.core
+    active_tier, active_rate = core._tou_tariff()
+    return {
+        "reference": "EPDK 3-Time ToU (TR)",
+        "co2_factor_kg_per_kwh": 0.42,
+        "active_tier": active_tier,
+        "active_rate_tl_per_kwh": active_rate,
+        "windows": {
+            "off_peak": {"hours": "22:00-06:00", "rate_tl_per_kwh": core.tariff_rates["off_peak"]},
+            "standard": {"hours": "06:00-17:00", "rate_tl_per_kwh": core.tariff_rates["standard"]},
+            "peak": {"hours": "17:00-22:00", "rate_tl_per_kwh": core.tariff_rates["peak"]},
+        },
+    }
+
+
 @router.get("/api/snapshot")
 def get_snapshot(request: Request) -> SystemSnapshot:
     return request.app.state.core.run_control_cycle()
