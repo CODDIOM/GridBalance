@@ -260,12 +260,17 @@
                    class="badge" style="width:82px;" />
             <button class="badge action-btn" data-i18n="btn_apply_spot" onclick="applySpotTariff()">Apply Spot</button>
             <button class="badge action-btn" data-i18n="btn_auto_tou" onclick="resetSpotTariff()">Auto ToU</button>
-            <button id="btn-auto-bess" class="badge action-btn" data-i18n="btn_auto_bess" onclick="toggleAutoBess()">Auto BESS: OFF</button>
-            <button id="btn-auto-thermal" class="badge action-btn" data-i18n="btn_auto_thermal" onclick="toggleAutoThermal()">Auto Thermal: OFF</button>
-            <button id="btn-auto-balance" class="badge action-btn" data-i18n="btn_auto_balance" onclick="autoBalancePhases()">Auto-Balance Phases</button>
-            <button class="badge action-btn" data-i18n="btn_plug_all" onclick="bulkEvseAction('plug')">Plug All</button>
-            <button class="badge action-btn" data-i18n="btn_unplug_all" onclick="bulkEvseAction('unplug')">Unplug All</button>
           </div>
+          <details class="inline-advanced">
+            <summary>&#9889; Fleet &amp; Automation Controls</summary>
+            <div class="toolbar-actions" style="flex-wrap:wrap;">
+              <button id="btn-auto-bess" class="badge action-btn" data-i18n="btn_auto_bess" onclick="toggleAutoBess()">Auto BESS: OFF</button>
+              <button id="btn-auto-thermal" class="badge action-btn" data-i18n="btn_auto_thermal" onclick="toggleAutoThermal()">Auto Thermal: OFF</button>
+              <button id="btn-auto-balance" class="badge action-btn" data-i18n="btn_auto_balance" onclick="autoBalancePhases()">Auto-Balance Phases</button>
+              <button class="badge action-btn" data-i18n="btn_plug_all" onclick="bulkEvseAction('plug')">Plug All</button>
+              <button class="badge action-btn" data-i18n="btn_unplug_all" onclick="bulkEvseAction('unplug')">Unplug All</button>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -362,13 +367,18 @@
           <h2 data-i18n="ocpp_console_title">OCPP 1.6J Live Protocol Console</h2>
           <div class="toolbar-actions">
             <span class="badge">Call / CallResult</span>
+            <button class="badge action-btn" data-i18n="btn_clear_ocpp" onclick="clearOcppLogs()">Clear</button>
+          </div>
+        </div>
+        <details class="inline-advanced">
+          <summary>&#128268; OCPP 1.6J Diagnostics</summary>
+          <div class="toolbar-actions" style="flex-wrap:wrap;">
             <button class="badge action-btn" data-i18n="btn_trigger_ocpp" onclick="triggerOcppMeter()">Trigger MeterValues</button>
             <button class="badge action-btn" data-i18n="btn_get_config" onclick="triggerOcppGetConfig()">GetConfiguration</button>
             <button class="badge action-btn" data-i18n="btn_unlock_evse" onclick="unlockConnector('evse-1')">Unlock EVSE-1</button>
             <button class="badge action-btn" data-i18n="btn_clear_cache" onclick="clearOcppCache('evse-1')">ClearCache</button>
-            <button class="badge action-btn" data-i18n="btn_clear_ocpp" onclick="clearOcppLogs()">Clear</button>
           </div>
-        </div>
+        </details>
         <ul id="ocpp-live-list" class="alert-list">
           <li class="alert-item info">Waiting for OCPP 1.6J frames...</li>
         </ul>
@@ -384,10 +394,10 @@
     <pre id="ocpp-modal-body" class="ocpp-pre"></pre>
   </dialog>
 
-  <script src="/static/i18n.js?v=2.9.0"></script>
-  <script src="/static/chart.js?v=2.9.0"></script>
-  <script src="/static/demo-sim.js?v=2.9.0"></script>
-  <script src="/static/audit.js?v=2.9.0"></script>
-  <script src="/static/app.js?v=2.9.0"></script>
+  <script src="/static/i18n.js?v=3.0.0"></script>
+  <script src="/static/chart.js?v=3.0.0"></script>
+  <script src="/static/demo-sim.js?v=3.0.0"></script>
+  <script src="/static/audit.js?v=3.0.0"></script>
+  <script src="/static/app.js?v=3.0.0"></script>
 </body>
 </html>

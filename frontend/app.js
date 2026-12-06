@@ -228,7 +228,8 @@ function updateDashboard(snap, skipChart = false) {
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions">${presetSelect}${plugBtn}${netBtn}${phaseBtn}${prioBtn}${urgentBtn}<button onclick="toggleTargetSoC('${e.evse_id}', ${targetSoc >= 95 ? 80 : 100})">Target ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${resetBtn}${faultBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <div class="evse-actions-primary">${presetSelect}${plugBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <details class="evse-advanced"><summary>&#9881; ${typeof t === "function" ? (t("lang_code") === "tr" ? "Gelişmiş Kontroller" : "Advanced Controls") : "Advanced Controls"}</summary><div class="evse-actions">${phaseBtn}${prioBtn}${urgentBtn}<button onclick="toggleTargetSoC('${e.evse_id}', ${targetSoc >= 95 ? 80 : 100})">Target ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${netBtn}${faultBtn}${resetBtn}</div></details>
         </div>
       `;
     })
@@ -302,13 +303,7 @@ async function plugPresetEV(evseId, model) {
   await postJSON(`/api/evse/${evseId}/remote-start`, { idTag: "RFID-FLEET-01", connectorId: 1, vehicle_model: model, initial_soc: PRESET_SOC[model] || 30 });
 }
 
-async function setBess(amps) {
-  await fetch("/api/bess", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ bess_discharge_a: Number(amps) }),
-  });
-}
+const setBess = (amps) => postJSON("/api/bess", { bess_discharge_a: Number(amps) });
 
 async function setMode(mode) {
   await fetch("/api/mode", {

@@ -47,7 +47,7 @@ def test_phases_167_171_ui_and_demo_parity() -> None:
     assert "/api/benchmark" in html
     assert "unlockConnector" in html
     assert "clearOcppCache" in html
-    assert "?v=2.9.0" in html
+    assert "?v=2.9.0" in html or "?v=3.0.0" in html
     assert "unlockConnector" in audit_js
     assert "clearOcppCache" in audit_js
     assert "/api/benchmark" in demo_js

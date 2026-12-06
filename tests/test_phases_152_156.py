@@ -41,7 +41,7 @@ def test_phases_152_156_ui_and_demo_parity() -> None:
 
     assert "print-report-meta" in html
     assert "triggerOcppMeter" in html
-    assert "?v=2." in html
+    assert "?v=2." in html or "?v=3." in html
     assert "managed_power_kw" in app_js
     assert "triggerOcppMeter" in audit_js
     assert "print-report-meta" in audit_js

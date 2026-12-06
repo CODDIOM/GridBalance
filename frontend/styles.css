@@ -1309,3 +1309,46 @@ button.badge:hover, select.badge:hover {
   .view-section.hidden { display: block !important; }
   .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
 }
+
+.evse-actions-primary {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 0.9fr;
+  gap: 0.45rem;
+}
+
+.evse-actions-primary select,
+.evse-actions-primary button {
+  padding: 0.42rem 0.55rem;
+  font-size: 0.76rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.evse-advanced {
+  margin-top: 0.45rem;
+  border-top: 1px dashed var(--border);
+  padding-top: 0.45rem;
+}
+
+.evse-advanced summary,
+.inline-advanced summary {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+
+.evse-advanced[open] summary,
+.inline-advanced[open] summary {
+  color: var(--teal);
+  margin-bottom: 0.45rem;
+}
+
+.inline-advanced {
+  margin: 0.4rem 0 0.6rem;
+}

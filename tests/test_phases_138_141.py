@@ -32,7 +32,7 @@ def test_auto_thermal_snapshot_and_ui_parity() -> None:
     i18n_js = (root / "frontend" / "i18n.js").read_text(encoding="utf-8")
 
     assert "btn-auto-thermal" in html
-    assert "?v=2." in html
+    assert "?v=2." in html or "?v=3." in html
     assert "?v=2.3.2" not in html
     assert "toggleAutoThermal" in app_js
     assert "auto_thermal_enabled" in demo_js
