@@ -594,6 +594,12 @@
 ## Phase 213–215 — `v3.9.0` Cache-Busting, Tests (`tests/test_phases_211_215.py`) & Git Push ✅
 - [x] Bumped `?v=3.9.0` (`index.html`), added `tests/test_phases_211_215.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 216–217 — OCPP 1.6J Live Log Export (`GET /api/export/ocpp`) & `OCPP JSON` Link ✅
+- [x] Added `GET /api/export/ocpp` (`telemetry.py`, `demo-sim.js`) exporting OCPP 1.6J protocol frames as downloadable JSON, plus **OCPP JSON** toolbar link (`index.html`, `i18n.js`).
+
+## Phase 218–220 — `v3.10.0` Cache-Busting, Tests (`tests/test_phases_216_220.py`) & Git Push ✅
+- [x] Bumped `/api/health`, `/api/summary`, and `?v=3.10.0` (`index.html`), added `tests/test_phases_216_220.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

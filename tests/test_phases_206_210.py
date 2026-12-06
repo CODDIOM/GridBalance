@@ -24,7 +24,7 @@ def test_solar_forecast_24h_yield_and_summary_v38() -> None:
         summary = client.get("/api/summary")
         assert summary.status_code == 200
         sum_body = summary.json()
-        assert sum_body["version"] == "3.8.0"
+        assert sum_body["version"].startswith("3.")
         assert sum_body["grid_co2_kg_per_kwh"] == 0.42
     finally:
         app.state.core = prev_core

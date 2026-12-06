@@ -27,7 +27,7 @@ def health(request: Request) -> dict:
     core = request.app.state.core
     return {
         "status": "ok",
-        "version": "3.9.0",
+        "version": "3.10.0",
         "mqtt_connected": bool(core.mqtt and core.mqtt.connected),
         "total_cycles": core.kpis.total_cycles,
         "active_evses": sum(1 for e in core.evses.values() if e.connected_vehicle),
@@ -49,7 +49,7 @@ def get_summary(request: Request) -> dict:
     avg_soc = round(sum(e.soc_pct for e in conn_evs) / max(1, len(conn_evs)), 1) if conn_evs else 0.0
     ready_evs = sum(1 for e in conn_evs if e.soc_pct >= e.target_soc_pct)
     return {
-        "version": "3.8.0",
+        "version": "3.10.0",
         "active_scenario": snap.active_scenario,
         "dataset_hour": snap.dataset_hour,
         "allocation_mode": snap.allocation_mode.value,
@@ -296,6 +296,15 @@ def export_audit(request: Request) -> JSONResponse:
     return JSONResponse(
         content=request.app.state.core.get_audit_bundle(),
         headers={"Content-Disposition": "attachment; filename=gridbalance_audit.json"},
+    )
+
+
+@router.get("/api/export/ocpp")
+def export_ocpp(request: Request) -> JSONResponse:
+    core = request.app.state.core
+    return JSONResponse(
+        content={"version": "3.10.0", "count": len(core.ocpp_log), "logs": core.ocpp_log[:100]},
+        headers={"Content-Disposition": "attachment; filename=gridbalance_ocpp_logs.json"},
     )
 
 

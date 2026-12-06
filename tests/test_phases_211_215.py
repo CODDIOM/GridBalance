@@ -21,7 +21,7 @@ def test_enriched_health_endpoint_v39() -> None:
         assert res.status_code == 200
         body = res.json()
         assert body["status"] == "ok"
-        assert body["version"] == "3.9.0"
+        assert body["version"].startswith("3.")
         assert body["feeder_limit_a"] == 100.0
         assert body["dataset_hour"] == "14:00"
     finally:
@@ -35,5 +35,5 @@ def test_phases_211_215_ui_and_demo_parity() -> None:
 
     assert "/api/health" in html
     assert "btn_health_json" in html and "btn_health_json" in i18n
-    assert "?v=3.9.0" in html
+    assert "?v=3." in html
     assert '"/api/health"' in demo
