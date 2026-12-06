@@ -376,6 +376,38 @@
 ## Phase 112 — Automatic Kaggle CSV Detector (`kW / W / MW` $\rightarrow$ `400 V` Amper) ✅
 - [x] Added `parseSmartMeterCSV` in `frontend/audit.js` supporting `;`/`,` delimiters, `Global_active_power`, `kW`, `Power`, `AC_POWER`, `Watt`, and `MW` auto-normalization (`15–82 A`), plus `data/sample_kaggle_smart_meter.csv`.
 
+---
+
+## Phase 113 — Kaggle Dataset Preview & Normalization Summary ✅
+- [x] Added `#dataset-status` pill showing uploaded filename, row count, and normalized min–max Amperage range.
+
+## Phase 114 — Grid Voltage Sag / Swell Simulator (`POST /api/grid/voltage`) ✅
+- [x] Added `voltage_v` (`360–420 V`) to `ControlCoreState`, `SystemSnapshot`, `POST /api/grid/voltage`, and `demo-sim.js` with anomaly alerts outside `380–415 V`.
+
+## Phase 115 — Grid Voltage Slider in Web UI ✅
+- [x] Added `Grid Voltage` slider in `DER & Thermal Controls` (`frontend/index.html` & `frontend/app.js`).
+
+## Phase 116 — EVSE Ground-Fault Injection & Clear (`POST /api/evse/{id}/fault`) ✅
+- [x] Added fault/clear-fault simulation in `control.py`, `evse_agent.py`, `app.js`, and `demo-sim.js`.
+
+## Phase 117 — Feeder Load-Factor & Active Chargers Analytics ✅
+- [x] Added `feeder_load_factor_pct` and `active_chargers` to `GET /api/analytics`.
+
+## Phase 118 — One-Click Sample Kaggle CSV Download ✅
+- [x] Added **Sample CSV** button (`downloadSampleCSV()`) in `Scenarios & Stress Test` for instant GitHub Pages testing.
+
+## Phase 119 — Bilingual `TR / EN` Localization for New Controls ✅
+- [x] Added `der_voltage`, `lbl_base_slider`, `btn_24h_cycle`, `btn_real_data`, `btn_upload_csv`, and `btn_sample_csv` to `frontend/i18n.js`.
+
+## Phase 120 — Comprehensive Test Suite (`tests/test_phases_113_122.py`) ✅
+- [x] Verified voltage sag/swell, fault injection, analytics load factor, and UI/demo parity.
+
+## Phase 121 — Benchmark Report & `PLAN.md` Sync ✅
+- [x] Refreshed `docs/BENCHMARK_REPORT.md` and updated `PLAN.md` through Phase 122.
+
+## Phase 122 — Full `pytest` Verification, Git Push & GitHub Issues Sync ✅
+- [x] Verified all tests pass, pushed to `origin master`, and closed GitHub Issue `#17`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

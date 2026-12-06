@@ -112,6 +112,7 @@ class SystemSnapshot(BaseModel):
     allocation_mode: AllocationMode
     feeder_limit_a: float
     effective_feeder_limit_a: float = 100.0
+    voltage_v: float = 400.0
     transformer_temp_c: float = 45.0
     safety_margin_a: float
     base_load_a: float

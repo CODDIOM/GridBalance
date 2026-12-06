@@ -82,6 +82,13 @@ async function uploadDatasetCSV(input) {
   const text = await file.text();
   const samples = parseSmartMeterCSV(text);
   if (samples.length > 0) {
+    const minA = Math.min(...samples.map((s) => s.base_load_a)).toFixed(1);
+    const maxA = Math.max(...samples.map((s) => s.base_load_a)).toFixed(1);
+    const dsBadge = document.getElementById("dataset-status");
+    if (dsBadge) {
+      dsBadge.classList.remove("hidden");
+      dsBadge.textContent = `Loaded: ${file.name} · ${samples.length} rows (${minA}–${maxA} A)`;
+    }
     await fetch("/api/dataset/replay", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -89,6 +96,26 @@ async function uploadDatasetCSV(input) {
     });
   }
   input.value = "";
+}
+
+function downloadSampleCSV() {
+  const content = [
+    "timestamp;Global_active_power;AC_POWER;evs_connected",
+    "2026-05-01 00:00;13.5;0.0;2",
+    "2026-05-01 04:00;12.8;0.0;2",
+    "2026-05-01 08:00;29.9;8.4;3",
+    "2026-05-01 12:00;40.4;19.0;4",
+    "2026-05-01 16:00;44.0;7.9;3",
+    "2026-05-01 18:00;45.2;0.5;3",
+    "2026-05-01 21:00;28.5;0.0;2",
+  ].join("\n");
+  const blob = new Blob([content], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "sample_kaggle_smart_meter.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 async function refreshSessions() {

@@ -201,16 +201,18 @@
             <button onclick="triggerScenario('daytime_peak')">Daytime Peak (45 A)</button>
             <button onclick="triggerScenario('hvac_surge')">HVAC Surge (60 A)</button>
             <button onclick="triggerScenario('floor_6a_test')">6 A Floor Test (80 A)</button>
-            <button onclick="triggerScenario('daily_24h_cycle')">&#9728; 24h Daily Cycle</button>
-            <button onclick="triggerScenario('real_data_replay')">&#128202; Real Campus Data</button>
+            <button data-i18n="btn_24h_cycle" onclick="triggerScenario('daily_24h_cycle')">&#9728; 24h Daily Cycle</button>
+            <button data-i18n="btn_real_data" onclick="triggerScenario('real_data_replay')">&#128202; Real Campus Data</button>
             <label class="badge action-btn" style="cursor:pointer;display:inline-flex;align-items:center;">
-              &#128194; Upload CSV
+              &#128194; <span data-i18n="btn_upload_csv">Upload CSV</span>
               <input type="file" accept=".csv" style="display:none;" onchange="uploadDatasetCSV(this)" />
             </label>
+            <button class="badge action-btn" data-i18n="btn_sample_csv" onclick="downloadSampleCSV()">&#8681; Sample CSV</button>
             <button class="btn-stress" onclick="triggerScenario('stress_test_60s')">&#9654; Run 60s Stress Test</button>
           </div>
+          <div id="dataset-status" class="badge hidden" style="margin-top:0.5rem;"></div>
           <div class="slider-item" style="margin-top:0.75rem;">
-            <div class="slider-head"><span>Building Base Load</span><strong id="base-slider-label">45.0 A</strong></div>
+            <div class="slider-head"><span data-i18n="lbl_base_slider">Building Base Load</span><strong id="base-slider-label">45.0 A</strong></div>
             <input id="base-slider" type="range" min="10" max="95" value="45" step="5"
                    style="accent-color:#0284c7;" onchange="setBaseLoad(this.value)" />
           </div>
@@ -228,6 +230,11 @@
               <div class="slider-head"><span data-i18n="der_temp">Transformer Temp</span><strong id="temp-label">45°C</strong></div>
               <input id="temp-slider" type="range" min="35" max="95" value="45" step="5"
                      style="accent-color:#14b8a6;" onchange="setDerating(this.value)" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span data-i18n="der_voltage">Grid Voltage</span><strong id="voltage-label">400 V</strong></div>
+              <input id="voltage-slider" type="range" min="360" max="420" value="400" step="5"
+                     style="accent-color:#6366f1;" onchange="setGridVoltage(this.value)" />
             </div>
             <div class="slider-item">
               <div class="slider-head"><span data-i18n="der_solar">Solar PV Offset</span><strong id="solar-label">0.0 A</strong></div>

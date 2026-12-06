@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from backend.routers.security import require_api_key
-from shared.models import AllocationMode
+from shared.models import AllocationMode, EVSEStatus
 
 router = APIRouter(dependencies=[Depends(require_api_key)])
 
@@ -297,3 +297,38 @@ def replay_custom_dataset(request: Request, req: DatasetReplayRequest) -> dict:
     core.active_scenario = "real_data_replay"
     core.add_alert("info", "dataset", f"Replaying uploaded real meter CSV ({len(req.samples)} rows).")
     return {"status": "replaying", "count": len(req.samples)}
+
+
+class GridVoltageRequest(BaseModel):
+    voltage_v: float
+
+
+@router.post("/api/grid/voltage", dependencies=[Depends(require_api_key)])
+def set_grid_voltage(request: Request, req: GridVoltageRequest) -> dict:
+    core = request.app.state.core
+    v = round(max(360.0, min(420.0, req.voltage_v)), 1)
+    core.voltage_v = v
+    if v < 380.0 or v > 415.0:
+        core.add_alert("warning", "grid-meter", f"Grid voltage anomaly: {v:.1f} V (nominal 400 V).")
+    else:
+        core.add_alert("info", "grid-meter", f"Grid voltage set to {v:.1f} V.")
+    return {"voltage_v": v}
+
+
+@router.post("/api/evse/{evse_id}/fault", dependencies=[Depends(require_api_key)])
+def inject_evse_fault(request: Request, evse_id: str, active: bool = True) -> dict:
+    core = request.app.state.core
+    if active:
+        core._send_sim_action({"type": "fault", "evse_id": evse_id})
+        if evse_id in core.evses:
+            core.evses[evse_id].status = EVSEStatus.OFFLINE
+            core.evses[evse_id].current_a = 0.0
+            core.evses[evse_id].power_kw = 0.0
+        core.add_alert("critical", evse_id, f"Ground-fault / contactor trip on {evse_id} — output cut to 0 A.")
+    else:
+        core._send_sim_action({"type": "clear_fault", "evse_id": evse_id})
+        if evse_id in core.evses:
+            core.evses[evse_id].status = EVSEStatus.CHARGING if core.evses[evse_id].connected_vehicle else EVSEStatus.IDLE
+        core.add_alert("info", evse_id, f"Fault cleared on {evse_id}; charger restored.")
+    core.run_control_cycle()
+    return {"evse_id": evse_id, "fault_active": active}

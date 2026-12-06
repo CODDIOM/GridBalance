@@ -43,6 +43,11 @@ function updateDashboard(snap, skipChart = false) {
     }
   }
   document.getElementById("temp-label").textContent = `${snap.transformer_temp_c.toFixed(0)}°C`;
+  const v = snap.voltage_v || 400.0;
+  const vl = document.getElementById("voltage-label");
+  const vs = document.getElementById("voltage-slider");
+  if (vl) vl.textContent = `${v.toFixed(0)} V`;
+  if (vs) vs.value = v;
   const solarLabel = document.getElementById("solar-label");
   if (solarLabel) solarLabel.textContent = `${(snap.solar_generation_a || 0).toFixed(1)} A`;
   const bessLabel = document.getElementById("bess-label");
@@ -164,6 +169,7 @@ function updateDashboard(snap, skipChart = false) {
       const resetBtn = `<button onclick="resetEVSE('${e.evse_id}')">${resetLabel}</button>`;
       const isVip = (e.priority || 1) >= 3;
       const prioBtn = `<button onclick="togglePriority('${e.evse_id}', ${isVip ? 1 : 3})">${isVip ? "VIP: ON" : "VIP"}</button>`;
+      const faultBtn = `<button class="btn-danger" onclick="injectFault('${e.evse_id}', ${e.status !== "offline"})">${e.status === "offline" ? "Clear Fault" : "Fault"}</button>`;
 
       const EV_MODELS = { "evse-1": "Togg T10X", "evse-2": "Tesla Model 3", "evse-3": "Renault Zoe", "evse-4": "BYD Atto 3" };
       const vehicleName = EV_MODELS[e.evse_id] || "";
@@ -185,7 +191,7 @@ function updateDashboard(snap, skipChart = false) {
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${prioBtn}${urgentBtn}${v2gBtn}${ocppRemoteBtn}${resetBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${prioBtn}${urgentBtn}${v2gBtn}${ocppRemoteBtn}${resetBtn}${faultBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
         </div>
       `;
     })
@@ -233,6 +239,18 @@ async function togglePriority(evseId, priority) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "set_priority", priority }),
   });
+}
+
+async function setGridVoltage(voltage) {
+  await fetch("/api/grid/voltage", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ voltage_v: Number(voltage) }),
+  });
+}
+
+async function injectFault(evseId, active) {
+  await fetch(`/api/evse/${evseId}/fault?active=${active}`, { method: "POST" });
 }
 
 async function setDerating(temp) {

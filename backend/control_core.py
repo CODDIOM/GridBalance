@@ -42,6 +42,7 @@ class ControlCoreState:
         self.solar_generation_a: float = 0.0
         self.bess_discharge_a: float = 0.0
         self.bess_soc_pct: float = 80.0
+        self.voltage_v: float = GRID_CONFIG.voltage_v
         self.transformer_temp_c: float = 45.0
         self.safety_margin_a: float = GRID_CONFIG.safety_margin_a
         self.tariff_rates: dict[str, float] = {
@@ -247,9 +248,12 @@ class ControlCoreState:
             )
             for p in ("L1", "L2", "L3")
         }
+        managed_total = max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a) + sum(e.current_a for e in evse_list)
         return {
             "peak_shaved_a": round(self.peak_shaved_a, 2),
-            "peak_shaved_kw": three_phase_kw(self.peak_shaved_a),
+            "peak_shaved_kw": three_phase_kw(self.peak_shaved_a, self.voltage_v),
+            "feeder_load_factor_pct": round(min(100.0, (managed_total / max(1.0, effective_limit)) * 100.0), 1),
+            "active_chargers": sum(1 for e in evse_list if e.status == EVSEStatus.CHARGING),
             "total_energy_kwh": round(self.total_energy_kwh, 3),
             "estimated_cost_saved_tl": round(self.estimated_cost_saved_tl, 2),
             "phase_utilization_pct": phase_util,
@@ -413,6 +417,7 @@ class ControlCoreState:
             allocation_mode=self.allocation_mode,
             feeder_limit_a=GRID_CONFIG.feeder_limit_a,
             effective_feeder_limit_a=effective_limit_a,
+            voltage_v=round(self.voltage_v, 1),
             transformer_temp_c=round(self.transformer_temp_c, 1),
             safety_margin_a=self.safety_margin_a,
             base_load_a=round(self.base_load_a, 2),

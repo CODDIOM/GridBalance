@@ -131,6 +131,10 @@ class VirtualEVSEAgent:
                 self.v2g_discharge_a = max(0.0, min(16.0, float(data.get("v2g_discharge_a", 10.0 if self.v2g_enabled else 0.0))))
             elif action == "set_priority" and "priority" in data:
                 self.priority = max(1, min(5, int(data["priority"])))
+            elif action == "fault":
+                self.connected_vehicle = False
+            elif action == "clear_fault":
+                self.connected_vehicle = True
             elif action == "disconnect":
                 self._simulate_abrupt_drop()
             elif action == "reconnect":

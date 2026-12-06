@@ -396,6 +396,21 @@ if (window.IS_STATIC_PAGES) {
           addAlert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.");
         }
         if (url === "/api/derating") demoState.tempC = Number(body.transformer_temp_c || 45);
+        if (url === "/api/grid/voltage") {
+          demoState.voltageV = Number(body.voltage_v || 400);
+          if (demoState.voltageV < 380 || demoState.voltageV > 415) {
+            addAlert("warning", "grid-meter", `Grid voltage anomaly: ${demoState.voltageV.toFixed(1)} V.`);
+          }
+        }
+        if (url.includes("/fault")) {
+          const id = url.split("/")[3];
+          const active = url.includes("active=true");
+          const ev = demoState.evses.find((x) => x.evse_id === id);
+          if (ev) {
+            ev.status = active ? "offline" : (ev.connected_vehicle ? "charging" : "idle");
+            if (active) { ev.current_a = 0; ev.power_kw = 0; addAlert("critical", id, `Ground-fault on ${id} — output cut to 0 A.`); }
+          }
+        }
         if (url === "/api/solar") demoState.solarA = Number(body.solar_generation_a || 0);
         if (url === "/api/bess") demoState.bessA = Number(body.bess_discharge_a || 0);
         if (url === "/api/tariff/spot") demoState.spotPrice = body.spot_price_tl;
