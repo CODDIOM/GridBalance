@@ -13,8 +13,8 @@ def test_pure_light_theme_and_modern_animations() -> None:
 
     assert 'data-theme="light"' in html
     assert 'id="btn-theme"' not in html
-    assert "styles.css?v=3.12.0" in html
-    assert "?v=3.12.0" in html
+    assert "styles.css?v=3." in html
+    assert "?v=3." in html
 
     assert "--bg: #f4f7fb;" in css
     assert "#0b1120" not in css

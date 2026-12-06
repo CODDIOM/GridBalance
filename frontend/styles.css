@@ -1424,3 +1424,18 @@ button.badge:hover, select.badge:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+@keyframes chargingGlow {
+  0%, 100% { box-shadow: 0 4px 16px rgba(13, 148, 136, 0.1); }
+  50% { box-shadow: 0 6px 22px rgba(13, 148, 136, 0.2); }
+}
+
+.evse-card.charging {
+  border-color: rgba(13, 148, 136, 0.45);
+  animation: chargingGlow 3.2s ease-in-out infinite;
+}
+
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}

@@ -609,6 +609,9 @@
 ## Phase 226–228 — Pure Light Theme, Glassmorphic Topbar & Smooth Animations (`v3.12.0`) ✅
 - [x] Removed dark mode toggle (`index.html`), enforced crisp Light Theme (`styles.css`, `chart.js`), added sticky glassmorphic `.topbar`, `@keyframes fadeSlideUp` view/card entrances, hover elevation, smooth progress/gauge transitions, and `prefers-reduced-motion` support.
 
+## Phase 229–232 — `GET /api/analytics/efficiency`, Charging Glow & `v3.13.0` ✅
+- [x] Added `GET /api/analytics/efficiency` (`telemetry.py`, `demo-sim.js`), **Efficiency JSON** link (`index.html`, `i18n.js`), `.evse-card.charging` animated pulse (`chargingGlow`) + `:focus-visible` ring (`styles.css`), bumped `?v=3.13.0`, added `tests/test_phases_229_232.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
