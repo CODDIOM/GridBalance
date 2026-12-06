@@ -73,6 +73,18 @@ def get_benchmark(request: Request) -> dict:
     }
 
 
+@router.get("/api/datasets")
+def get_datasets() -> dict:
+    return {
+        "co2_factor_kg_per_kwh": 0.42,
+        "tariff_reference": "EPDK 3-Time ToU (TR)",
+        "datasets": [
+            {"id": "istanbul_campus", "name": "Istanbul Aydin Univ. Campus Feeder (24h)", "file": "data/istanbul_campus_dataset.json"},
+            {"id": "uci_kaggle_24h", "name": "UCI / Kaggle Smart Meter 24h (400V 3P Scaled)", "file": "data/uci_kaggle_24h.json"},
+        ],
+    }
+
+
 @router.get("/api/snapshot")
 def get_snapshot(request: Request) -> SystemSnapshot:
     return request.app.state.core.run_control_cycle()

@@ -144,4 +144,5 @@ class SystemSnapshot(BaseModel):
     alerts: list[AlertEvent]
     active_scenario: str = "custom"
     scenario_elapsed_s: Optional[float] = None
+    dataset_hour: Optional[str] = None
     mqtt_connected: bool = False

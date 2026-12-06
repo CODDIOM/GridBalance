@@ -11,10 +11,15 @@ if TYPE_CHECKING:
     from backend.control_core import ControlCoreState
 
 
-def load_default_campus_dataset() -> list[dict]:
-    ds_path = Path(__file__).resolve().parent.parent / "data" / "istanbul_campus_dataset.json"
+def load_dataset_by_name(name: str = "istanbul_campus") -> list[dict]:
+    fname = "uci_kaggle_24h.json" if name == "uci_kaggle_24h" else "istanbul_campus_dataset.json"
+    ds_path = Path(__file__).resolve().parent.parent / "data" / fname
     data = json.loads(ds_path.read_text(encoding="utf-8"))
     return data.get("samples", [])
+
+
+def load_default_campus_dataset() -> list[dict]:
+    return load_dataset_by_name("istanbul_campus")
 
 
 def advance_active_scenario(core: ControlCoreState) -> None:
@@ -22,6 +27,7 @@ def advance_active_scenario(core: ControlCoreState) -> None:
     if core.active_scenario == "real_data_replay" and core.dataset_samples:
         sample = core.dataset_samples[core.dataset_index % len(core.dataset_samples)]
         core.dataset_index += 1
+        core.dataset_hour = str(sample.get("hour", "")) or None
         base_a = float(sample.get("base_load_a", 45.0))
         solar_a = float(sample.get("solar_a", 0.0))
         evs_conn = int(sample.get("evs_connected", 3))

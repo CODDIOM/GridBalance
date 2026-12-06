@@ -65,6 +65,7 @@ class ControlCoreState:
         self.stress_stage: int = -1
         self.dataset_samples: list[dict] = []
         self.dataset_index: int = 0
+        self.dataset_hour: Optional[str] = None
 
         # Latest EVSE state & last-seen timestamps (for 6s heartbeat timeout)
         self.evses: dict[str, EVSETelemetry] = {
@@ -486,6 +487,7 @@ class ControlCoreState:
             alerts=self.alerts[:15],
             active_scenario=self.active_scenario,
             scenario_elapsed_s=elapsed_s,
+            dataset_hour=self.dataset_hour,
             mqtt_connected=bool(self.mqtt and self.mqtt.connected),
         )
         self.db.log_snapshot(snapshot)

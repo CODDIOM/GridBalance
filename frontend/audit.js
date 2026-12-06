@@ -209,3 +209,13 @@ async function clearOcppCache(evseId) {
   await fetch(`/api/evse/${evseId}/clear-cache`, { method: "POST" });
   await refreshSessions();
 }
+
+async function loadPresetDataset(name) {
+  const res = await fetch(`/api/dataset/preset?name=${encodeURIComponent(name)}`, { method: "POST" });
+  const badge = document.getElementById("dataset-status");
+  if (badge && res.ok) {
+    const info = await res.json();
+    badge.textContent = `Loaded: ${name} · ${info.count || 12} intervals`;
+    badge.classList.remove("hidden");
+  }
+}

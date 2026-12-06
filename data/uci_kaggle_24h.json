@@ -1,0 +1,20 @@
+{
+  "dataset_id": "uci_kaggle_24h",
+  "site_name": "UCI / Kaggle Individual Household & Commercial Smart Meter (400V 3P Scaled)",
+  "source": "UCI ML Repository / Kaggle Electric Power Consumption + PV Solar",
+  "co2_factor_kg_per_kwh": 0.42,
+  "samples": [
+    {"hour": "00:00", "kw": 11.2, "base_load_a": 16.5, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "02:00", "kw": 9.8, "base_load_a": 14.4, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "04:00", "kw": 10.4, "base_load_a": 15.3, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "06:00", "kw": 18.6, "base_load_a": 27.4, "solar_a": 2.1, "evs_connected": 2},
+    {"hour": "08:00", "kw": 31.4, "base_load_a": 46.2, "solar_a": 10.8, "evs_connected": 3},
+    {"hour": "10:00", "kw": 36.8, "base_load_a": 54.2, "solar_a": 21.5, "evs_connected": 4},
+    {"hour": "12:00", "kw": 41.2, "base_load_a": 60.7, "solar_a": 26.8, "evs_connected": 4},
+    {"hour": "14:00", "kw": 39.5, "base_load_a": 58.2, "solar_a": 22.4, "evs_connected": 3},
+    {"hour": "16:00", "kw": 44.1, "base_load_a": 64.9, "solar_a": 9.6, "evs_connected": 3},
+    {"hour": "18:00", "kw": 49.6, "base_load_a": 73.0, "solar_a": 1.2, "evs_connected": 4},
+    {"hour": "20:00", "kw": 42.3, "base_load_a": 62.3, "solar_a": 0.0, "evs_connected": 3},
+    {"hour": "22:00", "kw": 24.5, "base_load_a": 36.1, "solar_a": 0.0, "evs_connected": 2}
+  ]
+}

@@ -477,3 +477,17 @@ def clear_ocpp_cache(request: Request, evse_id: str) -> dict:
     core.last_commands[evse_id] = ocpp_cmd
     core.log_ocpp(evse_id, "ClearCache", ocpp_cmd)
     return {"status": "Accepted", "evse_id": evse_id}
+
+
+@router.post("/api/dataset/preset", dependencies=[Depends(require_api_key)])
+def replay_preset_dataset(request: Request, name: str = "uci_kaggle_24h") -> dict:
+    from backend.scenario_orchestrator import load_dataset_by_name
+
+    core = request.app.state.core
+    samples = load_dataset_by_name(name)
+    core.dataset_samples = samples
+    core.dataset_index = 0
+    core.active_scenario = "real_data_replay"
+    core.add_alert("info", "dataset", f"Replaying real dataset '{name}' ({len(samples)} intervals).")
+    core.run_control_cycle()
+    return {"status": "replaying", "dataset": name, "count": len(samples)}

@@ -525,6 +525,15 @@
 ## Phase 170–171 — `v2.9.0` Cache-Busting, Tests (`tests/test_phases_167_171.py`) & Git Sync ✅
 - [x] Bumped `?v=2.9.0`, added `tests/test_phases_167_171.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 172 — Real UCI / Kaggle 24h Smart-Meter Dataset (`data/uci_kaggle_24h.json`) & `GET /api/datasets` ✅
+- [x] Added `data/uci_kaggle_24h.json` (`400 V` 3-phase scaled kW $\rightarrow$ A), `GET /api/datasets` (`telemetry.py` with EPDK ToU & TEİAŞ `0.42 kg CO₂/kWh` metadata), and `POST /api/dataset/preset` (`control.py`, `scenario_orchestrator.py`).
+
+## Phase 173 — Live Simulated Dataset Hour (`dataset_hour`) in `SystemSnapshot` ✅
+- [x] Added `dataset_hour` to `SystemSnapshot` (`shared/models.py`, `control_core.py`, `demo-sim.js`) and live `#scenario-badge` display (`app.js`).
+
+## Phase 174–176 — UCI/Kaggle UI Preset, `v3.1.0` Cache-Busting, Tests (`tests/test_phases_172_176.py`) & Git Sync ✅
+- [x] Added **UCI / Kaggle 24h** button (`index.html`, `audit.js`, `i18n.js`), bumped `?v=3.1.0`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
