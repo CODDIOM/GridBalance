@@ -37,18 +37,25 @@ def health(request: Request) -> dict:
 
 @router.get("/api/summary")
 def get_summary(request: Request) -> dict:
+    from shared.config import three_phase_kw
+
     core = request.app.state.core
     snap = core.run_control_cycle()
     analytics = core.get_analytics()
+    gross_load_a = max(0.1, snap.base_load_a + snap.managed_ev_load_a)
     return {
-        "version": "2.8.0",
+        "version": "3.4.0",
         "active_scenario": snap.active_scenario,
+        "dataset_hour": snap.dataset_hour,
         "allocation_mode": snap.allocation_mode.value,
         "feeder_limit_a": snap.feeder_limit_a,
         "effective_feeder_limit_a": snap.effective_feeder_limit_a,
         "managed_total_a": snap.managed_total_a,
         "managed_power_kw": snap.managed_power_kw,
         "unmanaged_power_kw": snap.unmanaged_power_kw,
+        "solar_kw": three_phase_kw(snap.solar_generation_a, snap.voltage_v),
+        "net_base_kw": three_phase_kw(snap.net_base_load_a, snap.voltage_v),
+        "solar_share_pct": round(min(100.0, (snap.solar_generation_a / gross_load_a) * 100.0), 1),
         "exceedance_pct": snap.kpis.exceedance_pct,
         "co2_avoided_kg": analytics["co2_avoided_kg"],
         "estimated_cost_saved_tl": analytics["estimated_cost_saved_tl"],

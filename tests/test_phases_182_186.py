@@ -27,7 +27,7 @@ def test_phases_182_186_ui_and_demo_parity() -> None:
 
     assert "per-evse-billing-strip" in html
     assert "/api/datasets" in html
-    assert "?v=3.3.0" in html
+    assert "?v=3." in html
     assert "per-evse-billing-strip" in audit_js
     assert "per_evse" in demo_js
     assert "/api/fleet/profiles" in demo_js

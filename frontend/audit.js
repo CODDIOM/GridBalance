@@ -225,3 +225,23 @@ async function loadPresetDataset(name) {
     badge.classList.remove("hidden");
   }
 }
+
+async function resetSessionFilters() {
+  const eSel = document.getElementById("session-evse-filter");
+  const sSel = document.getElementById("session-status-filter");
+  if (eSel) eSel.value = "";
+  if (sSel) sSel.value = "";
+  await refreshSessions();
+}
+
+async function updateSolarShareBadge() {
+  try {
+    const res = await fetch("/api/summary");
+    const el = document.getElementById("bill-solar-share");
+    if (res.ok && el) {
+      const s = await res.json();
+      el.textContent = `${Number(s.solar_share_pct || 0).toFixed(1)}%`;
+    }
+  } catch (_) {}
+}
+setInterval(updateSolarShareBadge, 4000);

@@ -552,6 +552,15 @@
 ## Phase 185–186 — `v3.3.0` Cache-Busting, `i18n.js`, Tests (`tests/test_phases_182_186.py`) & Git Sync ✅
 - [x] Bumped `?v=3.3.0`, added `btn_datasets_json` (`i18n.js`), verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 187–188 — Live Solar PV Share (`solar_share_pct` & `solar_kw`) in `/api/summary` & UI ✅
+- [x] Enriched `GET /api/summary` (`telemetry.py`, `demo-sim.js`) with `solar_kw`, `net_base_kw`, `solar_share_pct`, and `dataset_hour`, and added `#bill-solar-share` KPI (`index.html`, `audit.js`).
+
+## Phase 189 — One-Click `Reset Filters` in Audit & Sessions ✅
+- [x] Added `resetSessionFilters()` (`index.html`, `audit.js`, `i18n.js`) to clear EVSE and status filters in one click.
+
+## Phase 190–191 — `v3.4.0` Cache-Busting, Tests (`tests/test_phases_187_191.py`) & Git Sync ✅
+- [x] Bumped `?v=3.4.0`, added `tests/test_phases_187_191.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
