@@ -40,5 +40,5 @@ def test_docs_and_slides_v314_sync() -> None:
     slides = (ROOT / "docs" / "SLIDES.md").read_text(encoding="utf-8")
 
     assert "?v=3." in html
-    assert "v3." in readme and "100+" in readme
-    assert "v3." in slides and "100+" in slides
+    assert "v3." in readme and ("100+" in readme or "110+" in readme)
+    assert "v3." in slides and ("100+" in slides or "110+" in slides)

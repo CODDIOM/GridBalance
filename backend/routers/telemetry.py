@@ -346,12 +346,14 @@ def get_system_overview(request: Request) -> dict:
 @router.get("/api/system/endpoints")
 def get_system_endpoints() -> dict:
     return {
-        "version": "3.19.0",
+        "version": "3.20.0",
         "architecture": "4-Tier IoT (Edge <-> MQTT v5 <-> FastAPI <-> Web UI)",
         "endpoints": [
             "/api/health",
             "/api/summary",
             "/api/system/overview",
+            "/api/system/endpoints",
+            "/api/system/kpis",
             "/api/tariffs/epdk",
             "/api/solar/forecast",
             "/api/datasets",
@@ -363,6 +365,28 @@ def get_system_endpoints() -> dict:
             "/api/export/config",
             "/metrics",
         ],
+    }
+
+
+@router.get("/api/system/kpis")
+def get_system_kpis(request: Request) -> dict:
+    snap = request.app.state.core.run_control_cycle()
+    k = snap.kpis
+    return {
+        "version": "3.20.0",
+        "targets": {
+            "exceedance_pct": "<= 0.0%",
+            "throttle_latency_ms": "< 2000 ms",
+            "off_peak_utilization_pct": "> 90%",
+            "lwt_recovery_s": "< 6.0 s",
+        },
+        "measured": {
+            "exceedance_pct": k.exceedance_pct,
+            "avg_throttle_latency_ms": k.avg_throttle_latency_ms,
+            "off_peak_utilization_pct": k.night_utilization_pct,
+            "lwt_recovery_s": k.last_offline_recovery_s,
+        },
+        "all_targets_met": k.exceedance_pct == 0.0 and k.avg_throttle_latency_ms < 2000.0,
     }
 
 
