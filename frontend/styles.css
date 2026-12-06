@@ -1503,6 +1503,13 @@ button.badge:hover, select.badge:hover {
   transform: translateY(-1px);
 }
 
+.scrubber-preset-btn.active {
+  background: linear-gradient(135deg, #0d9488, #0284c7);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(13, 148, 136, 0.22);
+}
+
 @media print {
   .scrubber-presets { display: none !important; }
 }

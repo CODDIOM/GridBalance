@@ -621,6 +621,9 @@
 ## Phase 241–244 — Critical Hour Shortcuts, Demo Script & `v3.16.0` ✅
 - [x] Added one-click critical hour buttons (`03:00 Off-Peak`, `12:00 Solar Peak`, `19:00 Peak`) via `jumpDatasetHour()` (`index.html`, `audit.js`, `styles.css`, `i18n.js`), created `docs/DEMO_SCRIPT.md`, bumped `?v=3.16.0`, added `tests/test_phases_241_244.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 245–248 — 24h Auto-Play Time Scrubber & `v3.17.0` ✅
+- [x] Added `#btn-scrubber-play` (`toggleScrubberPlay()`, 1.5 s 24h loop) with active gradient highlight (`index.html`, `audit.js`, `styles.css`, `i18n.js`), bumped `?v=3.17.0`, added `tests/test_phases_245_248.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

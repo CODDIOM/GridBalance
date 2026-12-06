@@ -16,7 +16,7 @@ def test_scrubber_presets_and_demo_script_v316() -> None:
     assert "jumpDatasetHour(3)" in html
     assert "jumpDatasetHour(12)" in html
     assert "jumpDatasetHour(19)" in html
-    assert "?v=3.16.0" in html
+    assert "?v=3." in html
     assert ".scrubber-presets" in css
     assert "jumpDatasetHour" in audit_js
     assert "btn_scrubber_night" in i18n

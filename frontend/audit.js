@@ -247,6 +247,29 @@ async function jumpDatasetHour(hour) {
   await scrubDatasetHour(hour);
 }
 
+let scrubberTimer = null;
+function toggleScrubberPlay() {
+  const btn = document.getElementById("btn-scrubber-play");
+  if (scrubberTimer) {
+    clearInterval(scrubberTimer);
+    scrubberTimer = null;
+    if (btn) {
+      btn.classList.remove("active");
+      btn.innerHTML = "&#9654; 24h Auto";
+    }
+    return;
+  }
+  if (btn) {
+    btn.classList.add("active");
+    btn.innerHTML = "&#10074;&#10074; Pause";
+  }
+  scrubberTimer = setInterval(() => {
+    const slider = document.getElementById("dataset-hour-slider");
+    const next = ((Number(slider ? slider.value : 12) + 1) % 24);
+    jumpDatasetHour(next);
+  }, 1500);
+}
+
 async function updateSolarShareBadge() {
   try {
     const [res, epdkRes, effRes] = await Promise.all([
