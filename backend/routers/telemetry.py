@@ -393,7 +393,7 @@ def get_system_kpis(request: Request) -> dict:
 @router.get("/api/system/report")
 def get_system_report(request: Request) -> JSONResponse:
     report = {
-        "version": "3.21.0",
+        "version": "3.22.0",
         "overview": get_system_overview(request),
         "kpis": get_system_kpis(request),
         "epdk_tariffs": get_epdk_tariffs(request),
@@ -403,6 +403,33 @@ def get_system_report(request: Request) -> JSONResponse:
         content=report,
         headers={"Content-Disposition": "attachment; filename=gridbalance_executive_report.json"},
     )
+
+
+@router.get("/api/system/timeline")
+def get_system_timeline(request: Request) -> dict:
+    import json
+    from pathlib import Path
+    from shared.config import three_phase_kw
+
+    core = request.app.state.core
+    ds_path = Path(__file__).resolve().parent.parent.parent / "data" / "istanbul_campus_dataset.json"
+    samples = json.loads(ds_path.read_text(encoding="utf-8")).get("samples", [])
+    rows = []
+    for s in samples:
+        hour_int = int(str(s.get("hour", "12")).split(":")[0])
+        tier = "off_peak" if (hour_int >= 22 or hour_int < 6) else ("peak" if 17 <= hour_int < 22 else "standard")
+        base_a = float(s.get("base_load_a", 40.0))
+        solar_a = float(s.get("solar_a", 0.0))
+        rows.append({
+            "hour": s.get("hour"),
+            "base_load_a": base_a,
+            "solar_a": solar_a,
+            "solar_kw": three_phase_kw(solar_a, core.voltage_v),
+            "epdk_tier": tier,
+            "rate_tl_per_kwh": core.tariff_rates[tier],
+            "recommended_ev_cap_a": round(max(6.0, min(96.0, 99.0 - base_a + solar_a)), 1),
+        })
+    return {"version": "3.22.0", "count": len(rows), "timeline": rows}
 
 
 @router.get("/api/export/audit")

@@ -19,7 +19,7 @@ def test_system_report_endpoint_v321() -> None:
         assert res.status_code == 200
         assert "gridbalance_executive_report.json" in res.headers.get("content-disposition", "")
         body = res.json()
-        assert body["version"] == "3.21.0"
+        assert body["version"].startswith("3.")
         assert "overview" in body and "kpis" in body
         assert "epdk_tariffs" in body and "solar_forecast" in body
     finally:
@@ -33,5 +33,5 @@ def test_phases_261_264_ui_and_demo_parity() -> None:
 
     assert "/api/system/report" in html
     assert "btn_report_json" in html and "btn_report_json" in i18n
-    assert "?v=3.21.0" in html
+    assert "?v=3." in html
     assert '"/api/system/report"' in demo

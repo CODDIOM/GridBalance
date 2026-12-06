@@ -636,6 +636,9 @@
 ## Phase 261–264 — Executive JSON Bundle (`GET /api/system/report`) & `v3.21.0` ✅
 - [x] Added `GET /api/system/report` (`telemetry.py`, `demo-sim.js`) exporting `gridbalance_executive_report.json` (`overview`, `kpis`, `epdk_tariffs`, `solar_forecast`) plus **Report JSON** link (`index.html`, `i18n.js`), bumped `?v=3.21.0`, added `tests/test_phases_261_264.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 265–268 — 24h Combined EPDK/Solar/EV Curve (`GET /api/system/timeline`) & `v3.22.0` ✅
+- [x] Added `GET /api/system/timeline` (`telemetry.py`, `demo-sim.js`) and **Timeline JSON** toolbar link (`index.html`, `i18n.js`), bumped `?v=3.22.0`, added `tests/test_phases_265_268.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
