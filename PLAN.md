@@ -618,6 +618,9 @@
 ## Phase 237–240 — 24h Real-Data Time Scrubber, Print Report Polish, CI/Pages & Docker Check (`v3.15.0`) ✅
 - [x] Added `POST /api/dataset/hour` (`telemetry.py`, `demo-sim.js`) and `#dataset-hour-slider` (`index.html`, `audit.js`, `styles.css`, `i18n.js`), polished `@media print` + `print-report-meta` (`v3.15.0`), verified live GitHub Pages/CI + Docker Compose/TLS config, added `tests/test_phases_237_240.py`, and pushed to `origin master`.
 
+## Phase 241–244 — Critical Hour Shortcuts, Demo Script & `v3.16.0` ✅
+- [x] Added one-click critical hour buttons (`03:00 Off-Peak`, `12:00 Solar Peak`, `19:00 Peak`) via `jumpDatasetHour()` (`index.html`, `audit.js`, `styles.css`, `i18n.js`), created `docs/DEMO_SCRIPT.md`, bumped `?v=3.16.0`, added `tests/test_phases_241_244.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

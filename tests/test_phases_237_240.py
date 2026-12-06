@@ -35,7 +35,7 @@ def test_phases_237_240_ui_print_and_demo_parity() -> None:
     i18n = (ROOT / "frontend" / "i18n.js").read_text(encoding="utf-8")
 
     assert 'id="dataset-hour-slider"' in html
-    assert "?v=3.15.0" in html
+    assert "?v=3." in html
     assert "scrubber_lbl" in html and "scrubber_lbl" in i18n
     assert ".time-scrubber-bar" in css
     assert "scrubDatasetHour" in audit_js

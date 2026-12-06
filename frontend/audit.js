@@ -241,6 +241,12 @@ async function scrubDatasetHour(hour) {
   await updateSolarShareBadge();
 }
 
+async function jumpDatasetHour(hour) {
+  const slider = document.getElementById("dataset-hour-slider");
+  if (slider) slider.value = String(hour);
+  await scrubDatasetHour(hour);
+}
+
 async function updateSolarShareBadge() {
   try {
     const [res, epdkRes, effRes] = await Promise.all([

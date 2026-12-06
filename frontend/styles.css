@@ -1476,3 +1476,33 @@ button.badge:hover, select.badge:hover {
   min-width: 3.1rem;
   text-align: right;
 }
+
+.scrubber-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.scrubber-preset-btn {
+  flex: 1 1 auto;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, transform 140ms ease;
+}
+
+.scrubber-preset-btn:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+  transform: translateY(-1px);
+}
+
+@media print {
+  .scrubber-presets { display: none !important; }
+}
