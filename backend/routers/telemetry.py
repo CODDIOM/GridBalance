@@ -324,6 +324,25 @@ def get_efficiency_analytics(request: Request) -> dict:
     }
 
 
+@router.get("/api/system/overview")
+def get_system_overview(request: Request) -> dict:
+    summary = get_summary(request)
+    epdk = get_epdk_tariffs(request)
+    eff = get_efficiency_analytics(request)
+    return {
+        "version": "3.18.0",
+        "health_status": "ok",
+        "active_scenario": summary["active_scenario"],
+        "dataset_hour": summary["dataset_hour"],
+        "epdk_active_tier": epdk["active_tier"],
+        "epdk_rate_tl_per_kwh": epdk["active_rate_tl_per_kwh"],
+        "peak_shaving_kw": eff["peak_shaving_kw"],
+        "solar_share_pct": summary["solar_share_pct"],
+        "avg_soc_pct": summary["avg_soc_pct"],
+        "co2_avoided_kg": summary["co2_avoided_kg"],
+    }
+
+
 @router.get("/api/export/audit")
 def export_audit(request: Request) -> JSONResponse:
     return JSONResponse(

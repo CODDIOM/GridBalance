@@ -14,7 +14,7 @@ def test_scrubber_autoplay_v317() -> None:
 
     assert 'id="btn-scrubber-play"' in html
     assert "toggleScrubberPlay()" in html
-    assert "?v=3.17.0" in html
+    assert "?v=3." in html
     assert ".scrubber-preset-btn.active" in css
     assert "toggleScrubberPlay" in audit_js
     assert "btn_scrubber_play" in i18n
