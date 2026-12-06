@@ -272,6 +272,7 @@ class ControlCoreState:
             "grid_quality_status": self._grid_quality_status(),
             "total_energy_kwh": round(self.total_energy_kwh, 3),
             "co2_avoided_kg": round(self.total_energy_kwh * 0.42, 2),
+            "co2_avoided_trees_eq": round((self.total_energy_kwh * 0.42) / 21.0, 3),
             "estimated_cost_saved_tl": round(self.estimated_cost_saved_tl, 2),
             "phase_utilization_pct": phase_util,
             "active_sessions": sum(1 for s in sessions if s.get("status") == "active"),

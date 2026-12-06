@@ -495,6 +495,18 @@
 ## Phase 154–156 — Print Report Header, `v2.6.0` Cache-Busting, Tests (`tests/test_phases_152_156.py`) & Git Sync ✅
 - [x] Added `#print-report-meta` timestamped header, `btn_trigger_ocpp` (`i18n.js`), `?v=2.6.0` cache-busting, and `tests/test_phases_152_156.py`.
 
+## Phase 157 — OCPP 1.6J `GetConfiguration` Endpoint & Live Console Button ✅
+- [x] Added `POST /api/evse/{evse_id}/get-config` (`control.py`, `demo-sim.js`) and **GetConfiguration** button in `OCPP 1.6J Live Protocol Console` (`index.html`, `audit.js`).
+
+## Phase 158 — `CO₂` Annual Tree-Equivalent Analytics (`co2_avoided_trees_eq`) ✅
+- [x] Added `co2_avoided_trees_eq` in `get_analytics()` (`control_core.py`) and live tree-equivalent readout next to `#bill-co2` (`audit.js`).
+
+## Phase 159 — Bulk Fleet Control (`POST /api/evses/bulk` Plug All / Unplug All) ✅
+- [x] Added `POST /api/evses/bulk` (`control.py`, `demo-sim.js`) and **Plug All / Unplug All** buttons (`index.html`, `audit.js`).
+
+## Phase 160–161 — `v2.7.0` Cache-Busting, `i18n.js`, Tests (`tests/test_phases_157_161.py`) & Git Sync ✅
+- [x] Bumped `?v=2.7.0`, added `btn_get_config` / `btn_plug_all` / `btn_unplug_all` (`i18n.js`), verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

@@ -412,3 +412,29 @@ def trigger_meter_values(request: Request, evse_id: str) -> dict:
     core.last_commands[evse_id] = {"action": "TriggerMessage", **meter}
     core.log_ocpp(evse_id, "TriggerMessage", meter)
     return {"status": "Accepted", "evse_id": evse_id, "meter": meter}
+
+
+@router.post("/api/evse/{evse_id}/get-config")
+def get_evse_configuration(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    cfg = {
+        "MeterValueSampleInterval": 2,
+        "NumberOfConnectors": 1,
+        "ChargeProfileMaxStackLevel": 3,
+        "SupportedFeatureProfiles": "Core,SmartCharging,RemoteTrigger",
+    }
+    core.last_commands[evse_id] = {"action": "GetConfiguration", "configurationKey": cfg}
+    core.log_ocpp(evse_id, "GetConfiguration", cfg)
+    return {"status": "Accepted", "evse_id": evse_id, "configuration": cfg}
+
+
+@router.post("/api/evses/bulk", dependencies=[Depends(require_api_key)])
+def bulk_evse_action(request: Request, action: str = "plug") -> dict:
+    core = request.app.state.core
+    connected = action == "plug"
+    for evse_id, ev in core.evses.items():
+        ev.connected_vehicle = connected
+        core._send_sim_action({"type": "plug" if connected else "unplug", "evse_id": evse_id})
+    core.add_alert("info", "fleet", f"Bulk fleet action '{action}' applied to all {len(core.evses)} EVSEs.")
+    core.run_control_cycle()
+    return {"action": action, "evse_count": len(core.evses)}

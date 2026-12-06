@@ -461,6 +461,8 @@ if (window.IS_STATIC_PAGES) {
           const meter = { requestedMessage: "MeterValues", current_a: ev ? ev.current_a : 0, power_kw: ev ? ev.power_kw : 0, soc_pct: ev ? ev.soc_pct : 0, voltage_v: demoState.voltageV || 400 };
           demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: url.split("/")[3], action: "TriggerMessage", payload: meter }); demoState.ocppLog = demoState.ocppLog.slice(0, 25);
         }
+        if (url.endsWith("/get-config")) { demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: url.split("/")[3], action: "GetConfiguration", payload: { MeterValueSampleInterval: 2, ChargeProfileMaxStackLevel: 3 } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
+        if (url.startsWith("/api/evses/bulk")) { const plug = url.includes("action=plug"); demoState.evses.forEach((e) => { if (!plug) archiveSessionIfNeeded(e); e.connected_vehicle = plug; }); addAlert("info", "fleet", `Bulk ${plug ? "plug" : "unplug"} applied to all EVSEs.`); }
         if (url.endsWith("/action")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
           if (ev) {

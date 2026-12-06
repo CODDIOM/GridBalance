@@ -139,7 +139,7 @@ async function refreshSessions() {
       if (be) be.textContent = `${Number(b.total_energy_kwh || 0).toFixed(3)} kWh`;
       if (bc) bc.textContent = `${Number(b.total_session_cost_tl || 0).toFixed(2)} TL`;
       if (bs) bs.textContent = `${Number(b.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
-      if (bco2) bco2.textContent = `${(Number(b.total_energy_kwh || 0) * 0.42).toFixed(2)} kg`;
+      if (bco2) { const kg = Number(b.total_energy_kwh || 0) * 0.42; bco2.textContent = `${kg.toFixed(2)} kg (${(kg / 21).toFixed(2)} trees)`; }
       if (bmp) bmp.textContent = `${Number(b.projected_monthly_savings_tl ?? (b.estimated_cost_saved_tl || 0) * 30).toFixed(2)} TL`;
     }
     const rows = await res.json();
@@ -189,4 +189,13 @@ async function clearOcppLogs() {
 async function triggerOcppMeter() {
   await fetch("/api/evse/evse-1/trigger-meter", { method: "POST" });
   await refreshSessions();
+}
+
+async function triggerOcppGetConfig() {
+  await fetch("/api/evse/evse-1/get-config", { method: "POST" });
+  await refreshSessions();
+}
+
+async function bulkEvseAction(action) {
+  await fetch(`/api/evses/bulk?action=${action}`, { method: "POST" });
 }
