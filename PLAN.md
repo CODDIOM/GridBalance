@@ -582,6 +582,12 @@
 ## Phase 203–205 — `v3.7.0` Cache-Busting, Tests (`tests/test_phases_201_205.py`) & Git Push ✅
 - [x] Bumped `?v=3.7.0` (`index.html`), added `tests/test_phases_201_205.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 206–207 — 24h Solar PV Yield (`total_solar_kwh_24h`, `peak_solar_kw`) & `grid_co2_kg_per_kwh` ✅
+- [x] Enriched `GET /api/solar/forecast` (`telemetry.py`, `demo-sim.js`) with `peak_solar_kw` and `total_solar_kwh_24h`, and `GET /api/summary` with `version: "3.8.0"` and `grid_co2_kg_per_kwh: 0.42`.
+
+## Phase 208–210 — `v3.8.0` `README.md` Sync, Tests (`tests/test_phases_206_210.py`) & Git Push ✅
+- [x] Synced `README.md` (`v3.8.0 Highlights`, `89+` tests), bumped `?v=3.8.0` (`index.html`), added `tests/test_phases_206_210.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

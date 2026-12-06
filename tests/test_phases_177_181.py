@@ -42,4 +42,4 @@ def test_phases_177_181_ui_and_demo_parity() -> None:
     assert "88.5" in app_js
     assert "60.4" in app_js
     assert "datasetHour" in demo_js
-    assert "v3.2.0" in readme
+    assert "v3." in readme

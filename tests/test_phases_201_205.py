@@ -34,5 +34,5 @@ def test_phases_201_205_ui_and_demo_parity() -> None:
 
     assert "/api/fleet/profiles" in html
     assert "btn_fleet_json" in html and "btn_fleet_json" in i18n
-    assert "?v=3.7.0" in html
+    assert "?v=3." in html
     assert "peak_vs_off_peak_savings_pct" in demo

@@ -47,7 +47,7 @@ def get_summary(request: Request) -> dict:
     avg_soc = round(sum(e.soc_pct for e in conn_evs) / max(1, len(conn_evs)), 1) if conn_evs else 0.0
     ready_evs = sum(1 for e in conn_evs if e.soc_pct >= e.target_soc_pct)
     return {
-        "version": "3.5.0",
+        "version": "3.8.0",
         "active_scenario": snap.active_scenario,
         "dataset_hour": snap.dataset_hour,
         "allocation_mode": snap.allocation_mode.value,
@@ -63,6 +63,7 @@ def get_summary(request: Request) -> dict:
         "ready_evs": ready_evs,
         "exceedance_pct": snap.kpis.exceedance_pct,
         "co2_avoided_kg": analytics["co2_avoided_kg"],
+        "grid_co2_kg_per_kwh": 0.42,
         "estimated_cost_saved_tl": analytics["estimated_cost_saved_tl"],
         "active_chargers": analytics["active_chargers"],
     }
@@ -132,7 +133,15 @@ def get_solar_forecast(request: Request) -> dict:
         for i in range(3)
     ] if samples else []
     peak = max(samples, key=lambda s: s.get("solar_a", 0.0), default={"hour": "12:00", "solar_a": 27.4})
-    return {"peak_solar_hour": peak["hour"], "peak_solar_a": peak["solar_a"], "next_intervals": next_steps}
+    peak_kw = three_phase_kw(peak["solar_a"], core.voltage_v)
+    total_kwh = round(sum(three_phase_kw(s.get("solar_a", 0.0), core.voltage_v) for s in samples), 2)
+    return {
+        "peak_solar_hour": peak["hour"],
+        "peak_solar_a": peak["solar_a"],
+        "peak_solar_kw": peak_kw,
+        "total_solar_kwh_24h": total_kwh,
+        "next_intervals": next_steps,
+    }
 
 
 @router.get("/api/tariffs/epdk")

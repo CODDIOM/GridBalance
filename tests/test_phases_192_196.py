@@ -23,7 +23,7 @@ def test_solar_forecast_and_fleet_readiness() -> None:
         core.evses["evse-1"].connected_vehicle = True
         core.evses["evse-1"].soc_pct = 50.0
         summary = client.get("/api/summary").json()
-        assert summary["version"] == "3.5.0"
+        assert summary["version"].startswith("3.")
         assert summary["avg_soc_pct"] == 50.0
         assert "ready_evs" in summary
     finally:

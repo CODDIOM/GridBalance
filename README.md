@@ -51,9 +51,9 @@ Run the full unit + E2E MQTT test suite:
 uv run pytest -v
 ```
 
-## v3.2.0 Highlights
-- **Real-World Kaggle & UCI 24h Smart-Meter Replay** (`kW / W / MW` $\rightarrow$ `400 V` 3-phase Amperes), **Istanbul Campus 24h**, **EPDK 3-Time ToU** hour schedule (`22–06` off-peak, `17–22` peak) & **TEİAŞ `0.42 kg CO₂/kWh`** factor.
+## v3.8.0 Highlights
+- **Real-World Kaggle & UCI 24h Smart-Meter Replay** (`kW / W / MW` $\rightarrow$ `400 V` 3-phase Amperes), **Istanbul Campus 24h**, **EPDK 3-Time ToU** hour schedule (`22–06` off-peak, `17–22` peak, `62.2%` peak-vs-off-peak savings) & **TEİAŞ `0.42 kg CO₂/kWh`** factor.
 - **Grid Voltage Sag/Swell, Frequency & PF Telemetry + Auto-Thermal Derating** (`360–420 V`, `50.00 Hz`, `PF 0.98`, automatic sag protection below `380 V`).
-- **Auto-BESS, 3-Phase Auto-Balance & Bulk Fleet Control** (`Plug All / Unplug All`, `L1 / L2 / L3` imbalance monitor `> 20 A`, solar capture + peak shaving).
-- **Full OCPP 1.6J Live Protocol Console (`TriggerMessage`, `GetConfiguration`, `ChangeAvailability`, `UnlockConnector`, `ClearCache`), Real EV Fleet Capacities (`88.5 / 60.0 / 52.0 / 60.4 kWh`) & Benchmark JSON.**
-- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/`
+- **Auto-BESS, 3-Phase Auto-Balance & Bulk Fleet Control** (`Plug All / Unplug All`, `L1 / L2 / L3` imbalance monitor `> 20 A`, solar capture + 24h PV yield forecast).
+- **Full OCPP 1.6J Live Protocol Console (`TriggerMessage`, `GetConfiguration`, `ChangeAvailability`, `UnlockConnector`, `ClearCache`), Real EV Fleet Capacities (`88.5 / 60.0 / 52.0 / 60.4 kWh`) & JSON Endpoints (`/api/summary`, `/api/solar/forecast`, `/api/tariffs/epdk`, `/api/fleet/profiles`, `/api/benchmark`).**
+- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (`89+` automated tests, Green CI)
