@@ -352,6 +352,9 @@
 ## Phase 104 — Advanced Feature & Taper Verification Suite ✅
 - [x] Added `tests/test_advanced_features.py` verifying CC/CV taper reclamation, `/api/sim/base-load`, `/api/reset-demo`, and GitHub Pages parity.
 
+## Phase 105 — Browser Demo (`demo-sim.js`) CC/CV BMS Taper Parity ✅
+- [x] Synced `bmsCap` CC/CV taper & headroom reclamation into `frontend/demo-sim.js` for 100% GitHub Pages parity.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

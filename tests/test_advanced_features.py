@@ -72,4 +72,5 @@ def test_demo_sim_has_base_load_and_reset_parity():
     index_html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
     assert "/api/sim/base-load" in demo_js
     assert "/api/reset-demo" in demo_js
+    assert "bmsCap" in demo_js
     assert 'id="base-slider"' in index_html

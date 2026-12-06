@@ -125,6 +125,10 @@ if (window.IS_STATIC_PAGES) {
         victim.status = "paused_by_lb";
       }
 
+      const bmsCap = (soc) => (soc <= 80 ? 32.0 : Math.max(6.0, 32.0 - ((soc - 80) / 20) * 26.0));
+      const caps = {};
+      active.forEach((e) => (caps[e.evse_id] = bmsCap(e.soc_pct)));
+
       const alloc = {};
       active.forEach((e) => (alloc[e.evse_id] = 6.0));
       const rem = {};
@@ -132,7 +136,7 @@ if (window.IS_STATIC_PAGES) {
         rem[p] = Math.max(0, headroom - active.filter((e) => evsePhases(e).includes(p)).length * 6.0);
       });
       for (let iter = 0; iter < 5; iter++) {
-        const unsat = active.filter((e) => alloc[e.evse_id] < 31.95 && Math.min(...evsePhases(e).map((p) => rem[p])) > 0.05);
+        const unsat = active.filter((e) => alloc[e.evse_id] < caps[e.evse_id] - 0.05 && Math.min(...evsePhases(e).map((p) => rem[p])) > 0.05);
         if (!unsat.length) break;
         const weights = {};
         unsat.forEach((e) => {
@@ -146,7 +150,7 @@ if (window.IS_STATIC_PAGES) {
         unsat.forEach((e) => {
           const ps = evsePhases(e);
           const rate = Math.min(...ps.map((p) => remSnap[p] / phaseW[p]));
-          const grant = Math.min(weights[e.evse_id] * rate, 32.0 - alloc[e.evse_id]);
+          const grant = Math.min(weights[e.evse_id] * rate, caps[e.evse_id] - alloc[e.evse_id]);
           if (grant > 0) {
             alloc[e.evse_id] += grant;
             ps.forEach((p) => (rem[p] = Math.max(0, rem[p] - grant)));
