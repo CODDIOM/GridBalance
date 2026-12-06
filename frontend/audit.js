@@ -141,6 +141,12 @@ async function refreshSessions() {
       if (bs) bs.textContent = `${Number(b.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
       if (bco2) { const kg = Number(b.total_energy_kwh || 0) * 0.42; bco2.textContent = `${kg.toFixed(2)} kg (${(kg / 21).toFixed(2)} trees)`; }
       if (bmp) bmp.textContent = `${Number(b.projected_monthly_savings_tl ?? (b.estimated_cost_saved_tl || 0) * 30).toFixed(2)} TL`;
+      const strip = document.getElementById("per-evse-billing-strip");
+      if (strip && b.per_evse) {
+        strip.innerHTML = Object.entries(b.per_evse)
+          .map(([id, v]) => `<span class="phase-pill">${id.toUpperCase()} <strong>${Number(v.energy_kwh || 0).toFixed(2)} kWh · ${Number(v.cost_tl || 0).toFixed(2)} TL</strong></span>`)
+          .join("");
+      }
     }
     const rows = await res.json();
     const tbody = document.getElementById("sessions-tbody");

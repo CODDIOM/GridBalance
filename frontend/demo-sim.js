@@ -367,9 +367,11 @@ if (window.IS_STATIC_PAGES) {
             total_session_cost_tl: Number(totalCost.toFixed(2)),
             estimated_cost_saved_tl: Number(demoState.costSavedTl.toFixed(2)),
             projected_monthly_savings_tl: Number((demoState.costSavedTl * 30).toFixed(2)),
+            per_evse: Object.fromEntries(demoState.evses.map((e) => [e.evse_id, { energy_kwh: Number((e.soc_pct * 0.05).toFixed(2)), cost_tl: Number((e.soc_pct * 0.16).toFixed(2)) }])),
             active_tariff: demoState.spotPrice !== null ? "spot" : "standard",
           }), { status: 200 });
         }
+        if (url.startsWith("/api/datasets") || url === "/api/fleet/profiles") { return new Response(JSON.stringify({ co2_factor_kg_per_kwh: 0.42, tariff_reference: "EPDK 3-Time ToU (TR)", datasets: [{ id: "istanbul_campus" }, { id: "uci_kaggle_24h" }] }), { status: 200 }); }
         if (url === "/api/ocpp/logs") {
           if (opts.method === "DELETE") { demoState.ocppLog = []; return new Response(JSON.stringify({ cleared: true }), { status: 200 }); }
           return new Response(JSON.stringify(demoState.ocppLog.slice(0, 25)), { status: 200 });

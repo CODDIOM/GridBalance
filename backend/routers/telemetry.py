@@ -95,6 +95,16 @@ def get_dataset_detail(dataset_id: str) -> dict:
     return json.loads(ds_path.read_text(encoding="utf-8"))
 
 
+@router.get("/api/fleet/profiles")
+def get_fleet_profiles() -> dict:
+    import json
+    from pathlib import Path
+
+    ds_path = Path(__file__).resolve().parent.parent.parent / "data" / "istanbul_campus_dataset.json"
+    data = json.loads(ds_path.read_text(encoding="utf-8"))
+    return {"site_name": data.get("site_name"), "ev_fleet": data.get("ev_fleet", {})}
+
+
 @router.get("/api/snapshot")
 def get_snapshot(request: Request) -> SystemSnapshot:
     return request.app.state.core.run_control_cycle()

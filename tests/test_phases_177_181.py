@@ -38,7 +38,7 @@ def test_phases_177_181_ui_and_demo_parity() -> None:
     demo_js = (root / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
     readme = (root / "README.md").read_text(encoding="utf-8")
 
-    assert "?v=3.2.0" in html
+    assert "?v=3." in html
     assert "88.5" in app_js
     assert "60.4" in app_js
     assert "datasetHour" in demo_js

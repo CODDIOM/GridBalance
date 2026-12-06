@@ -543,6 +543,15 @@
 ## Phase 179–181 — Dataset Detail Endpoint (`GET /api/datasets/{id}`), `v3.2.0` & Tests (`tests/test_phases_177_181.py`) ✅
 - [x] Added `GET /api/datasets/{dataset_id}` (`telemetry.py`), updated `README.md` (`v3.2.0`), bumped `?v=3.2.0`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 182 — Real EV Fleet Profiles API (`GET /api/fleet/profiles`) ✅
+- [x] Added `GET /api/fleet/profiles` (`telemetry.py`, `demo-sim.js`) serving real EV fleet specs directly from `data/istanbul_campus_dataset.json`.
+
+## Phase 183–184 — Per-EVSE Billing Breakdown Strip & `Datasets JSON` Link ✅
+- [x] Added `#per-evse-billing-strip` (`index.html`, `audit.js`, `demo-sim.js`) displaying live per-EVSE kWh & TL totals, plus `Datasets JSON` toolbar link.
+
+## Phase 185–186 — `v3.3.0` Cache-Busting, `i18n.js`, Tests (`tests/test_phases_182_186.py`) & Git Sync ✅
+- [x] Bumped `?v=3.3.0`, added `btn_datasets_json` (`i18n.js`), verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
