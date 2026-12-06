@@ -211,6 +211,8 @@ function updateDashboard(snap, skipChart = false) {
         .map((m) => `<option value="${m}" ${vehicleName === m ? "selected" : ""}>${m}</option>`).join("");
       const presetSelect = `<select aria-label="EV Profile" onchange="plugPresetEV('${e.evse_id}', this.value)" style="font-size:0.72rem;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);">${presetOpts}</select>`;
 
+      const CAP_KWH = { "Togg T10X": 88.5, "Tesla Model 3": 60.0, "Renault Zoe": 52.0, "BYD Atto 3": 60.4 }[vehicleName] || 60.0;
+      const etaTxt = e.power_kw > 0.2 && e.soc_pct < targetSoc ? ` · ETA ~${Math.max(1, Math.round((((targetSoc - e.soc_pct) / 100) * CAP_KWH) / e.power_kw * 60))}m` : "";
       return `
         <div class="evse-card">
           <div class="evse-header">
@@ -224,7 +226,7 @@ function updateDashboard(snap, skipChart = false) {
           </div>
           <div>
             <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;">
-              <span>SoC (Target ${targetSoc.toFixed(0)}% · ${depMin}m${e.power_kw > 0.2 && e.soc_pct < targetSoc ? ` · ETA ~${Math.max(1, Math.round(((targetSoc - e.soc_pct) * 0.6) / e.power_kw * 60))}m` : ""})</span><span>${e.soc_pct.toFixed(1)}%</span>
+              <span>SoC (Target ${targetSoc.toFixed(0)}% · ${depMin}m${etaTxt})</span><span>${e.soc_pct.toFixed(1)}%</span>
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>

@@ -202,6 +202,10 @@ class ControlCoreState:
     def _tou_tariff(self) -> tuple[str, float]:
         if self.spot_price_override_tl is not None:
             return "spot", self.spot_price_override_tl
+        if self.dataset_hour and ":" in self.dataset_hour:
+            hr = int(self.dataset_hour.split(":")[0])
+            tier = "off_peak" if (hr >= 22 or hr < 6) else ("peak" if 17 <= hr < 22 else "standard")
+            return tier, self.tariff_rates[tier]
         if self.base_load_a <= 30.0:
             return "off_peak", self.tariff_rates["off_peak"]
         if self.base_load_a <= 55.0:

@@ -534,6 +534,15 @@
 ## Phase 174–176 — UCI/Kaggle UI Preset, `v3.1.0` Cache-Busting, Tests (`tests/test_phases_172_176.py`) & Git Sync ✅
 - [x] Added **UCI / Kaggle 24h** button (`index.html`, `audit.js`, `i18n.js`), bumped `?v=3.1.0`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 177 — Real EV Battery Capacities (`88.5 / 60.0 / 52.0 / 60.4 kWh`) in ETA ✅
+- [x] Updated `frontend/app.js` EVSE ETA calculation to use each vehicle's real battery capacity (`Togg T10X`, `Tesla Model 3`, `Renault Zoe`, `BYD Atto 3`).
+
+## Phase 178 — Real-Time EPDK 3-Time ToU Hour Schedule (`22–06 / 06–17 / 17–22`) ✅
+- [x] Updated `ControlCoreState._tou_tariff()` (`control_core.py`) and `demo-sim.js` to resolve `off_peak`, `standard`, and `peak` directly from `dataset_hour` during real-data replay.
+
+## Phase 179–181 — Dataset Detail Endpoint (`GET /api/datasets/{id}`), `v3.2.0` & Tests (`tests/test_phases_177_181.py`) ✅
+- [x] Added `GET /api/datasets/{dataset_id}` (`telemetry.py`), updated `README.md` (`v3.2.0`), bumped `?v=3.2.0`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

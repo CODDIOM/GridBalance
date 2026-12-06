@@ -85,6 +85,16 @@ def get_datasets() -> dict:
     }
 
 
+@router.get("/api/datasets/{dataset_id}")
+def get_dataset_detail(dataset_id: str) -> dict:
+    import json
+    from pathlib import Path
+
+    fname = "uci_kaggle_24h.json" if dataset_id == "uci_kaggle_24h" else "istanbul_campus_dataset.json"
+    ds_path = Path(__file__).resolve().parent.parent.parent / "data" / fname
+    return json.loads(ds_path.read_text(encoding="utf-8"))
+
+
 @router.get("/api/snapshot")
 def get_snapshot(request: Request) -> SystemSnapshot:
     return request.app.state.core.run_control_cycle()

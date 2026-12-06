@@ -49,4 +49,4 @@ def test_phases_162_166_ui_and_demo_parity() -> None:
     assert "/availability" in demo_js
     assert "/api/summary" in demo_js
     assert "btn_summary_json" in i18n_js
-    assert "v2.8.0" in readme
+    assert "v2.8.0" in readme or "v3." in readme

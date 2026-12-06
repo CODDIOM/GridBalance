@@ -46,7 +46,7 @@ def test_phases_172_176_ui_and_demo_parity() -> None:
     i18n_js = (root / "frontend" / "i18n.js").read_text(encoding="utf-8")
 
     assert "uci_kaggle_24h" in html
-    assert "?v=3.1.0" in html
+    assert "?v=3.1.0" in html or "?v=3.2.0" in html
     assert "dataset_hour" in app_js
     assert "loadPresetDataset" in audit_js
     assert "UCI_KAGGLE_DATASET" in demo_js

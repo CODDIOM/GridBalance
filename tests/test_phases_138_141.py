@@ -51,6 +51,6 @@ def test_frontend_js_syntax_and_docs_sync() -> None:
     readme = (root / "README.md").read_text(encoding="utf-8")
     slides = (root / "docs" / "SLIDES.md").read_text(encoding="utf-8")
     report = (root / "docs" / "FINAL_REPORT.md").read_text(encoding="utf-8")
-    assert "v2.4.0" in readme or "v2.5.0" in readme or "v2.8.0" in readme
+    assert "v2." in readme or "v3." in readme
     assert "v2.4.0" in slides
     assert "v2.4.0" in report

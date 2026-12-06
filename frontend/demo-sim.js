@@ -242,7 +242,8 @@ if (window.IS_STATIC_PAGES) {
       const unmanagedTotal = Number((demoState.baseLoadA + eligible.length * 32.0).toFixed(1));
       demoState.cycles += 1;
       demoState.energyKwh = Number((demoState.energyKwh + (evLoad * 0.692 * 2) / 3600).toFixed(3));
-      const tier = demoState.spotPrice !== null ? "spot" : demoState.baseLoadA <= 30 ? "off_peak" : demoState.baseLoadA <= 55 ? "standard" : "peak";
+      const hr = demoState.datasetHour && demoState.datasetHour.includes(":") ? Number(demoState.datasetHour.split(":")[0]) : null;
+      const tier = demoState.spotPrice !== null ? "spot" : hr !== null ? (hr >= 22 || hr < 6 ? "off_peak" : hr >= 17 && hr < 22 ? "peak" : "standard") : demoState.baseLoadA <= 30 ? "off_peak" : demoState.baseLoadA <= 55 ? "standard" : "peak";
       const rate = demoState.spotPrice !== null ? demoState.spotPrice : tier === "off_peak" ? 1.85 : tier === "standard" ? 3.2 : 4.9;
       if (unmanagedTotal > effLimit && evLoad > 0) {
         demoState.costSavedTl = Number((demoState.costSavedTl + ((unmanagedTotal - effLimit) * 0.692 * 2 * rate) / 3600).toFixed(2));
