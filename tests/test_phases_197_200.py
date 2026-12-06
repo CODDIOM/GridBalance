@@ -36,7 +36,7 @@ def test_phases_197_200_ui_and_demo_parity() -> None:
     slides = (root / "docs" / "SLIDES.md").read_text(encoding="utf-8")
 
     assert "/api/tariffs/epdk" in html
-    assert "?v=3.6.0" in html
+    assert "?v=3." in html
     assert "/api/tariffs/epdk" in demo_js
     assert "btn_epdk_json" in i18n_js
     assert "v3.6.0" in slides

@@ -139,15 +139,19 @@ def get_solar_forecast(request: Request) -> dict:
 def get_epdk_tariffs(request: Request) -> dict:
     core = request.app.state.core
     active_tier, active_rate = core._tou_tariff()
+    peak_rate = core.tariff_rates["peak"]
+    off_peak_rate = core.tariff_rates["off_peak"]
+    savings_pct = round(((peak_rate - off_peak_rate) / max(0.01, peak_rate)) * 100.0, 1)
     return {
         "reference": "EPDK 3-Time ToU (TR)",
         "co2_factor_kg_per_kwh": 0.42,
         "active_tier": active_tier,
         "active_rate_tl_per_kwh": active_rate,
+        "peak_vs_off_peak_savings_pct": savings_pct,
         "windows": {
-            "off_peak": {"hours": "22:00-06:00", "rate_tl_per_kwh": core.tariff_rates["off_peak"]},
+            "off_peak": {"hours": "22:00-06:00", "rate_tl_per_kwh": off_peak_rate},
             "standard": {"hours": "06:00-17:00", "rate_tl_per_kwh": core.tariff_rates["standard"]},
-            "peak": {"hours": "17:00-22:00", "rate_tl_per_kwh": core.tariff_rates["peak"]},
+            "peak": {"hours": "17:00-22:00", "rate_tl_per_kwh": peak_rate},
         },
     }
 
