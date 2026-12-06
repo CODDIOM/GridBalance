@@ -199,3 +199,13 @@ async function triggerOcppGetConfig() {
 async function bulkEvseAction(action) {
   await fetch(`/api/evses/bulk?action=${action}`, { method: "POST" });
 }
+
+async function unlockConnector(evseId) {
+  await fetch(`/api/evse/${evseId}/unlock`, { method: "POST" });
+  await refreshSessions();
+}
+
+async function clearOcppCache(evseId) {
+  await fetch(`/api/evse/${evseId}/clear-cache`, { method: "POST" });
+  await refreshSessions();
+}

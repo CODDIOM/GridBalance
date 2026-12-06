@@ -56,6 +56,23 @@ def get_summary(request: Request) -> dict:
     }
 
 
+@router.get("/api/benchmark")
+def get_benchmark(request: Request) -> dict:
+    core = request.app.state.core
+    k = core.kpis
+    checks = {
+        "exceedance_zero": k.exceedance_pct == 0.0,
+        "latency_under_2s": k.avg_throttle_latency_ms < 2000.0,
+        "lwt_under_6s": (k.last_offline_recovery_s or 0.0) < 6.0,
+    }
+    return {
+        "version": "2.9.0",
+        "overall_status": "PASS" if all(checks.values()) else "WARN",
+        "checks": checks,
+        "kpis": k.model_dump(),
+    }
+
+
 @router.get("/api/snapshot")
 def get_snapshot(request: Request) -> SystemSnapshot:
     return request.app.state.core.run_control_cycle()

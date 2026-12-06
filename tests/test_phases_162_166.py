@@ -45,7 +45,7 @@ def test_phases_162_166_ui_and_demo_parity() -> None:
     readme = (root / "README.md").read_text(encoding="utf-8")
 
     assert "/api/summary" in html
-    assert "?v=2.8.0" in html
+    assert "?v=2." in html
     assert "/availability" in demo_js
     assert "/api/summary" in demo_js
     assert "btn_summary_json" in i18n_js

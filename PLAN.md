@@ -516,6 +516,15 @@
 ## Phase 164–166 — `v2.8.0` Cache-Busting, `README.md` Sync, Tests (`tests/test_phases_162_166.py`) & Git Sync ✅
 - [x] Bumped `?v=2.8.0`, added `btn_summary_json` (`i18n.js`), updated `README.md`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 167–168 — OCPP 1.6J `UnlockConnector` & `ClearCache` Endpoints + UI Controls ✅
+- [x] Added `POST /api/evse/{evse_id}/unlock` and `POST /api/evse/{evse_id}/clear-cache` (`control.py`, `demo-sim.js`) plus **Unlock EVSE-1** and **ClearCache** buttons (`index.html`, `audit.js`, `i18n.js`).
+
+## Phase 169 — Live KPI Compliance Endpoint (`GET /api/benchmark`) ✅
+- [x] Added `GET /api/benchmark` (`telemetry.py`, `demo-sim.js`) and **Benchmark JSON** link in `Alert & Audit Feed`.
+
+## Phase 170–171 — `v2.9.0` Cache-Busting, Tests (`tests/test_phases_167_171.py`) & Git Sync ✅
+- [x] Bumped `?v=2.9.0`, added `tests/test_phases_167_171.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

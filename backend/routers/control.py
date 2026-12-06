@@ -455,3 +455,25 @@ def change_evse_availability(request: Request, evse_id: str, type: str = "Operat
     core.log_ocpp(evse_id, "ChangeAvailability", ocpp_cmd)
     core.run_control_cycle()
     return {"status": "Accepted", "evse_id": evse_id, "type": ocpp_cmd["type"]}
+
+
+@router.post("/api/evse/{evse_id}/unlock")
+def unlock_connector(request: Request, evse_id: str, connector_id: int = 1) -> dict:
+    core = request.app.state.core
+    if evse_id in core.evses:
+        core.evses[evse_id].connected_vehicle = False
+    core._send_sim_action({"type": "unplug", "evse_id": evse_id})
+    ocpp_cmd = {"action": "UnlockConnector", "connectorId": connector_id}
+    core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "UnlockConnector", ocpp_cmd)
+    core.run_control_cycle()
+    return {"status": "Unlocked", "evse_id": evse_id, "connectorId": connector_id}
+
+
+@router.post("/api/evse/{evse_id}/clear-cache")
+def clear_ocpp_cache(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    ocpp_cmd = {"action": "ClearCache", "status": "Accepted"}
+    core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "ClearCache", ocpp_cmd)
+    return {"status": "Accepted", "evse_id": evse_id}
