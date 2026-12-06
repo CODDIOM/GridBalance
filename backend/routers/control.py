@@ -195,9 +195,13 @@ def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
         if evse_id in core.evses:
             core.evses[evse_id].priority = payload["priority"]
     if req.phases is not None:
-        payload["phases"] = req.phases
+        payload["phases"] = 1 if int(req.phases) == 1 else 3
+        if evse_id in core.evses:
+            core.evses[evse_id].phases = payload["phases"]
     if req.assigned_phase is not None:
         payload["assigned_phase"] = req.assigned_phase
+        if evse_id in core.evses and req.assigned_phase in ("L1", "L2", "L3"):
+            core.evses[evse_id].assigned_phase = req.assigned_phase
     if req.v2g_enabled is not None:
         payload["v2g_enabled"] = req.v2g_enabled
     if req.v2g_discharge_a is not None:
@@ -225,6 +229,7 @@ def remote_start_transaction(request: Request, evse_id: str, req: RemoteStartReq
         "vehicleModel": req.vehicle_model,
     }
     core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "RemoteStartTransaction", ocpp_cmd)
     model_note = f", model={req.vehicle_model}" if req.vehicle_model else ""
     core.add_alert("info", evse_id, f"OCPP 1.6J RemoteStartTransaction accepted (idTag={req.idTag}{model_note}).")
     return {"status": "Accepted", "ocpp": ocpp_cmd}
@@ -249,6 +254,7 @@ def remote_stop_transaction(request: Request, evse_id: str) -> dict:
     core._send_sim_action({"type": "unplug", "evse_id": evse_id})
     ocpp_cmd = {"action": "RemoteStopTransaction", "transactionId": 1}
     core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "RemoteStopTransaction", ocpp_cmd)
     core.add_alert("info", evse_id, "OCPP 1.6J RemoteStopTransaction accepted.")
     return {"status": "Accepted", "ocpp": ocpp_cmd}
 
@@ -259,6 +265,7 @@ def reset_evse(request: Request, evse_id: str, reset_type: str = "Soft") -> dict
     core._send_sim_action({"type": "unplug", "evse_id": evse_id})
     ocpp_cmd = {"action": "Reset", "type": reset_type}
     core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "Reset", ocpp_cmd)
     core.add_alert("warning", evse_id, f"OCPP 1.6J Reset ({reset_type}) accepted.")
     return {"status": "Accepted", "ocpp": ocpp_cmd}
 
@@ -351,3 +358,29 @@ def inject_evse_fault(request: Request, evse_id: str, active: bool = True) -> di
         core.add_alert("info", evse_id, f"Fault cleared on {evse_id}; charger restored.")
     core.run_control_cycle()
     return {"evse_id": evse_id, "fault_active": active}
+
+
+@router.post("/api/bess/auto", dependencies=[Depends(require_api_key)])
+def set_auto_bess(request: Request, enabled: bool = True) -> dict:
+    core = request.app.state.core
+    core.auto_bess_enabled = enabled
+    core.add_alert("info", "bess", f"Auto-BESS {'enabled (solar capture + peak shaving)' if enabled else 'disabled (manual mode)'}.")
+    return {"auto_bess_enabled": core.auto_bess_enabled}
+
+
+@router.post("/api/phases/auto-balance", dependencies=[Depends(require_api_key)])
+def auto_balance_phases(request: Request) -> dict:
+    core = request.app.state.core
+    phases = ("L1", "L2", "L3")
+    reassigned: dict[str, str] = {}
+    idx = 0
+    for evse_id, evse in sorted(core.evses.items()):
+        if evse.phases == 1:
+            target_phase = phases[idx % 3]
+            evse.assigned_phase = target_phase
+            core._send_sim_action({"type": "set_phase", "evse_id": evse_id, "phases": 1, "assigned_phase": target_phase})
+            reassigned[evse_id] = target_phase
+            idx += 1
+    core.add_alert("info", "phase-monitor", f"Auto-balanced 1-phase EVSEs across L1/L2/L3: {reassigned or 'all 3-phase'}.")
+    core.run_control_cycle()
+    return {"reassigned": reassigned}

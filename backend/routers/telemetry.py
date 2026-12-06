@@ -73,6 +73,11 @@ def get_evse_ocpp(request: Request, evse_id: str) -> dict:
     )
 
 
+@router.get("/api/ocpp/logs")
+def get_ocpp_logs(request: Request) -> list[dict]:
+    return request.app.state.core.ocpp_log[:25]
+
+
 @router.get("/api/sessions")
 def get_sessions(
     request: Request,

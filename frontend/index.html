@@ -133,8 +133,12 @@
             <span class="phase-pill"><span data-i18n="stat_cost_saved">Cost Saved</span> <strong id="cost-saved" style="color:var(--teal);">0.00 TL</strong></span>
             <span class="phase-pill"><span data-i18n="stat_peak_shaved">Peak Shaved</span> <strong id="peak-shaved">0.0 A</strong></span>
           </div>
-          <div class="phase-strip" style="margin-top:-0.25rem;grid-template-columns:1fr;">
+          <div class="phase-strip" style="margin-top:-0.25rem;grid-template-columns:1fr 1fr;">
             <span class="phase-pill"><span data-i18n="forecast_lbl">+5m / +15m Forecast</span> <strong id="forecast-pill">-- A</strong></span>
+            <span class="phase-pill"><span data-i18n="imbalance_lbl">3P Imbalance</span> <strong id="phase-imbalance-pill">0.0 A</strong></span>
+          </div>
+          <div class="phase-strip" style="margin-top:-0.25rem;grid-template-columns:1fr;">
+            <span class="phase-pill"><span data-i18n="compare_lbl">Unmanaged vs. GridBalance</span> <strong id="compare-pill">0 A &#8594; 0 A (Safe)</strong></span>
           </div>
         </div>
 
@@ -256,6 +260,8 @@
                    class="badge" style="width:82px;" />
             <button class="badge action-btn" data-i18n="btn_apply_spot" onclick="applySpotTariff()">Apply Spot</button>
             <button class="badge action-btn" data-i18n="btn_auto_tou" onclick="resetSpotTariff()">Auto ToU</button>
+            <button id="btn-auto-bess" class="badge action-btn" data-i18n="btn_auto_bess" onclick="toggleAutoBess()">Auto BESS: OFF</button>
+            <button id="btn-auto-balance" class="badge action-btn" data-i18n="btn_auto_balance" onclick="autoBalancePhases()">Auto-Balance Phases</button>
           </div>
         </div>
       </section>
@@ -341,6 +347,16 @@
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section class="card" style="margin-top:1rem;">
+        <div class="card-header">
+          <h2 data-i18n="ocpp_console_title">OCPP 1.6J Live Protocol Console</h2>
+          <span class="badge">Call / CallResult</span>
+        </div>
+        <ul id="ocpp-live-list" class="alert-list">
+          <li class="alert-item info">Waiting for OCPP 1.6J frames...</li>
+        </ul>
       </section>
     </div>
   </main>

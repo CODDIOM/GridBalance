@@ -160,5 +160,18 @@ async function refreshSessions() {
         </tr>`
       )
       .join("");
+
+    const ocppRes = await fetch("/api/ocpp/logs");
+    const ocppList = document.getElementById("ocpp-live-list");
+    if (ocppRes.ok && ocppList) {
+      const logs = await ocppRes.json();
+      if (logs.length) {
+        ocppList.innerHTML = logs
+          .map(
+            (l) => `<li class="alert-item info"><span class="alert-meta">${new Date(l.timestamp).toLocaleTimeString()} · ${l.evse_id.toUpperCase()}</span><strong>[Call] ${l.action}</strong> <code>${JSON.stringify(l.payload)}</code></li>`
+          )
+          .join("");
+      }
+    }
   } catch (_) {}
 }

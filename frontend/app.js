@@ -63,6 +63,26 @@ function updateDashboard(snap, skipChart = false) {
     document.getElementById("phase-l1").textContent = `${snap.phase_loads_a.L1.toFixed(1)} A`;
     document.getElementById("phase-l2").textContent = `${snap.phase_loads_a.L2.toFixed(1)} A`;
     document.getElementById("phase-l3").textContent = `${snap.phase_loads_a.L3.toFixed(1)} A`;
+    const imb = snap.phase_imbalance_a !== undefined
+      ? snap.phase_imbalance_a
+      : Math.max(snap.phase_loads_a.L1, snap.phase_loads_a.L2, snap.phase_loads_a.L3) - Math.min(snap.phase_loads_a.L1, snap.phase_loads_a.L2, snap.phase_loads_a.L3);
+    const imbEl = document.getElementById("phase-imbalance-pill");
+    if (imbEl) {
+      imbEl.textContent = `${imb.toFixed(1)} A`;
+      imbEl.style.color = imb > 20 ? "var(--red)" : "var(--teal)";
+    }
+  }
+  const cmpEl = document.getElementById("compare-pill");
+  if (cmpEl) {
+    const tripSaved = snap.unmanaged_total_a > (snap.effective_feeder_limit_a || 100);
+    cmpEl.textContent = `${snap.unmanaged_total_a.toFixed(0)} A → ${snap.managed_total_a.toFixed(0)} A (${tripSaved ? "Trip Prevented" : "Safe"})`;
+    cmpEl.style.color = tripSaved ? "var(--teal)" : "var(--text)";
+  }
+  window._autoBessEnabled = Boolean(snap.auto_bess_enabled);
+  const autoBessBtn = document.getElementById("btn-auto-bess");
+  if (autoBessBtn) {
+    autoBessBtn.textContent = window._autoBessEnabled ? "Auto BESS: ON" : "Auto BESS: OFF";
+    autoBessBtn.style.color = window._autoBessEnabled ? "var(--teal)" : "";
   }
   const bsl = document.getElementById("base-slider-label");
   const bs = document.getElementById("base-slider");
@@ -181,12 +201,9 @@ function updateDashboard(snap, skipChart = false) {
       const DEFAULT_EV_MODELS = { "evse-1": "Togg T10X", "evse-2": "Tesla Model 3", "evse-3": "Renault Zoe", "evse-4": "BYD Atto 3" };
       window._evModels = window._evModels || { ...DEFAULT_EV_MODELS };
       const vehicleName = window._evModels[e.evse_id] || "";
-      const presetSelect = `<select aria-label="EV Profile" onchange="plugPresetEV('${e.evse_id}', this.value)" style="font-size:0.72rem;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);">
-        <option value="Togg T10X" ${vehicleName === "Togg T10X" ? "selected" : ""}>Togg T10X</option>
-        <option value="Tesla Model 3" ${vehicleName === "Tesla Model 3" ? "selected" : ""}>Tesla Model 3</option>
-        <option value="Renault Zoe" ${vehicleName === "Renault Zoe" ? "selected" : ""}>Renault Zoe</option>
-        <option value="BYD Atto 3" ${vehicleName === "BYD Atto 3" ? "selected" : ""}>BYD Atto 3</option>
-      </select>`;
+      const presetOpts = ["Togg T10X", "Tesla Model 3", "Renault Zoe", "BYD Atto 3"]
+        .map((m) => `<option value="${m}" ${vehicleName === m ? "selected" : ""}>${m}</option>`).join("");
+      const presetSelect = `<select aria-label="EV Profile" onchange="plugPresetEV('${e.evse_id}', this.value)" style="font-size:0.72rem;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);">${presetOpts}</select>`;
 
       return `
         <div class="evse-card">
@@ -263,35 +280,18 @@ async function setGridVoltage(voltage) {
   });
 }
 
-async function injectFault(evseId, active) {
-  await fetch(`/api/evse/${evseId}/fault?active=${active}`, { method: "POST" });
-}
+const postJSON = (url, data) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+const injectFault = (evseId, active) => fetch(`/api/evse/${evseId}/fault?active=${active}`, { method: "POST" });
+const toggleAutoBess = () => fetch(`/api/bess/auto?enabled=${!Boolean(window._autoBessEnabled)}`, { method: "POST" });
+const autoBalancePhases = () => fetch("/api/phases/auto-balance", { method: "POST" });
+const setDerating = (temp) => postJSON("/api/derating", { transformer_temp_c: Number(temp) });
+const setSolar = (amps) => postJSON("/api/solar", { solar_generation_a: Number(amps) });
 
 async function plugPresetEV(evseId, model) {
   const PRESET_SOC = { "Togg T10X": 24, "Tesla Model 3": 36, "Renault Zoe": 48, "BYD Atto 3": 19 };
   window._evModels = window._evModels || {};
   window._evModels[evseId] = model;
-  await fetch(`/api/evse/${evseId}/remote-start`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ idTag: "RFID-FLEET-01", connectorId: 1, vehicle_model: model, initial_soc: PRESET_SOC[model] || 30 }),
-  });
-}
-
-async function setDerating(temp) {
-  await fetch("/api/derating", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ transformer_temp_c: Number(temp) }),
-  });
-}
-
-async function setSolar(amps) {
-  await fetch("/api/solar", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ solar_generation_a: Number(amps) }),
-  });
+  await postJSON(`/api/evse/${evseId}/remote-start`, { idTag: "RFID-FLEET-01", connectorId: 1, vehicle_model: model, initial_soc: PRESET_SOC[model] || 30 });
 }
 
 async function setBess(amps) {

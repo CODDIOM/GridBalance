@@ -423,6 +423,21 @@
 ## Phase 127 — Comprehensive Test Suite (`tests/test_phases_123_127.py`) & Git Sync ✅
 - [x] Added `tests/test_phases_123_127.py` verifying sag derating, EV presets, `CO₂` analytics, and UI/demo parity, and verified with `uv run pytest -v`.
 
+## Phase 128 — 3-Phase Imbalance Monitor & Auto-Balance Phases ✅
+- [x] Added `phase_imbalance_a` (`> 20 A` warning) in `control_core.py`, `POST /api/phases/auto-balance` in `control.py`, `#phase-imbalance-pill`, and **Auto-Balance Phases** button across `app.js` and `demo-sim.js`.
+
+## Phase 129 — Auto-BESS Automation (Solar Surplus Capture + Peak Shaving) ✅
+- [x] Added `auto_bess_enabled` in `ControlCoreState`, `POST /api/bess/auto`, and **Auto BESS** toggle across `index.html`, `app.js`, and `demo-sim.js`.
+
+## Phase 130 — OCPP 1.6J Live Protocol Console (`GET /api/ocpp/logs`) ✅
+- [x] Added `ocpp_log` in `control_core.py`, `GET /api/ocpp/logs` in `telemetry.py`, and `#ocpp-live-list` live protocol frame viewer in `Audit & Sessions` (`audit.js` + `demo-sim.js`).
+
+## Phase 131 — Unmanaged vs. GridBalance Live Comparison Pill ✅
+- [x] Added `#compare-pill` in Overview (`index.html` & `app.js`) showing live unmanaged peak vs. GridBalance managed current and trip-prevention status.
+
+## Phase 132 — Full Test Suite (`tests/test_phases_128_132.py`) & Git Sync ✅
+- [x] Added `tests/test_phases_128_132.py` verifying phase auto-balance, Auto-BESS, OCPP live logs, and UI/demo parity, verified with `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

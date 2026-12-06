@@ -23,16 +23,12 @@ if (window.IS_STATIC_PAGES) {
       energyKwh: 0.0,
       costSavedTl: 0.0,
       cycles: 0,
+      autoBessEnabled: false,
+      ocppLog: [],
       telemetryHistory: [],
       completedSessions: [],
       alerts: [
-        {
-          id: "demo-1",
-          severity: "info",
-          source: "pages-sim",
-          message: "Interactive GitHub Pages Demo active (2s browser closed-loop).",
-          timestamp: new Date().toISOString(),
-        },
+        { id: "demo-1", severity: "info", source: "pages-sim", message: "Interactive GitHub Pages Demo active (2s browser closed-loop).", timestamp: new Date().toISOString() },
       ],
       evses: [
         { evse_id: "evse-1", status: "charging", current_a: 18.0, peak_a: 18.0, power_kw: 12.5, soc_pct: 32.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 18.0, connected_vehicle: true },
@@ -133,19 +129,10 @@ if (window.IS_STATIC_PAGES) {
       }
 
       const CAMPUS_DATASET = [
-        { hour: "00:00", base_load_a: 19.4, solar_a: 0.0, evs_connected: 2 },
-        { hour: "02:00", base_load_a: 17.8, solar_a: 0.0, evs_connected: 2 },
-        { hour: "04:00", base_load_a: 19.1, solar_a: 0.0, evs_connected: 2 },
-        { hour: "06:00", base_load_a: 28.4, solar_a: 1.8, evs_connected: 2 },
-        { hour: "08:00", base_load_a: 43.2, solar_a: 12.1, evs_connected: 3 },
-        { hour: "10:00", base_load_a: 52.1, solar_a: 22.3, evs_connected: 4 },
-        { hour: "12:00", base_load_a: 58.3, solar_a: 27.4, evs_connected: 4 },
-        { hour: "14:00", base_load_a: 59.4, solar_a: 23.5, evs_connected: 3 },
-        { hour: "16:00", base_load_a: 63.5, solar_a: 11.4, evs_connected: 3 },
-        { hour: "17:00", base_load_a: 65.2, solar_a: 4.9, evs_connected: 3 },
-        { hour: "19:00", base_load_a: 57.4, solar_a: 0.0, evs_connected: 3 },
-        { hour: "21:00", base_load_a: 41.2, solar_a: 0.0, evs_connected: 2 },
-        { hour: "23:00", base_load_a: 24.3, solar_a: 0.0, evs_connected: 2 },
+        { hour: "00:00", base_load_a: 19.4, solar_a: 0.0, evs_connected: 2 }, { hour: "02:00", base_load_a: 17.8, solar_a: 0.0, evs_connected: 2 }, { hour: "04:00", base_load_a: 19.1, solar_a: 0.0, evs_connected: 2 },
+        { hour: "06:00", base_load_a: 28.4, solar_a: 1.8, evs_connected: 2 }, { hour: "08:00", base_load_a: 43.2, solar_a: 12.1, evs_connected: 3 }, { hour: "10:00", base_load_a: 52.1, solar_a: 22.3, evs_connected: 4 },
+        { hour: "12:00", base_load_a: 58.3, solar_a: 27.4, evs_connected: 4 }, { hour: "14:00", base_load_a: 59.4, solar_a: 23.5, evs_connected: 3 }, { hour: "16:00", base_load_a: 63.5, solar_a: 11.4, evs_connected: 3 },
+        { hour: "17:00", base_load_a: 65.2, solar_a: 4.9, evs_connected: 3 }, { hour: "19:00", base_load_a: 57.4, solar_a: 0.0, evs_connected: 3 }, { hour: "21:00", base_load_a: 41.2, solar_a: 0.0, evs_connected: 2 }, { hour: "23:00", base_load_a: 24.3, solar_a: 0.0, evs_connected: 2 },
       ];
 
       if (demoState.scenario === "real_data_replay") {
@@ -166,6 +153,11 @@ if (window.IS_STATIC_PAGES) {
       const thermalLimit = demoState.tempC <= 65 ? 100.0 : Math.max(60.0, 100.0 - (demoState.tempC - 65.0));
       const effLimit = vGrid < 380 ? Number(Math.max(60.0, thermalLimit * Math.max(0.75, vGrid / 400.0)).toFixed(1)) : thermalLimit;
       const gridQualityStatus = vGrid < 380 ? "sag_derating" : vGrid > 415 ? "swell_warning" : "nominal";
+      if (demoState.autoBessEnabled) {
+        if (demoState.solarA > demoState.baseLoadA) demoState.bessA = 0.0;
+        else if (demoState.baseLoadA > 50.0) demoState.bessA = 15.0;
+        else demoState.bessA = 0.0;
+      }
       const v2gTotal = demoState.evses.reduce((s, e) => s + (e.connected_vehicle && e.v2g_enabled && e.soc_pct > 25 ? e.v2g_discharge_a : 0), 0);
       const netBase = Math.max(0, demoState.baseLoadA - demoState.solarA - demoState.bessA - v2gTotal);
       const headroom = Math.max(0, effLimit - netBase - 1.0);
@@ -245,6 +237,7 @@ if (window.IS_STATIC_PAGES) {
       PHASES.forEach((p) => {
         phaseLoads[p] = Number((netBase + demoState.evses.filter((e) => evsePhases(e).includes(p)).reduce((s, e) => s + e.current_a, 0)).toFixed(1));
       });
+      const phaseImbalance = Number((Math.max(phaseLoads.L1, phaseLoads.L2, phaseLoads.L3) - Math.min(phaseLoads.L1, phaseLoads.L2, phaseLoads.L3)).toFixed(1));
       const evLoad = demoState.evses.reduce((s, e) => s + e.current_a, 0);
       const managedTotal = Number((netBase + evLoad).toFixed(1));
       const unmanagedTotal = Number((demoState.baseLoadA + eligible.length * 32.0).toFixed(1));
@@ -281,6 +274,8 @@ if (window.IS_STATIC_PAGES) {
         v2g_total_a: v2gTotal,
         net_base_load_a: netBase,
         phase_loads_a: phaseLoads,
+        phase_imbalance_a: phaseImbalance,
+        auto_bess_enabled: demoState.autoBessEnabled,
         tariff_tier: tier,
         tariff_rate_per_kwh: rate,
         total_energy_kwh: demoState.energyKwh,
@@ -373,6 +368,9 @@ if (window.IS_STATIC_PAGES) {
             active_tariff: demoState.spotPrice !== null ? "spot" : "standard",
           }), { status: 200 });
         }
+        if (url === "/api/ocpp/logs") {
+          return new Response(JSON.stringify(demoState.ocppLog.slice(0, 25)), { status: 200 });
+        }
         if (url.endsWith("/reset")) {
           const id = url.split("/")[3];
           const ev = demoState.evses.find((x) => x.evse_id === id);
@@ -418,6 +416,8 @@ if (window.IS_STATIC_PAGES) {
         }
         if (url === "/api/solar") demoState.solarA = Number(body.solar_generation_a || 0);
         if (url === "/api/bess") demoState.bessA = Number(body.bess_discharge_a || 0);
+        if (url.startsWith("/api/bess/auto")) { demoState.autoBessEnabled = url.includes("enabled=true"); addAlert("info", "bess", `Auto-BESS ${demoState.autoBessEnabled ? "enabled" : "disabled"}.`); }
+        if (url === "/api/phases/auto-balance") { let idx = 0; demoState.evses.forEach((e) => { if (e.phases === 1) { e.assigned_phase = PHASES[idx % 3]; idx += 1; } }); addAlert("info", "phase-monitor", "Auto-balanced 1-phase EVSEs across L1/L2/L3."); }
         if (url === "/api/tariff/spot") demoState.spotPrice = body.spot_price_tl;
         if (url === "/api/alerts" && opts.method === "DELETE") demoState.alerts = [];
         if (url === "/api/dataset/replay") {
@@ -448,11 +448,18 @@ if (window.IS_STATIC_PAGES) {
             if (body && body.initial_soc !== undefined && body.initial_soc !== null) {
               ev.soc_pct = Math.max(5, Math.min(95, Number(body.initial_soc)));
             }
+            demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: ev.evse_id, action: "RemoteStartTransaction", payload: body || {} });
+            demoState.ocppLog = demoState.ocppLog.slice(0, 25);
           }
         }
         if (url.endsWith("/remote-stop")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
-          if (ev) { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; }
+          if (ev) {
+            archiveSessionIfNeeded(ev);
+            ev.connected_vehicle = false;
+            demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: ev.evse_id, action: "RemoteStopTransaction", payload: { transactionId: 1 } });
+            demoState.ocppLog = demoState.ocppLog.slice(0, 25);
+          }
         }
         if (url.endsWith("/action")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);

@@ -42,6 +42,8 @@ class ControlCoreState:
         self.solar_generation_a: float = 0.0
         self.bess_discharge_a: float = 0.0
         self.bess_soc_pct: float = 80.0
+        self.auto_bess_enabled: bool = False
+        self.ocpp_log: list[dict] = []
         self.voltage_v: float = GRID_CONFIG.voltage_v
         self.transformer_temp_c: float = 45.0
         self.safety_margin_a: float = GRID_CONFIG.safety_margin_a
@@ -233,6 +235,10 @@ class ControlCoreState:
             "per_evse": per_evse,
         }
 
+    def log_ocpp(self, evse_id: str, action: str, payload: dict) -> None:
+        self.ocpp_log.insert(0, {"timestamp": utc_now_iso(), "evse_id": evse_id, "action": action, "payload": payload})
+        self.ocpp_log = self.ocpp_log[:25]
+
     def _grid_quality_status(self) -> str:
         if self.voltage_v < 380.0:
             return "sag_derating"
@@ -327,6 +333,15 @@ class ControlCoreState:
 
         evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
         effective_limit_a = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)
+        if self.auto_bess_enabled:
+            if self.solar_generation_a > self.base_load_a and self.bess_soc_pct < 95.0:
+                self.bess_discharge_a = 0.0
+                self.bess_soc_pct = round(min(95.0, self.bess_soc_pct + 0.5), 1)
+            elif self.base_load_a > 50.0 and self.bess_soc_pct > 15.0:
+                self.bess_discharge_a = 15.0
+                self.bess_soc_pct = round(max(15.0, self.bess_soc_pct - 0.4), 1)
+            else:
+                self.bess_discharge_a = 0.0
         v2g_total_a = round(
             sum(
                 e.v2g_discharge_a
@@ -420,6 +435,9 @@ class ControlCoreState:
             )
             for p in ("L1", "L2", "L3")
         }
+        phase_imbalance_a = round(max(phase_loads_a.values()) - min(phase_loads_a.values()), 1)
+        if phase_imbalance_a > 20.0:
+            self.add_alert("warning", "phase-monitor", f"3-phase imbalance {phase_imbalance_a:.1f} A (> 20 A).")
 
         snapshot = SystemSnapshot(
             timestamp=utc_now_iso(),
@@ -441,6 +459,8 @@ class ControlCoreState:
             unmanaged_total_a=unmanaged_total_a,
             headroom_a=result.headroom_a,
             phase_loads_a=phase_loads_a,
+            phase_imbalance_a=phase_imbalance_a,
+            auto_bess_enabled=self.auto_bess_enabled,
             tariff_tier=tariff_tier,
             tariff_rate_per_kwh=tariff_rate,
             total_energy_kwh=round(self.total_energy_kwh, 3),
