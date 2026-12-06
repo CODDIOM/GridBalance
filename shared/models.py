@@ -129,6 +129,7 @@ class SystemSnapshot(BaseModel):
     phase_loads_a: dict[str, float] = Field(default_factory=lambda: {"L1": 0.0, "L2": 0.0, "L3": 0.0})
     phase_imbalance_a: float = 0.0
     auto_bess_enabled: bool = False
+    auto_thermal_enabled: bool = False
     tariff_tier: str = "standard"
     tariff_rate_per_kwh: float = 3.20
     total_energy_kwh: float = 0.0

@@ -24,6 +24,7 @@ if (window.IS_STATIC_PAGES) {
       costSavedTl: 0.0,
       cycles: 0,
       autoBessEnabled: false,
+      autoThermalEnabled: false,
       ocppLog: [],
       telemetryHistory: [],
       completedSessions: [],
@@ -240,6 +241,7 @@ if (window.IS_STATIC_PAGES) {
       const phaseImbalance = Number((Math.max(phaseLoads.L1, phaseLoads.L2, phaseLoads.L3) - Math.min(phaseLoads.L1, phaseLoads.L2, phaseLoads.L3)).toFixed(1));
       const evLoad = demoState.evses.reduce((s, e) => s + e.current_a, 0);
       const managedTotal = Number((netBase + evLoad).toFixed(1));
+      if (demoState.autoThermalEnabled) { demoState.tempC = Number(Math.max(35, Math.min(95, demoState.tempC + (managedTotal > 75 ? 0.4 : -0.25))).toFixed(1)); }
       const unmanagedTotal = Number((demoState.baseLoadA + eligible.length * 32.0).toFixed(1));
       demoState.cycles += 1;
       demoState.energyKwh = Number((demoState.energyKwh + (evLoad * 0.692 * 2) / 3600).toFixed(3));
@@ -276,6 +278,7 @@ if (window.IS_STATIC_PAGES) {
         phase_loads_a: phaseLoads,
         phase_imbalance_a: phaseImbalance,
         auto_bess_enabled: demoState.autoBessEnabled,
+        auto_thermal_enabled: demoState.autoThermalEnabled,
         tariff_tier: tier,
         tariff_rate_per_kwh: rate,
         total_energy_kwh: demoState.energyKwh,
@@ -418,6 +421,7 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/solar") demoState.solarA = Number(body.solar_generation_a || 0);
         if (url === "/api/bess") demoState.bessA = Number(body.bess_discharge_a || 0);
         if (url.startsWith("/api/bess/auto")) { demoState.autoBessEnabled = url.includes("enabled=true"); addAlert("info", "bess", `Auto-BESS ${demoState.autoBessEnabled ? "enabled" : "disabled"}.`); }
+        if (url.startsWith("/api/derating/auto")) { demoState.autoThermalEnabled = url.includes("enabled=true"); addAlert("info", "thermal", `Auto Thermal ${demoState.autoThermalEnabled ? "enabled" : "disabled"}.`); }
         if (url === "/api/phases/auto-balance") { let idx = 0; demoState.evses.forEach((e) => { if (e.phases === 1) { e.assigned_phase = PHASES[idx % 3]; idx += 1; } }); addAlert("info", "phase-monitor", "Auto-balanced 1-phase EVSEs across L1/L2/L3."); }
         if (url === "/api/tariff/spot") demoState.spotPrice = body.spot_price_tl;
         if (url === "/api/alerts" && opts.method === "DELETE") demoState.alerts = [];

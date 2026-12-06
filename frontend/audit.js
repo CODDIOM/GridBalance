@@ -1,4 +1,4 @@
-"""Dataset CSV uploader (with automatic Kaggle kW/W/MW -> 400V 3-phase A converter) and Audit table."""
+// Dataset CSV uploader (with automatic Kaggle kW/W/MW -> 400V 3-phase A converter) and Audit table.
 
 function parseSmartMeterCSV(text) {
   const lines = text.trim().split(/\r?\n/).filter(Boolean);

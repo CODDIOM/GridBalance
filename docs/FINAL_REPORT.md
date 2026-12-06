@@ -21,5 +21,6 @@
 ---
 
 ## 3. Validation & Test Results
-- **Automated Test Suite (`GRIDBALANCE_DOCKER_E2E=1 uv run pytest -v`):** All unit, API, OCPP WS, MQTT ACL security, and live Mosquitto E2E stress tests pass with **0 skipped**.
+- **Automated Test Suite (`GRIDBALANCE_DOCKER_E2E=1 uv run pytest -v`):** **64+ unit, API, OCPP WS, MQTT ACL security, UI/demo parity, and live Mosquitto E2E stress tests** pass with **0 skipped**.
+- **v2.4.0 Additions:** Kaggle smart-meter CSV auto-converter, grid voltage sag/swell & thermal drift derating, Auto-BESS, 3-phase auto-balance, OCPP 1.6J live console, EV fleet presets, `CO₂` avoided & 30-day savings projection, and 100% GitHub Pages parity (`demo-sim.js`).
 - **Reference Docs:** [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`BENCHMARK_REPORT.md`](./BENCHMARK_REPORT.md), [`DEMO_GUIDE.md`](./DEMO_GUIDE.md), [`SLIDES.md`](./SLIDES.md).

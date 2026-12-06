@@ -466,6 +466,7 @@ class ControlCoreState:
             phase_loads_a=phase_loads_a,
             phase_imbalance_a=phase_imbalance_a,
             auto_bess_enabled=self.auto_bess_enabled,
+            auto_thermal_enabled=self.auto_thermal_enabled,
             tariff_tier=tariff_tier,
             tariff_rate_per_kwh=tariff_rate,
             total_energy_kwh=round(self.total_energy_kwh, 3),

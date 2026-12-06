@@ -84,6 +84,12 @@ function updateDashboard(snap, skipChart = false) {
     autoBessBtn.textContent = window._autoBessEnabled ? "Auto BESS: ON" : "Auto BESS: OFF";
     autoBessBtn.style.color = window._autoBessEnabled ? "var(--teal)" : "";
   }
+  window._autoThermalEnabled = Boolean(snap.auto_thermal_enabled);
+  const autoThermBtn = document.getElementById("btn-auto-thermal");
+  if (autoThermBtn) {
+    autoThermBtn.textContent = window._autoThermalEnabled ? "Auto Thermal: ON" : "Auto Thermal: OFF";
+    autoThermBtn.style.color = window._autoThermalEnabled ? "var(--teal)" : "";
+  }
   const bsl = document.getElementById("base-slider-label");
   const bs = document.getElementById("base-slider");
   if (bsl) bsl.textContent = `${snap.base_load_a.toFixed(1)} A`;
@@ -283,6 +289,7 @@ async function setGridVoltage(voltage) {
 const postJSON = (url, data) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
 const injectFault = (evseId, active) => fetch(`/api/evse/${evseId}/fault?active=${active}`, { method: "POST" });
 const toggleAutoBess = () => fetch(`/api/bess/auto?enabled=${!Boolean(window._autoBessEnabled)}`, { method: "POST" });
+const toggleAutoThermal = () => fetch(`/api/derating/auto?enabled=${!Boolean(window._autoThermalEnabled)}`, { method: "POST" });
 const autoBalancePhases = () => fetch("/api/phases/auto-balance", { method: "POST" });
 const setDerating = (temp) => postJSON("/api/derating", { transformer_temp_c: Number(temp) });
 const setSolar = (amps) => postJSON("/api/solar", { solar_generation_a: Number(amps) });

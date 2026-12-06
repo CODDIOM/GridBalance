@@ -453,6 +453,18 @@
 ## Phase 137 — Test Suite (`tests/test_phases_133_137.py`) & Git Sync ✅
 - [x] Added `tests/test_phases_133_137.py`, verified full suite with `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 138 — Auto Thermal UI Toggle & `demo-sim.js` Parity ✅
+- [x] Added `auto_thermal_enabled` to `SystemSnapshot` (`shared/models.py`, `control_core.py`), `#btn-auto-thermal` in `index.html`, `toggleAutoThermal` in `app.js`, and `/api/derating/auto` thermal drift in `demo-sim.js`.
+
+## Phase 139 — GitHub Pages Cache-Busting (`v2.4.0`) ✅
+- [x] Updated static script query strings in `frontend/index.html` from `?v=2.3.2` to `?v=2.4.0`.
+
+## Phase 140 — Documentation & Presentation Sync (`v2.4.0`) ✅
+- [x] Updated `README.md`, `docs/FINAL_REPORT.md`, and `docs/SLIDES.md` with `v2.4.0` capabilities and `64+` test results.
+
+## Phase 141 — JS Syntax Check, Parity Tests (`tests/test_phases_138_141.py`) & Git Sync ✅
+- [x] Added `node --check` JS syntax verification and parity/doc checks in `tests/test_phases_138_141.py`, verified with `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

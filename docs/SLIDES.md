@@ -42,4 +42,4 @@
 ## Slide 10 — Conclusion & Live Access
 - Ready for deployment via `docker compose up --build` or `uv run python scripts/run_demo.py`, with Prometheus `/metrics` & Grafana support.
 - **Live Interactive Demo (Zero-Install):** `https://coddiom.github.io/GridBalance/`
-- **GitHub Repository & Release:** `https://github.com/CODDIOM/GridBalance/releases/tag/v2.0.0` (39/39 tests, Green CI)
+- **GitHub Repository & Live Demo (`v2.4.0`):** `https://github.com/CODDIOM/GridBalance` · `https://coddiom.github.io/GridBalance/` (64+ automated tests, Green CI)

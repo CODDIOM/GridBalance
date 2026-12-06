@@ -50,3 +50,10 @@ Run the full unit + E2E MQTT test suite:
 ```bash
 uv run pytest -v
 ```
+
+## v2.4.0 Highlights
+- **Real-World Kaggle Smart-Meter CSV Auto-Converter** (`kW / W / MW` $\rightarrow$ `400 V` 3-phase Amperes) + Istanbul Campus 24h replay.
+- **Grid Voltage Sag/Swell & Auto-Thermal Derating** (`360–420 V`, automatic sag protection below `380 V`, transformer thermal drift).
+- **Auto-BESS & 3-Phase Auto-Balance** (`L1 / L2 / L3` imbalance monitor `> 20 A`, solar capture + peak shaving).
+- **OCPP 1.6J Live Protocol Console, EV Fleet Presets (`Togg T10X`, `Tesla Model 3`, `Renault Zoe`, `BYD Atto 3`), `CO₂` Avoided & 30d Savings Projection.**
+- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/`
