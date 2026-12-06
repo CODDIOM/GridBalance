@@ -188,8 +188,12 @@ def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
         payload["soc_pct"] = req.soc_pct
     if req.target_soc_pct is not None:
         payload["target_soc_pct"] = req.target_soc_pct
+        if evse_id in core.evses:
+            core.evses[evse_id].target_soc_pct = max(10.0, min(100.0, float(req.target_soc_pct)))
     if req.departure_minutes is not None:
         payload["departure_minutes"] = req.departure_minutes
+        if evse_id in core.evses:
+            core.evses[evse_id].departure_minutes = max(5, min(1440, int(req.departure_minutes)))
     if req.priority is not None:
         payload["priority"] = max(1, min(5, req.priority))
         if evse_id in core.evses:

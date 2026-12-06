@@ -25,7 +25,14 @@ class ConfigUpdateRequest(BaseModel):
 @router.get("/api/health")
 def health(request: Request) -> dict:
     core = request.app.state.core
-    return {"status": "ok", "mqtt_connected": bool(core.mqtt and core.mqtt.connected)}
+    return {
+        "status": "ok",
+        "version": "2.5.0",
+        "mqtt_connected": bool(core.mqtt and core.mqtt.connected),
+        "total_cycles": core.kpis.total_cycles,
+        "active_evses": sum(1 for e in core.evses.values() if e.connected_vehicle),
+        "active_scenario": core.active_scenario,
+    }
 
 
 @router.get("/api/snapshot")
@@ -78,6 +85,12 @@ def get_ocpp_logs(request: Request) -> list[dict]:
     return request.app.state.core.ocpp_log[:25]
 
 
+@router.delete("/api/ocpp/logs", dependencies=[Depends(require_api_key)])
+def clear_ocpp_logs(request: Request) -> dict:
+    request.app.state.core.ocpp_log.clear()
+    return {"cleared": True}
+
+
 @router.get("/api/sessions")
 def get_sessions(
     request: Request,
@@ -86,6 +99,22 @@ def get_sessions(
     status: Optional[str] = None,
 ) -> list[dict]:
     return request.app.state.core.db.list_sessions(limit=limit, evse_id=evse_id, status=status)
+
+
+@router.get("/api/sessions/export")
+def export_sessions_csv(request: Request, limit: int = 200) -> StreamingResponse:
+    rows = request.app.state.core.db.list_sessions(limit=limit)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["session_id", "evse_id", "energy_kwh", "cost_tl", "peak_current_a", "throttle_events", "status"])
+    for r in rows:
+        writer.writerow([r["session_id"], r["evse_id"], r["energy_kwh"], r.get("cost_tl", 0.0), r["peak_current_a"], r["throttle_events"], r["status"]])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=gridbalance_sessions.csv"},
+    )
 
 
 @router.get("/api/forecast")

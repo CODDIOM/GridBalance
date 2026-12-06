@@ -114,6 +114,8 @@ class SystemSnapshot(BaseModel):
     effective_feeder_limit_a: float = 100.0
     voltage_v: float = 400.0
     grid_quality_status: str = "nominal"
+    frequency_hz: float = 50.0
+    power_factor: float = 0.98
     transformer_temp_c: float = 45.0
     safety_margin_a: float
     base_load_a: float

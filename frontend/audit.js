@@ -177,3 +177,9 @@ async function refreshSessions() {
     }
   } catch (_) {}
 }
+
+async function clearOcppLogs() {
+  await fetch("/api/ocpp/logs", { method: "DELETE" });
+  const ocppList = document.getElementById("ocpp-live-list");
+  if (ocppList) ocppList.innerHTML = '<li class="alert-item info">Waiting for OCPP 1.6J frames...</li>';
+}

@@ -321,6 +321,7 @@
               <option value="active" data-i18n="opt_active">Active</option>
               <option value="completed" data-i18n="opt_completed">Completed</option>
             </select>
+            <a href="/api/sessions/export" class="badge action-link" data-i18n="btn_sessions_csv">&#8681; Sessions CSV</a>
             <span class="badge">SQLite / TimescaleDB</span>
           </div>
         </div>
@@ -354,7 +355,10 @@
       <section class="card" style="margin-top:1rem;">
         <div class="card-header">
           <h2 data-i18n="ocpp_console_title">OCPP 1.6J Live Protocol Console</h2>
-          <span class="badge">Call / CallResult</span>
+          <div class="toolbar-actions">
+            <span class="badge">Call / CallResult</span>
+            <button class="badge action-btn" data-i18n="btn_clear_ocpp" onclick="clearOcppLogs()">Clear</button>
+          </div>
         </div>
         <ul id="ocpp-live-list" class="alert-list">
           <li class="alert-item info">Waiting for OCPP 1.6J frames...</li>
@@ -371,10 +375,10 @@
     <pre id="ocpp-modal-body" class="ocpp-pre"></pre>
   </dialog>
 
-  <script src="/static/i18n.js?v=2.4.0"></script>
-  <script src="/static/chart.js?v=2.4.0"></script>
-  <script src="/static/demo-sim.js?v=2.4.0"></script>
-  <script src="/static/audit.js?v=2.4.0"></script>
-  <script src="/static/app.js?v=2.4.0"></script>
+  <script src="/static/i18n.js?v=2.5.0"></script>
+  <script src="/static/chart.js?v=2.5.0"></script>
+  <script src="/static/demo-sim.js?v=2.5.0"></script>
+  <script src="/static/audit.js?v=2.5.0"></script>
+  <script src="/static/app.js?v=2.5.0"></script>
 </body>
 </html>

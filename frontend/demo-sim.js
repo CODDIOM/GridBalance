@@ -269,6 +269,7 @@ if (window.IS_STATIC_PAGES) {
         effective_feeder_limit_a: effLimit,
         voltage_v: vGrid,
         grid_quality_status: gridQualityStatus,
+        frequency_hz: Number((50.0 - Math.max(0, (400 - vGrid) * 0.005)).toFixed(2)), power_factor: 0.98,
         transformer_temp_c: demoState.tempC,
         safety_margin_a: 1.0,
         solar_generation_a: demoState.solarA,
@@ -326,13 +327,8 @@ if (window.IS_STATIC_PAGES) {
     }
 
     function downloadBlob(filename, content, mime) {
-      const blob = new Blob([content], { type: mime });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([content], { type: mime })), download: filename });
+      document.body.appendChild(a); a.click(); a.remove();
     }
 
     document.addEventListener("click", (ev) => {
@@ -348,6 +344,10 @@ if (window.IS_STATIC_PAGES) {
         ev.preventDefault();
         const bundle = { generated_at: new Date().toISOString(), mode: demoState.mode, alerts: demoState.alerts, sessions: buildSessionsList("/api/sessions") };
         downloadBlob("gridbalance_audit.json", JSON.stringify(bundle, null, 2), "application/json");
+      } else if (href === "/api/sessions/export") {
+        ev.preventDefault();
+        const csvRows = buildSessionsList("/api/sessions").map((r) => [r.session_id, r.evse_id, r.energy_kwh, r.cost_tl || 0, r.peak_current_a, r.throttle_events, r.status].join(","));
+        downloadBlob("gridbalance_sessions.csv", ["session_id,evse_id,energy_kwh,cost_tl,peak_current_a,throttle_events,status", ...csvRows].join("\n"), "text/csv");
       }
     });
 
@@ -373,6 +373,7 @@ if (window.IS_STATIC_PAGES) {
           }), { status: 200 });
         }
         if (url === "/api/ocpp/logs") {
+          if (opts.method === "DELETE") { demoState.ocppLog = []; return new Response(JSON.stringify({ cleared: true }), { status: 200 }); }
           return new Response(JSON.stringify(demoState.ocppLog.slice(0, 25)), { status: 200 });
         }
         if (url.endsWith("/reset")) {
@@ -393,13 +394,7 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/mode") demoState.mode = body.mode || "equal";
         if (url === "/api/sim/base-load") demoState.baseLoadA = Number(body.base_load_a || 45);
         if (url === "/api/reset-demo") {
-          demoState.alerts = [];
-          demoState.energyKwh = 0;
-          demoState.costSaved = 0;
-          demoState.solarA = 0;
-          demoState.bessA = 0;
-          demoState.tempC = 45;
-          demoState.spotPrice = null;
+          Object.assign(demoState, { alerts: [], energyKwh: 0, costSaved: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null });
           addAlert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.");
         }
         if (url === "/api/derating") demoState.tempC = Number(body.transformer_temp_c || 45);

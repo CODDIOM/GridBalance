@@ -465,6 +465,27 @@
 ## Phase 141 — JS Syntax Check, Parity Tests (`tests/test_phases_138_141.py`) & Git Sync ✅
 - [x] Added `node --check` JS syntax verification and parity/doc checks in `tests/test_phases_138_141.py`, verified with `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 142 — EVSE Card Target SoC Quick-Toggle (`80% / 100%`) ✅
+- [x] Added `toggleTargetSoC` on EVSE cards (`app.js`) and in-memory `set_schedule` update in `control.py`.
+
+## Phase 143 — Feeder Frequency (`frequency_hz`) & Power Factor (`power_factor`) Telemetry ✅
+- [x] Added `frequency_hz` and `power_factor` to `SystemSnapshot` (`shared/models.py`, `control_core.py`, `demo-sim.js`) and live `#power-quality-badge` display (`app.js`).
+
+## Phase 144 — Detailed `GET /api/health` Diagnostics (`v2.5.0`) ✅
+- [x] Enriched `GET /api/health` (`telemetry.py`) with `version`, `total_cycles`, `active_evses`, and `active_scenario`.
+
+## Phase 145 — Clear OCPP 1.6J Console (`DELETE /api/ocpp/logs`) ✅
+- [x] Added `DELETE /api/ocpp/logs` (`telemetry.py`, `demo-sim.js`) and **Clear** button (`index.html`, `audit.js`).
+
+## Phase 146 — Charging Sessions CSV Export (`GET /api/sessions/export`) ✅
+- [x] Added `GET /api/sessions/export` (`telemetry.py`, `demo-sim.js`) and **Sessions CSV** download link in `Audit & Sessions`.
+
+## Phase 147–148 — `v2.5.0` Cache-Busting & Bilingual `i18n.js` (`EN / TR`) ✅
+- [x] Bumped static script versions to `?v=2.5.0` (`index.html`) and added `btn_sessions_csv` / `btn_clear_ocpp` (`i18n.js`).
+
+## Phase 149–151 — Test Suite (`tests/test_phases_142_151.py`), `PLAN.md` Sync & Git Push ✅
+- [x] Added `tests/test_phases_142_151.py`, synced `PLAN.md` & `README.md`, verified with `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

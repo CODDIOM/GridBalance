@@ -451,6 +451,8 @@ class ControlCoreState:
             effective_feeder_limit_a=effective_limit_a,
             voltage_v=round(self.voltage_v, 1),
             grid_quality_status=self._grid_quality_status(),
+            frequency_hz=round(50.0 - max(0.0, (400.0 - self.voltage_v) * 0.005), 2),
+            power_factor=0.98,
             transformer_temp_c=round(self.transformer_temp_c, 1),
             safety_margin_a=self.safety_margin_a,
             base_load_a=round(self.base_load_a, 2),

@@ -52,7 +52,7 @@ function updateDashboard(snap, skipChart = false) {
   if (pqb) {
     const gqs = snap.grid_quality_status || (v < 380 ? "sag_derating" : v > 415 ? "swell_warning" : "nominal");
     const label = gqs === "sag_derating" ? "SAG DERATING" : gqs === "swell_warning" ? "SWELL WARN" : "NOMINAL";
-    pqb.textContent = `${v.toFixed(0)} V · 50.0 Hz · ${label}`;
+    pqb.textContent = `${v.toFixed(0)} V · ${(snap.frequency_hz || 50.0).toFixed(2)} Hz · PF ${(snap.power_factor || 0.98).toFixed(2)} · ${label}`;
     pqb.style.color = gqs === "nominal" ? "var(--teal)" : gqs === "sag_derating" ? "var(--red)" : "var(--amber)";
   }
   const solarLabel = document.getElementById("solar-label");
@@ -228,7 +228,7 @@ function updateDashboard(snap, skipChart = false) {
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions">${presetSelect}${plugBtn}${netBtn}${phaseBtn}${prioBtn}${urgentBtn}${v2gBtn}${ocppRemoteBtn}${resetBtn}${faultBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <div class="evse-actions">${presetSelect}${plugBtn}${netBtn}${phaseBtn}${prioBtn}${urgentBtn}<button onclick="toggleTargetSoC('${e.evse_id}', ${targetSoc >= 95 ? 80 : 100})">Target ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${resetBtn}${faultBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
         </div>
       `;
     })
@@ -290,6 +290,7 @@ const postJSON = (url, data) => fetch(url, { method: "POST", headers: { "Content
 const injectFault = (evseId, active) => fetch(`/api/evse/${evseId}/fault?active=${active}`, { method: "POST" });
 const toggleAutoBess = () => fetch(`/api/bess/auto?enabled=${!Boolean(window._autoBessEnabled)}`, { method: "POST" });
 const toggleAutoThermal = () => fetch(`/api/derating/auto?enabled=${!Boolean(window._autoThermalEnabled)}`, { method: "POST" });
+const toggleTargetSoC = (evseId, targetSoc) => postJSON(`/api/evse/${evseId}/action`, { action: "set_schedule", target_soc_pct: targetSoc });
 const autoBalancePhases = () => fetch("/api/phases/auto-balance", { method: "POST" });
 const setDerating = (temp) => postJSON("/api/derating", { transformer_temp_c: Number(temp) });
 const setSolar = (amps) => postJSON("/api/solar", { solar_generation_a: Number(amps) });
