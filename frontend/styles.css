@@ -1,24 +1,26 @@
 :root {
-  --bg: #0b1120;
-  --topbar: #0f172a;
-  --surface: #0f172a;
-  --card: #111827;
-  --border: #1e293b;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --teal: #14b8a6;
-  --blue: #38bdf8;
-  --amber: #f97316;
-  --red: #ef4444;
+  --bg: #f4f7fb;
+  --topbar: rgba(255, 255, 255, 0.86);
+  --surface: #f8fafc;
+  --card: rgba(255, 255, 255, 0.96);
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --teal: #0d9488;
+  --blue: #0284c7;
+  --amber: #ea580c;
+  --red: #dc2626;
   --slate: #64748b;
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.07);
 }
 
 :root[data-theme="light"] {
-  --bg: #eef2f7;
-  --topbar: rgba(255, 255, 255, 0.92);
-  --surface: #f1f5f9;
-  --card: #ffffff;
-  --border: #dbe3ee;
+  --bg: #f4f7fb;
+  --topbar: rgba(255, 255, 255, 0.86);
+  --surface: #f8fafc;
+  --card: rgba(255, 255, 255, 0.96);
+  --border: #e2e8f0;
   --text: #0f172a;
   --muted: #64748b;
   --teal: #0d9488;
@@ -37,7 +39,9 @@
 body {
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
-  background-image: radial-gradient(ellipse 80% 40% at 50% -10%, rgba(13, 148, 136, 0.08), transparent);
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% -5%, rgba(20, 184, 166, 0.1), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 88% 0%, rgba(56, 189, 248, 0.1), transparent 70%);
   color: var(--text);
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
@@ -47,13 +51,19 @@ body {
 }
 
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   justify-content: space-between;
   align-items: center;
   width: 100%;
   padding: 0.65rem clamp(0.85rem, 2vw, 2rem);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.9);
   background: var(--topbar);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
   flex-wrap: wrap;
   gap: 0.65rem;
 }
@@ -589,12 +599,13 @@ body {
 }
 
 .ocpp-pre {
-  background: #0b1120;
+  background: #f1f5f9;
+  border: 1px solid var(--border);
   padding: 0.9rem;
   border-radius: 8px;
   font-size: 0.78rem;
   overflow-x: auto;
-  color: var(--teal);
+  color: #0f172a;
 }
 
 .stress-summary {
@@ -1351,4 +1362,65 @@ button.badge:hover, select.badge:hover {
 
 .inline-advanced {
   margin: 0.4rem 0 0.6rem;
+}
+
+/* --- v3.12.0 Pure Light Theme Polish & Smooth Animations --- */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes floatIcon {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+.brand-icon {
+  animation: floatIcon 3.6s ease-in-out infinite;
+}
+
+.view-section:not(.hidden) {
+  animation: fadeSlideUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card, .kpi-card, .evse-card {
+  box-shadow: var(--shadow-sm);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 220ms ease;
+}
+
+.card:hover, .kpi-card:hover, .evse-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: rgba(13, 148, 136, 0.35);
+}
+
+.nav-tab, .btn-mode, .btn-theme, .badge.action-link, .badge.action-btn, .filter-pill {
+  transition: transform 160ms ease, background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.nav-tab:active, .btn-mode:active, .badge.action-btn:active, .badge.action-link:active {
+  transform: scale(0.97);
+}
+
+.nav-tab.active {
+  background: linear-gradient(135deg, #0d9488, #0284c7);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+}
+
+.soc-fill, .gauge-fill {
+  transition: width 450ms cubic-bezier(0.22, 1, 0.36, 1),
+              stroke-dashoffset 450ms cubic-bezier(0.22, 1, 0.36, 1),
+              stroke 250ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

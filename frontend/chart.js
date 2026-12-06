@@ -59,17 +59,16 @@ const feederChart = new Chart(ctx, {
       y: { min: 0, max: 170, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
     },
     plugins: {
-      legend: { labels: { color: "#cbd5e1", boxWidth: 14, font: { size: 11 } } },
+      legend: { labels: { color: "#475569", boxWidth: 14, font: { size: 11 } } },
     },
   },
 });
 
-function applyTheme(theme) {
-  document.documentElement.setAttribute("data-theme", theme);
-  const btn = document.getElementById("btn-theme");
-  if (btn) btn.innerHTML = theme === "light" ? "&#9790; Dark" : "&#9728; Light";
-  const gridColor = theme === "light" ? "#e2e8f0" : "#1e293b";
-  const tickColor = theme === "light" ? "#475569" : "#94a3b8";
+function applyTheme() {
+  document.documentElement.setAttribute("data-theme", "light");
+  localStorage.setItem("gridbalance-theme", "light");
+  const gridColor = "#e2e8f0";
+  const tickColor = "#475569";
   feederChart.options.scales.x.grid.color = gridColor;
   feederChart.options.scales.y.grid.color = gridColor;
   feederChart.options.scales.x.ticks.color = tickColor;
@@ -93,19 +92,19 @@ const evseBarChart = barCanvas
       data: {
         labels: ["EVSE-1", "EVSE-2", "EVSE-3", "EVSE-4"],
         datasets: [
-          { label: "Actual (A)", data: [0, 0, 0, 0], backgroundColor: "#14b8a6", borderRadius: 4 },
-          { label: "OCPP Cap (A)", data: [32, 32, 32, 32], backgroundColor: "rgba(56, 189, 248, 0.35)", borderRadius: 4 },
+          { label: "Actual (A)", data: [0, 0, 0, 0], backgroundColor: "#0d9488", borderRadius: 6 },
+          { label: "OCPP Cap (A)", data: [32, 32, 32, 32], backgroundColor: "rgba(2, 132, 199, 0.25)", borderRadius: 6 },
         ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: { duration: 200 },
+        animation: { duration: 350 },
         scales: {
-          x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
-          y: { min: 0, max: 35, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+          x: { ticks: { color: "#475569" }, grid: { color: "#e2e8f0" } },
+          y: { min: 0, max: 35, ticks: { color: "#475569" }, grid: { color: "#e2e8f0" } },
         },
-        plugins: { legend: { labels: { color: "#cbd5e1", boxWidth: 12, font: { size: 11 } } } },
+        plugins: { legend: { labels: { color: "#475569", boxWidth: 12, font: { size: 11 } } } },
       },
     })
   : null;
@@ -114,14 +113,11 @@ function updateEvseBarChart(evses) {
   if (!evseBarChart) return;
   evseBarChart.data.datasets[0].data = evses.map((e) => e.current_a);
   evseBarChart.data.datasets[1].data = evses.map((e) => e.allocated_limit_a);
-  evseBarChart.update("none");
+  evseBarChart.update();
 }
 
 function toggleTheme() {
-  const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-  const next = current === "light" ? "dark" : "light";
-  localStorage.setItem("gridbalance-theme", next);
-  applyTheme(next);
+  applyTheme("light");
 }
 
-applyTheme(localStorage.getItem("gridbalance-theme") || "light");
+applyTheme("light");

@@ -606,6 +606,9 @@
 ## Phase 223–225 — `v3.11.0` Cache-Busting, Tests (`tests/test_phases_221_225.py`) & Git Push ✅
 - [x] Bumped `/api/health`, `/api/summary`, `/api/export/ocpp`, and `?v=3.11.0` (`index.html`), added `tests/test_phases_221_225.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 226–228 — Pure Light Theme, Glassmorphic Topbar & Smooth Animations (`v3.12.0`) ✅
+- [x] Removed dark mode toggle (`index.html`), enforced crisp Light Theme (`styles.css`, `chart.js`), added sticky glassmorphic `.topbar`, `@keyframes fadeSlideUp` view/card entrances, hover elevation, smooth progress/gauge transitions, and `prefers-reduced-motion` support.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

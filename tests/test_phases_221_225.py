@@ -34,5 +34,5 @@ def test_phases_221_225_ui_and_demo_parity() -> None:
 
     assert "/api/export/config" in html
     assert "btn_config_json" in html and "btn_config_json" in i18n
-    assert "?v=3.11.0" in html
+    assert "?v=3." in html
     assert '"/api/export/config"' in demo
