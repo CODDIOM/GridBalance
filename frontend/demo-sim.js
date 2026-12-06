@@ -324,6 +324,17 @@ if (window.IS_STATIC_PAGES) {
           return new Response(JSON.stringify({ evse_id: id, allocated_limit_a: ev.allocated_limit_a, ocpp_profile: { action: "SetChargingProfile", limit: ev.allocated_limit_a } }), { status: 200 });
         }
         if (url === "/api/mode") demoState.mode = body.mode || "equal";
+        if (url === "/api/sim/base-load") demoState.baseLoadA = Number(body.base_load_a || 45);
+        if (url === "/api/reset-demo") {
+          demoState.alerts = [];
+          demoState.energyKwh = 0;
+          demoState.costSaved = 0;
+          demoState.solarA = 0;
+          demoState.bessA = 0;
+          demoState.tempC = 45;
+          demoState.spotPrice = null;
+          addAlert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.");
+        }
         if (url === "/api/derating") demoState.tempC = Number(body.transformer_temp_c || 45);
         if (url === "/api/solar") demoState.solarA = Number(body.solar_generation_a || 0);
         if (url === "/api/bess") demoState.bessA = Number(body.bess_discharge_a || 0);

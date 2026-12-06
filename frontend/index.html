@@ -184,12 +184,15 @@
             <button id="tab-btn-scenarios" class="deck-tab active" data-i18n="tab_scenarios" onclick="switchControlTab('scenarios')">Scenarios &amp; Stress Test</button>
             <button id="tab-btn-der" class="deck-tab" data-i18n="tab_der" onclick="switchControlTab('der')">DER &amp; Thermal Controls</button>
           </div>
-          <select id="sim-speed-select" class="badge select-badge" onchange="setSimSpeed(this.value)">
-            <option value="1">Sim: 1x</option>
-            <option value="2">Sim: 2x</option>
-            <option value="5">Sim: 5x</option>
-            <option value="paused">Sim: Pause</option>
-          </select>
+          <div class="toolbar-actions">
+            <select id="sim-speed-select" class="badge select-badge" onchange="setSimSpeed(this.value)">
+              <option value="1">Sim: 1x</option>
+              <option value="2">Sim: 2x</option>
+              <option value="5">Sim: 5x</option>
+              <option value="paused">Sim: Pause</option>
+            </select>
+            <button class="badge action-btn" onclick="resetDemo()">&#8635; Reset</button>
+          </div>
         </div>
 
         <div id="tab-panel-scenarios" class="deck-panel">
@@ -199,6 +202,11 @@
             <button onclick="triggerScenario('hvac_surge')">HVAC Surge (60 A)</button>
             <button onclick="triggerScenario('floor_6a_test')">6 A Floor Test (80 A)</button>
             <button class="btn-stress" onclick="triggerScenario('stress_test_60s')">&#9654; Run 60s Stress Test</button>
+          </div>
+          <div class="slider-item" style="margin-top:0.75rem;">
+            <div class="slider-head"><span>Building Base Load</span><strong id="base-slider-label">45.0 A</strong></div>
+            <input id="base-slider" type="range" min="10" max="95" value="45" step="5"
+                   style="accent-color:#0284c7;" onchange="setBaseLoad(this.value)" />
           </div>
           <div id="stress-stepper" class="stress-stepper hidden">
             <span id="step-1" class="step-pill">0s Idle (45A)</span>

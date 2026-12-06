@@ -185,10 +185,13 @@ class VirtualEVSEAgent:
             status = EVSEStatus.PAUSED_BY_LB
             current_a = 0.0
         else:
+            from shared.config import bms_taper_cap_a
+
             status = EVSEStatus.CHARGING
+            bms_cap = bms_taper_cap_a(self.soc_pct)
             current_a = max(
                 GRID_CONFIG.evse_min_current_a,
-                min(GRID_CONFIG.evse_max_current_a, effective_limit),
+                min(GRID_CONFIG.evse_max_current_a, effective_limit, bms_cap),
             )
             # Increment SoC based on 1-phase or 3-phase power (scaled for demo visibility)
             power_kw = self._compute_power_kw(current_a)

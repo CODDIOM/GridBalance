@@ -52,6 +52,10 @@ function updateDashboard(snap, skipChart = false) {
     document.getElementById("phase-l2").textContent = `${snap.phase_loads_a.L2.toFixed(1)} A`;
     document.getElementById("phase-l3").textContent = `${snap.phase_loads_a.L3.toFixed(1)} A`;
   }
+  const bsl = document.getElementById("base-slider-label");
+  const bs = document.getElementById("base-slider");
+  if (bsl) bsl.textContent = `${snap.base_load_a.toFixed(1)} A`;
+  if (bs) bs.value = snap.base_load_a;
 
   const netBase = snap.net_base_load_a !== undefined ? snap.net_base_load_a : snap.base_load_a;
   const basePct = Math.min(100, (netBase / snap.feeder_limit_a) * 100);
@@ -384,6 +388,18 @@ async function setSimSpeed(val) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ speed_multiplier, paused }),
   });
+}
+
+async function setBaseLoad(val) {
+  await fetch("/api/sim/base-load", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ base_load_a: Number(val) }),
+  });
+}
+
+async function resetDemo() {
+  await fetch("/api/reset-demo", { method: "POST" });
 }
 
 async function refreshSessions() {

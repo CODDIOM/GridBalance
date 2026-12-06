@@ -131,11 +131,15 @@ class LoadBalancer:
             for p in PHASES
         }
 
+        from shared.config import bms_taper_cap_a
+
+        caps = {e.evse_id: min(max_a, bms_taper_cap_a(e.soc_pct)) for e in active}
+
         while True:
             unsaturated = [
                 e
                 for e in active
-                if result[e.evse_id] < max_a - 1e-6
+                if result[e.evse_id] < caps[e.evse_id] - 1e-6
                 and min(rem[p] for p in evse_phases(e)) > 0.05
             ]
             if not unsaturated:
@@ -159,7 +163,7 @@ class LoadBalancer:
             for e in unsaturated:
                 phases = evse_phases(e)
                 step_rate = min(rem_snapshot[p] / phase_weights[p] for p in phases)
-                grant = min(weights[e.evse_id] * step_rate, max_a - result[e.evse_id])
+                grant = min(weights[e.evse_id] * step_rate, caps[e.evse_id] - result[e.evse_id])
                 if grant > 0.0:
                     result[e.evse_id] += grant
                     for p in phases:

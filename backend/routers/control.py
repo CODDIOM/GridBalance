@@ -245,14 +245,32 @@ def reset_evse(request: Request, evse_id: str, reset_type: str = "Soft") -> dict
     return {"status": "Accepted", "ocpp": ocpp_cmd}
 
 
-@router.post("/api/tariff/spot")
-def set_spot_tariff(request: Request, req: SpotTariffRequest) -> dict:
+class BaseLoadRequest(BaseModel):
+    base_load_a: float
+
+
+@router.post("/api/sim/base-load", dependencies=[Depends(require_api_key)])
+def set_base_load(request: Request, req: BaseLoadRequest) -> dict:
     core = request.app.state.core
-    if req.spot_price_tl is None:
-        core.spot_price_override_tl = None
-        core.add_alert("info", "tariff", "Restored automatic ToU tariff schedule.")
-    else:
-        core.spot_price_override_tl = round(max(0.1, min(25.0, req.spot_price_tl)), 2)
-        core.add_alert("info", "tariff", f"Dynamic spot tariff active: {core.spot_price_override_tl:.2f} TL/kWh.")
-    tier, rate = core._tou_tariff()
-    return {"tariff_tier": tier, "tariff_rate_per_kwh": rate}
+    val = round(max(5.0, min(95.0, req.base_load_a)), 1)
+    core.base_load_a = val
+    core._send_sim_action({"type": "set_base_load", "base_load_a": val})
+    core.add_alert("info", "operator", f"Building base load adjusted to {val:.1f} A.")
+    core.run_control_cycle()
+    return {"base_load_a": val}
+
+
+@router.post("/api/reset-demo", dependencies=[Depends(require_api_key)])
+def reset_demo(request: Request) -> dict:
+    core = request.app.state.core
+    core.alerts.clear()
+    core.kpis = type(core.kpis)()
+    core.total_energy_kwh = 0.0
+    core.estimated_cost_saved_tl = 0.0
+    core.peak_shaved_a = 0.0
+    core.spot_price_override_tl = None
+    core.solar_generation_a = 0.0
+    core.bess_discharge_a = 0.0
+    core.transformer_temp_c = 45.0
+    core.add_alert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.")
+    return {"status": "reset"}

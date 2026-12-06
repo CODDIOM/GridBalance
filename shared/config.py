@@ -41,3 +41,17 @@ def topic_evse_status(evse_id: str) -> str:
 def three_phase_kw(current_a: float, voltage_v: float = GRID_CONFIG.voltage_v) -> float:
     """Compute 3-phase active power in kW: P = sqrt(3) * V_LL * I / 1000."""
     return round((1.7320508075688772 * voltage_v * current_a) / 1000.0, 2)
+
+
+def bms_taper_cap_a(soc_pct: float) -> float:
+    """CC/CV onboard charger taper: 32 A <= 80% SoC, linear taper to 6 A at 100% SoC."""
+    if soc_pct <= 80.0:
+        return GRID_CONFIG.evse_max_current_a
+    ratio = min(1.0, max(0.0, (soc_pct - 80.0) / 20.0))
+    return round(
+        max(
+            GRID_CONFIG.evse_min_current_a,
+            GRID_CONFIG.evse_max_current_a - ratio * (GRID_CONFIG.evse_max_current_a - GRID_CONFIG.evse_min_current_a),
+        ),
+        1,
+    )

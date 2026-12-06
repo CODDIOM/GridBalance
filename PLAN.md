@@ -341,6 +341,17 @@
 ## Phase 100 — `v2.0.0` Capstone Release & Green CI Verification ✅
 - [x] Publish `v2.0.0` GitHub Release on `CODDIOM/GridBalance` and confirm green CI & GitHub Pages deployment.
 
+---
+
+## Phase 102 — CC/CV Battery BMS Taper & Headroom Reclamation ✅
+- [x] Added `bms_taper_cap_a(soc_pct)` (`32 A` $\le 80\%$ SoC, linear taper to `6 A` at `100%` SoC) in `shared/config.py`, `simulators/evse_agent.py`, and `backend/load_balancer.py` so unused taper current is automatically reclaimed for lower-SoC EVs.
+
+## Phase 103 — Live Base-Load Slider & One-Click Demo Reset ✅
+- [x] Added `POST /api/sim/base-load` & `POST /api/reset-demo` (cleaning duplicate `/api/tariff/spot` in `backend/routers/control.py`), wired UI controls in `frontend/index.html` & `frontend/app.js`, and synced `frontend/demo-sim.js`.
+
+## Phase 104 — Advanced Feature & Taper Verification Suite ✅
+- [x] Added `tests/test_advanced_features.py` verifying CC/CV taper reclamation, `/api/sim/base-load`, `/api/reset-demo`, and GitHub Pages parity.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
