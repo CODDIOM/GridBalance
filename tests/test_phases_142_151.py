@@ -60,7 +60,7 @@ def test_phases_142_151_ui_and_demo_parity() -> None:
 
     assert "/api/sessions/export" in html
     assert "clearOcppLogs" in html
-    assert "?v=2.5.0" in html or "?v=2.6.0" in html or "?v=2.7.0" in html
+    assert "?v=2.5.0" in html or "?v=2.6.0" in html or "?v=2.7.0" in html or "?v=2.8.0" in html
     assert "toggleTargetSoC" in app_js
     assert "power_factor" in app_js
     assert "clearOcppLogs" in audit_js

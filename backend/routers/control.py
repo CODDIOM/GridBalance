@@ -438,3 +438,20 @@ def bulk_evse_action(request: Request, action: str = "plug") -> dict:
     core.add_alert("info", "fleet", f"Bulk fleet action '{action}' applied to all {len(core.evses)} EVSEs.")
     core.run_control_cycle()
     return {"action": action, "evse_count": len(core.evses)}
+
+
+@router.post("/api/evse/{evse_id}/availability", dependencies=[Depends(require_api_key)])
+def change_evse_availability(request: Request, evse_id: str, type: str = "Operative") -> dict:
+    core = request.app.state.core
+    inop = type.lower() == "inoperative"
+    if evse_id in core.evses:
+        ev = core.evses[evse_id]
+        ev.status = EVSEStatus.OFFLINE if inop else (EVSEStatus.CHARGING if ev.connected_vehicle else EVSEStatus.IDLE)
+        if inop:
+            ev.current_a = 0.0
+            ev.power_kw = 0.0
+    ocpp_cmd = {"action": "ChangeAvailability", "connectorId": 1, "type": "Inoperative" if inop else "Operative"}
+    core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "ChangeAvailability", ocpp_cmd)
+    core.run_control_cycle()
+    return {"status": "Accepted", "evse_id": evse_id, "type": ocpp_cmd["type"]}

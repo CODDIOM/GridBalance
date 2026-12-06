@@ -35,6 +35,27 @@ def health(request: Request) -> dict:
     }
 
 
+@router.get("/api/summary")
+def get_summary(request: Request) -> dict:
+    core = request.app.state.core
+    snap = core.run_control_cycle()
+    analytics = core.get_analytics()
+    return {
+        "version": "2.8.0",
+        "active_scenario": snap.active_scenario,
+        "allocation_mode": snap.allocation_mode.value,
+        "feeder_limit_a": snap.feeder_limit_a,
+        "effective_feeder_limit_a": snap.effective_feeder_limit_a,
+        "managed_total_a": snap.managed_total_a,
+        "managed_power_kw": snap.managed_power_kw,
+        "unmanaged_power_kw": snap.unmanaged_power_kw,
+        "exceedance_pct": snap.kpis.exceedance_pct,
+        "co2_avoided_kg": analytics["co2_avoided_kg"],
+        "estimated_cost_saved_tl": analytics["estimated_cost_saved_tl"],
+        "active_chargers": analytics["active_chargers"],
+    }
+
+
 @router.get("/api/snapshot")
 def get_snapshot(request: Request) -> SystemSnapshot:
     return request.app.state.core.run_control_cycle()

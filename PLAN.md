@@ -507,6 +507,15 @@
 ## Phase 160–161 — `v2.7.0` Cache-Busting, `i18n.js`, Tests (`tests/test_phases_157_161.py`) & Git Sync ✅
 - [x] Bumped `?v=2.7.0`, added `btn_get_config` / `btn_plug_all` / `btn_unplug_all` (`i18n.js`), verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 162 — OCPP 1.6J `ChangeAvailability` (`Operative / Inoperative`) ✅
+- [x] Added `POST /api/evse/{evse_id}/availability` (`control.py`, `demo-sim.js`) with OCPP console logging and offline/restore state handling.
+
+## Phase 163 — Live Executive KPI Summary Endpoint (`GET /api/summary`) ✅
+- [x] Added `GET /api/summary` (`telemetry.py`, `demo-sim.js`) and **Summary JSON** link in `Alert & Audit Feed` (`index.html`).
+
+## Phase 164–166 — `v2.8.0` Cache-Busting, `README.md` Sync, Tests (`tests/test_phases_162_166.py`) & Git Sync ✅
+- [x] Bumped `?v=2.8.0`, added `btn_summary_json` (`i18n.js`), updated `README.md`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

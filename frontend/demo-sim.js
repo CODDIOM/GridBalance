@@ -463,6 +463,8 @@ if (window.IS_STATIC_PAGES) {
         }
         if (url.endsWith("/get-config")) { demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: url.split("/")[3], action: "GetConfiguration", payload: { MeterValueSampleInterval: 2, ChargeProfileMaxStackLevel: 3 } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
         if (url.startsWith("/api/evses/bulk")) { const plug = url.includes("action=plug"); demoState.evses.forEach((e) => { if (!plug) archiveSessionIfNeeded(e); e.connected_vehicle = plug; }); addAlert("info", "fleet", `Bulk ${plug ? "plug" : "unplug"} applied to all EVSEs.`); }
+        if (url.includes("/availability")) { const id = url.split("/")[3]; const inop = url.toLowerCase().includes("inoperative"); const ev = demoState.evses.find((x) => x.evse_id === id); if (ev) { ev.status = inop ? "offline" : (ev.connected_vehicle ? "charging" : "idle"); if (inop) { ev.current_a = 0; ev.power_kw = 0; } } demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "ChangeAvailability", payload: { type: inop ? "Inoperative" : "Operative" } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
+        if (url === "/api/summary") { return new Response(JSON.stringify({ version: "2.8.0", active_scenario: demoState.scenario, allocation_mode: demoState.mode, co2_avoided_kg: Number((demoState.energyKwh * 0.42).toFixed(2)), estimated_cost_saved_tl: Number(demoState.costSavedTl.toFixed(2)) }), { status: 200 }); }
         if (url.endsWith("/action")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
           if (ev) {

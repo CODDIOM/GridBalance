@@ -52,7 +52,7 @@ def test_phases_157_161_ui_and_demo_parity() -> None:
 
     assert "triggerOcppGetConfig" in html
     assert "bulkEvseAction" in html
-    assert "?v=2.7.0" in html
+    assert "?v=2.7.0" in html or "?v=2.8.0" in html
     assert "triggerOcppGetConfig" in audit_js
     assert "bulkEvseAction" in audit_js
     assert "trees)" in audit_js

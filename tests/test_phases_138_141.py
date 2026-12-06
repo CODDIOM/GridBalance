@@ -32,7 +32,7 @@ def test_auto_thermal_snapshot_and_ui_parity() -> None:
     i18n_js = (root / "frontend" / "i18n.js").read_text(encoding="utf-8")
 
     assert "btn-auto-thermal" in html
-    assert "?v=2.4.0" in html or "?v=2.5.0" in html or "?v=2.6.0" in html or "?v=2.7.0" in html
+    assert "?v=2.4.0" in html or "?v=2.5.0" in html or "?v=2.6.0" in html or "?v=2.7.0" in html or "?v=2.8.0" in html
     assert "?v=2.3.2" not in html
     assert "toggleAutoThermal" in app_js
     assert "auto_thermal_enabled" in demo_js
@@ -51,6 +51,6 @@ def test_frontend_js_syntax_and_docs_sync() -> None:
     readme = (root / "README.md").read_text(encoding="utf-8")
     slides = (root / "docs" / "SLIDES.md").read_text(encoding="utf-8")
     report = (root / "docs" / "FINAL_REPORT.md").read_text(encoding="utf-8")
-    assert "v2.4.0" in readme or "v2.5.0" in readme
+    assert "v2.4.0" in readme or "v2.5.0" in readme or "v2.8.0" in readme
     assert "v2.4.0" in slides
     assert "v2.4.0" in report
