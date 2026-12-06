@@ -426,6 +426,7 @@ if (window.IS_STATIC_PAGES) {
           return new Response(JSON.stringify({ status: "replaying", count: demoState.customDataset.length }), { status: 200 });
         }
         if (url.startsWith("/api/dataset/preset")) { demoState.presetDataset = url.includes("uci_kaggle_24h") ? "uci_kaggle_24h" : "istanbul_campus"; demoState.customDataset = null; demoState.datasetIdx = 0; demoState.scenario = "real_data_replay"; return new Response(JSON.stringify({ status: "replaying", dataset: demoState.presetDataset, count: 12 }), { status: 200 }); }
+        if (url.startsWith("/api/dataset/hour")) { const h = Math.max(0, Math.min(23, Number(new URLSearchParams(url.split("?")[1] || "").get("hour") || 12))); demoState.scenario = "real_data_replay"; demoState.datasetIdx = h % 12; demoState.datasetHour = `${String(h).padStart(2, "0")}:00`; return new Response(JSON.stringify({ status: "scrubbed", hour: demoState.datasetHour, dataset_index: demoState.datasetIdx }), { status: 200 }); }
         if (url === "/api/scenario") {
           demoState.scenario = body.scenario;
           demoState.scenarioStart = Date.now();

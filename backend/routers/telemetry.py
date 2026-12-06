@@ -110,6 +110,23 @@ def get_dataset_detail(dataset_id: str) -> dict:
     return json.loads(ds_path.read_text(encoding="utf-8"))
 
 
+@router.post("/api/dataset/hour", dependencies=[Depends(require_api_key)])
+def scrub_dataset_hour(request: Request, hour: int = 12) -> dict:
+    from backend.scenario_orchestrator import load_dataset_by_name
+
+    core = request.app.state.core
+    h = max(0, min(23, int(hour)))
+    if not core.dataset_samples:
+        core.dataset_samples = load_dataset_by_name("istanbul_campus")
+    target = f"{h:02d}:00"
+    idx = next((i for i, s in enumerate(core.dataset_samples) if str(s.get("hour", "")).startswith(f"{h:02d}")), h % max(1, len(core.dataset_samples)))
+    core.dataset_index = idx
+    core.dataset_hour = target
+    core.active_scenario = "real_data_replay"
+    core.run_control_cycle()
+    return {"status": "scrubbed", "hour": target, "dataset_index": idx}
+
+
 @router.get("/api/fleet/profiles")
 def get_fleet_profiles() -> dict:
     import json

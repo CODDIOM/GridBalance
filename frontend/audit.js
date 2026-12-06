@@ -182,7 +182,7 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT v2.6.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT v3.15.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
 }
 
@@ -232,6 +232,13 @@ async function resetSessionFilters() {
   if (eSel) eSel.value = "";
   if (sSel) sSel.value = "";
   await refreshSessions();
+}
+
+async function scrubDatasetHour(hour) {
+  const lbl = document.getElementById("scrubber-hour-label");
+  if (lbl) lbl.textContent = `${String(hour).padStart(2, "0")}:00`;
+  await fetch(`/api/dataset/hour?hour=${encodeURIComponent(hour)}`, { method: "POST" });
+  await updateSolarShareBadge();
 }
 
 async function updateSolarShareBadge() {

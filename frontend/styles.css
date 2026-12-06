@@ -1314,7 +1314,8 @@ button.badge:hover, select.badge:hover {
 
 @media print {
   body { background: #fff !important; color: #0f172a !important; }
-  .topbar-controls, .main-nav, .filter-bar, .toolbar-actions, .control-deck, .evse-actions {
+  .topbar { position: static !important; box-shadow: none !important; backdrop-filter: none !important; }
+  .topbar-controls, .main-nav, .filter-bar, .toolbar-actions, .control-deck, .evse-actions, .time-scrubber-bar {
     display: none !important;
   }
   .view-section.hidden { display: block !important; }
@@ -1443,4 +1444,35 @@ button.badge:hover, select.badge:hover {
 .epdk-live-strip .phase-pill {
   background: linear-gradient(135deg, rgba(13, 148, 136, 0.08), rgba(2, 132, 199, 0.06));
   border-color: rgba(13, 148, 136, 0.28);
+}
+
+.time-scrubber-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.45rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.76rem;
+}
+
+.time-scrubber-bar label {
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.time-scrubber-bar input[type="range"] {
+  flex: 1;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+
+.time-scrubber-bar strong {
+  font-family: "JetBrains Mono", monospace;
+  color: var(--teal);
+  min-width: 3.1rem;
+  text-align: right;
 }
