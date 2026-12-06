@@ -238,9 +238,11 @@ async function updateSolarShareBadge() {
   try {
     const res = await fetch("/api/summary");
     const el = document.getElementById("bill-solar-share");
-    if (res.ok && el) {
+    const fs = document.getElementById("bill-fleet-soc");
+    if (res.ok) {
       const s = await res.json();
-      el.textContent = `${Number(s.solar_share_pct || 0).toFixed(1)}%`;
+      if (el) el.textContent = `${Number(s.solar_share_pct || 0).toFixed(1)}%`;
+      if (fs) fs.textContent = `${Number(s.avg_soc_pct || 0).toFixed(1)}% (${s.ready_evs || 0} ready)`;
     }
   } catch (_) {}
 }

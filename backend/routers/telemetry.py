@@ -43,8 +43,11 @@ def get_summary(request: Request) -> dict:
     snap = core.run_control_cycle()
     analytics = core.get_analytics()
     gross_load_a = max(0.1, snap.base_load_a + snap.managed_ev_load_a)
+    conn_evs = [e for e in snap.evses if e.connected_vehicle]
+    avg_soc = round(sum(e.soc_pct for e in conn_evs) / max(1, len(conn_evs)), 1) if conn_evs else 0.0
+    ready_evs = sum(1 for e in conn_evs if e.soc_pct >= e.target_soc_pct)
     return {
-        "version": "3.4.0",
+        "version": "3.5.0",
         "active_scenario": snap.active_scenario,
         "dataset_hour": snap.dataset_hour,
         "allocation_mode": snap.allocation_mode.value,
@@ -56,6 +59,8 @@ def get_summary(request: Request) -> dict:
         "solar_kw": three_phase_kw(snap.solar_generation_a, snap.voltage_v),
         "net_base_kw": three_phase_kw(snap.net_base_load_a, snap.voltage_v),
         "solar_share_pct": round(min(100.0, (snap.solar_generation_a / gross_load_a) * 100.0), 1),
+        "avg_soc_pct": avg_soc,
+        "ready_evs": ready_evs,
         "exceedance_pct": snap.kpis.exceedance_pct,
         "co2_avoided_kg": analytics["co2_avoided_kg"],
         "estimated_cost_saved_tl": analytics["estimated_cost_saved_tl"],
@@ -110,6 +115,24 @@ def get_fleet_profiles() -> dict:
     ds_path = Path(__file__).resolve().parent.parent.parent / "data" / "istanbul_campus_dataset.json"
     data = json.loads(ds_path.read_text(encoding="utf-8"))
     return {"site_name": data.get("site_name"), "ev_fleet": data.get("ev_fleet", {})}
+
+
+@router.get("/api/solar/forecast")
+def get_solar_forecast(request: Request) -> dict:
+    import json
+    from pathlib import Path
+    from shared.config import three_phase_kw
+
+    core = request.app.state.core
+    ds_path = Path(__file__).resolve().parent.parent.parent / "data" / "istanbul_campus_dataset.json"
+    samples = json.loads(ds_path.read_text(encoding="utf-8")).get("samples", [])
+    idx = core.dataset_index % max(1, len(samples))
+    next_steps = [
+        {"hour": samples[(idx + i) % len(samples)]["hour"], "solar_a": samples[(idx + i) % len(samples)]["solar_a"], "solar_kw": three_phase_kw(samples[(idx + i) % len(samples)]["solar_a"], core.voltage_v)}
+        for i in range(3)
+    ] if samples else []
+    peak = max(samples, key=lambda s: s.get("solar_a", 0.0), default={"hour": "12:00", "solar_a": 27.4})
+    return {"peak_solar_hour": peak["hour"], "peak_solar_a": peak["solar_a"], "next_intervals": next_steps}
 
 
 @router.get("/api/snapshot")

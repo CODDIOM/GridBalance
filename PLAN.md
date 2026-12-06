@@ -561,6 +561,15 @@
 ## Phase 190–191 — `v3.4.0` Cache-Busting, Tests (`tests/test_phases_187_191.py`) & Git Sync ✅
 - [x] Bumped `?v=3.4.0`, added `tests/test_phases_187_191.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 192 — Real-World Solar PV Forecast (`GET /api/solar/forecast`) ✅
+- [x] Added `GET /api/solar/forecast` (`telemetry.py`, `demo-sim.js`) returning next-3 real PV irradiance intervals and peak solar hour (`12:00`, `27.4 A`) plus **Solar JSON** link (`index.html`).
+
+## Phase 193–194 — Fleet Readiness (`avg_soc_pct` & `ready_evs`) KPI ✅
+- [x] Added `avg_soc_pct` and `ready_evs` to `GET /api/summary` (`telemetry.py`, `demo-sim.js`) and `#bill-fleet-soc` KPI (`index.html`, `audit.js`, `i18n.js`).
+
+## Phase 195–196 — `v3.5.0` Cache-Busting, Tests (`tests/test_phases_192_196.py`) & Git Sync ✅
+- [x] Bumped `?v=3.5.0`, added `tests/test_phases_192_196.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

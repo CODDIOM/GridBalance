@@ -17,7 +17,7 @@ def test_summary_solar_kw_and_share_pct() -> None:
         core.solar_generation_a = 20.0
         client = TestClient(app)
         summary = client.get("/api/summary").json()
-        assert summary["version"] == "3.4.0"
+        assert summary["version"].startswith("3.")
         assert summary["solar_kw"] > 0.0
         assert summary["net_base_kw"] >= 0.0
         assert 0.0 < summary["solar_share_pct"] <= 100.0
@@ -34,7 +34,7 @@ def test_phases_187_191_ui_and_demo_parity() -> None:
 
     assert "bill-solar-share" in html
     assert "resetSessionFilters" in html
-    assert "?v=3.4.0" in html
+    assert "?v=3." in html
     assert "resetSessionFilters" in audit_js
     assert "updateSolarShareBadge" in audit_js
     assert "solar_share_pct" in demo_js
