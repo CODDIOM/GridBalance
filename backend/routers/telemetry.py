@@ -373,7 +373,7 @@ def get_system_kpis(request: Request) -> dict:
     snap = request.app.state.core.run_control_cycle()
     k = snap.kpis
     return {
-        "version": "3.20.0",
+        "version": "3.21.0",
         "targets": {
             "exceedance_pct": "<= 0.0%",
             "throttle_latency_ms": "< 2000 ms",
@@ -388,6 +388,21 @@ def get_system_kpis(request: Request) -> dict:
         },
         "all_targets_met": k.exceedance_pct == 0.0 and k.avg_throttle_latency_ms < 2000.0,
     }
+
+
+@router.get("/api/system/report")
+def get_system_report(request: Request) -> JSONResponse:
+    report = {
+        "version": "3.21.0",
+        "overview": get_system_overview(request),
+        "kpis": get_system_kpis(request),
+        "epdk_tariffs": get_epdk_tariffs(request),
+        "solar_forecast": get_solar_forecast(request),
+    }
+    return JSONResponse(
+        content=report,
+        headers={"Content-Disposition": "attachment; filename=gridbalance_executive_report.json"},
+    )
 
 
 @router.get("/api/export/audit")

@@ -633,6 +633,9 @@
 ## Phase 257–260 — KPI Compliance Endpoint (`GET /api/system/kpis`) & `v3.20.0` ✅
 - [x] Added `GET /api/system/kpis` (`telemetry.py`, `demo-sim.js`) and **KPI JSON** toolbar link (`index.html`, `i18n.js`), synced `README.md` & `docs/SLIDES.md` (`v3.20.0`, `110+` tests), bumped `?v=3.20.0`, added `tests/test_phases_257_260.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 261–264 — Executive JSON Bundle (`GET /api/system/report`) & `v3.21.0` ✅
+- [x] Added `GET /api/system/report` (`telemetry.py`, `demo-sim.js`) exporting `gridbalance_executive_report.json` (`overview`, `kpis`, `epdk_tariffs`, `solar_forecast`) plus **Report JSON** link (`index.html`, `i18n.js`), bumped `?v=3.21.0`, added `tests/test_phases_261_264.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
