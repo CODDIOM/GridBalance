@@ -205,7 +205,7 @@ class ControlCoreState:
         return "peak", self.tariff_rates["peak"]
 
     def get_forecast(self) -> dict:
-        eff_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c)
+        eff_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)
         net_base = max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a)
         return self.forecaster.predict(
             current_base_a=net_base,
@@ -233,10 +233,17 @@ class ControlCoreState:
             "per_evse": per_evse,
         }
 
+    def _grid_quality_status(self) -> str:
+        if self.voltage_v < 380.0:
+            return "sag_derating"
+        if self.voltage_v > 415.0:
+            return "swell_warning"
+        return "nominal"
+
     def get_analytics(self) -> dict:
         sessions = self.db.list_sessions(limit=100)
         evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
-        effective_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c)
+        effective_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)
         phase_util = {
             p: round(
                 min(
@@ -254,7 +261,9 @@ class ControlCoreState:
             "peak_shaved_kw": three_phase_kw(self.peak_shaved_a, self.voltage_v),
             "feeder_load_factor_pct": round(min(100.0, (managed_total / max(1.0, effective_limit)) * 100.0), 1),
             "active_chargers": sum(1 for e in evse_list if e.status == EVSEStatus.CHARGING),
+            "grid_quality_status": self._grid_quality_status(),
             "total_energy_kwh": round(self.total_energy_kwh, 3),
+            "co2_avoided_kg": round(self.total_energy_kwh * 0.42, 2),
             "estimated_cost_saved_tl": round(self.estimated_cost_saved_tl, 2),
             "phase_utilization_pct": phase_util,
             "active_sessions": sum(1 for s in sessions if s.get("status") == "active"),
@@ -268,7 +277,7 @@ class ControlCoreState:
             "site_config": {
                 "site_id": GRID_CONFIG.site_id,
                 "feeder_limit_a": GRID_CONFIG.feeder_limit_a,
-                "effective_feeder_limit_a": self.load_balancer.effective_feeder_limit(self.transformer_temp_c),
+                "effective_feeder_limit_a": self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v),
                 "safety_margin_a": self.safety_margin_a,
                 "allocation_mode": self.allocation_mode.value,
                 "tariff_rates": self.tariff_rates,
@@ -284,7 +293,7 @@ class ControlCoreState:
         net_base = max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a)
         actual_ev = sum(e.current_a for e in evse_list)
         managed_total = net_base + actual_ev
-        eff_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c)
+        eff_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)
         headroom = max(0.0, eff_limit - net_base - self.safety_margin_a)
         lines = [
             "# HELP gridbalance_feeder_managed_a Total managed feeder current in Amperes",
@@ -317,7 +326,7 @@ class ControlCoreState:
         self._check_heartbeats()
 
         evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
-        effective_limit_a = self.load_balancer.effective_feeder_limit(self.transformer_temp_c)
+        effective_limit_a = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)
         v2g_total_a = round(
             sum(
                 e.v2g_discharge_a
@@ -418,6 +427,7 @@ class ControlCoreState:
             feeder_limit_a=GRID_CONFIG.feeder_limit_a,
             effective_feeder_limit_a=effective_limit_a,
             voltage_v=round(self.voltage_v, 1),
+            grid_quality_status=self._grid_quality_status(),
             transformer_temp_c=round(self.transformer_temp_c, 1),
             safety_margin_a=self.safety_margin_a,
             base_load_a=round(self.base_load_a, 2),

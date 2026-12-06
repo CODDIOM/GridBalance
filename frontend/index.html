@@ -82,7 +82,10 @@
         <div class="card feeder-card">
           <div class="card-header">
             <h2 data-i18n="feeder_title">100 A Building Feeder</h2>
-            <span id="scenario-badge" class="badge">daytime_peak</span>
+            <div class="toolbar-actions">
+              <span id="power-quality-badge" class="badge">400 V · 50.0 Hz · NOMINAL</span>
+              <span id="scenario-badge" class="badge">daytime_peak</span>
+            </div>
           </div>
           <div class="feeder-readout">
             <div class="radial-gauge-wrap">
@@ -318,6 +321,7 @@
           <div><span data-i18n="bill_energy_lbl">Total Energy</span>: <strong id="bill-energy">0.000 kWh</strong></div>
           <div><span data-i18n="bill_cost_lbl">Session Cost</span>: <strong id="bill-cost">0.00 TL</strong></div>
           <div><span data-i18n="bill_saved_lbl">Peak Savings</span>: <strong id="bill-saved" style="color:var(--teal);">0.00 TL</strong></div>
+          <div><span data-i18n="bill_co2_lbl">CO₂ Avoided</span>: <strong id="bill-co2" style="color:var(--teal);">0.00 kg</strong></div>
         </div>
         <div style="overflow-x:auto;">
           <table class="sessions-table">

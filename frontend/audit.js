@@ -134,9 +134,11 @@ async function refreshSessions() {
       const be = document.getElementById("bill-energy");
       const bc = document.getElementById("bill-cost");
       const bs = document.getElementById("bill-saved");
+      const bco2 = document.getElementById("bill-co2");
       if (be) be.textContent = `${Number(b.total_energy_kwh || 0).toFixed(3)} kWh`;
       if (bc) bc.textContent = `${Number(b.total_session_cost_tl || 0).toFixed(2)} TL`;
       if (bs) bs.textContent = `${Number(b.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
+      if (bco2) bco2.textContent = `${(Number(b.total_energy_kwh || 0) * 0.42).toFixed(2)} kg`;
     }
     const rows = await res.json();
     const tbody = document.getElementById("sessions-tbody");

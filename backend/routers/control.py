@@ -37,6 +37,8 @@ class EVSEActionRequest(BaseModel):
 class RemoteStartRequest(BaseModel):
     idTag: str = "RFID-DEMO-01"
     connectorId: int = 1
+    vehicle_model: Optional[str] = None
+    initial_soc: Optional[float] = None
 
 
 class SpotTariffRequest(BaseModel):
@@ -65,7 +67,7 @@ class SimSpeedRequest(BaseModel):
 def set_derating(request: Request, req: DeratingRequest) -> dict:
     core = request.app.state.core
     core.transformer_temp_c = max(20.0, min(105.0, req.transformer_temp_c))
-    eff = core.load_balancer.effective_feeder_limit(core.transformer_temp_c)
+    eff = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
     if core.transformer_temp_c > 65.0:
         core.add_alert(
             "warning",
@@ -208,14 +210,23 @@ def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
 @router.post("/api/evse/{evse_id}/remote-start")
 def remote_start_transaction(request: Request, evse_id: str, req: RemoteStartRequest) -> dict:
     core = request.app.state.core
-    core._send_sim_action({"type": "plug", "evse_id": evse_id})
+    plug_payload: dict = {"type": "plug", "evse_id": evse_id}
+    if req.initial_soc is not None:
+        soc = round(max(5.0, min(95.0, req.initial_soc)), 1)
+        plug_payload["soc_pct"] = soc
+        if evse_id in core.evses:
+            core.evses[evse_id].soc_pct = soc
+            core.evses[evse_id].connected_vehicle = True
+    core._send_sim_action(plug_payload)
     ocpp_cmd = {
         "action": "RemoteStartTransaction",
         "connectorId": req.connectorId,
         "idTag": req.idTag,
+        "vehicleModel": req.vehicle_model,
     }
     core.last_commands[evse_id] = ocpp_cmd
-    core.add_alert("info", evse_id, f"OCPP 1.6J RemoteStartTransaction accepted (idTag={req.idTag}).")
+    model_note = f", model={req.vehicle_model}" if req.vehicle_model else ""
+    core.add_alert("info", evse_id, f"OCPP 1.6J RemoteStartTransaction accepted (idTag={req.idTag}{model_note}).")
     return {"status": "Accepted", "ocpp": ocpp_cmd}
 
 
@@ -308,11 +319,19 @@ def set_grid_voltage(request: Request, req: GridVoltageRequest) -> dict:
     core = request.app.state.core
     v = round(max(360.0, min(420.0, req.voltage_v)), 1)
     core.voltage_v = v
-    if v < 380.0 or v > 415.0:
-        core.add_alert("warning", "grid-meter", f"Grid voltage anomaly: {v:.1f} V (nominal 400 V).")
+    eff = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, v)
+    status = core._grid_quality_status()
+    if v < 380.0:
+        core.add_alert(
+            "warning",
+            "grid-meter",
+            f"Under-voltage sag ({v:.1f} V < 380 V): feeder derated to {eff:.1f} A.",
+        )
+    elif v > 415.0:
+        core.add_alert("warning", "grid-meter", f"Grid voltage swell: {v:.1f} V (nominal 400 V).")
     else:
-        core.add_alert("info", "grid-meter", f"Grid voltage set to {v:.1f} V.")
-    return {"voltage_v": v}
+        core.add_alert("info", "grid-meter", f"Grid voltage set to {v:.1f} V (nominal).")
+    return {"voltage_v": v, "effective_feeder_limit_a": eff, "grid_quality_status": status}
 
 
 @router.post("/api/evse/{evse_id}/fault", dependencies=[Depends(require_api_key)])

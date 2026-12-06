@@ -408,6 +408,21 @@
 ## Phase 122 — Full `pytest` Verification, Git Push & GitHub Issues Sync ✅
 - [x] Verified all tests pass, pushed to `origin master`, and closed GitHub Issue `#17`.
 
+## Phase 123 — Under-Voltage Protection & Sag Derating ✅
+- [x] Updated `LoadBalancer.effective_feeder_limit` (`backend/load_balancer.py`) and `ControlCoreState` (`backend/control_core.py`) to apply automatic sag derating below `380 V` (`max(0.75, voltage_v / 400.0)`), plus `grid_quality_status` (`nominal` / `sag_derating` / `swell_warning`) in `SystemSnapshot` and `demo-sim.js`.
+
+## Phase 124 — Interactive EV Profile Preset Selector (`remote-start`) ✅
+- [x] Extended `RemoteStartRequest` (`backend/routers/control.py`) with `vehicle_model` and `initial_soc`, and added an interactive EV profile `<select>` (`Togg T10X`, `Tesla Model 3`, `Renault Zoe`, `BYD Atto 3`) on EVSE cards in `frontend/app.js` and `frontend/demo-sim.js`.
+
+## Phase 125 — Live Power Quality Badge in Overview ✅
+- [x] Added `#power-quality-badge` (`400 V · 50.0 Hz · NOMINAL`) in `frontend/index.html` and synced live color-coded sag/swell status in `frontend/app.js`.
+
+## Phase 126 — Sustainability & `CO₂` Avoided Analytics ✅
+- [x] Added `co2_avoided_kg` to `GET /api/analytics` (`backend/control_core.py`), `#bill-co2` KPI in `Audit & Sessions` (`frontend/index.html`, `frontend/audit.js`), and bilingual `bill_co2_lbl` in `frontend/i18n.js`.
+
+## Phase 127 — Comprehensive Test Suite (`tests/test_phases_123_127.py`) & Git Sync ✅
+- [x] Added `tests/test_phases_123_127.py` verifying sag derating, EV presets, `CO₂` analytics, and UI/demo parity, and verified with `uv run pytest -v`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

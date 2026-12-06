@@ -40,12 +40,17 @@ class LoadBalancer:
     def __init__(self, config: GridConfig = GRID_CONFIG) -> None:
         self.config = config
 
-    def effective_feeder_limit(self, transformer_temp_c: float = 45.0) -> float:
-        """Apply thermal derating above 65 C (1 A/C reduction, floored at 60 A)."""
-        if transformer_temp_c <= 65.0:
-            return self.config.feeder_limit_a
-        derated = self.config.feeder_limit_a - (transformer_temp_c - 65.0)
-        return round(max(60.0, derated), 1)
+    def effective_feeder_limit(
+        self, transformer_temp_c: float = 45.0, voltage_v: float = 400.0
+    ) -> float:
+        """Apply thermal derating above 65 C and under-voltage sag derating below 380 V."""
+        limit = self.config.feeder_limit_a
+        if transformer_temp_c > 65.0:
+            limit = max(60.0, limit - (transformer_temp_c - 65.0))
+        if voltage_v < 380.0:
+            sag_factor = max(0.75, voltage_v / 400.0)
+            limit = max(60.0, limit * sag_factor)
+        return round(limit, 1)
 
     def compute_allocations(
         self,

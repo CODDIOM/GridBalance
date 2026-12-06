@@ -48,6 +48,13 @@ function updateDashboard(snap, skipChart = false) {
   const vs = document.getElementById("voltage-slider");
   if (vl) vl.textContent = `${v.toFixed(0)} V`;
   if (vs) vs.value = v;
+  const pqb = document.getElementById("power-quality-badge");
+  if (pqb) {
+    const gqs = snap.grid_quality_status || (v < 380 ? "sag_derating" : v > 415 ? "swell_warning" : "nominal");
+    const label = gqs === "sag_derating" ? "SAG DERATING" : gqs === "swell_warning" ? "SWELL WARN" : "NOMINAL";
+    pqb.textContent = `${v.toFixed(0)} V · 50.0 Hz · ${label}`;
+    pqb.style.color = gqs === "nominal" ? "var(--teal)" : gqs === "sag_derating" ? "var(--red)" : "var(--amber)";
+  }
   const solarLabel = document.getElementById("solar-label");
   if (solarLabel) solarLabel.textContent = `${(snap.solar_generation_a || 0).toFixed(1)} A`;
   const bessLabel = document.getElementById("bess-label");
@@ -171,8 +178,15 @@ function updateDashboard(snap, skipChart = false) {
       const prioBtn = `<button onclick="togglePriority('${e.evse_id}', ${isVip ? 1 : 3})">${isVip ? "VIP: ON" : "VIP"}</button>`;
       const faultBtn = `<button class="btn-danger" onclick="injectFault('${e.evse_id}', ${e.status !== "offline"})">${e.status === "offline" ? "Clear Fault" : "Fault"}</button>`;
 
-      const EV_MODELS = { "evse-1": "Togg T10X", "evse-2": "Tesla Model 3", "evse-3": "Renault Zoe", "evse-4": "BYD Atto 3" };
-      const vehicleName = EV_MODELS[e.evse_id] || "";
+      const DEFAULT_EV_MODELS = { "evse-1": "Togg T10X", "evse-2": "Tesla Model 3", "evse-3": "Renault Zoe", "evse-4": "BYD Atto 3" };
+      window._evModels = window._evModels || { ...DEFAULT_EV_MODELS };
+      const vehicleName = window._evModels[e.evse_id] || "";
+      const presetSelect = `<select aria-label="EV Profile" onchange="plugPresetEV('${e.evse_id}', this.value)" style="font-size:0.72rem;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);">
+        <option value="Togg T10X" ${vehicleName === "Togg T10X" ? "selected" : ""}>Togg T10X</option>
+        <option value="Tesla Model 3" ${vehicleName === "Tesla Model 3" ? "selected" : ""}>Tesla Model 3</option>
+        <option value="Renault Zoe" ${vehicleName === "Renault Zoe" ? "selected" : ""}>Renault Zoe</option>
+        <option value="BYD Atto 3" ${vehicleName === "BYD Atto 3" ? "selected" : ""}>BYD Atto 3</option>
+      </select>`;
 
       return `
         <div class="evse-card">
@@ -191,7 +205,7 @@ function updateDashboard(snap, skipChart = false) {
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${prioBtn}${urgentBtn}${v2gBtn}${ocppRemoteBtn}${resetBtn}${faultBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <div class="evse-actions">${presetSelect}${plugBtn}${netBtn}${phaseBtn}${prioBtn}${urgentBtn}${v2gBtn}${ocppRemoteBtn}${resetBtn}${faultBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
         </div>
       `;
     })
@@ -251,6 +265,17 @@ async function setGridVoltage(voltage) {
 
 async function injectFault(evseId, active) {
   await fetch(`/api/evse/${evseId}/fault?active=${active}`, { method: "POST" });
+}
+
+async function plugPresetEV(evseId, model) {
+  const PRESET_SOC = { "Togg T10X": 24, "Tesla Model 3": 36, "Renault Zoe": 48, "BYD Atto 3": 19 };
+  window._evModels = window._evModels || {};
+  window._evModels[evseId] = model;
+  await fetch(`/api/evse/${evseId}/remote-start`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idTag: "RFID-FLEET-01", connectorId: 1, vehicle_model: model, initial_soc: PRESET_SOC[model] || 30 }),
+  });
 }
 
 async function setDerating(temp) {

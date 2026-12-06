@@ -162,7 +162,10 @@ if (window.IS_STATIC_PAGES) {
         });
       }
 
-      const effLimit = demoState.tempC <= 65 ? 100.0 : Math.max(60.0, 100.0 - (demoState.tempC - 65.0));
+      const vGrid = demoState.voltageV || 400.0;
+      const thermalLimit = demoState.tempC <= 65 ? 100.0 : Math.max(60.0, 100.0 - (demoState.tempC - 65.0));
+      const effLimit = vGrid < 380 ? Number(Math.max(60.0, thermalLimit * Math.max(0.75, vGrid / 400.0)).toFixed(1)) : thermalLimit;
+      const gridQualityStatus = vGrid < 380 ? "sag_derating" : vGrid > 415 ? "swell_warning" : "nominal";
       const v2gTotal = demoState.evses.reduce((s, e) => s + (e.connected_vehicle && e.v2g_enabled && e.soc_pct > 25 ? e.v2g_discharge_a : 0), 0);
       const netBase = Math.max(0, demoState.baseLoadA - demoState.solarA - demoState.bessA - v2gTotal);
       const headroom = Math.max(0, effLimit - netBase - 1.0);
@@ -269,6 +272,8 @@ if (window.IS_STATIC_PAGES) {
         ...row,
         feeder_limit_a: 100.0,
         effective_feeder_limit_a: effLimit,
+        voltage_v: vGrid,
+        grid_quality_status: gridQualityStatus,
         transformer_temp_c: demoState.tempC,
         safety_margin_a: 1.0,
         solar_generation_a: demoState.solarA,
@@ -438,7 +443,12 @@ if (window.IS_STATIC_PAGES) {
         }
         if (url.endsWith("/remote-start")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
-          if (ev) ev.connected_vehicle = true;
+          if (ev) {
+            ev.connected_vehicle = true;
+            if (body && body.initial_soc !== undefined && body.initial_soc !== null) {
+              ev.soc_pct = Math.max(5, Math.min(95, Number(body.initial_soc)));
+            }
+          }
         }
         if (url.endsWith("/remote-stop")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
