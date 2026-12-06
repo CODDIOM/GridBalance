@@ -1439,3 +1439,8 @@ button.badge:hover, select.badge:hover {
   outline: 2px solid var(--teal);
   outline-offset: 2px;
 }
+
+.epdk-live-strip .phase-pill {
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.08), rgba(2, 132, 199, 0.06));
+  border-color: rgba(13, 148, 136, 0.28);
+}

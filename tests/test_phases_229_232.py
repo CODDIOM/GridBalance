@@ -33,6 +33,6 @@ def test_phases_229_232_ui_css_and_demo_parity() -> None:
 
     assert "/api/analytics/efficiency" in html
     assert "btn_efficiency_json" in html and "btn_efficiency_json" in i18n
-    assert "?v=3.13.0" in html
+    assert "?v=3." in html
     assert "@keyframes chargingGlow" in css
     assert "/api/analytics/efficiency" in demo

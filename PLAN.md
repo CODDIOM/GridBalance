@@ -612,6 +612,9 @@
 ## Phase 229–232 — `GET /api/analytics/efficiency`, Charging Glow & `v3.13.0` ✅
 - [x] Added `GET /api/analytics/efficiency` (`telemetry.py`, `demo-sim.js`), **Efficiency JSON** link (`index.html`, `i18n.js`), `.evse-card.charging` animated pulse (`chargingGlow`) + `:focus-visible` ring (`styles.css`), bumped `?v=3.13.0`, added `tests/test_phases_229_232.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 233–236 — Live EPDK & Peak-Shaving Overview Strip, 100+ Tests & Presentation Sync (`v3.14.0`) ✅
+- [x] Added `#overview-epdk-strip` (`index.html`, `styles.css`, `i18n.js`) polling `/api/tariffs/epdk` & `/api/analytics/efficiency` (`audit.js`, `demo-sim.js`), verified live `run_demo.py` HTTP endpoints, synced `README.md` & `docs/SLIDES.md` (`v3.14.0`, `100+` tests), added `tests/test_phases_233_236.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

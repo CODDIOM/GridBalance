@@ -236,7 +236,11 @@ async function resetSessionFilters() {
 
 async function updateSolarShareBadge() {
   try {
-    const res = await fetch("/api/summary");
+    const [res, epdkRes, effRes] = await Promise.all([
+      fetch("/api/summary"),
+      fetch("/api/tariffs/epdk"),
+      fetch("/api/analytics/efficiency"),
+    ]);
     const el = document.getElementById("bill-solar-share");
     const fs = document.getElementById("bill-fleet-soc");
     if (res.ok) {
@@ -244,6 +248,17 @@ async function updateSolarShareBadge() {
       if (el) el.textContent = `${Number(s.solar_share_pct || 0).toFixed(1)}%`;
       if (fs) fs.textContent = `${Number(s.avg_soc_pct || 0).toFixed(1)}% (${s.ready_evs || 0} ready)`;
     }
+    const epdkPill = document.getElementById("epdk-live-pill");
+    if (epdkRes.ok && epdkPill) {
+      const t = await epdkRes.json();
+      epdkPill.textContent = `${t.active_tier || "standard"} · ${Number(t.active_rate_tl_per_kwh || 3.2).toFixed(2)} TL/kWh`;
+    }
+    const effPill = document.getElementById("peak-shaving-kw-pill");
+    if (effRes.ok && effPill) {
+      const eff = await effRes.json();
+      effPill.textContent = `${Number(eff.peak_shaving_kw || 0).toFixed(2)} kW (${Number(eff.epdk_peak_savings_pct || 62.2).toFixed(1)}%)`;
+    }
   } catch (_) {}
 }
+updateSolarShareBadge();
 setInterval(updateSolarShareBadge, 4000);

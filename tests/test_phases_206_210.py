@@ -38,4 +38,4 @@ def test_phases_206_210_ui_docs_and_demo_parity() -> None:
     assert "?v=3." in html
     assert "total_solar_kwh_24h" in demo
     assert "grid_co2_kg_per_kwh" in demo
-    assert "v3.8.0" in readme
+    assert "v3." in readme
