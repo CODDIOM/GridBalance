@@ -132,6 +132,36 @@ if (window.IS_STATIC_PAGES) {
         }
       }
 
+      const CAMPUS_DATASET = [
+        { hour: "00:00", base_load_a: 19.4, solar_a: 0.0, evs_connected: 2 },
+        { hour: "02:00", base_load_a: 17.8, solar_a: 0.0, evs_connected: 2 },
+        { hour: "04:00", base_load_a: 19.1, solar_a: 0.0, evs_connected: 2 },
+        { hour: "06:00", base_load_a: 28.4, solar_a: 1.8, evs_connected: 2 },
+        { hour: "08:00", base_load_a: 43.2, solar_a: 12.1, evs_connected: 3 },
+        { hour: "10:00", base_load_a: 52.1, solar_a: 22.3, evs_connected: 4 },
+        { hour: "12:00", base_load_a: 58.3, solar_a: 27.4, evs_connected: 4 },
+        { hour: "14:00", base_load_a: 59.4, solar_a: 23.5, evs_connected: 3 },
+        { hour: "16:00", base_load_a: 63.5, solar_a: 11.4, evs_connected: 3 },
+        { hour: "17:00", base_load_a: 65.2, solar_a: 4.9, evs_connected: 3 },
+        { hour: "19:00", base_load_a: 57.4, solar_a: 0.0, evs_connected: 3 },
+        { hour: "21:00", base_load_a: 41.2, solar_a: 0.0, evs_connected: 2 },
+        { hour: "23:00", base_load_a: 24.3, solar_a: 0.0, evs_connected: 2 },
+      ];
+
+      if (demoState.scenario === "real_data_replay") {
+        const list = demoState.customDataset || CAMPUS_DATASET;
+        demoState.datasetIdx = (demoState.datasetIdx || 0) % list.length;
+        const s = list[demoState.datasetIdx];
+        demoState.datasetIdx += 1;
+        demoState.baseLoadA = Number(s.base_load_a || 45);
+        demoState.solarA = Number(s.solar_a || 0);
+        const conn = Number(s.evs_connected || 3);
+        demoState.evses.forEach((e, idx) => {
+          if (idx < conn) e.connected_vehicle = true;
+          else { archiveSessionIfNeeded(e); e.connected_vehicle = false; }
+        });
+      }
+
       const effLimit = demoState.tempC <= 65 ? 100.0 : Math.max(60.0, 100.0 - (demoState.tempC - 65.0));
       const v2gTotal = demoState.evses.reduce((s, e) => s + (e.connected_vehicle && e.v2g_enabled && e.soc_pct > 25 ? e.v2g_discharge_a : 0), 0);
       const netBase = Math.max(0, demoState.baseLoadA - demoState.solarA - demoState.bessA - v2gTotal);
@@ -370,10 +400,22 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/bess") demoState.bessA = Number(body.bess_discharge_a || 0);
         if (url === "/api/tariff/spot") demoState.spotPrice = body.spot_price_tl;
         if (url === "/api/alerts" && opts.method === "DELETE") demoState.alerts = [];
+        if (url === "/api/dataset/replay") {
+          demoState.customDataset = body.samples || [];
+          demoState.datasetIdx = 0;
+          demoState.scenario = "real_data_replay";
+          addAlert("info", "dataset", `Replaying uploaded real meter CSV (${demoState.customDataset.length} rows).`);
+          return new Response(JSON.stringify({ status: "replaying", count: demoState.customDataset.length }), { status: 200 });
+        }
         if (url === "/api/scenario") {
           demoState.scenario = body.scenario;
           demoState.scenarioStart = Date.now();
           demoState.stressStage = -1;
+          if (body.scenario === "real_data_replay") {
+            demoState.customDataset = null;
+            demoState.datasetIdx = 0;
+            addAlert("info", "dataset", "Replaying Istanbul Campus 24h real meter dataset.");
+          }
           if (body.scenario === "off_peak_night") { demoState.baseLoadA = 20; [0, 1].forEach((i) => (demoState.evses[i].connected_vehicle = true)); [2, 3].forEach((i) => { archiveSessionIfNeeded(demoState.evses[i]); demoState.evses[i].connected_vehicle = false; }); }
           if (body.scenario === "daytime_peak") { demoState.baseLoadA = 45; [0, 1, 2].forEach((i) => (demoState.evses[i].connected_vehicle = true)); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; }
           if (body.scenario === "hvac_surge") { demoState.baseLoadA = 60; [0, 1, 2].forEach((i) => (demoState.evses[i].connected_vehicle = true)); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; }

@@ -59,6 +59,8 @@ class ControlCoreState:
         self.active_scenario: str = "daytime_peak"
         self.scenario_started_at: Optional[float] = None
         self.stress_stage: int = -1
+        self.dataset_samples: list[dict] = []
+        self.dataset_index: int = 0
 
         # Latest EVSE state & last-seen timestamps (for 6s heartbeat timeout)
         self.evses: dict[str, EVSETelemetry] = {
@@ -171,69 +173,17 @@ class ControlCoreState:
                     f"Heartbeat timeout (> {GRID_CONFIG.heartbeat_timeout_s:.0f} s): {evse_id} marked OFFLINE.",
                 )
 
+    def load_default_dataset(self) -> int:
+        from backend.scenario_orchestrator import load_default_campus_dataset
+
+        self.dataset_samples = load_default_campus_dataset()
+        self.dataset_index = 0
+        return len(self.dataset_samples)
+
     def _advance_stress_test_if_active(self) -> None:
-        if self.scenario_started_at is None:
-            return
-        elapsed = time.monotonic() - self.scenario_started_at
+        from backend.scenario_orchestrator import advance_active_scenario
 
-        if self.active_scenario == "daily_24h_cycle":
-            if elapsed < 16.0 and self.stress_stage != 10:
-                self.stress_stage = 10
-                self.solar_generation_a = 0.0
-                self.base_load_a = 20.0
-                self._send_sim_action({"type": "set_base_load", "base_load_a": 20.0})
-                for i, soc in [(1, 25.0), (2, 40.0)]:
-                    self._send_sim_action({"type": "plug", "evse_id": f"evse-{i}", "soc_pct": soc})
-                self._send_sim_action({"type": "unplug", "evse_id": "evse-3"})
-                self.add_alert("info", "daily-cycle", "00:00–08:00 Night Off-Peak: 20 A base, 0 A Solar, off-peak tariff.")
-            elif 16.0 <= elapsed < 32.0 and self.stress_stage != 11:
-                self.stress_stage = 11
-                self.solar_generation_a = 25.0
-                self.base_load_a = 45.0
-                self._send_sim_action({"type": "set_base_load", "base_load_a": 45.0})
-                self._send_sim_action({"type": "plug", "evse_id": "evse-3", "soc_pct": 55.0})
-                self.add_alert("info", "daily-cycle", "08:00–16:00 Midday Solar: 45 A base, 25 A Solar PV offset (20 A net).")
-            elif 32.0 <= elapsed < 48.0 and self.stress_stage != 12:
-                self.stress_stage = 12
-                self.solar_generation_a = 0.0
-                self.base_load_a = 60.0
-                self._send_sim_action({"type": "set_base_load", "base_load_a": 60.0})
-                self.add_alert("warning", "daily-cycle", "16:00–24:00 Evening Peak: 60 A base, 0 A Solar, peak tariff.")
-            elif elapsed >= 48.0 and self.stress_stage != 13:
-                self.stress_stage = 13
-                self.add_alert("info", "daily-cycle", "24-Hour Daily Cycle completed with 0 breaker trips!")
-            return
-
-        if self.active_scenario != "stress_test_60s":
-            return
-
-        if elapsed < 10.0 and self.stress_stage != 0:
-            self.stress_stage = 0
-            self._send_sim_action({"type": "set_base_load", "base_load_a": 45.0})
-            for i in range(1, 5):
-                self._send_sim_action({"type": "unplug", "evse_id": f"evse-{i}"})
-            self.add_alert("info", "stress-test", "Stage 1 (0–10s): Building idle at 45 A base load.")
-
-        elif 10.0 <= elapsed < 30.0 and self.stress_stage != 1:
-            self.stress_stage = 1
-            self._send_sim_action({"type": "set_base_load", "base_load_a": 45.0})
-            for i, soc in [(1, 28.0), (2, 42.0), (3, 55.0)]:
-                self._send_sim_action({"type": "plug", "evse_id": f"evse-{i}", "soc_pct": soc})
-            self.add_alert("warning", "stress-test", "Stage 2 (10–30s): 3 EVs plugged in (Unmanaged = 141 A Trip!).")
-
-        elif 30.0 <= elapsed < 45.0 and self.stress_stage != 2:
-            self.stress_stage = 2
-            self._send_sim_action({"type": "set_base_load", "base_load_a": 60.0})
-            self.add_alert("critical", "stress-test", "Stage 3 (30–45s): HVAC Surge (+15 A -> 60 A base; Unmanaged = 156 A Fault!).")
-
-        elif 45.0 <= elapsed < 60.0 and self.stress_stage != 3:
-            self.stress_stage = 3
-            self._send_sim_action({"type": "unplug", "evse_id": "evse-3"})
-            self.add_alert("info", "stress-test", "Stage 4 (45–60s): EVSE-3 full/unplugged; headroom redistributed to remaining 2 EVs.")
-
-        elif elapsed >= 60.0 and self.stress_stage != 4:
-            self.stress_stage = 4
-            self.add_alert("info", "stress-test", "60-Second Stress Test completed with 0 breaker trips!")
+        advance_active_scenario(self)
 
     def _send_sim_action(self, action: dict) -> None:
         if self.mqtt:

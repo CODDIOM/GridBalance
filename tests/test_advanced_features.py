@@ -96,3 +96,36 @@ def test_daily_24h_cycle_and_vip_priority_and_print_css():
     assert "daily_24h_cycle" in index_html
     assert "daily_24h_cycle" in demo_js
     assert "set_priority" in demo_js
+
+
+def test_real_campus_dataset_and_custom_csv_replay():
+    client = TestClient(app)
+
+    sc_res = client.post("/api/scenario", json={"scenario": "real_data_replay"})
+    assert sc_res.status_code == 200
+    assert sc_res.json()["scenario"] == "real_data_replay"
+
+    custom_res = client.post(
+        "/api/dataset/replay",
+        json={
+            "samples": [
+                {"base_load_a": 32.5, "solar_a": 10.0, "evs_connected": 3},
+                {"base_load_a": 61.0, "solar_a": 0.0, "evs_connected": 3},
+            ]
+        },
+    )
+    assert custom_res.status_code == 200
+    assert custom_res.json()["count"] == 2
+
+    snap = client.get("/api/snapshot").json()
+    assert snap["base_load_a"] == 32.5
+    assert snap["solar_generation_a"] == 10.0
+    assert snap["managed_total_a"] <= 99.0
+
+    demo_js = (ROOT / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
+    assert "CAMPUS_DATASET" in demo_js
+    assert "/api/dataset/replay" in demo_js
+
+    # Restore default state for subsequent tests
+    client.post("/api/scenario", json={"scenario": "daytime_peak"})
+    client.post("/api/solar", json={"solar_generation_a": 0.0})

@@ -165,10 +165,13 @@ function updateDashboard(snap, skipChart = false) {
       const isVip = (e.priority || 1) >= 3;
       const prioBtn = `<button onclick="togglePriority('${e.evse_id}', ${isVip ? 1 : 3})">${isVip ? "VIP: ON" : "VIP"}</button>`;
 
+      const EV_MODELS = { "evse-1": "Togg T10X", "evse-2": "Tesla Model 3", "evse-3": "Renault Zoe", "evse-4": "BYD Atto 3" };
+      const vehicleName = EV_MODELS[e.evse_id] || "";
+
       return `
         <div class="evse-card">
           <div class="evse-header">
-            <span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}</span>
+            <span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}${vehicleName ? ` <small style="color:var(--muted);font-weight:500;">· ${vehicleName}</small>` : ''}</span>
             <span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>
           </div>
           <div class="evse-metrics">
@@ -410,49 +413,6 @@ async function setBaseLoad(val) {
 
 async function resetDemo() {
   await fetch("/api/reset-demo", { method: "POST" });
-}
-
-async function refreshSessions() {
-  try {
-    const evseFilter = document.getElementById("session-evse-filter")?.value || "";
-    const statusFilter = document.getElementById("session-status-filter")?.value || "";
-    const params = new URLSearchParams({ limit: "8" });
-    if (evseFilter) params.set("evse_id", evseFilter);
-    if (statusFilter) params.set("status", statusFilter);
-    const [res, billRes] = await Promise.all([
-      fetch(`/api/sessions?${params.toString()}`),
-      fetch("/api/billing"),
-    ]);
-    if (billRes.ok) {
-      const b = await billRes.json();
-      const be = document.getElementById("bill-energy");
-      const bc = document.getElementById("bill-cost");
-      const bs = document.getElementById("bill-saved");
-      if (be) be.textContent = `${Number(b.total_energy_kwh || 0).toFixed(3)} kWh`;
-      if (bc) bc.textContent = `${Number(b.total_session_cost_tl || 0).toFixed(2)} TL`;
-      if (bs) bs.textContent = `${Number(b.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
-    }
-    const rows = await res.json();
-    const tbody = document.getElementById("sessions-tbody");
-    if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">${typeof t === "function" ? t("no_sessions") : "No matching sessions."}</td></tr>`;
-      return;
-    }
-    tbody.innerHTML = rows
-      .map(
-        (s) => `
-        <tr>
-          <td><code>${s.session_id}</code></td>
-          <td>${s.evse_id.toUpperCase()}</td>
-          <td>${s.energy_kwh.toFixed(3)}</td>
-          <td>${(s.cost_tl || 0).toFixed(2)} TL</td>
-          <td>${s.peak_current_a.toFixed(1)} A</td>
-          <td>${s.throttle_events}</td>
-          <td><span class="evse-status ${s.status === "active" ? "status-charging" : "status-idle"}">${typeof t === "function" ? t(`status_${s.status}`) : s.status}</span></td>
-        </tr>`
-      )
-      .join("");
-  } catch (_) {}
 }
 
 function connectWS() {

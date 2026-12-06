@@ -151,6 +151,9 @@ def trigger_scenario(request: Request, req: ScenarioRequest) -> dict:
         core.add_alert("info", "stress-test", "Started 60-Second Stress Test (Zero Breaker Trips proof).")
     elif sc == "daily_24h_cycle":
         core.add_alert("info", "daily-cycle", "Started 24-Hour Accelerated Daily Cycle (Night -> Solar Midday -> Evening Peak).")
+    elif sc == "real_data_replay":
+        count = core.load_default_dataset()
+        core.add_alert("info", "dataset", f"Replaying Istanbul Campus 24h real meter dataset ({count} intervals).")
 
     return {"scenario": sc}
 
@@ -278,3 +281,19 @@ def reset_demo(request: Request) -> dict:
     core.transformer_temp_c = 45.0
     core.add_alert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.")
     return {"status": "reset"}
+
+
+class DatasetReplayRequest(BaseModel):
+    samples: list[dict]
+
+
+@router.post("/api/dataset/replay", dependencies=[Depends(require_api_key)])
+def replay_custom_dataset(request: Request, req: DatasetReplayRequest) -> dict:
+    core = request.app.state.core
+    if not req.samples:
+        return {"status": "empty", "count": 0}
+    core.dataset_samples = req.samples
+    core.dataset_index = 0
+    core.active_scenario = "real_data_replay"
+    core.add_alert("info", "dataset", f"Replaying uploaded real meter CSV ({len(req.samples)} rows).")
+    return {"status": "replaying", "count": len(req.samples)}

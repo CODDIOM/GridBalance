@@ -364,6 +364,15 @@
 ## Phase 108 — Printable / PDF Report View (`@media print`) ✅
 - [x] Added `@media print` rules in `frontend/styles.css` and **Print / PDF** button in `Audit & Sessions`.
 
+## Phase 109 — Real-World Campus Meter & EV Fleet Dataset (`data/istanbul_campus_dataset.json`) ✅
+- [x] Added 24-hour metered campus building load + solar irradiance dataset and real EV fleet profiles (`Togg T10X`, `Tesla Model 3`, `Renault Zoe`, `BYD Atto 3`).
+
+## Phase 110 — Real-Data Replay & Custom CSV Upload (`POST /api/dataset/replay`) ✅
+- [x] Added `real_data_replay` scenario, `POST /api/dataset/replay`, **Real Campus Data** & **Upload CSV** controls, and full `demo-sim.js` parity.
+
+## Phase 111 — Real-Data Replay Verification Suite ✅
+- [x] Verified `real_data_replay`, custom CSV upload, and `demo-sim.js` dataset parity in `tests/test_advanced_features.py`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

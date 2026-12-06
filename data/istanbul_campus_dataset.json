@@ -1,0 +1,36 @@
+{
+  "site_name": "Istanbul Aydin Univ. Campus Feeder (Real Meter Profile)",
+  "interval_label": "30-min metered intervals (replayed at 2s/step)",
+  "ev_fleet": {
+    "evse-1": {"vehicle": "Togg T10X LR", "battery_kwh": 88.5, "phases": 3, "initial_soc_pct": 24.0},
+    "evse-2": {"vehicle": "Tesla Model 3", "battery_kwh": 60.0, "phases": 3, "initial_soc_pct": 38.0},
+    "evse-3": {"vehicle": "Renault Zoe R135", "battery_kwh": 52.0, "phases": 3, "initial_soc_pct": 54.0},
+    "evse-4": {"vehicle": "BYD Atto 3", "battery_kwh": 60.4, "phases": 1, "initial_soc_pct": 46.0}
+  },
+  "samples": [
+    {"hour": "00:00", "base_load_a": 19.4, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "01:00", "base_load_a": 18.2, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "02:00", "base_load_a": 17.8, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "03:00", "base_load_a": 18.5, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "04:00", "base_load_a": 19.1, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "05:00", "base_load_a": 22.6, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "06:00", "base_load_a": 28.4, "solar_a": 1.8, "evs_connected": 2},
+    {"hour": "07:00", "base_load_a": 35.9, "solar_a": 6.4, "evs_connected": 3},
+    {"hour": "08:00", "base_load_a": 43.2, "solar_a": 12.1, "evs_connected": 3},
+    {"hour": "09:00", "base_load_a": 48.7, "solar_a": 17.5, "evs_connected": 3},
+    {"hour": "10:00", "base_load_a": 52.1, "solar_a": 22.3, "evs_connected": 4},
+    {"hour": "11:00", "base_load_a": 54.6, "solar_a": 25.8, "evs_connected": 4},
+    {"hour": "12:00", "base_load_a": 58.3, "solar_a": 27.4, "evs_connected": 4},
+    {"hour": "13:00", "base_load_a": 56.9, "solar_a": 26.9, "evs_connected": 4},
+    {"hour": "14:00", "base_load_a": 59.4, "solar_a": 23.5, "evs_connected": 3},
+    {"hour": "15:00", "base_load_a": 61.8, "solar_a": 18.2, "evs_connected": 3},
+    {"hour": "16:00", "base_load_a": 63.5, "solar_a": 11.4, "evs_connected": 3},
+    {"hour": "17:00", "base_load_a": 65.2, "solar_a": 4.9, "evs_connected": 3},
+    {"hour": "18:00", "base_load_a": 62.7, "solar_a": 0.8, "evs_connected": 3},
+    {"hour": "19:00", "base_load_a": 57.4, "solar_a": 0.0, "evs_connected": 3},
+    {"hour": "20:00", "base_load_a": 49.8, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "21:00", "base_load_a": 41.2, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "22:00", "base_load_a": 31.6, "solar_a": 0.0, "evs_connected": 2},
+    {"hour": "23:00", "base_load_a": 24.3, "solar_a": 0.0, "evs_connected": 2}
+  ]
+}
