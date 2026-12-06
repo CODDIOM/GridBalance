@@ -627,6 +627,9 @@
 ## Phase 249–252 — Unified Executive Endpoint (`GET /api/system/overview`) & `v3.18.0` ✅
 - [x] Added `GET /api/system/overview` (`telemetry.py`, `demo-sim.js`) combining health, summary, active EPDK tier, and peak-shaving kW, plus **Overview JSON** link (`index.html`, `i18n.js`), bumped `?v=3.18.0`, added `tests/test_phases_249_252.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 253–256 — Self-Documenting Endpoint Catalog (`GET /api/system/endpoints`) & `v3.19.0` ✅
+- [x] Added `GET /api/system/endpoints` (`telemetry.py`, `demo-sim.js`) and **API JSON** toolbar link (`index.html`, `i18n.js`), bumped `?v=3.19.0`, added `tests/test_phases_253_256.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

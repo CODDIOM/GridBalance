@@ -461,7 +461,8 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/export/ocpp") { return new Response(JSON.stringify({ version: "3.11.0", count: demoState.ocppLog.length, logs: demoState.ocppLog }), { status: 200 }); }
         if (url === "/api/export/config") { return new Response(JSON.stringify({ version: "3.11.0", site_id: "istanbul-campus-01", feeder_limit_a: 100.0, allocation_mode: demoState.mode, epdk_co2_factor_kg_per_kwh: 0.42 }), { status: 200 }); }
         if (url === "/api/analytics/efficiency") { const g = Math.max(0.1, demoState.baseLoadA + demoState.evses.reduce((s, e) => s + e.current_a, 0)); return new Response(JSON.stringify({ version: "3.13.0", peak_shaving_kw: Number((demoState.energyKwh * 0.8).toFixed(2)), load_factor_pct: 84.5, solar_share_pct: Number(Math.min(100, (demoState.solarA / g) * 100).toFixed(1)), epdk_peak_savings_pct: 62.2 }), { status: 200 }); }
-        if (url === "/api/system/overview") { return new Response(JSON.stringify({ version: "3.18.0", health_status: "ok", active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, epdk_active_tier: "standard", epdk_rate_tl_per_kwh: 3.2, peak_shaving_kw: Number((demoState.energyKwh * 0.8).toFixed(2)), co2_avoided_kg: Number((demoState.energyKwh * 0.42).toFixed(2)) }), { status: 200 }); }
+        if (url === "/api/system/overview") { return new Response(JSON.stringify({ version: "3.19.0", health_status: "ok", active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, epdk_active_tier: "standard", epdk_rate_tl_per_kwh: 3.2, peak_shaving_kw: Number((demoState.energyKwh * 0.8).toFixed(2)), co2_avoided_kg: Number((demoState.energyKwh * 0.42).toFixed(2)) }), { status: 200 }); }
+        if (url === "/api/system/endpoints") { return new Response(JSON.stringify({ version: "3.19.0", architecture: "4-Tier IoT (Edge <-> MQTT v5 <-> FastAPI <-> Web UI)", endpoints: ["/api/health", "/api/summary", "/api/system/overview", "/api/tariffs/epdk", "/api/solar/forecast", "/api/datasets", "/api/fleet/profiles", "/api/analytics/efficiency", "/api/export/csv", "/api/export/audit", "/api/export/ocpp", "/api/export/config", "/metrics"] }), { status: 200 }); }
         if (url === "/api/summary") { const conn = demoState.evses.filter((e) => e.connected_vehicle); const avgSoc = conn.length ? Number((conn.reduce((s, e) => s + e.soc_pct, 0) / conn.length).toFixed(1)) : 0; const ready = conn.filter((e) => e.soc_pct >= (e.target_soc_pct || 80)).length; const g = Math.max(0.1, demoState.baseLoadA + demoState.evses.reduce((s, e) => s + e.current_a, 0)); return new Response(JSON.stringify({ version: "3.11.0", active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, solar_kw: Number(((1.7320508 * (demoState.voltageV || 400) * demoState.solarA * 0.98) / 1000).toFixed(2)), solar_share_pct: Number(Math.min(100, (demoState.solarA / g) * 100).toFixed(1)), avg_soc_pct: avgSoc, ready_evs: ready, allocation_mode: demoState.mode, co2_avoided_kg: Number((demoState.energyKwh * 0.42).toFixed(2)), grid_co2_kg_per_kwh: 0.42, estimated_cost_saved_tl: Number(demoState.costSavedTl.toFixed(2)) }), { status: 200 }); }
         if (url === "/api/solar/forecast") { return new Response(JSON.stringify({ peak_solar_hour: "12:00", peak_solar_a: 27.4, peak_solar_kw: 18.6, total_solar_kwh_24h: 132.4, next_intervals: [] }), { status: 200 }); }
         if (url === "/api/tariffs/epdk") { return new Response(JSON.stringify({ reference: "EPDK 3-Time ToU (TR)", co2_factor_kg_per_kwh: 0.42, active_tier: "standard", active_rate_tl_per_kwh: 3.2, peak_vs_off_peak_savings_pct: 62.2, windows: { off_peak: { hours: "22:00-06:00", rate_tl_per_kwh: 1.85 }, standard: { hours: "06:00-17:00", rate_tl_per_kwh: 3.2 }, peak: { hours: "17:00-22:00", rate_tl_per_kwh: 4.9 } } }), { status: 200 }); }
@@ -487,14 +488,9 @@ if (window.IS_STATIC_PAGES) {
 
     window.startBrowserDemo = function () {
       const wsBadge = document.getElementById("ws-badge");
-      if (wsBadge) {
-        wsBadge.textContent = "Demo: Browser (2s)";
-        wsBadge.className = "status-pill online";
-      }
+      if (wsBadge) { wsBadge.textContent = "Demo: Browser (2s)"; wsBadge.className = "status-pill online"; }
       if (typeof updateDashboard === "function") updateDashboard(stepDemo());
-      setInterval(() => {
-        if (typeof updateDashboard === "function") updateDashboard(stepDemo());
-      }, 2000);
+      setInterval(() => { if (typeof updateDashboard === "function") updateDashboard(stepDemo()); }, 2000);
     };
   })();
 }

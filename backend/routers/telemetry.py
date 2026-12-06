@@ -330,7 +330,7 @@ def get_system_overview(request: Request) -> dict:
     epdk = get_epdk_tariffs(request)
     eff = get_efficiency_analytics(request)
     return {
-        "version": "3.18.0",
+        "version": "3.19.0",
         "health_status": "ok",
         "active_scenario": summary["active_scenario"],
         "dataset_hour": summary["dataset_hour"],
@@ -340,6 +340,29 @@ def get_system_overview(request: Request) -> dict:
         "solar_share_pct": summary["solar_share_pct"],
         "avg_soc_pct": summary["avg_soc_pct"],
         "co2_avoided_kg": summary["co2_avoided_kg"],
+    }
+
+
+@router.get("/api/system/endpoints")
+def get_system_endpoints() -> dict:
+    return {
+        "version": "3.19.0",
+        "architecture": "4-Tier IoT (Edge <-> MQTT v5 <-> FastAPI <-> Web UI)",
+        "endpoints": [
+            "/api/health",
+            "/api/summary",
+            "/api/system/overview",
+            "/api/tariffs/epdk",
+            "/api/solar/forecast",
+            "/api/datasets",
+            "/api/fleet/profiles",
+            "/api/analytics/efficiency",
+            "/api/export/csv",
+            "/api/export/audit",
+            "/api/export/ocpp",
+            "/api/export/config",
+            "/metrics",
+        ],
     }
 
 
