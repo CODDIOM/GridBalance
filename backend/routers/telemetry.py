@@ -27,11 +27,13 @@ def health(request: Request) -> dict:
     core = request.app.state.core
     return {
         "status": "ok",
-        "version": "2.5.0",
+        "version": "3.9.0",
         "mqtt_connected": bool(core.mqtt and core.mqtt.connected),
         "total_cycles": core.kpis.total_cycles,
         "active_evses": sum(1 for e in core.evses.values() if e.connected_vehicle),
         "active_scenario": core.active_scenario,
+        "dataset_hour": core.dataset_hour,
+        "feeder_limit_a": GRID_CONFIG.feeder_limit_a,
     }
 
 

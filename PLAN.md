@@ -588,6 +588,12 @@
 ## Phase 208–210 — `v3.8.0` `README.md` Sync, Tests (`tests/test_phases_206_210.py`) & Git Push ✅
 - [x] Synced `README.md` (`v3.8.0 Highlights`, `89+` tests), bumped `?v=3.8.0` (`index.html`), added `tests/test_phases_206_210.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 211–212 — Enriched `/api/health` (`v3.9.0`, `feeder_limit_a`, `dataset_hour`) & `Health JSON` Link ✅
+- [x] Updated `GET /api/health` (`telemetry.py`, `demo-sim.js`) with `version: "3.9.0"`, `dataset_hour`, and `feeder_limit_a: 100.0`, plus **Health JSON** toolbar link (`index.html`, `i18n.js`).
+
+## Phase 213–215 — `v3.9.0` Cache-Busting, Tests (`tests/test_phases_211_215.py`) & Git Push ✅
+- [x] Bumped `?v=3.9.0` (`index.html`), added `tests/test_phases_211_215.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
