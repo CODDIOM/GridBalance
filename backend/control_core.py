@@ -464,6 +464,8 @@ class ControlCoreState:
             managed_ev_load_a=actual_ev_a,
             managed_total_a=managed_total_a,
             unmanaged_total_a=unmanaged_total_a,
+            managed_power_kw=three_phase_kw(managed_total_a, self.voltage_v),
+            unmanaged_power_kw=three_phase_kw(unmanaged_total_a, self.voltage_v),
             headroom_a=result.headroom_a,
             phase_loads_a=phase_loads_a,
             phase_imbalance_a=phase_imbalance_a,

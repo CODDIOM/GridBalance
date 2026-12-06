@@ -269,7 +269,7 @@ if (window.IS_STATIC_PAGES) {
         effective_feeder_limit_a: effLimit,
         voltage_v: vGrid,
         grid_quality_status: gridQualityStatus,
-        frequency_hz: Number((50.0 - Math.max(0, (400 - vGrid) * 0.005)).toFixed(2)), power_factor: 0.98,
+        frequency_hz: Number((50.0 - Math.max(0, (400 - vGrid) * 0.005)).toFixed(2)), power_factor: 0.98, managed_power_kw: Number(((1.7320508 * vGrid * managedTotal * 0.98) / 1000).toFixed(2)), unmanaged_power_kw: Number(((1.7320508 * vGrid * unmanagedTotal * 0.98) / 1000).toFixed(2)),
         transformer_temp_c: demoState.tempC,
         safety_margin_a: 1.0,
         solar_generation_a: demoState.solarA,
@@ -454,12 +454,12 @@ if (window.IS_STATIC_PAGES) {
         }
         if (url.endsWith("/remote-stop")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
-          if (ev) {
-            archiveSessionIfNeeded(ev);
-            ev.connected_vehicle = false;
-            demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: ev.evse_id, action: "RemoteStopTransaction", payload: { transactionId: 1 } });
-            demoState.ocppLog = demoState.ocppLog.slice(0, 25);
-          }
+          if (ev) { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: ev.evse_id, action: "RemoteStopTransaction", payload: { transactionId: 1 } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
+        }
+        if (url.endsWith("/trigger-meter")) {
+          const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
+          const meter = { requestedMessage: "MeterValues", current_a: ev ? ev.current_a : 0, power_kw: ev ? ev.power_kw : 0, soc_pct: ev ? ev.soc_pct : 0, voltage_v: demoState.voltageV || 400 };
+          demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: url.split("/")[3], action: "TriggerMessage", payload: meter }); demoState.ocppLog = demoState.ocppLog.slice(0, 25);
         }
         if (url.endsWith("/action")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);

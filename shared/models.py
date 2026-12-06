@@ -127,6 +127,8 @@ class SystemSnapshot(BaseModel):
     managed_ev_load_a: float
     managed_total_a: float
     unmanaged_total_a: float
+    managed_power_kw: float = 0.0
+    unmanaged_power_kw: float = 0.0
     headroom_a: float
     phase_loads_a: dict[str, float] = Field(default_factory=lambda: {"L1": 0.0, "L2": 0.0, "L3": 0.0})
     phase_imbalance_a: float = 0.0

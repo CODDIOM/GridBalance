@@ -396,3 +396,19 @@ def set_auto_thermal(request: Request, enabled: bool = True) -> dict:
     core.auto_thermal_enabled = enabled
     core.add_alert("info", "thermal", f"Auto transformer thermal physics {'enabled' if enabled else 'disabled'}.")
     return {"auto_thermal_enabled": core.auto_thermal_enabled}
+
+
+@router.post("/api/evse/{evse_id}/trigger-meter")
+def trigger_meter_values(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    ev = core.evses.get(evse_id)
+    meter = {
+        "requestedMessage": "MeterValues",
+        "current_a": round(ev.current_a, 2) if ev else 0.0,
+        "power_kw": round(ev.power_kw, 2) if ev else 0.0,
+        "soc_pct": round(ev.soc_pct, 1) if ev else 0.0,
+        "voltage_v": round(core.voltage_v, 1),
+    }
+    core.last_commands[evse_id] = {"action": "TriggerMessage", **meter}
+    core.log_ocpp(evse_id, "TriggerMessage", meter)
+    return {"status": "Accepted", "evse_id": evse_id, "meter": meter}

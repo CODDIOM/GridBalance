@@ -75,7 +75,7 @@ function updateDashboard(snap, skipChart = false) {
   const cmpEl = document.getElementById("compare-pill");
   if (cmpEl) {
     const tripSaved = snap.unmanaged_total_a > (snap.effective_feeder_limit_a || 100);
-    cmpEl.textContent = `${snap.unmanaged_total_a.toFixed(0)} A → ${snap.managed_total_a.toFixed(0)} A (${tripSaved ? "Trip Prevented" : "Safe"})`;
+    cmpEl.textContent = `${snap.unmanaged_total_a.toFixed(0)} A (${(snap.unmanaged_power_kw || 0).toFixed(0)} kW) → ${snap.managed_total_a.toFixed(0)} A (${(snap.managed_power_kw || 0).toFixed(0)} kW) (${tripSaved ? "Trip Prevented" : "Safe"})`;
     cmpEl.style.color = tripSaved ? "var(--teal)" : "var(--text)";
   }
   window._autoBessEnabled = Boolean(snap.auto_bess_enabled);

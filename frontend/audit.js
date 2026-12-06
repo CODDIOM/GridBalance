@@ -175,6 +175,8 @@ async function refreshSessions() {
           .join("");
       }
     }
+    const pm = document.getElementById("print-report-meta");
+    if (pm) pm.textContent = `GridBalance-IoT v2.6.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
 }
 
@@ -182,4 +184,9 @@ async function clearOcppLogs() {
   await fetch("/api/ocpp/logs", { method: "DELETE" });
   const ocppList = document.getElementById("ocpp-live-list");
   if (ocppList) ocppList.innerHTML = '<li class="alert-item info">Waiting for OCPP 1.6J frames...</li>';
+}
+
+async function triggerOcppMeter() {
+  await fetch("/api/evse/evse-1/trigger-meter", { method: "POST" });
+  await refreshSessions();
 }

@@ -486,6 +486,15 @@
 ## Phase 149–151 — Test Suite (`tests/test_phases_142_151.py`), `PLAN.md` Sync & Git Push ✅
 - [x] Added `tests/test_phases_142_151.py`, synced `PLAN.md` & `README.md`, verified with `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 152 — Peak Power (`managed_power_kw` & `unmanaged_power_kw`) Telemetry ✅
+- [x] Added `managed_power_kw` and `unmanaged_power_kw` to `SystemSnapshot` (`shared/models.py`, `control_core.py`, `demo-sim.js`) and live `#compare-pill` display (`app.js`).
+
+## Phase 153 — OCPP 1.6J `TriggerMessage` (`MeterValues`) Endpoint & Button ✅
+- [x] Added `POST /api/evse/{evse_id}/trigger-meter` (`control.py`, `demo-sim.js`) and **Trigger MeterValues** button in `OCPP 1.6J Live Protocol Console` (`index.html`, `audit.js`).
+
+## Phase 154–156 — Print Report Header, `v2.6.0` Cache-Busting, Tests (`tests/test_phases_152_156.py`) & Git Sync ✅
+- [x] Added `#print-report-meta` timestamped header, `btn_trigger_ocpp` (`i18n.js`), `?v=2.6.0` cache-busting, and `tests/test_phases_152_156.py`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
