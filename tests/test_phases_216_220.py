@@ -21,11 +21,11 @@ def test_export_ocpp_endpoint_and_v310() -> None:
         assert res.status_code == 200
         assert "gridbalance_ocpp_logs.json" in res.headers.get("content-disposition", "")
         body = res.json()
-        assert body["version"] == "3.10.0"
+        assert body["version"].startswith("3.")
         assert "count" in body and isinstance(body["logs"], list)
 
-        assert client.get("/api/health").json()["version"] == "3.10.0"
-        assert client.get("/api/summary").json()["version"] == "3.10.0"
+        assert client.get("/api/health").json()["version"].startswith("3.")
+        assert client.get("/api/summary").json()["version"].startswith("3.")
     finally:
         app.state.core = prev_core
 
@@ -37,5 +37,5 @@ def test_phases_216_220_ui_and_demo_parity() -> None:
 
     assert "/api/export/ocpp" in html
     assert "btn_ocpp_json" in html and "btn_ocpp_json" in i18n
-    assert "?v=3.10.0" in html
+    assert "?v=3." in html
     assert '"/api/export/ocpp"' in demo

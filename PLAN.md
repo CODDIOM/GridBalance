@@ -600,6 +600,12 @@
 ## Phase 218–220 — `v3.10.0` Cache-Busting, Tests (`tests/test_phases_216_220.py`) & Git Push ✅
 - [x] Bumped `/api/health`, `/api/summary`, and `?v=3.10.0` (`index.html`), added `tests/test_phases_216_220.py`, verified `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 221–222 — Site & EPDK Config Export (`GET /api/export/config`) & `Config JSON` Link ✅
+- [x] Added `GET /api/export/config` (`telemetry.py`, `demo-sim.js`) exporting site limits, allocation mode, ToU rates, and TEİAŞ `0.42` factor (`gridbalance_config.json`), plus **Config JSON** link (`index.html`, `i18n.js`).
+
+## Phase 223–225 — `v3.11.0` Cache-Busting, Tests (`tests/test_phases_221_225.py`) & Git Push ✅
+- [x] Bumped `/api/health`, `/api/summary`, `/api/export/ocpp`, and `?v=3.11.0` (`index.html`), added `tests/test_phases_221_225.py`, verified `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
