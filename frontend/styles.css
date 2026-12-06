@@ -1300,3 +1300,12 @@ button.badge:hover, select.badge:hover {
     min-height: 36px;
   }
 }
+
+@media print {
+  body { background: #fff !important; color: #0f172a !important; }
+  .topbar-controls, .main-nav, .filter-bar, .toolbar-actions, .control-deck, .evse-actions {
+    display: none !important;
+  }
+  .view-section.hidden { display: block !important; }
+  .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+}

@@ -201,6 +201,7 @@
             <button onclick="triggerScenario('daytime_peak')">Daytime Peak (45 A)</button>
             <button onclick="triggerScenario('hvac_surge')">HVAC Surge (60 A)</button>
             <button onclick="triggerScenario('floor_6a_test')">6 A Floor Test (80 A)</button>
+            <button onclick="triggerScenario('daily_24h_cycle')">&#9728; 24h Daily Cycle</button>
             <button class="btn-stress" onclick="triggerScenario('stress_test_60s')">&#9654; Run 60s Stress Test</button>
           </div>
           <div class="slider-item" style="margin-top:0.75rem;">
@@ -267,6 +268,7 @@
           <div class="toolbar-actions">
             <a href="/api/export/csv" class="badge action-link">&#8681; CSV</a>
             <a href="/api/export/audit" class="badge action-link">&#8681; Audit</a>
+            <button class="badge action-btn" onclick="window.print()">&#128424; PDF</button>
             <button class="badge action-btn" data-i18n="btn_clear" onclick="clearAlerts()">Clear</button>
           </div>
         </div>

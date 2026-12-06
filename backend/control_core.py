@@ -172,9 +172,40 @@ class ControlCoreState:
                 )
 
     def _advance_stress_test_if_active(self) -> None:
-        if self.active_scenario != "stress_test_60s" or self.scenario_started_at is None:
+        if self.scenario_started_at is None:
             return
         elapsed = time.monotonic() - self.scenario_started_at
+
+        if self.active_scenario == "daily_24h_cycle":
+            if elapsed < 16.0 and self.stress_stage != 10:
+                self.stress_stage = 10
+                self.solar_generation_a = 0.0
+                self.base_load_a = 20.0
+                self._send_sim_action({"type": "set_base_load", "base_load_a": 20.0})
+                for i, soc in [(1, 25.0), (2, 40.0)]:
+                    self._send_sim_action({"type": "plug", "evse_id": f"evse-{i}", "soc_pct": soc})
+                self._send_sim_action({"type": "unplug", "evse_id": "evse-3"})
+                self.add_alert("info", "daily-cycle", "00:00–08:00 Night Off-Peak: 20 A base, 0 A Solar, off-peak tariff.")
+            elif 16.0 <= elapsed < 32.0 and self.stress_stage != 11:
+                self.stress_stage = 11
+                self.solar_generation_a = 25.0
+                self.base_load_a = 45.0
+                self._send_sim_action({"type": "set_base_load", "base_load_a": 45.0})
+                self._send_sim_action({"type": "plug", "evse_id": "evse-3", "soc_pct": 55.0})
+                self.add_alert("info", "daily-cycle", "08:00–16:00 Midday Solar: 45 A base, 25 A Solar PV offset (20 A net).")
+            elif 32.0 <= elapsed < 48.0 and self.stress_stage != 12:
+                self.stress_stage = 12
+                self.solar_generation_a = 0.0
+                self.base_load_a = 60.0
+                self._send_sim_action({"type": "set_base_load", "base_load_a": 60.0})
+                self.add_alert("warning", "daily-cycle", "16:00–24:00 Evening Peak: 60 A base, 0 A Solar, peak tariff.")
+            elif elapsed >= 48.0 and self.stress_stage != 13:
+                self.stress_stage = 13
+                self.add_alert("info", "daily-cycle", "24-Hour Daily Cycle completed with 0 breaker trips!")
+            return
+
+        if self.active_scenario != "stress_test_60s":
+            return
 
         if elapsed < 10.0 and self.stress_stage != 0:
             self.stress_stage = 0

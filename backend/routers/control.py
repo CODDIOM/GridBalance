@@ -149,6 +149,8 @@ def trigger_scenario(request: Request, req: ScenarioRequest) -> dict:
         core.add_alert("warning", "scenario", "6 A IEC Floor Test: 80 A base + 4 EVs -> highest-SoC EVSE paused.")
     elif sc == "stress_test_60s":
         core.add_alert("info", "stress-test", "Started 60-Second Stress Test (Zero Breaker Trips proof).")
+    elif sc == "daily_24h_cycle":
+        core.add_alert("info", "daily-cycle", "Started 24-Hour Accelerated Daily Cycle (Night -> Solar Midday -> Evening Peak).")
 
     return {"scenario": sc}
 
@@ -184,7 +186,9 @@ def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
     if req.departure_minutes is not None:
         payload["departure_minutes"] = req.departure_minutes
     if req.priority is not None:
-        payload["priority"] = req.priority
+        payload["priority"] = max(1, min(5, req.priority))
+        if evse_id in core.evses:
+            core.evses[evse_id].priority = payload["priority"]
     if req.phases is not None:
         payload["phases"] = req.phases
     if req.assigned_phase is not None:

@@ -162,11 +162,13 @@ function updateDashboard(snap, skipChart = false) {
       const ocppRemoteBtn = `<button onclick="remoteStartStop('${e.evse_id}', ${e.connected_vehicle})">${remoteLabel}</button>`;
       const resetLabel = typeof t === "function" ? t("btn_reset") : "Reset";
       const resetBtn = `<button onclick="resetEVSE('${e.evse_id}')">${resetLabel}</button>`;
+      const isVip = (e.priority || 1) >= 3;
+      const prioBtn = `<button onclick="togglePriority('${e.evse_id}', ${isVip ? 1 : 3})">${isVip ? "VIP: ON" : "VIP"}</button>`;
 
       return `
         <div class="evse-card">
           <div class="evse-header">
-            <span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span></span>
+            <span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}</span>
             <span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>
           </div>
           <div class="evse-metrics">
@@ -180,7 +182,7 @@ function updateDashboard(snap, skipChart = false) {
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${urgentBtn}${v2gBtn}${ocppRemoteBtn}${resetBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <div class="evse-actions">${plugBtn}${netBtn}${phaseBtn}${prioBtn}${urgentBtn}${v2gBtn}${ocppRemoteBtn}${resetBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
         </div>
       `;
     })
@@ -219,6 +221,14 @@ async function resetEVSE(evseId) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type: "Soft" }),
+  });
+}
+
+async function togglePriority(evseId, priority) {
+  await fetch(`/api/evse/${evseId}/action`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "set_priority", priority }),
   });
 }
 

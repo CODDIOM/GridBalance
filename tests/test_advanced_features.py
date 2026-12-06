@@ -74,3 +74,25 @@ def test_demo_sim_has_base_load_and_reset_parity():
     assert "/api/reset-demo" in demo_js
     assert "bmsCap" in demo_js
     assert 'id="base-slider"' in index_html
+
+
+def test_daily_24h_cycle_and_vip_priority_and_print_css():
+    client = TestClient(app)
+
+    sc_res = client.post("/api/scenario", json={"scenario": "daily_24h_cycle"})
+    assert sc_res.status_code == 200
+    assert sc_res.json()["scenario"] == "daily_24h_cycle"
+
+    prio_res = client.post("/api/evse/evse-1/action", json={"action": "set_priority", "priority": 3})
+    assert prio_res.status_code == 200
+    snap = client.get("/api/snapshot").json()
+    ev1 = next(e for e in snap["evses"] if e["evse_id"] == "evse-1")
+    assert ev1["priority"] == 3
+
+    css = (ROOT / "frontend" / "styles.css").read_text(encoding="utf-8")
+    index_html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    demo_js = (ROOT / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
+    assert "@media print" in css
+    assert "daily_24h_cycle" in index_html
+    assert "daily_24h_cycle" in demo_js
+    assert "set_priority" in demo_js

@@ -355,6 +355,15 @@
 ## Phase 105 — Browser Demo (`demo-sim.js`) CC/CV BMS Taper Parity ✅
 - [x] Synced `bmsCap` CC/CV taper & headroom reclamation into `frontend/demo-sim.js` for 100% GitHub Pages parity.
 
+## Phase 106 — 24-Hour Accelerated Daily Cycle (`daily_24h_cycle`) ✅
+- [x] Added 48-second accelerated 24h cycle (`00:00–08:00` Night `20 A` $\rightarrow$ `08:00–16:00` Midday Solar `45 A / 25 A PV` $\rightarrow$ `16:00–24:00` Evening Peak `60 A`) in `control_core.py`, `control.py`, `index.html`, and `demo-sim.js`.
+
+## Phase 107 — Live VIP Priority Toggle (`priority: 3` vs `1`) ✅
+- [x] Added `set_priority` support in `evse_agent.py`, `control.py`, `app.js`, and `demo-sim.js` with live `VIP` badge on EVSE cards.
+
+## Phase 108 — Printable / PDF Report View (`@media print`) ✅
+- [x] Added `@media print` rules in `frontend/styles.css` and **Print / PDF** button in `Audit & Sessions`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

@@ -106,6 +106,32 @@ if (window.IS_STATIC_PAGES) {
         }
       }
 
+      if (demoState.scenario === "daily_24h_cycle" && demoState.scenarioStart) {
+        const elapsed = (Date.now() - demoState.scenarioStart) / 1000;
+        if (elapsed < 16 && demoState.stressStage !== 10) {
+          demoState.stressStage = 10;
+          demoState.solarA = 0;
+          demoState.baseLoadA = 20;
+          [0, 1].forEach((i) => (demoState.evses[i].connected_vehicle = true));
+          demoState.evses[2].connected_vehicle = false;
+          addAlert("info", "daily-cycle", "00:00–08:00 Night Off-Peak: 20 A base, 0 A Solar.");
+        } else if (elapsed >= 16 && elapsed < 32 && demoState.stressStage !== 11) {
+          demoState.stressStage = 11;
+          demoState.solarA = 25;
+          demoState.baseLoadA = 45;
+          demoState.evses[2].connected_vehicle = true;
+          addAlert("info", "daily-cycle", "08:00–16:00 Midday Solar: 45 A base, 25 A Solar PV.");
+        } else if (elapsed >= 32 && elapsed < 48 && demoState.stressStage !== 12) {
+          demoState.stressStage = 12;
+          demoState.solarA = 0;
+          demoState.baseLoadA = 60;
+          addAlert("warning", "daily-cycle", "16:00–24:00 Evening Peak: 60 A base, 0 A Solar.");
+        } else if (elapsed >= 48 && demoState.stressStage !== 13) {
+          demoState.stressStage = 13;
+          addAlert("info", "daily-cycle", "24-Hour Daily Cycle completed!");
+        }
+      }
+
       const effLimit = demoState.tempC <= 65 ? 100.0 : Math.max(60.0, 100.0 - (demoState.tempC - 65.0));
       const v2gTotal = demoState.evses.reduce((s, e) => s + (e.connected_vehicle && e.v2g_enabled && e.soc_pct > 25 ? e.v2g_discharge_a : 0), 0);
       const netBase = Math.max(0, demoState.baseLoadA - demoState.solarA - demoState.bessA - v2gTotal);
@@ -371,6 +397,7 @@ if (window.IS_STATIC_PAGES) {
             if (body.action === "set_phase") { ev.phases = body.phases; ev.assigned_phase = body.assigned_phase; }
             if (body.action === "set_schedule") { ev.departure_minutes = body.departure_minutes; ev.target_soc_pct = body.target_soc_pct; }
             if (body.action === "set_v2g") { ev.v2g_enabled = body.v2g_enabled; ev.v2g_discharge_a = body.v2g_discharge_a; }
+            if (body.action === "set_priority") { ev.priority = Math.max(1, Math.min(5, Number(body.priority || 1))); }
           }
         }
         return new Response(JSON.stringify({ status: "ok" }), { status: 200 });
