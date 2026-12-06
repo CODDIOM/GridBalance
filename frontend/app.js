@@ -218,7 +218,7 @@ function updateDashboard(snap, skipChart = false) {
           </div>
           <div>
             <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;">
-              <span>SoC (Target ${targetSoc.toFixed(0)}% · ${depMin}m)</span><span>${e.soc_pct.toFixed(1)}%</span>
+              <span>SoC (Target ${targetSoc.toFixed(0)}% · ${depMin}m${e.power_kw > 0.2 && e.soc_pct < targetSoc ? ` · ETA ~${Math.max(1, Math.round(((targetSoc - e.soc_pct) * 0.6) / e.power_kw * 60))}m` : ""})</span><span>${e.soc_pct.toFixed(1)}%</span>
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
@@ -482,3 +482,11 @@ function connectWS() {
 // Theme initialized in chart.js (defaults to modern Light theme)
 refreshSiteInfo();
 connectWS();
+document.addEventListener("keydown", (ev) => {
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+  const tabs = document.querySelectorAll(".nav-tab");
+  if (ev.key === "1" && tabs[0]) switchPage("overview", tabs[0]);
+  else if (ev.key === "2" && tabs[1]) switchPage("chargers", tabs[1]);
+  else if (ev.key === "3" && tabs[2]) switchPage("audit", tabs[2]);
+  else if (ev.key.toLowerCase() === "p") window.print();
+});

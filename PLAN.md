@@ -438,6 +438,21 @@
 ## Phase 132 — Full Test Suite (`tests/test_phases_128_132.py`) & Git Sync ✅
 - [x] Added `tests/test_phases_128_132.py` verifying phase auto-balance, Auto-BESS, OCPP live logs, and UI/demo parity, verified with `uv run pytest -v`, and pushed to `origin master`.
 
+## Phase 133 — Transformer Thermal Drift Physics (`POST /api/derating/auto`) ✅
+- [x] Added `auto_thermal_enabled` and `POST /api/derating/auto` (`control_core.py`, `control.py`) simulating transformer heating above `75 A` and cooling below `75 A`.
+
+## Phase 134 — EVSE Charging ETA Display (`app.js`) ✅
+- [x] Added live estimated time-to-target (`ETA ~XXm`) on active EVSE cards based on remaining SoC and real-time `power_kw`.
+
+## Phase 135 — 30-Day Monthly Savings Projection (`GET /api/billing`) ✅
+- [x] Added `projected_monthly_savings_tl` in `get_billing()` (`control_core.py`, `demo-sim.js`), `#bill-monthly-proj` in `Audit & Sessions`, and `bill_monthly_lbl` in `i18n.js`.
+
+## Phase 136 — Keyboard Shortcuts & Accessibility (`aria-live="polite"`) ✅
+- [x] Added `1`/`2`/`3` tab navigation and `p` Print/PDF keyboard shortcuts in `frontend/app.js`, plus `aria-live="polite"` on `#alert-list`.
+
+## Phase 137 — Test Suite (`tests/test_phases_133_137.py`) & Git Sync ✅
+- [x] Added `tests/test_phases_133_137.py`, verified full suite with `uv run pytest -v`, and pushed to `origin master`.
+
 ## Phase 101 — `v2.1.0` Full-Viewport Fluid UI, Demo Parity & OCPP Reset ✅
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).

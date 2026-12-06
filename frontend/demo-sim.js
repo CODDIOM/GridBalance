@@ -365,6 +365,7 @@ if (window.IS_STATIC_PAGES) {
             total_energy_kwh: Number(demoState.energyKwh.toFixed(3)),
             total_session_cost_tl: Number(totalCost.toFixed(2)),
             estimated_cost_saved_tl: Number(demoState.costSavedTl.toFixed(2)),
+            projected_monthly_savings_tl: Number((demoState.costSavedTl * 30).toFixed(2)),
             active_tariff: demoState.spotPrice !== null ? "spot" : "standard",
           }), { status: 200 });
         }

@@ -299,7 +299,7 @@
           <button class="filter-pill" data-i18n="filter_warning" onclick="setAlertFilter('warning', this)">Warning</button>
           <button class="filter-pill" data-i18n="filter_info" onclick="setAlertFilter('info', this)">Info</button>
         </div>
-        <ul id="alert-list" class="alert-list">
+        <ul id="alert-list" class="alert-list" aria-live="polite">
           <li class="alert-item info">Waiting for telemetry...</li>
         </ul>
       </section>
@@ -328,6 +328,7 @@
           <div><span data-i18n="bill_cost_lbl">Session Cost</span>: <strong id="bill-cost">0.00 TL</strong></div>
           <div><span data-i18n="bill_saved_lbl">Peak Savings</span>: <strong id="bill-saved" style="color:var(--teal);">0.00 TL</strong></div>
           <div><span data-i18n="bill_co2_lbl">CO₂ Avoided</span>: <strong id="bill-co2" style="color:var(--teal);">0.00 kg</strong></div>
+          <div><span data-i18n="bill_monthly_lbl">30d Proj. Savings</span>: <strong id="bill-monthly-proj" style="color:var(--teal);">0.00 TL</strong></div>
         </div>
         <div style="overflow-x:auto;">
           <table class="sessions-table">

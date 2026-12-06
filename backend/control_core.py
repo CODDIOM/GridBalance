@@ -43,6 +43,7 @@ class ControlCoreState:
         self.bess_discharge_a: float = 0.0
         self.bess_soc_pct: float = 80.0
         self.auto_bess_enabled: bool = False
+        self.auto_thermal_enabled: bool = False
         self.ocpp_log: list[dict] = []
         self.voltage_v: float = GRID_CONFIG.voltage_v
         self.transformer_temp_c: float = 45.0
@@ -232,6 +233,7 @@ class ControlCoreState:
             "tariff_rate_per_kwh": rate,
             "total_energy_kwh": round(self.total_energy_kwh, 3),
             "estimated_cost_saved_tl": round(self.estimated_cost_saved_tl, 2),
+            "projected_monthly_savings_tl": round(self.estimated_cost_saved_tl * 30.0, 2),
             "per_evse": per_evse,
         }
 
@@ -385,6 +387,9 @@ class ControlCoreState:
 
         actual_ev_a = round(sum(e.current_a for e in evse_list), 2)
         managed_total_a = round(net_base_a + actual_ev_a, 2)
+        if self.auto_thermal_enabled:
+            delta_c = 0.4 if managed_total_a > 75.0 else -0.25
+            self.transformer_temp_c = round(max(35.0, min(95.0, self.transformer_temp_c + delta_c)), 1)
         allocated_total_a = round(net_base_a + result.managed_ev_load_a, 2)
         unmanaged_total_a = round(self.base_load_a + result.unmanaged_ev_load_a, 2)
 

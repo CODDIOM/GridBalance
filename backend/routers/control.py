@@ -384,3 +384,11 @@ def auto_balance_phases(request: Request) -> dict:
     core.add_alert("info", "phase-monitor", f"Auto-balanced 1-phase EVSEs across L1/L2/L3: {reassigned or 'all 3-phase'}.")
     core.run_control_cycle()
     return {"reassigned": reassigned}
+
+
+@router.post("/api/derating/auto", dependencies=[Depends(require_api_key)])
+def set_auto_thermal(request: Request, enabled: bool = True) -> dict:
+    core = request.app.state.core
+    core.auto_thermal_enabled = enabled
+    core.add_alert("info", "thermal", f"Auto transformer thermal physics {'enabled' if enabled else 'disabled'}.")
+    return {"auto_thermal_enabled": core.auto_thermal_enabled}
