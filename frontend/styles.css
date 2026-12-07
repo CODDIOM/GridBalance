@@ -1301,7 +1301,10 @@ button.badge:hover, select.badge:hover {
     grid-template-columns: 1fr;
   }
   .stat-grid, .der-sliders, .phase-strip, #view-audit .feeder-stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr !important;
+  }
+  .phase-pill {
+    min-width: 0;
   }
   .phase-strip .phase-pill[style*="span 2"] {
     grid-column: span 1 !important;
