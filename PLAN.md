@@ -660,3 +660,6 @@
 
 ## Phase 281–284 — Animated 3-Phase Load Bars, Copy JSON Modal & Full Playwright E2E (`v3.25.0`) ✅
 - [x] Added animated `#phase-l1-bar` / `#phase-l2-bar` / `#phase-l3-bar` (`index.html`, `app.js`, `styles.css`), one-click `#btn-copy-modal-json` (`copyModalJson()` in `audit.js`, `i18n.js`), expanded `tests/test_browser_e2e.py`, synced `README.md` & `docs/SLIDES.md` (`v3.25.0`, `130+` tests), bumped `?v=3.25.0`, added `tests/test_phases_281_284.py`, verified full CI checks, tagged `v3.25.0`, and pushed to `origin master`.
+
+## Phase 285–288 — OCPP 2.0.1 GetVariables UI Control & Parity (`v3.26.0`) ✅
+- [x] Added `POST /api/evse/{evse_id}/ocpp201/get-variables` (`backend/routers/evse.py`), interactive `btn_ocpp2_vars` (`triggerOcpp2Vars()` in `frontend/audit.js`, `frontend/index.html`, `frontend/i18n.js`), static GitHub Pages parity (`frontend/demo-sim.js`), Playwright E2E coverage (`tests/test_browser_e2e.py`), bumped `?v=3.26.0`, added `tests/test_phases_285_288.py`, verified full CI checks, and tagged `v3.26.0`.

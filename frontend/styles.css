@@ -423,11 +423,16 @@ body {
 .chart-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .chart-wrapper {
   flex: 1;
   min-height: 320px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   position: relative;
 }
 
@@ -1590,8 +1595,9 @@ button.badge:hover, select.badge:hover {
 
 .time-scrubber-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.45rem 0.65rem;
   margin-top: 0.45rem;
   padding: 0.45rem 0.7rem;
   border-radius: 10px;
@@ -1607,7 +1613,8 @@ button.badge:hover, select.badge:hover {
 }
 
 .time-scrubber-bar input[type="range"] {
-  flex: 1;
+  flex: 1 1 110px;
+  min-width: 0;
   accent-color: var(--teal);
   cursor: pointer;
 }

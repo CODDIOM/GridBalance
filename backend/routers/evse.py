@@ -254,3 +254,18 @@ def ocpp201_transaction_event(request: Request, evse_id: str) -> dict:
     core.last_commands[evse_id] = payload
     core.log_ocpp(evse_id, "TransactionEvent:Updated", payload)
     return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}
+
+
+@router.post("/api/evse/{evse_id}/ocpp201/get-variables")
+def ocpp201_get_variables(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    ev = core.evses.get(evse_id)
+    payload = {
+        "getVariableResult": [
+            {"attributeStatus": "Accepted", "variable": "MaxCurrentA", "attributeValue": str(ev.allocated_limit_a if ev else 32.0)},
+            {"attributeStatus": "Accepted", "variable": "ChargingRateUnit", "attributeValue": "A"},
+        ]
+    }
+    core.last_commands[evse_id] = payload
+    core.log_ocpp(evse_id, "GetVariables", payload)
+    return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}
