@@ -1046,6 +1046,40 @@ button.badge:hover, select.badge:hover {
   white-space: nowrap;
 }
 
+.api-export-menu {
+  position: relative;
+}
+
+.api-export-menu summary {
+  list-style: none;
+}
+
+.api-export-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.api-export-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: min(390px, 88vw);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.65rem;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.api-export-popover .badge {
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .action-link {
   text-decoration: none;
 }
@@ -1326,6 +1360,19 @@ button.badge:hover, select.badge:hover {
   }
   .btn-mode, .btn-theme, .nav-tab, .filter-pill, .evse-actions button {
     min-height: 36px;
+  }
+  .alerts-card {
+    position: relative;
+  }
+  .api-export-menu {
+    position: static;
+  }
+  .api-export-popover {
+    left: 0.75rem;
+    right: 0.75rem;
+    top: 3.4rem;
+    width: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

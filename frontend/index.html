@@ -313,7 +313,10 @@
           <div class="toolbar-actions">
             <a href="/api/export/csv" class="badge action-link">&#8681; CSV</a>
             <a href="/api/export/audit" class="badge action-link">&#8681; Audit</a>
-            <a href="/api/summary" target="_blank" class="badge action-link" data-i18n="btn_summary_json">Summary JSON</a>
+            <details class="api-export-menu">
+              <summary class="badge action-btn" data-i18n="btn_api_exports">API JSON &#9662;</summary>
+              <div class="api-export-popover">
+                <a href="/api/summary" target="_blank" class="badge action-link" data-i18n="btn_summary_json">Summary JSON</a>
             <a href="/api/benchmark" target="_blank" class="badge action-link">Benchmark JSON</a>
             <a href="/api/datasets" target="_blank" class="badge action-link" data-i18n="btn_datasets_json">Datasets JSON</a>
             <a href="/api/solar/forecast" target="_blank" class="badge action-link" data-i18n="btn_solar_json">Solar JSON</a>
@@ -328,6 +331,8 @@
             <a href="/api/system/kpis" target="_blank" class="badge action-link" data-i18n="btn_kpi_json">KPI JSON</a>
             <a href="/api/system/report" class="badge action-link" data-i18n="btn_report_json">Report JSON</a>
             <a href="/api/system/timeline" target="_blank" class="badge action-link" data-i18n="btn_timeline_json">Timeline JSON</a>
+              </div>
+            </details>
             <button class="badge action-btn" onclick="window.print()">&#128424; PDF</button>
             <button class="badge action-btn" data-i18n="btn_clear" onclick="clearAlerts()">Clear</button>
           </div>

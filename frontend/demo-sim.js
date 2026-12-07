@@ -333,6 +333,8 @@ if (window.IS_STATIC_PAGES) {
       const link = ev.target.closest("a");
       if (!link) return;
       const href = link.getAttribute("href") || "";
+      const menu = link.closest("details.api-export-menu");
+      if (menu) menu.open = false;
       if (href === "/api/export/csv") {
         ev.preventDefault();
         const header = "timestamp,allocation_mode,base_load_a,managed_ev_load_a,managed_total_a,unmanaged_total_a,headroom_a";
@@ -340,12 +342,20 @@ if (window.IS_STATIC_PAGES) {
         downloadBlob("gridbalance_telemetry.csv", [header, ...lines].join("\n"), "text/csv");
       } else if (href === "/api/export/audit") {
         ev.preventDefault();
-        const bundle = { generated_at: new Date().toISOString(), mode: demoState.mode, alerts: demoState.alerts, sessions: buildSessionsList("/api/sessions") };
-        downloadBlob("gridbalance_audit.json", JSON.stringify(bundle, null, 2), "application/json");
+        downloadBlob("gridbalance_audit.json", JSON.stringify({ generated_at: new Date().toISOString(), mode: demoState.mode, alerts: demoState.alerts, sessions: buildSessionsList("/api/sessions") }, null, 2), "application/json");
       } else if (href === "/api/sessions/export") {
         ev.preventDefault();
         const csvRows = buildSessionsList("/api/sessions").map((r) => [r.session_id, r.evse_id, r.energy_kwh, r.cost_tl || 0, r.peak_current_a, r.throttle_events, r.status].join(","));
         downloadBlob("gridbalance_sessions.csv", ["session_id,evse_id,energy_kwh,cost_tl,peak_current_a,throttle_events,status", ...csvRows].join("\n"), "text/csv");
+      } else if (href.startsWith("/api/")) {
+        ev.preventDefault();
+        window.fetch(href).then((r) => r.json()).then((data) => {
+          const modal = document.getElementById("ocpp-modal");
+          if (!modal) return;
+          document.getElementById("ocpp-modal-title").textContent = `${link.textContent.trim()} · ${href}`;
+          document.getElementById("ocpp-modal-body").textContent = JSON.stringify(data, null, 2);
+          modal.showModal();
+        });
       }
     });
 
@@ -379,11 +389,7 @@ if (window.IS_STATIC_PAGES) {
         if (url.endsWith("/reset")) {
           const id = url.split("/")[3];
           const ev = demoState.evses.find((x) => x.evse_id === id);
-          if (ev) {
-            ev.status = ev.connected_vehicle ? "charging" : "idle";
-            ev.allocated_limit_a = 32;
-            addAlert("info", id, "OCPP 1.6 Soft Reset executed; EVSE restored.");
-          }
+          if (ev) { ev.status = ev.connected_vehicle ? "charging" : "idle"; ev.allocated_limit_a = 32; addAlert("info", id, "OCPP 1.6 Soft Reset executed; EVSE restored."); }
           return new Response(JSON.stringify({ status: "Reset", evse_id: id }), { status: 200 });
         }
         if (url.includes("/ocpp")) {
@@ -398,12 +404,7 @@ if (window.IS_STATIC_PAGES) {
           addAlert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.");
         }
         if (url === "/api/derating") demoState.tempC = Number(body.transformer_temp_c || 45);
-        if (url === "/api/grid/voltage") {
-          demoState.voltageV = Number(body.voltage_v || 400);
-          if (demoState.voltageV < 380 || demoState.voltageV > 415) {
-            addAlert("warning", "grid-meter", `Grid voltage anomaly: ${demoState.voltageV.toFixed(1)} V.`);
-          }
-        }
+        if (url === "/api/grid/voltage") { demoState.voltageV = Number(body.voltage_v || 400); if (demoState.voltageV < 380 || demoState.voltageV > 415) addAlert("warning", "grid-meter", `Grid voltage anomaly: ${demoState.voltageV.toFixed(1)} V.`); }
         if (url.includes("/fault")) {
           const id = url.split("/")[3];
           const active = url.includes("active=true");
