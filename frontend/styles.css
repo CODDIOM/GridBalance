@@ -1046,6 +1046,43 @@ button.badge:hover, select.badge:hover {
   white-space: nowrap;
 }
 
+.btn-autopilot {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.32rem 0.62rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.btn-autopilot.active {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.16);
+}
+
+.live-loop-badge {
+  color: var(--teal);
+  border-color: rgba(13, 148, 136, 0.35);
+  background: rgba(13, 148, 136, 0.08);
+}
+
+.overview-details {
+  margin-top: 0.25rem;
+}
+
+.overview-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
 .api-export-menu {
   position: relative;
 }
@@ -1364,7 +1401,44 @@ button.badge:hover, select.badge:hover {
   .alerts-card {
     position: relative;
   }
-  .api-export-menu {
+  .btn-autopilot {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.32rem 0.62rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.btn-autopilot.active {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.16);
+}
+
+.live-loop-badge {
+  color: var(--teal);
+  border-color: rgba(13, 148, 136, 0.35);
+  background: rgba(13, 148, 136, 0.08);
+}
+
+.overview-details {
+  margin-top: 0.25rem;
+}
+
+.overview-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.api-export-menu {
     position: static;
   }
   .api-export-popover {

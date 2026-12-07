@@ -8,6 +8,14 @@ function updateDashboard(snap, skipChart = false) {
 
   document.getElementById("btn-mode-equal").classList.toggle("active", snap.allocation_mode === "equal");
   document.getElementById("btn-mode-priority").classList.toggle("active", snap.allocation_mode === "soc_priority");
+  window._autopilotEnabled = Boolean(snap.allocation_mode === "soc_priority" && snap.auto_bess_enabled && snap.auto_thermal_enabled);
+  const autoBtn = document.getElementById("btn-autopilot");
+  if (autoBtn) {
+    autoBtn.classList.toggle("active", window._autopilotEnabled);
+    const onLbl = typeof t === "function" ? t("btn_autopilot_on") : "⚡ Autopilot: ON";
+    const offLbl = typeof t === "function" ? t("btn_autopilot_off") : "Autopilot: OFF";
+    autoBtn.textContent = window._autopilotEnabled ? onLbl : offLbl;
+  }
 
   // KPIs
   document.getElementById("kpi-exceedance").textContent = `${snap.kpis.exceedance_pct.toFixed(1)}%`;

@@ -31,6 +31,7 @@
         <span id="mqtt-badge" class="status-pill offline">MQTT: Connecting</span>
         <span id="ws-badge" class="status-pill offline">WS: Connecting</span>
       </div>
+      <button id="btn-autopilot" class="btn-autopilot active" onclick="toggleAutopilot()">&#9889; Autopilot: ON</button>
       <div class="mode-switch">
         <button id="btn-mode-equal" class="btn-mode active" data-i18n="mode_equal" onclick="setMode('equal')">Equal Split</button>
         <button id="btn-mode-priority" class="btn-mode" data-i18n="mode_priority" onclick="setMode('soc_priority')">SoC-Priority</button>
@@ -120,7 +121,7 @@
             <div class="stat-box"><span class="stat-lbl"><span class="dot headroom"></span><span data-i18n="stat_headroom">Headroom</span></span><strong id="headroom">54.0 A</strong></div>
             <div class="stat-box"><span class="stat-lbl" data-i18n="stat_tariff">Tariff</span><strong id="tariff-badge">standard (3.20 TL/kWh)</strong></div>
             <div class="stat-box"><span class="stat-lbl" data-i18n="stat_delivered">Delivered</span><strong id="energy-kwh">0.000 kWh</strong></div>
-            <div class="stat-box"><span class="stat-lbl" data-i18n="stat_eff_limit">Eff. Limit</span><strong id="eff-limit">100.0 A</strong></div>
+            <div class="stat-box"><span class="stat-lbl" data-i18n="stat_cost_saved">Cost Saved</span><strong id="cost-saved" style="color:var(--teal);">0.00 TL</strong></div>
           </div>
 
           <div class="phase-strip">
@@ -128,38 +129,47 @@
             <span class="phase-pill">L2 <strong id="phase-l2">0.0 A</strong></span>
             <span class="phase-pill">L3 <strong id="phase-l3">0.0 A</strong></span>
           </div>
-          <div class="phase-strip" style="margin-top:-0.25rem;grid-template-columns:1fr 1fr;">
-            <span class="phase-pill"><span data-i18n="stat_cost_saved">Cost Saved</span> <strong id="cost-saved" style="color:var(--teal);">0.00 TL</strong></span>
-            <span class="phase-pill"><span data-i18n="stat_peak_shaved">Peak Shaved</span> <strong id="peak-shaved">0.0 A</strong></span>
-          </div>
-          <div class="phase-strip" style="margin-top:-0.25rem;grid-template-columns:1fr 1fr;">
-            <span class="phase-pill"><span data-i18n="forecast_lbl">+5m / +15m Forecast</span> <strong id="forecast-pill">-- A</strong></span>
-            <span class="phase-pill"><span data-i18n="imbalance_lbl">3P Imbalance</span> <strong id="phase-imbalance-pill">0.0 A</strong></span>
-          </div>
-          <div class="phase-strip" style="margin-top:-0.25rem;grid-template-columns:1fr;">
-            <span class="phase-pill"><span data-i18n="compare_lbl">Unmanaged vs. GridBalance</span> <strong id="compare-pill">0 A &#8594; 0 A (Safe)</strong></span>
-          </div>
-          <div id="overview-epdk-strip" class="phase-strip epdk-live-strip" style="margin-top:-0.25rem;grid-template-columns:1fr 1fr;">
-            <span class="phase-pill"><span data-i18n="epdk_live_lbl">EPDK Live</span> <strong id="epdk-live-pill">standard · 3.20 TL/kWh</strong></span>
-            <span class="phase-pill"><span data-i18n="peak_shaving_lbl">Peak Shaving</span> <strong id="peak-shaving-kw-pill" style="color:var(--teal);">0.00 kW (62.2%)</strong></span>
-          </div>
-          <div class="time-scrubber-bar">
-            <label for="dataset-hour-slider" data-i18n="scrubber_lbl">24h Time Scrubber</label>
-            <input id="dataset-hour-slider" type="range" min="0" max="23" value="12" oninput="scrubDatasetHour(this.value)" />
-            <strong id="scrubber-hour-label">12:00</strong>
-          </div>
-          <div class="scrubber-presets">
-            <button type="button" class="scrubber-preset-btn" data-i18n="btn_scrubber_night" onclick="jumpDatasetHour(3)">03:00 Off-Peak</button>
-            <button type="button" class="scrubber-preset-btn" data-i18n="btn_scrubber_solar" onclick="jumpDatasetHour(12)">12:00 Solar Peak</button>
-            <button type="button" class="scrubber-preset-btn" data-i18n="btn_scrubber_peak" onclick="jumpDatasetHour(19)">19:00 Peak</button>
-            <button type="button" id="btn-scrubber-play" class="scrubber-preset-btn" data-i18n="btn_scrubber_play" onclick="toggleScrubberPlay()">&#9654; 24h Auto</button>
-          </div>
+
+          <details class="inline-advanced overview-details">
+            <summary data-i18n="overview_details_lbl">Telemetry &amp; 24h Scrubber Details &#9662;</summary>
+            <div class="overview-details-body">
+              <div class="phase-strip" style="grid-template-columns:1fr 1fr;">
+                <span class="phase-pill"><span data-i18n="stat_eff_limit">Eff. Limit</span> <strong id="eff-limit">100.0 A</strong></span>
+                <span class="phase-pill"><span data-i18n="stat_peak_shaved">Peak Shaved</span> <strong id="peak-shaved">0.0 A</strong></span>
+              </div>
+              <div class="phase-strip" style="grid-template-columns:1fr 1fr;">
+                <span class="phase-pill"><span data-i18n="forecast_lbl">+5m / +15m Forecast</span> <strong id="forecast-pill">-- A</strong></span>
+                <span class="phase-pill"><span data-i18n="imbalance_lbl">3P Imbalance</span> <strong id="phase-imbalance-pill">0.0 A</strong></span>
+              </div>
+              <div class="phase-strip" style="grid-template-columns:1fr;">
+                <span class="phase-pill"><span data-i18n="compare_lbl">Unmanaged vs. GridBalance</span> <strong id="compare-pill">0 A &#8594; 0 A (Safe)</strong></span>
+              </div>
+              <div id="overview-epdk-strip" class="phase-strip epdk-live-strip" style="grid-template-columns:1fr 1fr;">
+                <span class="phase-pill"><span data-i18n="epdk_live_lbl">EPDK Live</span> <strong id="epdk-live-pill">standard · 3.20 TL/kWh</strong></span>
+                <span class="phase-pill"><span data-i18n="peak_shaving_lbl">Peak Shaving</span> <strong id="peak-shaving-kw-pill" style="color:var(--teal);">0.00 kW (62.2%)</strong></span>
+              </div>
+              <div class="time-scrubber-bar">
+                <label for="dataset-hour-slider" data-i18n="scrubber_lbl">24h Time Scrubber</label>
+                <input id="dataset-hour-slider" type="range" min="0" max="23" value="12" oninput="scrubDatasetHour(this.value)" />
+                <strong id="scrubber-hour-label">12:00</strong>
+              </div>
+              <div class="scrubber-presets">
+                <button type="button" class="scrubber-preset-btn" data-i18n="btn_scrubber_night" onclick="jumpDatasetHour(3)">03:00 Off-Peak</button>
+                <button type="button" class="scrubber-preset-btn" data-i18n="btn_scrubber_solar" onclick="jumpDatasetHour(12)">12:00 Solar Peak</button>
+                <button type="button" class="scrubber-preset-btn" data-i18n="btn_scrubber_peak" onclick="jumpDatasetHour(19)">19:00 Peak</button>
+                <button type="button" id="btn-scrubber-play" class="scrubber-preset-btn" data-i18n="btn_scrubber_play" onclick="toggleScrubberPlay()">&#9654; 24h Auto</button>
+              </div>
+            </div>
+          </details>
         </div>
 
         <div class="card chart-card">
           <div class="card-header">
             <h2 data-i18n="chart_title">Real-Time Feeder Load: GridBalance-IoT vs. Unmanaged</h2>
-            <span id="stress-timer" class="badge hidden">0.0s / 60s</span>
+            <div class="toolbar-actions">
+              <span class="badge live-loop-badge" data-i18n="live_loop_badge">&#9679; Live 2s Loop · &le; 99 A</span>
+              <span id="stress-timer" class="badge hidden">0.0s / 60s</span>
+            </div>
           </div>
           <div class="chart-wrapper">
             <canvas id="feederChart"></canvas>
@@ -222,22 +232,27 @@
             <button onclick="triggerScenario('daytime_peak')">Daytime Peak (45 A)</button>
             <button onclick="triggerScenario('hvac_surge')">HVAC Surge (60 A)</button>
             <button onclick="triggerScenario('floor_6a_test')">6 A Floor Test (80 A)</button>
-            <button data-i18n="btn_24h_cycle" onclick="triggerScenario('daily_24h_cycle')">&#9728; 24h Daily Cycle</button>
-            <button data-i18n="btn_real_data" onclick="triggerScenario('real_data_replay')">&#128202; Real Campus Data</button>
-            <button data-i18n="btn_uci_data" onclick="loadPresetDataset('uci_kaggle_24h')">&#127757; UCI / Kaggle 24h</button>
-            <label class="badge action-btn" style="cursor:pointer;display:inline-flex;align-items:center;">
-              &#128194; <span data-i18n="btn_upload_csv">Upload CSV</span>
-              <input type="file" accept=".csv" style="display:none;" onchange="uploadDatasetCSV(this)" />
-            </label>
-            <button class="badge action-btn" data-i18n="btn_sample_csv" onclick="downloadSampleCSV()">&#8681; Sample CSV</button>
             <button class="btn-stress" onclick="triggerScenario('stress_test_60s')">&#9654; Run 60s Stress Test</button>
           </div>
           <div id="dataset-status" class="badge hidden" style="margin-top:0.5rem;"></div>
-          <div class="slider-item" style="margin-top:0.75rem;">
-            <div class="slider-head"><span data-i18n="lbl_base_slider">Building Base Load</span><strong id="base-slider-label">45.0 A</strong></div>
-            <input id="base-slider" type="range" min="10" max="95" value="45" step="5"
-                   style="accent-color:#0284c7;" onchange="setBaseLoad(this.value)" />
-          </div>
+          <details class="inline-advanced" style="margin-top:0.65rem;">
+            <summary data-i18n="dataset_tools_lbl">Dataset Replay &amp; Manual Load Tools &#9662;</summary>
+            <div class="scenario-buttons" style="margin-top:0.5rem;">
+              <button data-i18n="btn_24h_cycle" onclick="triggerScenario('daily_24h_cycle')">&#9728; 24h Daily Cycle</button>
+              <button data-i18n="btn_real_data" onclick="triggerScenario('real_data_replay')">&#128202; Real Campus Data</button>
+              <button data-i18n="btn_uci_data" onclick="loadPresetDataset('uci_kaggle_24h')">&#127757; UCI / Kaggle 24h</button>
+              <label class="badge action-btn" style="cursor:pointer;display:inline-flex;align-items:center;">
+                &#128194; <span data-i18n="btn_upload_csv">Upload CSV</span>
+                <input type="file" accept=".csv" style="display:none;" onchange="uploadDatasetCSV(this)" />
+              </label>
+              <button class="badge action-btn" data-i18n="btn_sample_csv" onclick="downloadSampleCSV()">&#8681; Sample CSV</button>
+            </div>
+            <div class="slider-item" style="margin-top:0.65rem;">
+              <div class="slider-head"><span data-i18n="lbl_base_slider">Building Base Load</span><strong id="base-slider-label">45.0 A</strong></div>
+              <input id="base-slider" type="range" min="10" max="95" value="45" step="5"
+                     style="accent-color:#0284c7;" onchange="setBaseLoad(this.value)" />
+            </div>
+          </details>
           <div id="stress-stepper" class="stress-stepper hidden">
             <span id="step-1" class="step-pill">0s Idle (45A)</span>
             <span id="step-2" class="step-pill">10s 3 EVs (141A)</span>

@@ -43,13 +43,16 @@ if (window.IS_STATIC_PAGES) {
       const thermalLimit = demoState.tempC <= 65 ? 100.0 : Math.max(60.0, 100.0 - (demoState.tempC - 65.0));
       const effLimit = vGrid < 380 ? Number(Math.max(60.0, thermalLimit * Math.max(0.75, vGrid / 400.0)).toFixed(1)) : thermalLimit;
       const gridQualityStatus = vGrid < 380 ? "sag_derating" : vGrid > 415 ? "swell_warning" : "nominal";
+      const liveBase = demoState.scenario === "real_data_replay"
+        ? demoState.baseLoadA
+        : Math.max(12.0, Math.min(effLimit - 4.0, Number((demoState.baseLoadA + Math.sin(demoState.cycles * 0.45) * 1.6 + Math.cos(demoState.cycles * 0.85) * 0.6).toFixed(1))));
       if (demoState.autoBessEnabled) {
-        if (demoState.solarA > demoState.baseLoadA) demoState.bessA = 0.0;
-        else if (demoState.baseLoadA > 50.0) demoState.bessA = 15.0;
+        if (demoState.solarA > liveBase) demoState.bessA = 0.0;
+        else if (liveBase > 50.0) demoState.bessA = 15.0;
         else demoState.bessA = 0.0;
       }
       const v2gTotal = demoState.evses.reduce((s, e) => s + (e.connected_vehicle && e.v2g_enabled && e.soc_pct > 25 ? e.v2g_discharge_a : 0), 0);
-      const netBase = Math.max(0, demoState.baseLoadA - demoState.solarA - demoState.bessA - v2gTotal);
+      const netBase = Number(Math.max(0, liveBase - demoState.solarA - demoState.bessA - v2gTotal).toFixed(1));
       const headroom = Math.max(0, effLimit - netBase - 1.0);
 
       const eligible = demoState.evses.filter((e) => e.connected_vehicle && e.status !== "offline" && !(e.v2g_enabled && e.v2g_discharge_a > 0));
@@ -131,11 +134,11 @@ if (window.IS_STATIC_PAGES) {
       const evLoad = demoState.evses.reduce((s, e) => s + e.current_a, 0);
       const managedTotal = Number((netBase + evLoad).toFixed(1));
       if (demoState.autoThermalEnabled) { demoState.tempC = Number(Math.max(35, Math.min(95, demoState.tempC + (managedTotal > 75 ? 0.4 : -0.25))).toFixed(1)); }
-      const unmanagedTotal = Number((demoState.baseLoadA + eligible.length * 32.0).toFixed(1));
+      const unmanagedTotal = Number((liveBase + eligible.length * 32.0).toFixed(1));
       demoState.cycles += 1;
       demoState.energyKwh = Number((demoState.energyKwh + (evLoad * 0.692 * 2) / 3600).toFixed(3));
       const hr = demoState.datasetHour && demoState.datasetHour.includes(":") ? Number(demoState.datasetHour.split(":")[0]) : null;
-      const tier = demoState.spotPrice !== null ? "spot" : hr !== null ? (hr >= 22 || hr < 6 ? "off_peak" : hr >= 17 && hr < 22 ? "peak" : "standard") : demoState.baseLoadA <= 30 ? "off_peak" : demoState.baseLoadA <= 55 ? "standard" : "peak";
+      const tier = demoState.spotPrice !== null ? "spot" : hr !== null ? (hr >= 22 || hr < 6 ? "off_peak" : hr >= 17 && hr < 22 ? "peak" : "standard") : liveBase <= 30 ? "off_peak" : liveBase <= 55 ? "standard" : "peak";
       const rate = demoState.spotPrice !== null ? demoState.spotPrice : tier === "off_peak" ? 1.85 : tier === "standard" ? 3.2 : 4.9;
       if (unmanagedTotal > effLimit && evLoad > 0) {
         demoState.costSavedTl = Number((demoState.costSavedTl + ((unmanagedTotal - effLimit) * 0.692 * 2 * rate) / 3600).toFixed(2));
@@ -144,7 +147,7 @@ if (window.IS_STATIC_PAGES) {
       const row = {
         timestamp: new Date().toISOString(),
         allocation_mode: demoState.mode,
-        base_load_a: demoState.baseLoadA,
+        base_load_a: liveBase,
         managed_ev_load_a: Number(evLoad.toFixed(1)),
         managed_total_a: managedTotal,
         unmanaged_total_a: unmanagedTotal,

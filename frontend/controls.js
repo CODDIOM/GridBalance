@@ -189,3 +189,13 @@ async function setBaseLoad(val) {
 async function resetDemo() {
   await fetch("/api/reset-demo", { method: "POST" });
 }
+
+async function toggleAutopilot() {
+  const enable = !Boolean(window._autopilotEnabled);
+  await Promise.all([
+    fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: enable ? "soc_priority" : "equal" }) }),
+    fetch(`/api/bess/auto?enabled=${enable}`, { method: "POST" }),
+    fetch(`/api/derating/auto?enabled=${enable}`, { method: "POST" }),
+    ...(enable ? [fetch("/api/phases/auto-balance", { method: "POST" })] : []),
+  ]);
+}

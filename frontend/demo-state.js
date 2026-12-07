@@ -7,7 +7,7 @@
 
   function createDemoState() {
     return {
-      mode: "equal",
+      mode: "soc_priority",
       baseLoadA: 45.0,
       solarA: 0.0,
       bessA: 0.0,
@@ -20,8 +20,8 @@
       energyKwh: 0.0,
       costSavedTl: 0.0,
       cycles: 0,
-      autoBessEnabled: false,
-      autoThermalEnabled: false,
+      autoBessEnabled: true,
+      autoThermalEnabled: true,
       ocppLog: [],
       telemetryHistory: [],
       completedSessions: [],
@@ -29,8 +29,8 @@
         {
           id: "demo-1",
           severity: "info",
-          source: "pages-sim",
-          message: "Interactive GitHub Pages Demo active (2s browser closed-loop).",
+          source: "autopilot",
+          message: "Autopilot active: 2s closed-loop SoC-Priority, Auto-BESS & Thermal Guard.",
           timestamp: new Date().toISOString(),
         },
       ],

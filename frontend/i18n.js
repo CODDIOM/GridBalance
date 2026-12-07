@@ -3,6 +3,11 @@ const I18N = {
     nav_overview: "Overview",
     nav_chargers: "Chargers & Control",
     nav_audit: "Audit & Sessions",
+    btn_autopilot_on: "⚡ Autopilot: ON",
+    btn_autopilot_off: "Autopilot: OFF",
+    overview_details_lbl: "Telemetry & 24h Scrubber Details ▾",
+    dataset_tools_lbl: "Dataset Replay & Manual Load Tools ▾",
+    live_loop_badge: "● Live 2s Loop · ≤ 99 A",
     kpi_exceedance: "Breaker Exceedance (≤ 99 A)",
     kpi_latency: "Throttle Response Latency",
     kpi_utilization: "Spare Capacity Utilization",
@@ -130,6 +135,11 @@ const I18N = {
     nav_overview: "Genel Özet",
     nav_chargers: "Şarj & Kontrol",
     nav_audit: "Denetim & Oturumlar",
+    btn_autopilot_on: "⚡ Otopilot: AÇIK",
+    btn_autopilot_off: "Otopilot: KAPALI",
+    overview_details_lbl: "Detaylı Telemetri & 24s Zaman Kaydırıcı ▾",
+    dataset_tools_lbl: "Veri Seti Tekrarı & Manuel Yük Araçları ▾",
+    live_loop_badge: "● Canlı 2sn Döngü · ≤ 99 A",
     kpi_exceedance: "Şalter Aşımı (≤ 99 A)",
     kpi_latency: "Kısma Tepki Gecikmesi",
     kpi_utilization: "Kapasite Kullanım Oranı",
@@ -282,6 +292,9 @@ function toggleLang() {
     evseBarChart.data.datasets[0].label = t("bar_actual");
     evseBarChart.data.datasets[1].label = t("bar_cap");
     evseBarChart.update("none");
+  }
+  if (window._lastSnapshot && typeof updateDashboard === "function") {
+    updateDashboard(window._lastSnapshot, true);
   }
   if (window._lastSnapshot && typeof updateDashboard === "function") {
     updateDashboard(window._lastSnapshot, true);
