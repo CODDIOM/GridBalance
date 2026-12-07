@@ -231,6 +231,11 @@ async function triggerOcpp2Vars() {
   await refreshSessions();
 }
 
+async function triggerOcpp2SetVars() {
+  await fetch("/api/evse/evse-1/ocpp201/set-variables", { method: "POST" });
+  await refreshSessions();
+}
+
 async function copyModalJson() {
   const body = document.getElementById("ocpp-modal-body");
   const btn = document.getElementById("btn-copy-modal-json");

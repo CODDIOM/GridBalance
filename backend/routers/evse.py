@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.routers.security import require_api_key
@@ -268,4 +268,35 @@ def ocpp201_get_variables(request: Request, evse_id: str) -> dict:
     }
     core.last_commands[evse_id] = payload
     core.log_ocpp(evse_id, "GetVariables", payload)
+    return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}
+
+
+@router.post("/api/evse/{evse_id}/ocpp201/set-variables")
+def ocpp201_set_variables(
+    request: Request, evse_id: str, variable: str = "MaxCurrentA", value: str = "16.0"
+) -> dict:
+    core = request.app.state.core
+    if variable == "MaxCurrentA":
+        try:
+            limit_a = float(value)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid numeric value for MaxCurrentA") from exc
+        if limit_a < 6.0 or limit_a > 32.0:
+            raise HTTPException(status_code=400, detail="MaxCurrentA must stay within IEC 61851-1 bounds (6.0-32.0 A)")
+        if evse_id in core.evses:
+            core.evses[evse_id].allocated_limit_a = limit_a
+    payload = {
+        "setVariableResult": [
+            {
+                "attributeStatus": "Accepted",
+                "component": "SmartChargingCtrlr",
+                "variable": variable,
+                "attributeValue": value,
+            }
+        ]
+    }
+    core.last_commands[evse_id] = payload
+    core.log_ocpp(evse_id, "SetVariables", payload)
+    core.add_alert("info", evse_id, f"OCPP 2.0.1 SetVariables ({variable}={value}) applied.")
+    core.run_control_cycle()
     return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}

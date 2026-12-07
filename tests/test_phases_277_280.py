@@ -44,5 +44,5 @@ def test_phases_277_280_ui_docs_and_demo_parity() -> None:
     assert "/ocpp201/security-event" in demo and "/ocpp201/transaction-event" in demo
     assert "btn_ocpp2_sec" in i18n and "btn_ocpp2_tx" in i18n
     assert "?v=3." in html
-    assert "v3." in readme and ("125+" in readme or "130+" in readme)
-    assert "v3." in slides and ("125+" in slides or "130+" in slides)
+    assert "v3." in readme and any(x in readme for x in ("125+", "130+", "135+"))
+    assert "v3." in slides and any(x in slides for x in ("125+", "130+", "135+"))

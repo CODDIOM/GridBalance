@@ -663,3 +663,6 @@
 
 ## Phase 285–288 — OCPP 2.0.1 GetVariables UI Control & Parity (`v3.26.0`) ✅
 - [x] Added `POST /api/evse/{evse_id}/ocpp201/get-variables` (`backend/routers/evse.py`), interactive `btn_ocpp2_vars` (`triggerOcpp2Vars()` in `frontend/audit.js`, `frontend/index.html`, `frontend/i18n.js`), static GitHub Pages parity (`frontend/demo-sim.js`), Playwright E2E coverage (`tests/test_browser_e2e.py`), bumped `?v=3.26.0`, added `tests/test_phases_285_288.py`, verified full CI checks, and tagged `v3.26.0`.
+
+## Phase 289–292 — OCPP 2.0.1 SetVariables & Full Docs Sync (`v3.27.0`) ✅
+- [x] Added `POST /api/evse/{evse_id}/ocpp201/set-variables` with IEC 61851-1 (`6–32 A`) bounds validation (`backend/routers/evse.py`), interactive `btn_ocpp2_setvars` (`triggerOcpp2SetVars()` in `frontend/audit.js`, `frontend/index.html`, `frontend/i18n.js`), static demo parity (`frontend/demo-sim.js`), Playwright E2E coverage (`tests/test_browser_e2e.py`), synced print-report metadata, `README.md`, `docs/SLIDES.md`, and `?v=3.27.0`, added `tests/test_phases_289_292.py`, verified full CI checks, and tagged `v3.27.0`.

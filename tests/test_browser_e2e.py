@@ -84,6 +84,7 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("button[data-i18n='btn_ocpp2_sec']").click()
             page.locator("button[data-i18n='btn_ocpp2_tx']").click()
             page.locator("button[data-i18n='btn_ocpp2_vars']").click()
+            page.locator("button[data-i18n='btn_ocpp2_setvars']").click()
 
             # Verify mobile (390x844) 0 horizontal overflow across Overview & Audit
             page.set_viewport_size({"width": 390, "height": 844})

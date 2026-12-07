@@ -44,4 +44,4 @@ def test_phases_285_288_ui_and_demo_parity() -> None:
     assert "/ocpp201/get-variables" in demo
     assert "btn_ocpp2_vars" in i18n
     assert "2.0.1 Değişkenleri Al" in i18n
-    assert "?v=3.26.0" in html
+    assert "?v=3." in html
