@@ -92,8 +92,8 @@ const evseBarChart = barCanvas
       data: {
         labels: ["EVSE-1", "EVSE-2", "EVSE-3", "EVSE-4"],
         datasets: [
-          { label: "Actual (A)", data: [0, 0, 0, 0], backgroundColor: "#0d9488", borderRadius: 6 },
-          { label: "OCPP Cap (A)", data: [32, 32, 32, 32], backgroundColor: "rgba(2, 132, 199, 0.25)", borderRadius: 6 },
+          { label: "Actual (A)", data: [0, 0, 0, 0], backgroundColor: "#0d9488", borderRadius: 6, maxBarThickness: 38, categoryPercentage: 0.55 },
+          { label: "OCPP Cap (A)", data: [32, 32, 32, 32], backgroundColor: "rgba(2, 132, 199, 0.25)", borderRadius: 6, maxBarThickness: 38, categoryPercentage: 0.55 },
         ],
       },
       options: {
@@ -178,7 +178,35 @@ const portalAuditChart = pAuditEl
     })
   : null;
 
+const chMixEl = document.getElementById("chargersMixChart");
+const chargersMixChart = chMixEl
+  ? new Chart(chMixEl.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: ["L1 Phase", "L2 Phase", "L3 Phase", "Safe Cap"],
+        datasets: [{ label: "Phase Current (A)", data: [45, 45, 45, 99], backgroundColor: ["#0d9488", "#0284c7", "#6366f1", "rgba(220,38,38,0.22)"], borderRadius: 6, maxBarThickness: 36 }],
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 250 },
+        scales: { x: { min: 0, max: 105, ticks: { color: "#475569", font: { size: 10 } }, grid: { color: "#e2e8f0" } }, y: { ticks: { color: "#475569", font: { size: 11 } }, grid: { display: false } } },
+        plugins: { legend: { display: false } },
+      },
+    })
+  : null;
+
 function updatePortalCharts(snap) {
+  if (chargersMixChart && snap.phase_loads_a) {
+    chargersMixChart.data.datasets[0].data = [
+      Number(snap.phase_loads_a.L1.toFixed(1)),
+      Number(snap.phase_loads_a.L2.toFixed(1)),
+      Number(snap.phase_loads_a.L3.toFixed(1)),
+      Number((snap.effective_feeder_limit_a || 100).toFixed(1)),
+    ];
+    chargersMixChart.update("none");
+  }
   if (portalEvChart && snap.evses) {
     portalEvChart.data.datasets[0].data = snap.evses.map((e) => Number(e.current_a.toFixed(1)));
     portalEvChart.data.datasets[1].data = snap.evses.map((e) => Number(e.soc_pct.toFixed(1)));

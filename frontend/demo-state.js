@@ -22,7 +22,11 @@
       cycles: 0,
       autoBessEnabled: true,
       autoThermalEnabled: true,
-      ocppLog: [],
+      ocppLog: [
+        { timestamp: new Date().toISOString(), evse_id: "evse-1", action: "SetChargingProfile", payload: { stackLevel: 1, chargingSchedule: { chargingRateUnit: "A", limit: 21.0 } } },
+        { timestamp: new Date().toISOString(), evse_id: "evse-2", action: "BootNotification", payload: { protocol: "OCPP 2.0.1", reason: "PowerUp", status: "Accepted" } },
+        { timestamp: new Date().toISOString(), evse_id: "evse-3", action: "StatusNotification", payload: { connectorStatus: "Occupied", phases: 3 } },
+      ],
       telemetryHistory: [],
       completedSessions: [],
       alerts: [
