@@ -1831,10 +1831,16 @@ button.badge:hover, select.badge:hover {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.9rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .portal-card {
   text-align: left;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   background: var(--card);
   border: 1px solid var(--border);
   border-left: 4px solid var(--teal);
@@ -1862,8 +1868,11 @@ button.badge:hover, select.badge:hover {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.4rem;
   font-size: 0.85rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .portal-body {
@@ -1872,6 +1881,8 @@ button.badge:hover, select.badge:hover {
   gap: 0.35rem 0.65rem;
   font-size: 0.74rem;
   color: var(--muted);
+  width: 100%;
+  min-width: 0;
 }
 
 .portal-body strong {
@@ -1881,6 +1892,9 @@ button.badge:hover, select.badge:hover {
 
 .portal-alert-snip {
   flex-basis: 100%;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
