@@ -23,7 +23,7 @@ PRE_PPTX = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-
 ASSETS_DIR = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/scratch/submission_assets")
 EVIDENCE_DIR = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/browser_evidence/d13b7a18-6aa3-4b48-89e0-31781cc92e52")
 UI_SHOTS = {
-    "overview": EVIDENCE_DIR / "final_step_164.png",
+    "overview": EVIDENCE_DIR / "final_step_249.png",
     "chargers": EVIDENCE_DIR / "final_step_241.png",
     "audit": EVIDENCE_DIR / "final_step_230.png",
 }
