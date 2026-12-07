@@ -26,12 +26,22 @@ if (window.IS_STATIC_PAGES) {
         { hour: "12:00", base_load_a: 58.3, solar_a: 27.4, evs_connected: 4 }, { hour: "14:00", base_load_a: 59.4, solar_a: 23.5, evs_connected: 3 }, { hour: "16:00", base_load_a: 63.5, solar_a: 11.4, evs_connected: 3 }, { hour: "17:00", base_load_a: 65.2, solar_a: 4.9, evs_connected: 3 }, { hour: "19:00", base_load_a: 57.4, solar_a: 0.0, evs_connected: 3 }, { hour: "21:00", base_load_a: 41.2, solar_a: 0.0, evs_connected: 2 }, { hour: "23:00", base_load_a: 24.3, solar_a: 0.0, evs_connected: 2 },
       ];
       const UCI_KAGGLE_DATASET = [
-        { hour: "00:00", base_load_a: 16.5, solar_a: 0.0, evs_connected: 2 }, { hour: "04:00", base_load_a: 15.3, solar_a: 0.0, evs_connected: 2 }, { hour: "08:00", base_load_a: 46.2, solar_a: 10.8, evs_connected: 3 },
-        { hour: "12:00", base_load_a: 60.7, solar_a: 26.8, evs_connected: 4 }, { hour: "16:00", base_load_a: 64.9, solar_a: 9.6, evs_connected: 3 }, { hour: "18:00", base_load_a: 73.0, solar_a: 1.2, evs_connected: 4 }, { hour: "22:00", base_load_a: 36.1, solar_a: 0.0, evs_connected: 2 },
+        { hour: "00:00", base_load_a: 23.8, solar_a: 0.0, evs_connected: 2 }, { hour: "02:00", base_load_a: 17.3, solar_a: 0.0, evs_connected: 2 }, { hour: "04:00", base_load_a: 16.0, solar_a: 0.0, evs_connected: 2 }, { hour: "06:00", base_load_a: 28.6, solar_a: 1.7, evs_connected: 2 },
+        { hour: "08:00", base_load_a: 52.7, solar_a: 15.0, evs_connected: 3 }, { hour: "10:00", base_load_a: 45.5, solar_a: 25.7, evs_connected: 4 }, { hour: "12:00", base_load_a: 43.6, solar_a: 28.7, evs_connected: 4 }, { hour: "14:00", base_load_a: 39.1, solar_a: 23.5, evs_connected: 4 },
+        { hour: "16:00", base_load_a: 34.2, solar_a: 12.1, evs_connected: 4 }, { hour: "18:00", base_load_a: 47.9, solar_a: 0.7, evs_connected: 3 }, { hour: "20:00", base_load_a: 68.5, solar_a: 0.0, evs_connected: 3 }, { hour: "22:00", base_load_a: 51.0, solar_a: 0.0, evs_connected: 2 },
       ];
+      const SMART_HOME_DATASET = [
+        { hour: "00:00", base_load_a: 33.7, solar_a: 0.0, evs_connected: 2 }, { hour: "01:00", base_load_a: 32.3, solar_a: 0.0, evs_connected: 2 }, { hour: "02:00", base_load_a: 31.9, solar_a: 0.0, evs_connected: 2 }, { hour: "03:00", base_load_a: 31.8, solar_a: 0.0, evs_connected: 2 },
+        { hour: "04:00", base_load_a: 32.4, solar_a: 0.0, evs_connected: 2 }, { hour: "05:00", base_load_a: 39.0, solar_a: 0.1, evs_connected: 2 }, { hour: "06:00", base_load_a: 45.8, solar_a: 0.9, evs_connected: 2 }, { hour: "07:00", base_load_a: 44.6, solar_a: 2.8, evs_connected: 3 },
+        { hour: "08:00", base_load_a: 33.7, solar_a: 9.7, evs_connected: 3 }, { hour: "09:00", base_load_a: 31.3, solar_a: 18.0, evs_connected: 4 }, { hour: "10:00", base_load_a: 29.8, solar_a: 21.6, evs_connected: 4 }, { hour: "11:00", base_load_a: 29.4, solar_a: 23.4, evs_connected: 4 },
+        { hour: "12:00", base_load_a: 30.5, solar_a: 22.4, evs_connected: 4 }, { hour: "13:00", base_load_a: 34.3, solar_a: 19.7, evs_connected: 4 }, { hour: "14:00", base_load_a: 44.9, solar_a: 15.7, evs_connected: 4 }, { hour: "15:00", base_load_a: 52.6, solar_a: 10.4, evs_connected: 4 },
+        { hour: "16:00", base_load_a: 57.8, solar_a: 4.5, evs_connected: 4 }, { hour: "17:00", base_load_a: 64.4, solar_a: 1.3, evs_connected: 4 }, { hour: "18:00", base_load_a: 65.1, solar_a: 0.2, evs_connected: 3 }, { hour: "19:00", base_load_a: 61.5, solar_a: 0.0, evs_connected: 3 },
+        { hour: "20:00", base_load_a: 62.9, solar_a: 0.0, evs_connected: 3 }, { hour: "21:00", base_load_a: 59.7, solar_a: 0.0, evs_connected: 3 }, { hour: "22:00", base_load_a: 51.5, solar_a: 0.0, evs_connected: 2 }, { hour: "23:00", base_load_a: 40.5, solar_a: 0.0, evs_connected: 2 },
+      ];
+      const PRESET_MAP = { uci_kaggle_24h: UCI_KAGGLE_DATASET, smart_home_24h: SMART_HOME_DATASET, istanbul_campus: CAMPUS_DATASET };
 
       if (demoState.scenario === "real_data_replay") {
-        const list = demoState.customDataset || (demoState.presetDataset === "uci_kaggle_24h" ? UCI_KAGGLE_DATASET : CAMPUS_DATASET);
+        const list = demoState.customDataset || PRESET_MAP[demoState.presetDataset] || CAMPUS_DATASET;
         demoState.datasetIdx = (demoState.datasetIdx || 0) % list.length;
         const s = list[demoState.datasetIdx++];
         demoState.datasetHour = s.hour || null; demoState.baseLoadA = Number(s.base_load_a || 45); demoState.solarA = Number(s.solar_a || 0);
@@ -303,7 +313,13 @@ if (window.IS_STATIC_PAGES) {
           addAlert("info", "dataset", `Replaying uploaded real meter CSV (${demoState.customDataset.length} rows).`);
           return new Response(JSON.stringify({ status: "replaying", count: demoState.customDataset.length }), { status: 200 });
         }
-        if (url.startsWith("/api/dataset/preset")) { demoState.presetDataset = url.includes("uci_kaggle_24h") ? "uci_kaggle_24h" : "istanbul_campus"; demoState.customDataset = null; demoState.datasetIdx = 0; demoState.scenario = "real_data_replay"; return new Response(JSON.stringify({ status: "replaying", dataset: demoState.presetDataset, count: 12 }), { status: 200 }); }
+        if (url.startsWith("/api/dataset/preset")) {
+          demoState.presetDataset = url.includes("smart_home_24h") ? "smart_home_24h" : (url.includes("uci_kaggle_24h") ? "uci_kaggle_24h" : "istanbul_campus");
+          const presetCounts = { uci_kaggle_24h: 12, smart_home_24h: 24, istanbul_campus: 13 };
+          demoState.customDataset = null; demoState.datasetIdx = 0; demoState.scenario = "real_data_replay";
+          addAlert("info", "dataset", `Replaying ${demoState.presetDataset} real dataset (${presetCounts[demoState.presetDataset]} intervals).`);
+          return new Response(JSON.stringify({ status: "replaying", dataset: demoState.presetDataset, count: presetCounts[demoState.presetDataset] }), { status: 200 });
+        }
         if (url.startsWith("/api/dataset/hour")) { const h = Math.max(0, Math.min(23, Number(new URLSearchParams(url.split("?")[1] || "").get("hour") || 12))); demoState.scenario = "real_data_replay"; demoState.datasetIdx = h % 12; demoState.datasetHour = `${String(h).padStart(2, "0")}:00`; return new Response(JSON.stringify({ status: "scrubbed", hour: demoState.datasetHour, dataset_index: demoState.datasetIdx }), { status: 200 }); }
         if (url === "/api/scenario") {
           demoState.scenario = body.scenario;
