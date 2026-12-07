@@ -152,11 +152,10 @@ async function refreshSessions() {
     const tbody = document.getElementById("sessions-tbody");
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">${typeof t === "function" ? t("no_sessions") : "No matching sessions."}</td></tr>`;
-      return;
-    }
-    tbody.innerHTML = rows
-      .map(
-        (s) => `
+    } else {
+      tbody.innerHTML = rows
+        .map(
+          (s) => `
         <tr>
           <td><code>${s.session_id}</code></td>
           <td>${s.evse_id.toUpperCase()}</td>
@@ -166,24 +165,37 @@ async function refreshSessions() {
           <td>${s.throttle_events}</td>
           <td><span class="evse-status ${s.status === "active" ? "status-charging" : "status-idle"}">${typeof t === "function" ? t(`status_${s.status}`) : s.status}</span></td>
         </tr>`
-      )
-      .join("");
+        )
+        .join("");
+    }
 
     const ocppRes = await fetch("/api/ocpp/logs");
     const ocppList = document.getElementById("ocpp-live-list");
     if (ocppRes.ok && ocppList) {
       const logs = await ocppRes.json();
+      window._ocppLogsCache = logs;
       if (logs.length) {
         ocppList.innerHTML = logs
           .map(
-            (l) => `<li class="alert-item info"><span class="alert-meta">${new Date(l.timestamp).toLocaleTimeString()} · ${l.evse_id.toUpperCase()}</span><strong>[Call] ${l.action}</strong> <code>${JSON.stringify(l.payload)}</code></li>`
+            (l, idx) => `<li class="alert-item info ocpp-clickable" tabindex="0" role="button" onclick="inspectOcppLog(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectOcppLog(${idx});}"><span class="alert-meta">${new Date(l.timestamp).toLocaleTimeString()} · ${l.evse_id.toUpperCase()}</span><strong>[Call] ${l.action}</strong> <code>${JSON.stringify(l.payload)}</code></li>`
           )
           .join("");
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT v3.15.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT v3.28.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
+}
+
+function inspectOcppLog(idx) {
+  const entry = (window._ocppLogsCache || [])[idx];
+  const modal = document.getElementById("ocpp-modal");
+  const title = document.getElementById("ocpp-modal-title");
+  const body = document.getElementById("ocpp-modal-body");
+  if (!entry || !modal || !title || !body) return;
+  title.textContent = `${String(entry.evse_id || "evse").toUpperCase()} · [Call] ${entry.action}`;
+  body.textContent = JSON.stringify(entry, null, 2);
+  modal.showModal();
 }
 
 async function clearOcppLogs() {
@@ -233,6 +245,11 @@ async function triggerOcpp2Vars() {
 
 async function triggerOcpp2SetVars() {
   await fetch("/api/evse/evse-1/ocpp201/set-variables", { method: "POST" });
+  await refreshSessions();
+}
+
+async function triggerOcpp2Report() {
+  await fetch("/api/evse/evse-1/ocpp201/notify-report", { method: "POST" });
   await refreshSessions();
 }
 

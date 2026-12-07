@@ -1687,3 +1687,15 @@ button.badge:hover, select.badge:hover {
   align-items: center;
   gap: 0.5rem;
 }
+
+.ocpp-clickable {
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.ocpp-clickable:hover,
+.ocpp-clickable:focus-visible {
+  border-color: var(--teal);
+  transform: translateY(-1px);
+  outline: none;
+}

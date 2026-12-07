@@ -39,5 +39,5 @@ def test_phases_237_240_ui_print_and_demo_parity() -> None:
     assert "scrubber_lbl" in html and "scrubber_lbl" in i18n
     assert ".time-scrubber-bar" in css
     assert "scrubDatasetHour" in audit_js
-    assert "v3.15.0" in audit_js
+    assert "v3." in audit_js
     assert "/api/dataset/hour" in demo

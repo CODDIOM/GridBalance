@@ -666,3 +666,6 @@
 
 ## Phase 289–292 — OCPP 2.0.1 SetVariables & Full Docs Sync (`v3.27.0`) ✅
 - [x] Added `POST /api/evse/{evse_id}/ocpp201/set-variables` with IEC 61851-1 (`6–32 A`) bounds validation (`backend/routers/evse.py`), interactive `btn_ocpp2_setvars` (`triggerOcpp2SetVars()` in `frontend/audit.js`, `frontend/index.html`, `frontend/i18n.js`), static demo parity (`frontend/demo-sim.js`), Playwright E2E coverage (`tests/test_browser_e2e.py`), synced print-report metadata, `README.md`, `docs/SLIDES.md`, and `?v=3.27.0`, added `tests/test_phases_289_292.py`, verified full CI checks, and tagged `v3.27.0`.
+
+## Phase 293–296 — OCPP 2.0.1 NotifyReport, Clickable Frame Inspector & Sites JSON (`v3.28.0`) ✅
+- [x] Added `POST /api/evse/{evse_id}/ocpp201/notify-report` (`backend/routers/evse.py`), interactive click-to-inspect OCPP frame modal (`inspectOcppLog()` in `frontend/audit.js`, `.ocpp-clickable` in `styles.css`), `btn_ocpp2_report` & `btn_sites_json` (`index.html`, `i18n.js`), static demo parity (`demo-sim.js`), Playwright E2E coverage (`tests/test_browser_e2e.py`), bumped `?v=3.28.0` and print meta, added `tests/test_phases_293_296.py`, verified full CI checks, and tagged `v3.28.0`.

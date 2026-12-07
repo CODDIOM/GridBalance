@@ -266,7 +266,7 @@ if (window.IS_STATIC_PAGES) {
           if (ev) { ev.status = ev.connected_vehicle ? "charging" : "idle"; ev.allocated_limit_a = 32; addAlert("info", id, "OCPP 1.6 Soft Reset executed; EVSE restored."); }
           return new Response(JSON.stringify({ status: "Reset", evse_id: id }), { status: 200 });
         }
-        if (url.includes("/ocpp")) {
+        if (url.endsWith("/ocpp")) {
           const id = url.split("/")[3];
           const ev = demoState.evses.find((x) => x.evse_id === id) || demoState.evses[0];
           return new Response(JSON.stringify({ evse_id: id, allocated_limit_a: ev.allocated_limit_a, ocpp_profile: { action: "SetChargingProfile", limit: ev.allocated_limit_a } }), { status: 200 });
@@ -353,6 +353,7 @@ if (window.IS_STATIC_PAGES) {
         if (url.endsWith("/ocpp201/transaction-event")) { const id = url.split("/")[3]; const ev = demoState.evses.find((x) => x.evse_id === id); const p = { eventType: "Updated", triggerReason: "MeterValuePeriodic", current_a: ev ? ev.current_a : 0, soc_pct: ev ? ev.soc_pct : 0 }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "TransactionEvent:Updated", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
         if (url.endsWith("/ocpp201/get-variables")) { const id = url.split("/")[3]; const ev = demoState.evses.find((x) => x.evse_id === id); const p = { getVariableResult: [{ variable: "MaxCurrentA", attributeValue: String(ev ? ev.allocated_limit_a : 32.0) }, { variable: "ChargingRateUnit", attributeValue: "A" }] }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "GetVariables", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
         if (url.includes("/ocpp201/set-variables")) { const id = url.split("/")[3]; const ev = demoState.evses.find((x) => x.evse_id === id); if (ev) ev.allocated_limit_a = 16.0; const p = { setVariableResult: [{ attributeStatus: "Accepted", component: "SmartChargingCtrlr", variable: "MaxCurrentA", attributeValue: "16.0" }] }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "SetVariables", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); addAlert("info", id, "OCPP 2.0.1 SetVariables applied."); }
+        if (url.endsWith("/ocpp201/notify-report")) { const id = url.split("/")[3]; const ev = demoState.evses.find((x) => x.evse_id === id); const p = { requestId: 1, seqNo: 0, reportData: [{ component: { name: "EVSE", evse: { id } }, variableAttribute: [{ status: ev ? ev.status : "idle", allocatedLimitA: ev ? ev.allocated_limit_a : 32.0, currentA: ev ? ev.current_a : 0, phases: ev ? ev.phases : 3, firmwareVersion: "v3.28.0" }] }] }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "NotifyReport", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
         if (url.endsWith("/action")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
           if (ev) {

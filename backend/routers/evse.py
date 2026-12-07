@@ -300,3 +300,34 @@ def ocpp201_set_variables(
     core.add_alert("info", evse_id, f"OCPP 2.0.1 SetVariables ({variable}={value}) applied.")
     core.run_control_cycle()
     return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}
+
+
+@router.post("/api/evse/{evse_id}/ocpp201/notify-report")
+def ocpp201_notify_report(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    ev = core.evses.get(evse_id)
+    payload = {
+        "requestId": 1,
+        "seqNo": 0,
+        "reportData": [
+            {
+                "component": {"name": "EVSE", "evse": {"id": evse_id}},
+                "variable": {"name": "DeviceModelState"},
+                "variableAttribute": [
+                    {
+                        "status": ev.status.value if ev else "idle",
+                        "allocatedLimitA": ev.allocated_limit_a if ev else 32.0,
+                        "currentA": ev.current_a if ev else 0.0,
+                        "phases": ev.phases if ev else 3,
+                        "assignedPhase": ev.assigned_phase if ev else "L1",
+                        "v2gEnabled": ev.v2g_enabled if ev else False,
+                        "socPct": ev.soc_pct if ev else 0.0,
+                        "firmwareVersion": "v3.28.0",
+                    }
+                ],
+            }
+        ],
+    }
+    core.last_commands[evse_id] = payload
+    core.log_ocpp(evse_id, "NotifyReport", payload)
+    return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}
