@@ -161,11 +161,6 @@ async function refreshSiteInfo() {
         .map((s) => `<option value="${s.site_id}"${s.active ? " selected" : ""}>${s.site_id} · ${s.feeder_limit_a}A</option>`)
         .join("");
     }
-    const activeSite = sites.find((s) => s.active) || sites[0];
-    const sub = document.querySelector(".subtitle");
-    if (sub && activeSite) {
-      sub.textContent = `${activeSite.name} · ${activeSite.feeder_limit_a} A Feeder`;
-    }
   } catch (_) {}
 }
 

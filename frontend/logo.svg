@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="gbBg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="55%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="gbBolt" x1="48" y1="24" x2="82" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#cffafe"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#gbBg)"/>
+  <circle cx="64" cy="64" r="42" stroke="#ffffff" stroke-opacity="0.24" stroke-width="3" stroke-dasharray="10 8"/>
+  <path d="M26 78 C36 92, 92 92, 102 78" stroke="#ffffff" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="26" cy="78" r="4.5" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="102" cy="78" r="4.5" fill="#ffffff" fill-opacity="0.85"/>
+  <path d="M70 22 L42 66 H62 L56 104 L88 58 H66 L70 22 Z" fill="url(#gbBolt)"/>
+</svg>
