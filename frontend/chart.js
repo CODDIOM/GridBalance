@@ -120,4 +120,84 @@ function toggleTheme() {
   applyTheme("light");
 }
 
+const pEvEl = document.getElementById("portalEvChart");
+const portalEvChart = pEvEl
+  ? new Chart(pEvEl.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: ["EVSE-1", "EVSE-2", "EVSE-3", "EVSE-4"],
+        datasets: [
+          { label: "Live (A)", data: [0, 0, 0, 0], backgroundColor: "#0d9488", borderRadius: 5 },
+          { label: "SoC %", data: [0, 0, 0, 0], backgroundColor: "rgba(2, 132, 199, 0.28)", borderRadius: 5 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 250 },
+        scales: { x: { ticks: { font: { size: 10 }, color: "#475569" }, grid: { display: false } }, y: { min: 0, max: 100, ticks: { font: { size: 10 }, color: "#64748b", stepSize: 50 }, grid: { color: "#e2e8f0" } } },
+        plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 }, color: "#475569", padding: 6 } } },
+      },
+    })
+  : null;
+
+const pDerEl = document.getElementById("portalDerChart");
+const portalDerChart = pDerEl
+  ? new Chart(pDerEl.getContext("2d"), {
+      type: "doughnut",
+      data: {
+        labels: ["Net Base (A)", "EV Load (A)", "Solar+BESS (A)", "EV Free (A)"],
+        datasets: [{ data: [45, 50, 0, 4], backgroundColor: ["#64748b", "#0d9488", "#f59e0b", "#cbd5e1"], borderWidth: 0 }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "60%",
+        animation: { duration: 250 },
+        plugins: { legend: { position: "right", labels: { boxWidth: 10, font: { size: 10 }, color: "#475569", padding: 6 } } },
+      },
+    })
+  : null;
+
+const pAuditEl = document.getElementById("portalAuditChart");
+const portalAuditChart = pAuditEl
+  ? new Chart(pAuditEl.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: ["Unmanaged", "GridBalance"],
+        datasets: [{ label: "Feeder Load (kW)", data: [95, 65], backgroundColor: ["#f97316", "#0d9488"], borderRadius: 6 }],
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 250 },
+        scales: { x: { min: 0, suggestedMax: 120, ticks: { font: { size: 10 }, color: "#64748b" }, grid: { color: "#e2e8f0" } }, y: { ticks: { font: { size: 10 }, color: "#475569" }, grid: { display: false } } },
+        plugins: { legend: { display: false } },
+      },
+    })
+  : null;
+
+function updatePortalCharts(snap) {
+  if (portalEvChart && snap.evses) {
+    portalEvChart.data.datasets[0].data = snap.evses.map((e) => Number(e.current_a.toFixed(1)));
+    portalEvChart.data.datasets[1].data = snap.evses.map((e) => Number(e.soc_pct.toFixed(1)));
+    portalEvChart.update("none");
+  }
+  if (portalDerChart) {
+    const netBase = snap.net_base_load_a ?? snap.base_load_a;
+    const derA = (snap.solar_generation_a || 0) + (snap.bess_discharge_a || 0);
+    const evA = snap.managed_ev_load_a || 0;
+    const freeA = Math.max(0, (snap.effective_feeder_limit_a || 100) - netBase - evA);
+    portalDerChart.data.datasets[0].data = [Number(netBase.toFixed(1)), Number(evA.toFixed(1)), Number(derA.toFixed(1)), Number(freeA.toFixed(1))];
+    portalDerChart.update("none");
+  }
+  if (portalAuditChart) {
+    const unKw = snap.unmanaged_power_kw || 0;
+    const mKw = snap.managed_power_kw || 0;
+    portalAuditChart.data.datasets[0].data = [Number(unKw.toFixed(1)), Number(mKw.toFixed(1))];
+    portalAuditChart.update("none");
+  }
+}
+
 applyTheme("light");

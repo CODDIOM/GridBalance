@@ -1231,9 +1231,24 @@ button.badge:hover, select.badge:hover {
   .view-section {
     flex: 1;
   }
+  #view-overview:not(.hidden) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.7rem, 1.1vw, 1.05rem);
+  }
   #view-overview .main-grid {
     flex: 0 1 auto;
     align-items: stretch;
+  }
+  #view-overview .overview-portals {
+    flex: 1 0 auto;
+    min-height: 220px;
+    align-items: stretch;
+  }
+  #view-overview .portal-card {
+    height: 100%;
+    justify-content: space-between;
   }
   #view-overview .feeder-card {
     display: flex;
@@ -1905,6 +1920,18 @@ button.badge:hover, select.badge:hover {
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--teal);
+}
+
+.portal-chart-wrap {
+  flex: 1 1 auto;
+  min-height: 118px;
+  width: 100%;
+  position: relative;
+}
+
+.portal-chart-wrap canvas {
+  position: absolute;
+  inset: 0;
 }
 
 @media (max-width: 980px) {

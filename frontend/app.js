@@ -286,6 +286,9 @@ function updateDashboard(snap, skipChart = false) {
   if (typeof updateEvseBarChart === "function") {
     updateEvseBarChart(snap.evses);
   }
+  if (typeof updatePortalCharts === "function") {
+    updatePortalCharts(snap);
+  }
 
   // EVSE Cards
   const evseGrid = document.getElementById("evse-grid");
