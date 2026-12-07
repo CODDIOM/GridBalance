@@ -197,7 +197,63 @@ const chargersMixChart = chMixEl
     })
   : null;
 
+const auditCostEl = document.getElementById("auditCostChart");
+const auditCostLabels = [];
+const auditCostSavedSeries = [];
+const auditEnergySeries = [];
+const auditCostChart = auditCostEl
+  ? new Chart(auditCostEl.getContext("2d"), {
+      type: "line",
+      data: {
+        labels: auditCostLabels,
+        datasets: [
+          { label: "Peak Savings (TL)", data: auditCostSavedSeries, borderColor: "#0d9488", backgroundColor: "rgba(13,148,136,0.14)", fill: true, tension: 0.3, borderWidth: 2, pointRadius: 1.5 },
+          { label: "Delivered (kWh)", data: auditEnergySeries, borderColor: "#0284c7", borderDash: [4, 3], tension: 0.3, borderWidth: 2, pointRadius: 1.5 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 250 },
+        scales: { x: { ticks: { font: { size: 9 }, color: "#64748b", maxTicksLimit: 5 }, grid: { display: false } }, y: { min: 0, ticks: { font: { size: 10 }, color: "#64748b" }, grid: { color: "#e2e8f0" } } },
+        plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 }, color: "#475569" } } },
+      },
+    })
+  : null;
+
+const auditShareEl = document.getElementById("auditEvseShareChart");
+const auditEvseShareChart = auditShareEl
+  ? new Chart(auditShareEl.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: ["EVSE-1", "EVSE-2", "EVSE-3", "EVSE-4"],
+        datasets: [
+          { label: "Power (kW)", data: [14, 12, 10, 0], backgroundColor: ["#0d9488", "#0284c7", "#6366f1", "#94a3b8"], borderRadius: 6, maxBarThickness: 36 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 250 },
+        scales: { x: { ticks: { font: { size: 10 }, color: "#475569" }, grid: { display: false } }, y: { min: 0, suggestedMax: 24, ticks: { font: { size: 10 }, color: "#64748b" }, grid: { color: "#e2e8f0" } } },
+        plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 }, color: "#475569" } } },
+      },
+    })
+  : null;
+
 function updatePortalCharts(snap) {
+  if (auditCostChart) {
+    const ts = new Date(snap.timestamp || Date.now()).toLocaleTimeString();
+    auditCostLabels.push(ts);
+    auditCostSavedSeries.push(Number((snap.estimated_cost_saved_tl || 0).toFixed(2)));
+    auditEnergySeries.push(Number((snap.total_energy_kwh || 0).toFixed(3)));
+    if (auditCostLabels.length > 24) { auditCostLabels.shift(); auditCostSavedSeries.shift(); auditEnergySeries.shift(); }
+    auditCostChart.update("none");
+  }
+  if (auditEvseShareChart && snap.evses) {
+    auditEvseShareChart.data.datasets[0].data = snap.evses.map((e) => Number((e.power_kw || 0).toFixed(2)));
+    auditEvseShareChart.update("none");
+  }
   if (chargersMixChart && snap.phase_loads_a) {
     chargersMixChart.data.datasets[0].data = [
       Number(snap.phase_loads_a.L1.toFixed(1)),

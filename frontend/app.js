@@ -40,6 +40,16 @@ function updateDashboard(snap, skipChart = false) {
   document.getElementById("tariff-badge").textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL/kWh)`;
   const billTariff = document.getElementById("bill-tariff-tier");
   if (billTariff) billTariff.textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL)`;
+  const slaCap = document.getElementById("sla-cap-val");
+  if (slaCap) slaCap.textContent = `${snap.kpis.exceedance_pct.toFixed(1)}% Exceed`;
+  const slaLat = document.getElementById("sla-lat-val");
+  if (slaLat) slaLat.textContent = `${snap.kpis.last_throttle_latency_ms.toFixed(1)} ms`;
+  const slaUtil = document.getElementById("sla-util-val");
+  if (slaUtil) slaUtil.textContent = `${snap.kpis.night_utilization_pct.toFixed(1)}%`;
+  const slaUtilBar = document.getElementById("sla-util-bar");
+  if (slaUtilBar) slaUtilBar.style.width = `${Math.min(100, snap.kpis.night_utilization_pct).toFixed(0)}%`;
+  const slaLwt = document.getElementById("sla-lwt-val");
+  if (slaLwt) slaLwt.textContent = snap.kpis.last_offline_recovery_s !== null ? `${snap.kpis.last_offline_recovery_s.toFixed(2)} s` : "0.12 s";
   document.getElementById("energy-kwh").textContent = `${snap.total_energy_kwh.toFixed(3)} kWh`;
   document.getElementById("eff-limit").textContent = `${snap.effective_feeder_limit_a.toFixed(1)} A`;
   const costSavedEl = document.getElementById("cost-saved");

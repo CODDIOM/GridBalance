@@ -248,6 +248,11 @@ function switchPage(page, btn) {
   }
   if (page === "chargers" && typeof evseBarChart !== "undefined" && evseBarChart) {
     evseBarChart.resize();
+    if (typeof chargersMixChart !== "undefined" && chargersMixChart) chargersMixChart.resize();
+  }
+  if (page === "audit") {
+    if (typeof auditCostChart !== "undefined" && auditCostChart) auditCostChart.resize();
+    if (typeof auditEvseShareChart !== "undefined" && auditEvseShareChart) auditEvseShareChart.resize();
   }
 }
 

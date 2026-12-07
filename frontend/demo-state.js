@@ -26,17 +26,20 @@
         { timestamp: new Date().toISOString(), evse_id: "evse-1", action: "SetChargingProfile", payload: { stackLevel: 1, chargingSchedule: { chargingRateUnit: "A", limit: 21.0 } } },
         { timestamp: new Date().toISOString(), evse_id: "evse-2", action: "BootNotification", payload: { protocol: "OCPP 2.0.1", reason: "PowerUp", status: "Accepted" } },
         { timestamp: new Date().toISOString(), evse_id: "evse-3", action: "StatusNotification", payload: { connectorStatus: "Occupied", phases: 3 } },
+        { timestamp: new Date().toISOString(), evse_id: "evse-1", action: "MeterValues", payload: { voltage_v: 400.0, current_a: 21.0, soc_pct: 32.0 } },
+        { timestamp: new Date().toISOString(), evse_id: "evse-4", action: "SecurityEventNotification", payload: { type: "TLS13SessionEstablished", techInfo: "MQTT v5 ACL verified" } },
       ],
       telemetryHistory: [],
-      completedSessions: [],
+      completedSessions: [
+        { session_id: "evse-1-08a2", evse_id: "evse-1", energy_kwh: 18.42, cost_tl: 34.08, peak_current_a: 31.8, throttle_events: 2, status: "completed" },
+        { session_id: "evse-2-19f4", evse_id: "evse-2", energy_kwh: 14.15, cost_tl: 45.28, peak_current_a: 24.5, throttle_events: 1, status: "completed" },
+        { session_id: "evse-4-32c1", evse_id: "evse-4", energy_kwh: 9.86, cost_tl: 31.55, peak_current_a: 19.2, throttle_events: 3, status: "completed" },
+      ],
       alerts: [
-        {
-          id: "demo-1",
-          severity: "info",
-          source: "autopilot",
-          message: "Autopilot active: 2s closed-loop SoC-Priority, Auto-BESS & Thermal Guard.",
-          timestamp: new Date().toISOString(),
-        },
+        { id: "demo-1", severity: "info", source: "autopilot", message: "Autopilot active: 2s closed-loop SoC-Priority, Auto-BESS & Thermal Guard.", timestamp: new Date().toISOString() },
+        { id: "demo-2", severity: "warning", source: "load-balancer", message: "Peak shaving clamped unmanaged 141.0 A wave to <= 99 A feeder limit.", timestamp: new Date().toISOString() },
+        { id: "demo-3", severity: "info", source: "mqtt-v5", message: "TLS 1.3 & Mosquitto ACL topic isolation verified across 4 EVSEs.", timestamp: new Date().toISOString() },
+        { id: "demo-4", severity: "info", source: "audit-sha256", message: "Tamper-evident SHA-256 ledger chain initialized (0 anomalies).", timestamp: new Date().toISOString() },
       ],
       evses: [
         { evse_id: "evse-1", status: "charging", current_a: 18.0, peak_a: 18.0, power_kw: 12.5, soc_pct: 32.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 18.0, connected_vehicle: true },
