@@ -1,0 +1,93 @@
+{
+  "skills": {
+    "docker-build-strategies": {
+      "commit": "1d27559be79a60dc6afae3f878a2d5099884b237",
+      "computedHash": "4eebfd6f90d8493006d3a6d3acd8a9261ca2ab794826409ed5ab112919627df4",
+      "installMode": "copy",
+      "skillPath": "skills/docker-build-strategies/SKILL.md",
+      "source": "docker/skills",
+      "sourceType": "github"
+    },
+    "docker-compose-patterns": {
+      "commit": "1d27559be79a60dc6afae3f878a2d5099884b237",
+      "computedHash": "30b01258696260c56b321af1d1ca1201710df54dad5f2e25885a327e3a325971",
+      "installMode": "copy",
+      "skillPath": "skills/docker-compose-patterns/SKILL.md",
+      "source": "docker/skills",
+      "sourceType": "github"
+    },
+    "fastapi": {
+      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+      "computedHash": "141f0146e357365d518029ccc74e5b0a256f9a352573c65856780995d1bea52c",
+      "installMode": "copy",
+      "skillPath": "fastapi/.agents/skills/fastapi/SKILL.md",
+      "source": "fastapi/fastapi",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "installMode": "copy",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "pdf": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "c9c58ce1e1c334d4beb50dfe97aee27aee1d074aed17b3aa1df03b8982028200",
+      "installMode": "copy",
+      "skillPath": "skills/pdf/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "playwright-cli": {
+      "commit": "bca79d3697a752a0b7fbfaeb09bcff18b9dab0a2",
+      "computedHash": "54c3f1e47b2566ecc3a2c1515823f77f4609edfe8029351924311dafc0d2ba66",
+      "installMode": "copy",
+      "skillPath": "skills/playwright-cli/SKILL.md",
+      "source": "microsoft/playwright-cli",
+      "sourceType": "github"
+    },
+    "pptx": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "e3c37c284de3a271a7e135d0cea5ead7cfaf002b83719d72e958963ccc5dd52f",
+      "installMode": "copy",
+      "skillPath": "skills/pptx/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "pytest-coverage": {
+      "commit": "8d5f0a6ce22af2bf95525d1a547fc59793f5cf9e",
+      "computedHash": "5ebf8e7f62e91d2d6a41517055be778fc7bf962dd710a556a9b6c1216b511b07",
+      "installMode": "copy",
+      "skillPath": "skills/pytest-coverage/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "ruff": {
+      "commit": "5909ea5a409ca1c5cd089c5129fcd0c3467cf67f",
+      "computedHash": "7d86c254afb798e1d902439498829b1a4c954c7c0188d30251e33bf4abd1ffc6",
+      "installMode": "copy",
+      "skillPath": "plugins/astral/skills/ruff/SKILL.md",
+      "source": "astral-sh/agent-plugins",
+      "sourceType": "github"
+    },
+    "setup-timescaledb-hypertables": {
+      "commit": "1aef6e452b97fae580d57677a807fd0d601ddc7b",
+      "computedHash": "3e1f8fea2a25af5471ce84d805a4d85c1529225e9a37cb5f197f541e6e2137a4",
+      "installMode": "copy",
+      "skillPath": "skills/setup-timescaledb-hypertables/SKILL.md",
+      "source": "timescale/pg-aiguide",
+      "sourceType": "github"
+    },
+    "uv": {
+      "commit": "5909ea5a409ca1c5cd089c5129fcd0c3467cf67f",
+      "computedHash": "dc731173401706ae12ce2e71d1b4b088149af9f0c5b7023301e11f0a16474380",
+      "installMode": "copy",
+      "skillPath": "plugins/astral/skills/uv/SKILL.md",
+      "source": "astral-sh/agent-plugins",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
