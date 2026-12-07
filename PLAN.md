@@ -681,3 +681,6 @@
 
 ## Phase 309–312 — OCPP 2.0.1 Device Model Inspector & Architecture Report Sync (`v3.32.0`) ✅
 - [x] Added `GET /api/evse/{evse_id}/ocpp201` (`backend/routers/evse.py`) exposing live OCPP 2.0.1 Device Model variables, wired `btn_ocpp2_model` (`inspectOcpp2Model()` in `audit.js`, `index.html`, `i18n.js`), synced static demo & catalog (`demo-sim.js`, `system.py`), refreshed `docs/ARCHITECTURE.md` and `docs/FINAL_REPORT.md` to `v3.32.0`, expanded Playwright E2E (`test_browser_e2e.py`), added `tests/test_phases_309_312.py`, verified full CI checks, and tagged `v3.32.0`.
+
+## Phase 313–316 — OCPP 2.0.1 StatusNotification, Action Toast & Demo Docs Sync (`v3.33.0`) ✅
+- [x] Added `POST /api/evse/{evse_id}/ocpp201/status-notification` (`backend/routers/evse.py`), interactive `btn_ocpp2_status` (`triggerOcpp2Status()`) + accessible live `#action-toast` notifications (`audit.js`, `styles.css`, `index.html`, `i18n.js`), static demo & catalog sync (`demo-sim.js`, `system.py`), refreshed `docs/DEMO_GUIDE.md` (removed stale Light/Dark note) & `docs/DEMO_SCRIPT.md`, expanded Playwright E2E (`test_browser_e2e.py`), added `tests/test_phases_313_316.py`, verified full CI checks, and tagged `v3.33.0`.

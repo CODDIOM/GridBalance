@@ -386,3 +386,25 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
         },
         "last_command": core.last_commands.get(evse_id),
     }
+
+
+@router.post("/api/evse/{evse_id}/ocpp201/status-notification")
+def ocpp201_status_notification(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    ev = core.evses.get(evse_id)
+    core.last_seen[evse_id] = time.monotonic()
+    connector_status = "Available"
+    if ev is not None:
+        if ev.status == EVSEStatus.OFFLINE:
+            connector_status = "Faulted"
+        elif ev.connected_vehicle:
+            connector_status = "Occupied"
+    payload = {
+        "timestamp": utc_now_iso(),
+        "connectorStatus": connector_status,
+        "evseId": evse_id,
+        "connectorId": 1,
+    }
+    core.last_commands[evse_id] = payload
+    core.log_ocpp(evse_id, "StatusNotification", payload)
+    return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}

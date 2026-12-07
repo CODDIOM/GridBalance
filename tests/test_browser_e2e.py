@@ -98,6 +98,8 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("button[data-i18n='nav_chargers']").click()
             page.locator("button[onclick=\"openOcppConsole('evse-3')\"]").click()
             assert page.locator("#ocpp-evse-select").input_value() == "evse-3"
+            page.locator("button[data-i18n='btn_ocpp2_status']").click()
+            assert page.locator("#action-toast").is_visible()
             page.locator("button[data-i18n='btn_ocpp2_model']").click()
             page.wait_for_selector("#ocpp-modal[open]", timeout=3000)
             assert "EVSE-3" in page.locator("#ocpp-modal-title").inner_text()
