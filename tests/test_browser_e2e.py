@@ -58,6 +58,7 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.goto(base_url, wait_until="networkidle")
             page.wait_for_selector("#managed-total")
             assert page.locator("#btn-autopilot").is_visible()
+            assert "undefined" not in page.locator("#site-selector").inner_text()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
             # Exercise Overview 24h Time Scrubber & Auto-Play

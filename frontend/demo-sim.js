@@ -238,7 +238,10 @@ if (window.IS_STATIC_PAGES) {
       if (typeof url === "string" && url.startsWith("/api/")) {
         const body = opts.body ? JSON.parse(opts.body) : {};
         if (url === "/api/sites") {
-          return new Response(JSON.stringify([{ site_id: "site1", name: "GitHub Pages Interactive Demo · Istanbul Aydın Univ." }]), { status: 200 });
+          return new Response(JSON.stringify([
+            { site_id: "site1", name: "GitHub Pages Interactive Demo · Istanbul Aydın Univ.", feeder_limit_a: 100, active: true, status: "online" },
+            { site_id: "site2", name: "Engineering Block B Substation", feeder_limit_a: 160, active: false, status: "registered" }
+          ]), { status: 200 });
         }
         if (url.startsWith("/api/sessions")) {
           return new Response(JSON.stringify(buildSessionsList(url)), { status: 200 });
