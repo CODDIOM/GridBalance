@@ -1,28 +1,28 @@
 :root {
   --bg: #f4f7fb;
-  --topbar: rgba(255, 255, 255, 0.86);
-  --surface: #f8fafc;
-  --card: rgba(255, 255, 255, 0.96);
-  --border: #e2e8f0;
+  --topbar: rgba(15, 23, 42, 0.96);
+  --surface: #e9eff6;
+  --card: #f8fafc;
+  --border: #cbd5e1;
   --text: #0f172a;
-  --muted: #64748b;
+  --muted: #475569;
   --teal: #0d9488;
   --blue: #0284c7;
   --amber: #ea580c;
   --red: #dc2626;
   --slate: #64748b;
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.07);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.1);
 }
 
 :root[data-theme="light"] {
-  --bg: #f4f7fb;
-  --topbar: rgba(255, 255, 255, 0.86);
-  --surface: #f8fafc;
-  --card: rgba(255, 255, 255, 0.96);
-  --border: #e2e8f0;
+  --bg: #dce4ee;
+  --topbar: rgba(15, 23, 42, 0.96);
+  --surface: #e9eff6;
+  --card: #f8fafc;
+  --border: #cbd5e1;
   --text: #0f172a;
-  --muted: #64748b;
+  --muted: #475569;
   --teal: #0d9488;
   --blue: #0284c7;
   --amber: #ea580c;
@@ -1231,18 +1231,19 @@ button.badge:hover, select.badge:hover {
     flex: 1;
   }
   #view-overview .main-grid {
-    flex: 1;
+    flex: 0 1 auto;
     align-items: stretch;
   }
   #view-overview .feeder-card {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    gap: 0.8rem;
+    gap: 0.7rem;
   }
   #view-overview .chart-wrapper {
-    height: 0;
-    min-height: 300px;
+    flex: 1;
+    height: clamp(320px, 44vh, 430px);
+    min-height: 310px;
   }
   #view-overview .chart-wrapper canvas {
     position: absolute;
@@ -1781,6 +1782,48 @@ button.badge:hover, select.badge:hover {
 @media print {
   .action-toast { display: none !important; }
 }
+
+/* Industrial SCADA Navy Header & Hero Feeder Readout */
+.topbar {
+  border-bottom: 1px solid #1e293b;
+  color: #f8fafc;
+}
+.topbar .brand h1 { color: #f8fafc; }
+.topbar .main-nav,
+.topbar .mode-switch,
+.topbar .select-badge,
+.topbar .btn-theme,
+.topbar .btn-autopilot {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+.topbar .select-badge option { background: #0f172a; color: #f8fafc; }
+.topbar .btn-autopilot.active {
+  background: rgba(16, 185, 129, 0.22);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.5);
+}
+.topbar .nav-tab { color: #cbd5e1; }
+.topbar .btn-mode { color: #94a3b8; }
+.topbar .status-pill.online {
+  background: rgba(20, 184, 166, 0.16);
+  color: #2dd4bf;
+  border-color: rgba(45, 212, 191, 0.35);
+}
+
+.feeder-readout {
+  background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+  border-color: #1e293b;
+  color: #f8fafc;
+}
+.feeder-readout .gauge-bg { stroke: #334155; }
+.feeder-readout .feeder-main-number { color: #2dd4bf; }
+.feeder-readout .feeder-main-number .unit { color: #94a3b8; }
+.feeder-readout .sub-caption { color: #94a3b8; }
+.feeder-readout .danger { color: #fb923c; }
+
+.stat-lbl { white-space: nowrap; font-size: 0.67rem; }
 
 .der-telemetry-grid {
   display: grid;
