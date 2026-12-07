@@ -229,3 +229,28 @@ def clear_ocpp_cache(request: Request, evse_id: str) -> dict:
     core.last_commands[evse_id] = ocpp_cmd
     core.log_ocpp(evse_id, "ClearCache", ocpp_cmd)
     return {"status": "Accepted", "evse_id": evse_id}
+
+
+@router.post("/api/evse/{evse_id}/ocpp201/security-event")
+def ocpp201_security_event(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    payload = {"type": "FirmwareUpdated", "techInfo": "OCPP 2.0.1 TLS 1.3 security verification"}
+    core.last_commands[evse_id] = payload
+    core.log_ocpp(evse_id, "SecurityEventNotification", payload)
+    core.add_alert("info", evse_id, f"OCPP 2.0.1 SecurityEvent ({payload['type']}) verified.")
+    return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}
+
+
+@router.post("/api/evse/{evse_id}/ocpp201/transaction-event")
+def ocpp201_transaction_event(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    ev = core.evses.get(evse_id)
+    payload = {
+        "eventType": "Updated",
+        "triggerReason": "MeterValuePeriodic",
+        "current_a": ev.current_a if ev else 0.0,
+        "soc_pct": ev.soc_pct if ev else 0.0,
+    }
+    core.last_commands[evse_id] = payload
+    core.log_ocpp(evse_id, "TransactionEvent:Updated", payload)
+    return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}

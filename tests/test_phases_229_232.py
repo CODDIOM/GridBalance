@@ -1,11 +1,11 @@
 """Phases 229-232 tests: /api/analytics/efficiency, chargingGlow animation, and v3.13.0 parity."""
 
 from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from backend.control_core import ControlCoreState
 from backend.main import app
-
 
 ROOT = Path(__file__).resolve().parent.parent
 

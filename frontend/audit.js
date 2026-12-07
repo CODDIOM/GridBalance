@@ -216,6 +216,16 @@ async function clearOcppCache(evseId) {
   await refreshSessions();
 }
 
+async function triggerOcpp2Security() {
+  await fetch("/api/evse/evse-1/ocpp201/security-event", { method: "POST" });
+  await refreshSessions();
+}
+
+async function triggerOcpp2Tx() {
+  await fetch("/api/evse/evse-1/ocpp201/transaction-event", { method: "POST" });
+  await refreshSessions();
+}
+
 async function loadPresetDataset(name) {
   const res = await fetch(`/api/dataset/preset?name=${encodeURIComponent(name)}`, { method: "POST" });
   const badge = document.getElementById("dataset-status");

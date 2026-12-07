@@ -652,3 +652,8 @@
 
 ## Phase 273–276 — Live SHA-256 Audit Badge, OCPP 2.0.1 Label & `?v=3.23.0` Sync ✅
 - [x] Added `#audit-integrity-badge` (`index.html`, `audit.js`) polling `/api/audit/verify` every 4 s, updated OCPP protocol badge to `OCPP 1.6J / 2.0.1 · Call`, synced `?v=3.23.0` cache-busting across `index.html`, verified live `run_demo.py`, `ruff`, `mypy`, `pytest`, and pushed to `origin master`.
+
+## Phase 277–280 — Zero-Ruff Repo, Interactive OCPP 2.0.1 Controls, Docs Sync & Playwright E2E (`v3.24.0`) ✅
+- [x] Cleared all remaining `ruff check .` warnings across `tests/` and `scripts/generate_report.py` (`0` errors repo-wide).
+- [x] Added `POST /api/evse/{id}/ocpp201/security-event` & `/ocpp201/transaction-event` (`evse.py`, `demo-sim.js`), wired `triggerOcpp2Security()` & `triggerOcpp2Tx()` buttons (`index.html`, `audit.js`, `i18n.js`).
+- [x] Synced `README.md` & `docs/SLIDES.md` (`v3.24.0`, `125+` tests), bumped `?v=3.24.0`, added `tests/test_phases_277_280.py`, ran Playwright Chromium E2E (`GRIDBALANCE_BROWSER_E2E=1`), and pushed to `origin master`.

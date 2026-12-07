@@ -4,7 +4,6 @@ from fastapi.testclient import TestClient
 
 from backend.load_balancer import LoadBalancer
 from backend.main import app
-from shared.models import EVSEStatus, EVSETelemetry
 
 
 def test_thermal_derating_calculation():

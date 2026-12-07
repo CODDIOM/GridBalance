@@ -1,11 +1,11 @@
 """Phases 206-210 tests: 24h solar PV yield, grid CO2 factor in summary, and v3.8.0 parity."""
 
 from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from backend.control_core import ControlCoreState
 from backend.main import app
-
 
 ROOT = Path(__file__).resolve().parent.parent
 

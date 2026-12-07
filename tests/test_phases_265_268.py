@@ -1,11 +1,11 @@
 """Phases 265-268 tests: /api/system/timeline 24h curve, Timeline JSON link, and v3.22.0 parity."""
 
 from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from backend.control_core import ControlCoreState
 from backend.main import app
-
 
 ROOT = Path(__file__).resolve().parent.parent
 

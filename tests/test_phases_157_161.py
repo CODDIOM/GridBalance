@@ -23,7 +23,7 @@ def test_ocpp_get_config_trees_eq_and_bulk_evse() -> None:
         assert cfg["configuration"]["MeterValueSampleInterval"] == 2
 
         logs = client.get("/api/ocpp/logs").json()
-        assert any(l["action"] == "GetConfiguration" and l["evse_id"] == "evse-1" for l in logs)
+        assert any(entry["action"] == "GetConfiguration" and entry["evse_id"] == "evse-1" for entry in logs)
 
         # Phase 158: CO2 tree equivalent in analytics
         core.total_energy_kwh = 50.0

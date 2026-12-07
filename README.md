@@ -53,9 +53,9 @@ uv run mypy backend/ shared/ simulators/
 uv run pytest -v
 ```
 
-## v3.23.0 Highlights
+## v3.24.0 Highlights
 - **Real-World Kaggle & UCI 24h Smart-Meter Replay** (`kW / W / MW` $\rightarrow$ `400 V` 3-phase Amperes), **Istanbul Campus 24h**, **EPDK 3-Time ToU** hour schedule (`22–06` off-peak, `17–22` peak, `62.2%` peak-vs-off-peak savings) & **TEİAŞ `0.42 kg CO₂/kWh`** factor.
-- **Responsive Light & Dark Operator Console** (`390 px` mobile → `1080p+` full-viewport fluid layout) with sticky glassmorphic topbar, gradient radial gauge, animated topology wires, live **EPDK & Peak Shaving** Overview strip, **24h Time Scrubber + Auto-Play**, and grouped **`API JSON ▾`** modal inspector (0-404 parity in static GitHub Pages demo mode).
-- **Auto-BESS, 3-Phase Auto-Balance & Bulk Fleet Control** (`Plug All / Unplug All`, `L1 / L2 / L3` imbalance monitor `> 20 A`, solar capture + 24h PV yield forecast).
-- **Full OCPP 1.6J Live Protocol Console** (`TriggerMessage`, `GetConfiguration`, `Reset`, `ChangeAvailability`, `UnlockConnector`, `ClearCache`), real EV fleet capacities (`88.5 / 60.0 / 52.0 / 60.4 kWh`), and modular SRP architecture (`<= 442` lines per source file across `backend/`, `simulators/`, `frontend/`).
-- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**110+** — **116** automated tests passing, Ruff + Mypy + Mosquitto E2E Green CI)
+- **Pure Light-Theme Animated Operator Console** (`390 px` mobile → `1080p+` full-viewport fluid layout) with sticky glassmorphic topbar, **Autopilot**, **SHA-256 Audit Integrity Badge**, animated topology wires, live **EPDK & Peak Shaving** Overview strip, **24h Time Scrubber + Auto-Play**, and grouped **`API JSON ▾`** modal inspector (`0-404` parity in static GitHub Pages demo mode).
+- **Auto-BESS, 3-Phase Auto-Balance & Bulk Fleet Control** (`Plug All / Unplug All`, `L1 / L2 / L3` imbalance monitor `> 20 A`, solar capture + 24h PV yield forecast, Modbus TCP meter bridge).
+- **Full OCPP 1.6J & OCPP 2.0.1 Live Protocol Console** (`TriggerMessage`, `GetConfiguration`, `Reset`, `ChangeAvailability`, `UnlockConnector`, `ClearCache`, `SecurityEventNotification`, `TransactionEvent`, `GetVariables`), real EV fleet capacities (`88.5 / 60.0 / 52.0 / 60.4 kWh`), and modular SRP architecture (`<= 470` lines per source file across `backend/`, `simulators/`, `frontend/`).
+- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**125+** automated tests passing, Ruff + Mypy + Playwright + Mosquitto E2E Green CI)

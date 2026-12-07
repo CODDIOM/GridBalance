@@ -25,8 +25,8 @@ def test_unlock_clear_cache_and_benchmark() -> None:
         assert res_cache.json()["status"] == "Accepted"
 
         logs = client.get("/api/ocpp/logs").json()
-        assert any(l["action"] == "UnlockConnector" for l in logs)
-        assert any(l["action"] == "ClearCache" for l in logs)
+        assert any(entry["action"] == "UnlockConnector" for entry in logs)
+        assert any(entry["action"] == "ClearCache" for entry in logs)
 
         bench = client.get("/api/benchmark").json()
         assert bench["version"] == "2.9.0"

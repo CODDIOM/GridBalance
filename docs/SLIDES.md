@@ -29,9 +29,9 @@
 - Net base load offset via rooftop Solar PV, stationary BESS, and bidirectional **V2G** EV discharge.
 - Immediate rebalance on DER drop prevents transient breaker spikes.
 
-## Slide 7 — Industrial Protocols: MQTT v5 & OCPP 1.6J
+## Slide 7 — Industrial Protocols: MQTT v5 & OCPP 1.6J / 2.0.1
 - Per-device ACLs prevent current-limit spoofing; LWT releases `32 A` reservations in `< 0.5 s`.
-- OCPP 1.6J `SetChargingProfile`, `RemoteStartTransaction`, `RemoteStopTransaction`, and live WS Charge Point adapter.
+- OCPP 1.6J (`SetChargingProfile`, `RemoteStartTransaction`, `RemoteStopTransaction`) & OCPP 2.0.1 (`SecurityEventNotification`, `TransactionEvent`, `GetVariables`) via live WS Charge Point adapter.
 
 ## Slide 8 — Live Demo & 60-Second Stress Test
 - Walkthrough: `Daytime Peak (141 A -> 99 A)` $\rightarrow$ `HVAC Surge (156 A -> 99 A)` $\rightarrow$ `LWT Drop` $\rightarrow$ `60s Stress Test`.
@@ -42,4 +42,4 @@
 ## Slide 10 — Conclusion & Live Access
 - Ready for deployment via `docker compose up --build` or `uv run python scripts/run_demo.py`, with Prometheus `/metrics` & Grafana support.
 - **Live Interactive Demo (Zero-Install):** `https://coddiom.github.io/GridBalance/`
-- **GitHub Repository & Live Demo (`v3.20.0`):** `https://github.com/CODDIOM/GridBalance` · `https://coddiom.github.io/GridBalance/` (110+ automated tests, Green CI)
+- **GitHub Repository & Live Demo (`v3.24.0`):** `https://github.com/CODDIOM/GridBalance` · `https://coddiom.github.io/GridBalance/` (125+ automated tests, Green CI)

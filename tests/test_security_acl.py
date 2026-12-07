@@ -34,8 +34,7 @@ def test_acl_conf_prevents_evse_command_spoofing():
 
 
 def test_configure_mqtt_security_applies_credentials_and_tls(tmp_path: Path, monkeypatch):
-    ca_file = tmp_path / "ca.crt"
-    # Create a dummy self-signed cert via openssl if available, else test username/password
+    # Test username/password MQTT client configuration
     monkeypatch.setenv("MQTT_USERNAME", "evse-1")
     monkeypatch.setenv("MQTT_PASSWORD", "secret-pass")
     monkeypatch.delenv("MQTT_TLS_CA", raising=False)

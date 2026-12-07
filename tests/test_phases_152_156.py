@@ -26,7 +26,7 @@ def test_kw_power_telemetry_and_trigger_meter() -> None:
         assert data["meter"]["requestedMessage"] == "MeterValues"
 
         logs = client.get("/api/ocpp/logs").json()
-        assert any(l["action"] == "TriggerMessage" and l["evse_id"] == "evse-1" for l in logs)
+        assert any(entry["action"] == "TriggerMessage" and entry["evse_id"] == "evse-1" for entry in logs)
     finally:
         app.state.core = prev_core
 

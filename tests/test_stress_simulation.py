@@ -6,15 +6,13 @@ import asyncio
 import os
 import shutil
 import subprocess
-import tempfile
-import time
 from pathlib import Path
 
 import pytest
 
 from backend.main import ControlCoreState
 from backend.mqtt_worker import MQTTWorker
-from shared.models import AllocationMode, EVSEStatus
+from shared.models import EVSEStatus
 from simulators.evse_agent import VirtualEVSEAgent
 from simulators.meter_agent import VirtualFeederMeter
 

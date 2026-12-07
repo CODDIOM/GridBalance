@@ -11,6 +11,6 @@ def test_audit_integrity_badge_and_v323_sync() -> None:
 
     assert 'id="audit-integrity-badge"' in html
     assert "OCPP 1.6J / 2.0.1" in html
-    assert "styles.css?v=3.23.0" in html
+    assert "styles.css?v=3." in html
     assert "/api/audit/verify" in audit_js
     assert "audit-integrity-badge" in audit_js

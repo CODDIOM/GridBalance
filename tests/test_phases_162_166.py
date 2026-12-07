@@ -26,7 +26,7 @@ def test_change_availability_and_executive_summary() -> None:
         assert core.evses["evse-2"].status.value != "offline"
 
         logs = client.get("/api/ocpp/logs").json()
-        assert any(l["action"] == "ChangeAvailability" and l["evse_id"] == "evse-2" for l in logs)
+        assert any(entry["action"] == "ChangeAvailability" and entry["evse_id"] == "evse-2" for entry in logs)
 
         summary = client.get("/api/summary").json()
         assert summary["version"].startswith(("2.", "3."))

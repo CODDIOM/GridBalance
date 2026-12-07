@@ -1,11 +1,11 @@
 """Phases 216-220 tests: /api/export/ocpp endpoint, OCPP JSON toolbar link, and v3.10.0 parity."""
 
 from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from backend.control_core import ControlCoreState
 from backend.main import app
-
 
 ROOT = Path(__file__).resolve().parent.parent
 

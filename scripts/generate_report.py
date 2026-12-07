@@ -11,9 +11,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.load_balancer import LoadBalancer
-from shared.config import GRID_CONFIG, three_phase_kw
-from shared.models import AllocationMode, EVSEStatus, EVSETelemetry
+from backend.load_balancer import LoadBalancer  # noqa: E402
+from shared.config import GRID_CONFIG, three_phase_kw  # noqa: E402
+from shared.models import AllocationMode, EVSEStatus, EVSETelemetry  # noqa: E402
 
 DOCS_DIR = ROOT / "docs"
 
