@@ -226,6 +226,22 @@ async function triggerOcpp2Tx() {
   await refreshSessions();
 }
 
+async function copyModalJson() {
+  const body = document.getElementById("ocpp-modal-body");
+  const btn = document.getElementById("btn-copy-modal-json");
+  if (!body) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(body.textContent || "");
+    }
+  } catch (_) {}
+  if (btn) {
+    const prev = btn.textContent;
+    btn.textContent = "Copied ✓";
+    setTimeout(() => { btn.textContent = prev || "Copy JSON"; }, 1400);
+  }
+}
+
 async function loadPresetDataset(name) {
   const res = await fetch(`/api/dataset/preset?name=${encodeURIComponent(name)}`, { method: "POST" });
   const badge = document.getElementById("dataset-status");

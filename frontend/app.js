@@ -68,9 +68,16 @@ function updateDashboard(snap, skipChart = false) {
   const bessLabel = document.getElementById("bess-label");
   if (bessLabel) bessLabel.textContent = `${(snap.bess_discharge_a || 0).toFixed(1)} A`;
   if (snap.phase_loads_a) {
-    document.getElementById("phase-l1").textContent = `${snap.phase_loads_a.L1.toFixed(1)} A`;
-    document.getElementById("phase-l2").textContent = `${snap.phase_loads_a.L2.toFixed(1)} A`;
-    document.getElementById("phase-l3").textContent = `${snap.phase_loads_a.L3.toFixed(1)} A`;
+    ["L1", "L2", "L3"].forEach((ph) => {
+      const val = snap.phase_loads_a[ph];
+      const lbl = document.getElementById(`phase-${ph.toLowerCase()}`);
+      if (lbl) lbl.textContent = `${val.toFixed(1)} A`;
+      const bar = document.getElementById(`phase-${ph.toLowerCase()}-bar`);
+      if (bar) {
+        bar.style.width = `${Math.min(100, Math.max(0, val)).toFixed(1)}%`;
+        bar.style.background = val > 95 ? "var(--red)" : val > 80 ? "var(--amber)" : "linear-gradient(90deg, var(--teal), var(--blue))";
+      }
+    });
     const imb = snap.phase_imbalance_a !== undefined
       ? snap.phase_imbalance_a
       : Math.max(snap.phase_loads_a.L1, snap.phase_loads_a.L2, snap.phase_loads_a.L3) - Math.min(snap.phase_loads_a.L1, snap.phase_loads_a.L2, snap.phase_loads_a.L3);

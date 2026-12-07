@@ -657,3 +657,6 @@
 - [x] Cleared all remaining `ruff check .` warnings across `tests/` and `scripts/generate_report.py` (`0` errors repo-wide).
 - [x] Added `POST /api/evse/{id}/ocpp201/security-event` & `/ocpp201/transaction-event` (`evse.py`, `demo-sim.js`), wired `triggerOcpp2Security()` & `triggerOcpp2Tx()` buttons (`index.html`, `audit.js`, `i18n.js`).
 - [x] Synced `README.md` & `docs/SLIDES.md` (`v3.24.0`, `125+` tests), bumped `?v=3.24.0`, added `tests/test_phases_277_280.py`, ran Playwright Chromium E2E (`GRIDBALANCE_BROWSER_E2E=1`), and pushed to `origin master`.
+
+## Phase 281–284 — Animated 3-Phase Load Bars, Copy JSON Modal & Full Playwright E2E (`v3.25.0`) ✅
+- [x] Added animated `#phase-l1-bar` / `#phase-l2-bar` / `#phase-l3-bar` (`index.html`, `app.js`, `styles.css`), one-click `#btn-copy-modal-json` (`copyModalJson()` in `audit.js`, `i18n.js`), expanded `tests/test_browser_e2e.py`, synced `README.md` & `docs/SLIDES.md` (`v3.25.0`, `130+` tests), bumped `?v=3.25.0`, added `tests/test_phases_281_284.py`, verified full CI checks, tagged `v3.25.0`, and pushed to `origin master`.

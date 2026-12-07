@@ -60,12 +60,29 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert page.locator("#btn-autopilot").is_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
-            # Verify Audit & Sessions API JSON dropdown opens modal with 0 404s
+            # Exercise Overview 24h Time Scrubber & Auto-Play
+            page.locator("details.overview-details > summary").click()
+            page.locator("button[data-i18n='btn_scrubber_night']").click()
+            assert page.locator("#scrubber-hour-label").inner_text() == "03:00"
+            page.locator("button[data-i18n='btn_scrubber_peak']").click()
+            assert page.locator("#scrubber-hour-label").inner_text() == "19:00"
+            page.locator("#btn-scrubber-play").click()
+            assert "active" in (page.locator("#btn-scrubber-play").get_attribute("class") or "")
+            page.locator("#btn-scrubber-play").click()
+
+            # Verify Audit & Sessions API JSON dropdown opens modal with Copy JSON and 0 404s
             page.locator("button[data-i18n='nav_audit']").click()
+            assert page.locator("#audit-integrity-badge").is_visible()
             page.locator("summary[data-i18n='btn_api_exports']").click()
             page.locator("a[data-i18n='btn_kpi_json']").click()
             page.wait_for_selector("#ocpp-modal[open]", timeout=3000)
-            page.locator("#ocpp-modal button").click()
+            page.locator("#btn-copy-modal-json").click()
+            page.locator("#ocpp-modal .ocpp-close-btn").click()
+
+            # Exercise OCPP 2.0.1 diagnostics buttons
+            page.locator("#view-audit details.inline-advanced > summary").click()
+            page.locator("button[data-i18n='btn_ocpp2_sec']").click()
+            page.locator("button[data-i18n='btn_ocpp2_tx']").click()
 
             # Verify mobile (390x844) 0 horizontal overflow across Overview & Audit
             page.set_viewport_size({"width": 390, "height": 844})
