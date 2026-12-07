@@ -174,25 +174,42 @@ async function switchActiveSite(siteId) {
   if (res.ok) await refreshSiteInfo();
 }
 
-async function openOperatorLogin() {
-  const username = window.prompt("Operator username:", localStorage.getItem("gridbalance-operator") || "admin");
-  if (!username) return;
-  const apiKey = window.prompt("API / Role Key (leave empty in open demo mode):", localStorage.getItem("gridbalance-api-key") || "") || "";
+function openOperatorLogin() {
+  const modal = document.getElementById("auth-modal");
+  const userEl = document.getElementById("auth-username");
+  if (userEl) userEl.value = localStorage.getItem("gridbalance-operator") || "admin";
+  if (modal && typeof modal.showModal === "function") modal.showModal();
+}
+
+async function submitOperatorLogin(event) {
+  event.preventDefault();
+  const username = (document.getElementById("auth-username")?.value || "admin").trim();
+  const apiKey = (document.getElementById("auth-apikey")?.value || "").trim();
   const res = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username: username.trim(), api_key: apiKey.trim() }),
+    body: JSON.stringify({ username, api_key: apiKey }),
   });
   if (res.ok) {
     const data = await res.json();
     localStorage.setItem("gridbalance-token", data.access_token);
     localStorage.setItem("gridbalance-operator", data.username);
-    if (apiKey.trim()) localStorage.setItem("gridbalance-api-key", apiKey.trim());
+    localStorage.setItem("gridbalance-role", data.role);
+    if (apiKey) localStorage.setItem("gridbalance-api-key", apiKey);
     const btn = document.getElementById("btn-operator-auth");
     if (btn) btn.textContent = `🔒 ${data.role}`;
-  } else {
-    window.alert("Authentication failed (401).");
+    document.getElementById("auth-modal")?.close();
+    if (typeof showActionToast === "function") showActionToast(`Signed in: ${data.username} (${data.role})`);
+  } else if (typeof showActionToast === "function") {
+    showActionToast("Authentication failed (401)");
   }
+}
+
+function logoutOperator() {
+  ["gridbalance-token", "gridbalance-operator", "gridbalance-role", "gridbalance-api-key"].forEach((k) => localStorage.removeItem(k));
+  const btn = document.getElementById("btn-operator-auth");
+  if (btn) btn.textContent = "🔒";
+  document.getElementById("auth-modal")?.close();
 }
 
 function setAlertFilter(severity, btn) {

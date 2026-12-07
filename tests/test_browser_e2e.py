@@ -61,6 +61,12 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert "undefined" not in page.locator("#site-selector").inner_text()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
+            # Verify Operator RBAC modal sign-in replaces window.prompt cleanly
+            page.locator("#btn-operator-auth").click()
+            page.wait_for_selector("#auth-modal[open]", timeout=3000)
+            page.locator("#auth-modal button[type='submit']").click()
+            page.wait_for_function("document.getElementById('btn-operator-auth').textContent.includes('admin')", timeout=3000)
+
             # Exercise Overview 24h Time Scrubber & Auto-Play
             page.locator("details.overview-details > summary").click()
             page.locator("button[data-i18n='btn_scrubber_night']").click()

@@ -14,3 +14,5 @@
    - Switch to **Chargers & Control**, trigger **SoC-Priority**, click **`2.0.1`** on any EVSE card to inspect its console, and run **60s Stress Test** to verify `0.0%` exceedance and `< 6.0 s` LWT recovery.
 4. **Audit & Sessions — SHA-256, OCPP 2.0.1 & PDF (`3:30–4:30`):**
    - Open **Audit & Sessions**, point out **`SHA-256: Valid`**, run OCPP 2.0.1 `BootNotification` / `StatusNotification` / `SetVariables` / `Model JSON`, inspect **`API JSON ▾`** (with one-click **Copy JSON**), and click **PDF** for the print-ready executive report.
+5. **Production Readiness & Hardware Highlights (`4:30–5:00`):**
+   - Switch substations via **`#site-selector`**, sign in with **`🔒` Operator RBAC** (`HS256` Bearer token), and highlight `edge_hw/modbus_meter.py`, `edge_hw/esp32_cp_pwm.ino` (`1 kHz` PWM), and **ISO 15118** (`SignCertificate`, `Get15118EVCertificate`, `Authorize`).
