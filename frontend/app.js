@@ -30,8 +30,14 @@ function updateDashboard(snap, skipChart = false) {
   document.getElementById("base-load").textContent = `${snap.base_load_a.toFixed(1)} A`;
   document.getElementById("ev-load").textContent = `${snap.managed_ev_load_a.toFixed(1)} A`;
   document.getElementById("headroom").textContent = `${snap.headroom_a.toFixed(1)} A`;
-  document.getElementById("scenario-badge").textContent = `${snap.active_scenario}${snap.dataset_hour ? ` · ${snap.dataset_hour}` : ""}`;
-  document.getElementById("tariff-badge").textContent = `${snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL/kWh)`;
+  const isTr = typeof t === "function" && t("lang_code") === "tr";
+  const SCEN_MAP = isTr
+    ? { daytime_peak: "Gündüz Piki", off_peak_night: "Gece Tarifesi", hvac_surge: "Klima Pik Yükü", floor_6a_test: "6A Koruma", stress_test_60s: "60sn Stres", daily_24h_cycle: "24s Döngü", real_data_replay: "Gerçek Veri" }
+    : { daytime_peak: "Daytime Peak", off_peak_night: "Off-Peak Night", hvac_surge: "HVAC Surge", floor_6a_test: "6A Floor", stress_test_60s: "60s Stress", daily_24h_cycle: "24h Cycle", real_data_replay: "Real Dataset" };
+  const TIER_MAP = isTr ? { off_peak: "Gece", standard: "Gündüz", peak: "Puant", spot: "Spot" } : { off_peak: "Off-Peak", standard: "Standard", peak: "Peak", spot: "Spot" };
+  const scenText = SCEN_MAP[snap.active_scenario] || snap.active_scenario.replace(/_/g, " ");
+  document.getElementById("scenario-badge").textContent = `${scenText}${snap.dataset_hour ? ` · ${snap.dataset_hour}` : ""}`;
+  document.getElementById("tariff-badge").textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL/kWh)`;
   document.getElementById("energy-kwh").textContent = `${snap.total_energy_kwh.toFixed(3)} kWh`;
   document.getElementById("eff-limit").textContent = `${snap.effective_feeder_limit_a.toFixed(1)} A`;
   const costSavedEl = document.getElementById("cost-saved");
@@ -237,6 +243,26 @@ function updateDashboard(snap, skipChart = false) {
       .join("");
   }
 
+  const pFleetBadge = document.getElementById("portal-fleet-badge");
+  const pFleetBody = document.getElementById("portal-fleet-body");
+  if (pFleetBadge && pFleetBody) {
+    const activeCnt = snap.evses.filter((e) => e.connected_vehicle).length;
+    const totalKw = snap.evses.reduce((s, e) => s + (e.power_kw || 0), 0);
+    pFleetBadge.textContent = `${activeCnt} / ${snap.evses.length} ${isTr ? "Bağlı" : "Active"} · ${totalKw.toFixed(1)} kW`;
+    pFleetBody.innerHTML = snap.evses.map((e) => `<span><strong>${e.evse_id.toUpperCase()}</strong> ${e.connected_vehicle ? `${e.current_a.toFixed(0)}A (${e.soc_pct.toFixed(0)}%)` : (isTr ? "Boş" : "Idle")}</span>`).join("");
+  }
+  const pDerBadge = document.getElementById("portal-der-badge");
+  const pDerBody = document.getElementById("portal-der-body");
+  if (pDerBadge && pDerBody) {
+    pDerBadge.textContent = tempVal >= 85 ? "THERMAL GUARD" : tempVal > 65 ? "DERATING >65°C" : (isTr ? "OTOMATİK KORUMA" : "AUTO NOMINAL");
+    pDerBody.innerHTML = `<span>${isTr ? "Trafo" : "Trafo"}: <strong>${tempVal.toFixed(1)}°C</strong></span><span>${isTr ? "Gerilim" : "Grid"}: <strong>${v.toFixed(0)}V</strong></span><span>Solar: <strong>${solarA.toFixed(1)}A</strong></span><span>BESS: <strong>${bessA.toFixed(1)}A</strong></span>`;
+  }
+  const pAuditBody = document.getElementById("portal-audit-body");
+  if (pAuditBody) {
+    const co2 = (snap.total_energy_kwh * 0.42).toFixed(2);
+    const lastAlert = snap.alerts && snap.alerts[0] ? snap.alerts[0].message : (isTr ? "Sistem kararlı" : "System nominal");
+    pAuditBody.innerHTML = `<span>${isTr ? "Tasarruf" : "Saved"}: <strong>${(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL</strong></span><span>CO₂: <strong>${co2} kg</strong></span><span class="portal-alert-snip">${lastAlert}</span>`;
+  }
   refreshSessions();
 
   // Chart update

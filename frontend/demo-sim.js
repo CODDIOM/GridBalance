@@ -55,7 +55,7 @@ if (window.IS_STATIC_PAGES) {
       const gridQualityStatus = vGrid < 380 ? "sag_derating" : vGrid > 415 ? "swell_warning" : "nominal";
       const liveBase = demoState.scenario === "real_data_replay"
         ? demoState.baseLoadA
-        : Math.max(12.0, Math.min(effLimit - 4.0, Number((demoState.baseLoadA + Math.sin(demoState.cycles * 0.45) * 1.6 + Math.cos(demoState.cycles * 0.85) * 0.6).toFixed(1))));
+        : Math.max(10.0, Math.min(effLimit - 1.0, Number((demoState.baseLoadA + Math.sin(demoState.cycles * 0.45) * 1.4 + Math.cos(demoState.cycles * 0.85) * 0.5).toFixed(1))));
       if (demoState.bessSoc === undefined) demoState.bessSoc = 80.0;
       if (demoState.autoBessEnabled) {
         if (demoState.solarA > liveBase) { demoState.bessA = 0.0; demoState.bessSoc = Math.min(95, Number((demoState.bessSoc + 0.5).toFixed(1))); }
