@@ -1,5 +1,5 @@
 /**
- * Operator UI controls, EVSE action dispatchers, navigation, and live site sync.
+ * Operator UI controls, EVSE action dispatchers, navigation, OCPP 1.6J / 2.0.1, and live site sync.
  */
 (function () {
   if (typeof window === "undefined" || window.IS_STATIC_PAGES) return;
@@ -164,7 +164,7 @@ async function refreshSiteInfo() {
     const activeSite = sites.find((s) => s.active) || sites[0];
     const sub = document.querySelector(".subtitle");
     if (sub && activeSite) {
-      sub.textContent = `${activeSite.name} · IEC 61851-1 · OCPP 1.6J / 2.0.1 · MQTT v5`;
+      sub.textContent = `${activeSite.name} · ${activeSite.feeder_limit_a} A Feeder`;
     }
   } catch (_) {}
 }
