@@ -120,12 +120,44 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         core.add_alert("warning", evse_id, f"OCPP WS Reset ({reset_type}) accepted.")
         return json.dumps([3, unique_id, {"status": "Accepted"}])
 
+    if action == "SecurityEventNotification":
+        sec_type = str(payload.get("type", "SecurityEvent"))
+        tech_info = str(payload.get("techInfo", "OCPP 2.0.1 security notice"))
+        sev = "critical" if any(k in sec_type.lower() for k in ("tamper", "invalid", "fail")) else "warning"
+        core.add_alert(sev, evse_id, f"OCPP SecurityEvent ({sec_type}): {tech_info}")
+        core.log_ocpp(evse_id, "SecurityEventNotification", payload)
+        return json.dumps([3, unique_id, {}])
+
+    if action == "TransactionEvent":
+        event_type = str(payload.get("eventType", "Updated"))
+        if event_type == "Started":
+            core._send_sim_action({"type": "plug", "evse_id": evse_id})
+        elif event_type == "Ended":
+            core._send_sim_action({"type": "unplug", "evse_id": evse_id})
+        core.log_ocpp(evse_id, f"TransactionEvent:{event_type}", payload)
+        return json.dumps([3, unique_id, {"totalCost": 0.0, "chargingPriority": 0}])
+
+    if action == "GetVariables":
+        req_vars = payload.get("getVariableData", [])
+        results = []
+        for item in req_vars:
+            var_name = str(item.get("variable", {}).get("name", ""))
+            if var_name == "MaxCurrentA":
+                limit_str = str(core.evses[evse_id].allocated_limit_a if evse_id in core.evses else 32.0)
+                results.append({"attributeStatus": "Accepted", "component": item.get("component", {}), "variable": item.get("variable", {}), "attributeValue": limit_str})
+            elif var_name == "ChargingRateUnit":
+                results.append({"attributeStatus": "Accepted", "component": item.get("component", {}), "variable": item.get("variable", {}), "attributeValue": "A"})
+            else:
+                results.append({"attributeStatus": "UnknownVariable", "component": item.get("component", {}), "variable": item.get("variable", {})})
+        return json.dumps([3, unique_id, {"getVariableResult": results}])
+
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 
 
 async def handle_ocpp_websocket(ws: WebSocket, evse_id: str, core: ControlCoreState) -> None:
-    """Accept an OCPP 1.6J Charge Point WebSocket connection and process frames."""
-    subprotocol = "ocpp1.6" if "ocpp1.6" in ws.headers.get("sec-websocket-protocol", "") else None
+    """Accept an OCPP 1.6J / 2.0.1 Charge Point WebSocket connection and process frames."""
+    offered = ws.headers.get("sec-websocket-protocol", "")
+    subprotocol = "ocpp2.0.1" if "ocpp2.0.1" in offered else ("ocpp1.6" if "ocpp1.6" in offered else None)
     await ws.accept(subprotocol=subprotocol)
     try:
         while True:

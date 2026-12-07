@@ -94,19 +94,20 @@ async def websocket_endpoint(ws: WebSocket) -> None:
         await ws.close(code=1008)
         return
     await ws.accept()
-    state.ws_clients.add(ws)
+    core = ws.app.state.core
+    core.ws_clients.add(ws)
     try:
-        snapshot = state.run_control_cycle()
+        snapshot = core.run_control_cycle()
         await ws.send_text(snapshot.model_dump_json())
         while True:
             await ws.receive_text()
     except WebSocketDisconnect:
-        state.ws_clients.discard(ws)
+        core.ws_clients.discard(ws)
 
 
 @app.websocket("/ocpp/{evse_id}")
 async def ocpp_endpoint(ws: WebSocket, evse_id: str) -> None:
-    await handle_ocpp_websocket(ws, evse_id, state)
+    await handle_ocpp_websocket(ws, evse_id, ws.app.state.core)
 
 
 if FRONTEND_DIR.exists():

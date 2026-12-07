@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from fastapi.testclient import TestClient
 
 from backend.control_core import ControlCoreState
@@ -58,3 +60,44 @@ def test_tracked_schema_migrations_and_multi_site_registry():
         assert [s["site_id"] for s in client.get("/api/sites").json()] == ["site1"]
     finally:
         app.state.core = prev_core
+
+
+def test_ocpp_201_security_event_and_transaction_event():
+    reset_rate_limiter()
+    prev_core = app.state.core
+    app.state.core = ControlCoreState(":memory:")
+    try:
+        client = TestClient(app)
+        with client.websocket_connect("/ocpp/evse-1", subprotocols=["ocpp2.0.1"]) as ws:
+            assert ws.accepted_subprotocol == "ocpp2.0.1"
+            ws.send_text(
+                json.dumps(
+                    [
+                        2,
+                        "sec-1",
+                        "SecurityEventNotification",
+                        {"type": "TamperDetectionActivated", "techInfo": "Enclosure opened"},
+                    ]
+                )
+            )
+            assert json.loads(ws.receive_text()) == [3, "sec-1", {}]
+            assert app.state.core.alerts[0].severity == "critical"
+
+            ws.send_text(json.dumps([2, "tx-1", "TransactionEvent", {"eventType": "Started"}]))
+            assert json.loads(ws.receive_text())[2]["chargingPriority"] == 0
+
+            ws.send_text(
+                json.dumps(
+                    [
+                        2,
+                        "gv-1",
+                        "GetVariables",
+                        {"getVariableData": [{"component": {"name": "SmartChargingCtrlr"}, "variable": {"name": "MaxCurrentA"}}]},
+                    ]
+                )
+            )
+            gv_res = json.loads(ws.receive_text())[2]["getVariableResult"]
+            assert gv_res[0]["attributeStatus"] == "Accepted"
+    finally:
+        app.state.core = prev_core
+
