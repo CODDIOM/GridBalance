@@ -159,6 +159,10 @@ function updateDashboard(snap, skipChart = false) {
   const bs = document.getElementById("base-slider");
   if (bsl) bsl.textContent = `${snap.base_load_a.toFixed(1)} A`;
   if (bs) bs.value = snap.base_load_a;
+  const obsl = document.getElementById("overview-base-label");
+  const obs = document.getElementById("overview-base-slider");
+  if (obsl) obsl.textContent = `${snap.base_load_a.toFixed(1)} A`;
+  if (obs) obs.value = snap.base_load_a;
 
   const netBase = snap.net_base_load_a !== undefined ? snap.net_base_load_a : snap.base_load_a;
   const basePct = Math.min(100, (netBase / snap.feeder_limit_a) * 100);
@@ -205,15 +209,31 @@ function updateDashboard(snap, skipChart = false) {
         : "url(#gaugeGrad)";
   }
 
-  // Phase 14: Live Topology Flow
+  // Phase 14: Live Interactive Topology Flow
   const topoMeter = document.getElementById("topo-meter-val");
   if (topoMeter) {
-    topoMeter.textContent = `400V · ${snap.base_load_a.toFixed(1)} A Base · ${snap.managed_total_a.toFixed(1)} A Total`;
+    topoMeter.textContent = `${v.toFixed(0)}V · ${netBase.toFixed(1)} A Net · ${snap.managed_total_a.toFixed(1)} A Total`;
+  }
+  const topoCore = document.getElementById("topo-core-val");
+  if (topoCore) {
+    const modeShort = snap.allocation_mode === "equal" ? "Equal" : "SoC";
+    topoCore.textContent = `${effLim.toFixed(0)}A Cap · ${snap.headroom_a.toFixed(1)}A EV Cap · ${modeShort}`;
   }
   const topoEvses = document.getElementById("topo-evses");
   if (topoEvses) {
+    const isTr = typeof t === "function" && t("lang_code") === "tr";
     topoEvses.innerHTML = snap.evses
-      .map((e) => `<span class="topo-chip ${e.status}">${e.evse_id.toUpperCase()} (${e.current_a.toFixed(0)}A)</span>`)
+      .map((e) => {
+        const idUp = e.evse_id.toUpperCase();
+        const label = e.status === "offline" ? `${idUp} (${isTr ? "Çevrimdışı" : "Offline"})`
+          : !e.connected_vehicle ? `${idUp} (${isTr ? "Boş +Bağla" : "Idle +Plug"})`
+          : e.status === "paused_by_lb" ? `${idUp} (0A · ${isTr ? "Bekleme" : "Paused"})`
+          : `${idUp} (${e.current_a.toFixed(0)}A)`;
+        const hint = e.status === "offline" ? (isTr ? "Tıkla: Tekrar Bağla" : "Click: Reconnect")
+          : e.connected_vehicle ? (isTr ? "Tıkla: Aracı Ayır" : "Click: Unplug EV")
+          : (isTr ? "Tıkla: Araç Bağla" : "Click: Plug EV");
+        return `<button type="button" class="topo-chip ${e.status}" title="${hint}" onclick="toggleTopoEvse('${e.evse_id}', ${e.connected_vehicle}, '${e.status}')">${label}</button>`;
+      })
       .join("");
   }
 

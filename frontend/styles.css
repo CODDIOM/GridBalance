@@ -735,16 +735,24 @@ body {
 .topo-chip {
   font-size: 0.72rem;
   font-weight: 700;
-  padding: 0.35rem 0.6rem;
+  padding: 0.35rem 0.65rem;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.topo-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
 }
 
 .topo-chip.charging { border-color: var(--teal); color: var(--teal); }
-.topo-chip.paused_by_lb { border-color: var(--amber); color: var(--amber); }
+.topo-chip.paused_by_lb { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.08); }
 .topo-chip.offline { border-color: var(--red); color: var(--red); }
-.topo-chip.idle, .topo-chip.full { color: var(--muted); }
+.topo-chip.idle, .topo-chip.full { color: var(--muted); border-style: dashed; }
 
 .radial-gauge-wrap {
   position: relative;

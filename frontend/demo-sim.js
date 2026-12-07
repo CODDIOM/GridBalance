@@ -291,7 +291,10 @@ if (window.IS_STATIC_PAGES) {
           return new Response(JSON.stringify({ evse_id: id, allocated_limit_a: ev.allocated_limit_a, ocpp_profile: { action: "SetChargingProfile", limit: ev.allocated_limit_a } }), { status: 200 });
         }
         if (url === "/api/mode") demoState.mode = body.mode || "equal";
-        if (url === "/api/sim/base-load") demoState.baseLoadA = Number(body.base_load_a || 45);
+        if (url === "/api/sim/base-load") {
+          if (demoState.scenario === "real_data_replay") demoState.scenario = "daytime_peak";
+          demoState.baseLoadA = Number(body.base_load_a || 45);
+        }
         if (url === "/api/reset-demo") {
           Object.assign(demoState, { alerts: [], energyKwh: 0, costSavedTl: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null });
           addAlert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.");
@@ -398,6 +401,9 @@ if (window.IS_STATIC_PAGES) {
             if (body.action === "set_v2g") { ev.v2g_enabled = body.v2g_enabled; ev.v2g_discharge_a = body.v2g_discharge_a; }
             if (body.action === "set_priority") { ev.priority = Math.max(1, Math.min(5, Number(body.priority || 1))); }
           }
+        }
+        if ((opts.method === "POST" || opts.method === "DELETE") && typeof window.updateDashboard === "function") {
+          setTimeout(() => window.updateDashboard(stepDemo()), 0);
         }
         return new Response(JSON.stringify({ status: "ok" }), { status: 200 });
       }

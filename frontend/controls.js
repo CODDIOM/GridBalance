@@ -78,12 +78,26 @@ async function triggerScenario(scenario) {
   });
 }
 
+async function toggleTopoEvse(evseId, connected, status) {
+  const action = status === "offline" ? "reconnect" : connected ? "unplug" : "plug";
+  await evseAction(evseId, action);
+}
+
+async function refreshSnapshotNow() {
+  if (window.IS_STATIC_PAGES || typeof updateDashboard !== "function") return;
+  try {
+    const snap = await fetch("/api/snapshot").then((r) => r.json());
+    updateDashboard(snap, true);
+  } catch (_) {}
+}
+
 async function evseAction(evseId, action) {
   await fetch(`/api/evse/${evseId}/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action }),
   });
+  await refreshSnapshotNow();
 }
 
 async function togglePhase(evseId, currentPhases, currentAssigned) {
@@ -257,6 +271,7 @@ async function setBaseLoad(val) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ base_load_a: Number(val) }),
   });
+  await refreshSnapshotNow();
 }
 
 async function resetDemo() {
