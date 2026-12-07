@@ -183,7 +183,7 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT v3.28.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT v3.29.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
 }
 
@@ -250,6 +250,11 @@ async function triggerOcpp2SetVars() {
 
 async function triggerOcpp2Report() {
   await fetch("/api/evse/evse-1/ocpp201/notify-report", { method: "POST" });
+  await refreshSessions();
+}
+
+async function triggerOcpp2Boot() {
+  await fetch("/api/evse/evse-1/ocpp201/boot-notification", { method: "POST" });
   await refreshSessions();
 }
 

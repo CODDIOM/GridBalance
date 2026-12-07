@@ -86,6 +86,7 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("button[data-i18n='btn_ocpp2_vars']").click()
             page.locator("button[data-i18n='btn_ocpp2_setvars']").click()
             page.locator("button[data-i18n='btn_ocpp2_report']").click()
+            page.locator("button[data-i18n='btn_ocpp2_boot']").click()
             page.locator("#ocpp-live-list li.ocpp-clickable").first.click()
             page.wait_for_selector("#ocpp-modal[open]", timeout=3000)
             page.locator("#ocpp-modal .ocpp-close-btn").click()

@@ -59,7 +59,7 @@ def get_system_overview(request: Request) -> dict:
 @router.get("/api/system/endpoints")
 def get_system_endpoints() -> dict:
     return {
-        "version": "3.20.0",
+        "version": "3.29.0",
         "architecture": "4-Tier IoT (Edge <-> MQTT v5 <-> FastAPI <-> Web UI)",
         "endpoints": [
             "/api/health",
@@ -67,11 +67,21 @@ def get_system_endpoints() -> dict:
             "/api/system/overview",
             "/api/system/endpoints",
             "/api/system/kpis",
+            "/api/system/report",
+            "/api/system/timeline",
             "/api/tariffs/epdk",
             "/api/solar/forecast",
             "/api/datasets",
             "/api/fleet/profiles",
             "/api/analytics/efficiency",
+            "/api/audit/verify",
+            "/api/sites",
+            "/api/evse/{evse_id}/ocpp201/boot-notification",
+            "/api/evse/{evse_id}/ocpp201/security-event",
+            "/api/evse/{evse_id}/ocpp201/transaction-event",
+            "/api/evse/{evse_id}/ocpp201/get-variables",
+            "/api/evse/{evse_id}/ocpp201/set-variables",
+            "/api/evse/{evse_id}/ocpp201/notify-report",
             "/api/export/csv",
             "/api/export/audit",
             "/api/export/ocpp",

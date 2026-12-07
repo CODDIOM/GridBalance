@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.routers.security import require_api_key
-from shared.models import EVSEStatus
+from shared.models import EVSEStatus, utc_now_iso
 
 router = APIRouter(dependencies=[Depends(require_api_key)])
 
@@ -330,4 +330,24 @@ def ocpp201_notify_report(request: Request, evse_id: str) -> dict:
     }
     core.last_commands[evse_id] = payload
     core.log_ocpp(evse_id, "NotifyReport", payload)
+    return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}
+
+
+@router.post("/api/evse/{evse_id}/ocpp201/boot-notification")
+def ocpp201_boot_notification(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    payload = {
+        "reason": "PowerUp",
+        "interval": 10,
+        "currentTime": utc_now_iso(),
+        "chargingStation": {
+            "model": "GridBalance-AC32",
+            "vendorName": "GridBalance-IoT",
+            "firmwareVersion": "v3.29.0",
+            "modem": {"iccid": "TR-IST-001"},
+        },
+    }
+    core.last_commands[evse_id] = payload
+    core.log_ocpp(evse_id, "BootNotification", payload)
+    core.add_alert("info", evse_id, "OCPP 2.0.1 BootNotification Accepted (interval=10s).")
     return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}

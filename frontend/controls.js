@@ -155,7 +155,7 @@ async function refreshSiteInfo() {
     const sites = await res.json();
     const sub = document.querySelector(".subtitle");
     if (sub && sites.length > 0) {
-      sub.textContent = `${sites[0].name} · IEC 61851-1 · OCPP 1.6 · MQTT v5`;
+      sub.textContent = `${sites[0].name} · IEC 61851-1 · OCPP 1.6J / 2.0.1 · MQTT v5`;
     }
   } catch (_) {}
 }
