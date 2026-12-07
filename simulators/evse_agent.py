@@ -7,7 +7,6 @@ import json
 import logging
 import os
 import time
-from typing import Optional
 
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion

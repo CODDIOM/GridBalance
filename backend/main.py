@@ -20,6 +20,8 @@ from backend.control_core import ControlCoreState
 from backend.mqtt_worker import MQTTWorker
 from backend.ocpp_ws import handle_ocpp_websocket
 from backend.routers.control import router as control_router
+from backend.routers.evse import router as evse_router
+from backend.routers.system import router as system_router
 from backend.routers.telemetry import router as telemetry_router
 from shared.config import GRID_CONFIG
 
@@ -80,7 +82,9 @@ app.add_middleware(
 )
 
 app.include_router(telemetry_router)
+app.include_router(system_router)
 app.include_router(control_router)
+app.include_router(evse_router)
 
 
 @app.websocket("/ws")

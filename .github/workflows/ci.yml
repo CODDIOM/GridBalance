@@ -28,5 +28,10 @@ jobs:
       - name: Install dependencies
         run: uv sync --extra dev
 
+      - name: Run Ruff & Mypy checks
+        run: |
+          uv run ruff check backend/ shared/ simulators/
+          uv run mypy backend/ shared/ simulators/
+
       - name: Run unit & E2E MQTT stress tests
         run: uv run pytest -v

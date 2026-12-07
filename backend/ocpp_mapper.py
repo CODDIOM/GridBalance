@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from shared.config import GRID_CONFIG
 from shared.models import EVSECommand
@@ -50,7 +51,7 @@ def create_evse_command(
 ) -> EVSECommand:
     """Create a complete EVSECommand with embedded OCPP 1.6 smart-charging profile."""
     valid_until = (datetime.now(timezone.utc) + timedelta(seconds=valid_seconds)).isoformat()
-    mode = "pause" if allocated_limit_a < GRID_CONFIG.evse_min_current_a else "charge"
+    mode: Literal["charge", "pause"] = "pause" if allocated_limit_a < GRID_CONFIG.evse_min_current_a else "charge"
     limit = 0.0 if mode == "pause" else round(allocated_limit_a, 1)
 
     return EVSECommand(

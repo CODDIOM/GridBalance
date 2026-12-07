@@ -67,8 +67,8 @@ class MQTTWorker:
         try:
             self._client.loop_stop()
             self._client.disconnect()
-        except Exception:
-            pass
+        except (OSError, ValueError):
+            logger.debug("Ignoring MQTT disconnect error during shutdown.", exc_info=True)
 
     def _handle_connect(self, client, userdata, flags, reason_code, properties=None) -> None:
         if reason_code == 0:
@@ -95,7 +95,7 @@ class MQTTWorker:
             return
         try:
             payload = json.loads(msg.payload.decode("utf-8"))
-        except Exception as exc:
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             logger.warning("Invalid JSON on %s: %s", msg.topic, exc)
             return
 

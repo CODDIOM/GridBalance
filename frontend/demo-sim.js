@@ -9,125 +9,17 @@ window.IS_STATIC_PAGES =
 
 if (window.IS_STATIC_PAGES) {
   (function () {
-    const PHASES = ["L1", "L2", "L3"];
-    const demoState = {
-      mode: "equal",
-      baseLoadA: 45.0,
-      solarA: 0.0,
-      bessA: 0.0,
-      tempC: 45.0,
-      spotPrice: null,
-      scenario: "daytime_peak",
-      scenarioStart: null,
-      stressStage: -1,
-      energyKwh: 0.0,
-      costSavedTl: 0.0,
-      cycles: 0,
-      autoBessEnabled: false,
-      autoThermalEnabled: false,
-      ocppLog: [],
-      telemetryHistory: [],
-      completedSessions: [],
-      alerts: [
-        { id: "demo-1", severity: "info", source: "pages-sim", message: "Interactive GitHub Pages Demo active (2s browser closed-loop).", timestamp: new Date().toISOString() },
-      ],
-      evses: [
-        { evse_id: "evse-1", status: "charging", current_a: 18.0, peak_a: 18.0, power_kw: 12.5, soc_pct: 32.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 18.0, connected_vehicle: true },
-        { evse_id: "evse-2", status: "charging", current_a: 18.0, peak_a: 18.0, power_kw: 12.5, soc_pct: 46.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 18.0, connected_vehicle: true },
-        { evse_id: "evse-3", status: "charging", current_a: 18.0, peak_a: 18.0, power_kw: 12.5, soc_pct: 61.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 18.0, connected_vehicle: true },
-        { evse_id: "evse-4", status: "idle", current_a: 0.0, peak_a: 0.0, power_kw: 0.0, soc_pct: 50.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 32.0, connected_vehicle: false },
-      ],
-    };
-
-    function evsePhases(e) {
-      return e.phases === 3 ? PHASES : [e.assigned_phase || "L1"];
-    }
-
-    function computePowerKw(e, amps) {
-      if (e.phases === 1) return Number((((400.0 / 1.7320508) * amps) / 1000.0).toFixed(2));
-      return Number(((1.7320508 * 400.0 * amps) / 1000.0).toFixed(2));
-    }
-
-    function addAlert(severity, source, message) {
-      demoState.alerts.unshift({
-        id: Math.random().toString(36).slice(2, 8),
-        severity,
-        source,
-        message,
-        timestamp: new Date().toISOString(),
-      });
-      demoState.alerts = demoState.alerts.slice(0, 30);
-    }
-
-    function archiveSessionIfNeeded(e) {
-      if (e.peak_a > 0) {
-        demoState.completedSessions.unshift({
-          session_id: `${e.evse_id}-${Math.random().toString(36).slice(2, 6)}`,
-          evse_id: e.evse_id,
-          energy_kwh: Number((demoState.energyKwh / 3).toFixed(3)),
-          cost_tl: Number((demoState.energyKwh * 1.1).toFixed(2)),
-          peak_current_a: e.peak_a,
-          throttle_events: 1,
-          status: "completed",
-        });
-        demoState.completedSessions = demoState.completedSessions.slice(0, 12);
-        e.peak_a = 0.0;
-      }
-    }
+    const H = window.GridBalanceDemoHelpers;
+    const PHASES = H.PHASES;
+    const evsePhases = H.evsePhases;
+    const demoState = H.createDemoState();
+    const addAlert = (severity, source, message) => H.addDemoAlert(demoState, severity, source, message);
+    const archiveSessionIfNeeded = (e) => H.archiveDemoSession(demoState, e);
+    const buildSessionsList = (url) => H.buildDemoSessionsList(demoState, url);
+    const downloadBlob = H.downloadDemoBlob;
 
     function stepDemo() {
-      if (demoState.scenario === "stress_test_60s" && demoState.scenarioStart !== null) {
-        const elapsed = (Date.now() - demoState.scenarioStart) / 1000;
-        if (elapsed < 10 && demoState.stressStage !== 0) {
-          demoState.stressStage = 0;
-          demoState.baseLoadA = 45;
-          demoState.evses.forEach((e) => { archiveSessionIfNeeded(e); e.connected_vehicle = false; });
-          addAlert("info", "stress-test", "Stage 1 (0–10s): Building idle at 45 A base load.");
-        } else if (elapsed >= 10 && elapsed < 30 && demoState.stressStage !== 1) {
-          demoState.stressStage = 1;
-          demoState.baseLoadA = 45;
-          [0, 1, 2].forEach((i) => (demoState.evses[i].connected_vehicle = true));
-          addAlert("warning", "stress-test", "Stage 2 (10–30s): 3 EVs plugged in (Unmanaged = 141 A Trip!).");
-        } else if (elapsed >= 30 && elapsed < 45 && demoState.stressStage !== 2) {
-          demoState.stressStage = 2;
-          demoState.baseLoadA = 60;
-          addAlert("critical", "stress-test", "Stage 3 (30–45s): HVAC Surge (60 A base; Unmanaged = 156 A Fault!).");
-        } else if (elapsed >= 45 && elapsed < 60 && demoState.stressStage !== 3) {
-          demoState.stressStage = 3;
-          archiveSessionIfNeeded(demoState.evses[2]);
-          demoState.evses[2].connected_vehicle = false;
-          addAlert("info", "stress-test", "Stage 4 (45–60s): EVSE-3 unplugged; headroom redistributed.");
-        } else if (elapsed >= 60 && demoState.stressStage !== 4) {
-          demoState.stressStage = 4;
-          addAlert("info", "stress-test", "60-Second Stress Test completed with 0 breaker trips!");
-        }
-      }
-
-      if (demoState.scenario === "daily_24h_cycle" && demoState.scenarioStart) {
-        const elapsed = (Date.now() - demoState.scenarioStart) / 1000;
-        if (elapsed < 16 && demoState.stressStage !== 10) {
-          demoState.stressStage = 10;
-          demoState.solarA = 0;
-          demoState.baseLoadA = 20;
-          [0, 1].forEach((i) => (demoState.evses[i].connected_vehicle = true));
-          demoState.evses[2].connected_vehicle = false;
-          addAlert("info", "daily-cycle", "00:00–08:00 Night Off-Peak: 20 A base, 0 A Solar.");
-        } else if (elapsed >= 16 && elapsed < 32 && demoState.stressStage !== 11) {
-          demoState.stressStage = 11;
-          demoState.solarA = 25;
-          demoState.baseLoadA = 45;
-          demoState.evses[2].connected_vehicle = true;
-          addAlert("info", "daily-cycle", "08:00–16:00 Midday Solar: 45 A base, 25 A Solar PV.");
-        } else if (elapsed >= 32 && elapsed < 48 && demoState.stressStage !== 12) {
-          demoState.stressStage = 12;
-          demoState.solarA = 0;
-          demoState.baseLoadA = 60;
-          addAlert("warning", "daily-cycle", "16:00–24:00 Evening Peak: 60 A base, 0 A Solar.");
-        } else if (elapsed >= 48 && demoState.stressStage !== 13) {
-          demoState.stressStage = 13;
-          addAlert("info", "daily-cycle", "24-Hour Daily Cycle completed!");
-        }
-      }
+      H.advanceDemoScenario(demoState);
 
       const CAMPUS_DATASET = [
         { hour: "00:00", base_load_a: 19.4, solar_a: 0.0, evs_connected: 2 }, { hour: "02:00", base_load_a: 17.8, solar_a: 0.0, evs_connected: 2 }, { hour: "04:00", base_load_a: 19.1, solar_a: 0.0, evs_connected: 2 }, { hour: "06:00", base_load_a: 28.4, solar_a: 1.8, evs_connected: 2 }, { hour: "08:00", base_load_a: 43.2, solar_a: 12.1, evs_connected: 3 }, { hour: "10:00", base_load_a: 52.1, solar_a: 22.3, evs_connected: 4 },
@@ -226,7 +118,7 @@ if (window.IS_STATIC_PAGES) {
           e.allocated_limit_a = share;
           e.current_a = share;
           e.peak_a = Math.max(e.peak_a || 0, share);
-          e.power_kw = computePowerKw(e, share);
+          e.power_kw = H.computePowerKw(e, share);
           e.soc_pct = Math.min(100, Number((e.soc_pct + 0.05).toFixed(1)));
         }
       });
@@ -304,29 +196,8 @@ if (window.IS_STATIC_PAGES) {
       };
     }
 
-    function buildSessionsList(url) {
-      const qs = new URLSearchParams(url.split("?")[1] || "");
-      const evseFilter = qs.get("evse_id") || "";
-      const statusFilter = qs.get("status") || "";
-      const activeRows = demoState.evses
-        .filter((e) => e.connected_vehicle)
-        .map((e) => ({
-          session_id: `${e.evse_id}-demo`,
-          evse_id: e.evse_id,
-          energy_kwh: Number((demoState.energyKwh / 3).toFixed(3)),
-          cost_tl: Number((demoState.energyKwh * 1.1).toFixed(2)),
-          peak_current_a: e.peak_a || e.current_a,
-          throttle_events: 1,
-          status: "active",
-        }));
-      return [...activeRows, ...demoState.completedSessions].filter(
-        (r) => (!evseFilter || r.evse_id === evseFilter) && (!statusFilter || r.status === statusFilter)
-      );
-    }
-
-    function downloadBlob(filename, content, mime) {
-      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([content], { type: mime })), download: filename });
-      document.body.appendChild(a); a.click(); a.remove();
+    function jsonOk(payload) {
+      return new Response(JSON.stringify(payload), { status: 200 });
     }
 
     document.addEventListener("click", (ev) => {
@@ -400,7 +271,7 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/mode") demoState.mode = body.mode || "equal";
         if (url === "/api/sim/base-load") demoState.baseLoadA = Number(body.base_load_a || 45);
         if (url === "/api/reset-demo") {
-          Object.assign(demoState, { alerts: [], energyKwh: 0, costSaved: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null });
+          Object.assign(demoState, { alerts: [], energyKwh: 0, costSavedTl: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null });
           addAlert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.");
         }
         if (url === "/api/derating") demoState.tempC = Number(body.transformer_temp_c || 45);
@@ -441,6 +312,7 @@ if (window.IS_STATIC_PAGES) {
           if (body.scenario === "daytime_peak") { demoState.baseLoadA = 45; [0, 1, 2].forEach((i) => (demoState.evses[i].connected_vehicle = true)); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; }
           if (body.scenario === "hvac_surge") { demoState.baseLoadA = 60; [0, 1, 2].forEach((i) => (demoState.evses[i].connected_vehicle = true)); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; }
           if (body.scenario === "floor_6a_test") { demoState.baseLoadA = 80; demoState.evses.forEach((e) => (e.connected_vehicle = true)); }
+          if (body.scenario === "daily_24h_cycle") addAlert("info", "daily-cycle", "Started 24-Hour Accelerated Daily Cycle.");
         }
         if (url.endsWith("/remote-start")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);

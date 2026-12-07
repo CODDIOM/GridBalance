@@ -9,6 +9,7 @@ import uuid
 from typing import Optional
 
 from fastapi import WebSocket
+from pydantic import ValidationError
 
 from backend.database import TelemetryDatabase
 from backend.forecaster import LoadForecaster
@@ -16,6 +17,14 @@ from backend.load_balancer import LoadBalancer, evse_phases
 from backend.mqtt_worker import MQTTWorker
 from backend.ocpp_mapper import create_evse_command
 from backend.session_manager import SessionManager
+from backend.telemetry_reporter import (
+    build_analytics,
+    build_audit_bundle,
+    build_billing,
+)
+from backend.telemetry_reporter import (
+    format_prometheus_metrics as render_prometheus_metrics,
+)
 from shared.config import GRID_CONFIG, three_phase_kw
 from shared.models import (
     AlertEvent,
@@ -122,7 +131,7 @@ class ControlCoreState:
     def on_evse_telemetry(self, evse_id: str, payload: dict) -> None:
         try:
             telem = EVSETelemetry(**payload)
-        except Exception as exc:
+        except (ValidationError, TypeError, ValueError) as exc:
             logger.warning("Malformed EVSE telemetry from %s: %s", evse_id, exc)
             return
 
@@ -222,25 +231,7 @@ class ControlCoreState:
         )
 
     def get_billing(self) -> dict:
-        sessions = self.db.list_sessions(limit=200)
-        per_evse: dict[str, dict] = {
-            f"evse-{i}": {"energy_kwh": 0.0, "cost_tl": 0.0, "sessions": 0}
-            for i in range(1, GRID_CONFIG.evse_count + 1)
-        }
-        for s in sessions:
-            bucket = per_evse.setdefault(s["evse_id"], {"energy_kwh": 0.0, "cost_tl": 0.0, "sessions": 0})
-            bucket["energy_kwh"] = round(bucket["energy_kwh"] + float(s.get("energy_kwh", 0.0)), 3)
-            bucket["cost_tl"] = round(bucket["cost_tl"] + float(s.get("cost_tl", 0.0)), 2)
-            bucket["sessions"] += 1
-        tier, rate = self._tou_tariff()
-        return {
-            "tariff_tier": tier,
-            "tariff_rate_per_kwh": rate,
-            "total_energy_kwh": round(self.total_energy_kwh, 3),
-            "estimated_cost_saved_tl": round(self.estimated_cost_saved_tl, 2),
-            "projected_monthly_savings_tl": round(self.estimated_cost_saved_tl * 30.0, 2),
-            "per_evse": per_evse,
-        }
+        return build_billing(self)
 
     def log_ocpp(self, evse_id: str, action: str, payload: dict) -> None:
         self.ocpp_log.insert(0, {"timestamp": utc_now_iso(), "evse_id": evse_id, "action": action, "payload": payload})
@@ -254,85 +245,13 @@ class ControlCoreState:
         return "nominal"
 
     def get_analytics(self) -> dict:
-        sessions = self.db.list_sessions(limit=100)
-        evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
-        effective_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)
-        phase_util = {
-            p: round(
-                min(
-                    100.0,
-                    ((self.base_load_a + sum(e.current_a for e in evse_list if p in evse_phases(e))) / max(1.0, effective_limit))
-                    * 100.0,
-                ),
-                1,
-            )
-            for p in ("L1", "L2", "L3")
-        }
-        managed_total = max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a) + sum(e.current_a for e in evse_list)
-        return {
-            "peak_shaved_a": round(self.peak_shaved_a, 2),
-            "peak_shaved_kw": three_phase_kw(self.peak_shaved_a, self.voltage_v),
-            "feeder_load_factor_pct": round(min(100.0, (managed_total / max(1.0, effective_limit)) * 100.0), 1),
-            "active_chargers": sum(1 for e in evse_list if e.status == EVSEStatus.CHARGING),
-            "grid_quality_status": self._grid_quality_status(),
-            "total_energy_kwh": round(self.total_energy_kwh, 3),
-            "co2_avoided_kg": round(self.total_energy_kwh * 0.42, 2),
-            "co2_avoided_trees_eq": round((self.total_energy_kwh * 0.42) / 21.0, 3),
-            "estimated_cost_saved_tl": round(self.estimated_cost_saved_tl, 2),
-            "phase_utilization_pct": phase_util,
-            "active_sessions": sum(1 for s in sessions if s.get("status") == "active"),
-            "completed_sessions": sum(1 for s in sessions if s.get("status") == "completed"),
-            "kpis": self.kpis.model_dump(),
-        }
+        return build_analytics(self)
 
     def get_audit_bundle(self) -> dict:
-        return {
-            "generated_at": utc_now_iso(),
-            "site_config": {
-                "site_id": GRID_CONFIG.site_id,
-                "feeder_limit_a": GRID_CONFIG.feeder_limit_a,
-                "effective_feeder_limit_a": self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v),
-                "safety_margin_a": self.safety_margin_a,
-                "allocation_mode": self.allocation_mode.value,
-                "tariff_rates": self.tariff_rates,
-            },
-            "analytics": self.get_analytics(),
-            "recent_alerts": [a.model_dump() for a in self.alerts[:25]],
-            "sessions": self.db.list_sessions(limit=50),
-            "last_ocpp_commands": self.last_commands,
-        }
+        return build_audit_bundle(self)
 
     def format_prometheus_metrics(self) -> str:
-        evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
-        net_base = max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a)
-        actual_ev = sum(e.current_a for e in evse_list)
-        managed_total = net_base + actual_ev
-        eff_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)
-        headroom = max(0.0, eff_limit - net_base - self.safety_margin_a)
-        lines = [
-            "# HELP gridbalance_feeder_managed_a Total managed feeder current in Amperes",
-            "# TYPE gridbalance_feeder_managed_a gauge",
-            f"gridbalance_feeder_managed_a {managed_total:.2f}",
-            "# HELP gridbalance_feeder_headroom_a Available EV charging headroom in Amperes",
-            "# TYPE gridbalance_feeder_headroom_a gauge",
-            f"gridbalance_feeder_headroom_a {headroom:.2f}",
-            "# HELP gridbalance_solar_generation_a Solar PV self-consumption offset in Amperes",
-            "# TYPE gridbalance_solar_generation_a gauge",
-            f"gridbalance_solar_generation_a {self.solar_generation_a:.2f}",
-            "# HELP gridbalance_bess_discharge_a Stationary BESS discharge in Amperes",
-            "# TYPE gridbalance_bess_discharge_a gauge",
-            f"gridbalance_bess_discharge_a {self.bess_discharge_a:.2f}",
-            "# HELP gridbalance_exceedance_pct Feeder limit exceedance percentage",
-            "# TYPE gridbalance_exceedance_pct gauge",
-            f"gridbalance_exceedance_pct {self.kpis.exceedance_pct:.2f}",
-            "# HELP gridbalance_throttle_latency_ms Average throttle dispatch latency in ms",
-            "# TYPE gridbalance_throttle_latency_ms gauge",
-            f"gridbalance_throttle_latency_ms {self.kpis.avg_throttle_latency_ms:.2f}",
-            "# HELP gridbalance_total_energy_kwh Cumulative delivered EV energy in kWh",
-            "# TYPE gridbalance_total_energy_kwh counter",
-            f"gridbalance_total_energy_kwh {self.total_energy_kwh:.4f}",
-        ]
-        return "\n".join(lines) + "\n"
+        return render_prometheus_metrics(self)
 
     def run_control_cycle(self) -> SystemSnapshot:
         cycle_start = time.perf_counter()

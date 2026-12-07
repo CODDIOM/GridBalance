@@ -24,7 +24,7 @@ class TelemetryDatabase:
 
         if self.database_url and self.database_url.startswith("postgresql"):
             try:
-                import psycopg  # type: ignore
+                import psycopg
 
                 self._conn: Any = psycopg.connect(self.database_url, autocommit=True)
                 self._is_pg = True

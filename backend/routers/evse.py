@@ -1,0 +1,231 @@
+"""EVSE control, OCPP 1.6J remote commands, fault injection, and fleet bulk endpoints."""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel
+
+from backend.routers.security import require_api_key
+from shared.models import EVSEStatus
+
+router = APIRouter(dependencies=[Depends(require_api_key)])
+
+
+class EVSEActionRequest(BaseModel):
+    action: str
+    soc_pct: Optional[float] = None
+    target_soc_pct: Optional[float] = None
+    departure_minutes: Optional[int] = None
+    priority: Optional[int] = None
+    phases: Optional[int] = None
+    assigned_phase: Optional[str] = None
+    v2g_enabled: Optional[bool] = None
+    v2g_discharge_a: Optional[float] = None
+
+
+class RemoteStartRequest(BaseModel):
+    idTag: str = "RFID-DEMO-01"
+    connectorId: int = 1
+    vehicle_model: Optional[str] = None
+    initial_soc: Optional[float] = None
+
+
+@router.post("/api/evse/{evse_id}/action")
+def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
+    core = request.app.state.core
+    payload: dict = {"type": req.action, "evse_id": evse_id}
+    if req.soc_pct is not None:
+        payload["soc_pct"] = req.soc_pct
+    if req.target_soc_pct is not None:
+        payload["target_soc_pct"] = req.target_soc_pct
+        if evse_id in core.evses:
+            core.evses[evse_id].target_soc_pct = max(10.0, min(100.0, float(req.target_soc_pct)))
+    if req.departure_minutes is not None:
+        payload["departure_minutes"] = req.departure_minutes
+        if evse_id in core.evses:
+            core.evses[evse_id].departure_minutes = max(5, min(1440, int(req.departure_minutes)))
+    if req.priority is not None:
+        payload["priority"] = max(1, min(5, req.priority))
+        if evse_id in core.evses:
+            core.evses[evse_id].priority = payload["priority"]
+    if req.phases is not None:
+        payload["phases"] = 1 if int(req.phases) == 1 else 3
+        if evse_id in core.evses:
+            core.evses[evse_id].phases = payload["phases"]
+    if req.assigned_phase is not None:
+        payload["assigned_phase"] = req.assigned_phase
+        if evse_id in core.evses and req.assigned_phase in ("L1", "L2", "L3"):
+            core.evses[evse_id].assigned_phase = req.assigned_phase
+    if req.v2g_enabled is not None:
+        payload["v2g_enabled"] = req.v2g_enabled
+    if req.v2g_discharge_a is not None:
+        payload["v2g_discharge_a"] = req.v2g_discharge_a
+    core._send_sim_action(payload)
+    core.add_alert("info", evse_id, f"Operator action '{req.action}' sent to {evse_id}.")
+    return {"status": "sent", "payload": payload}
+
+
+@router.post("/api/evse/{evse_id}/remote-start")
+def remote_start_transaction(request: Request, evse_id: str, req: RemoteStartRequest) -> dict:
+    core = request.app.state.core
+    plug_payload: dict = {"type": "plug", "evse_id": evse_id}
+    if req.initial_soc is not None:
+        soc = round(max(5.0, min(95.0, req.initial_soc)), 1)
+        plug_payload["soc_pct"] = soc
+        if evse_id in core.evses:
+            core.evses[evse_id].soc_pct = soc
+            core.evses[evse_id].connected_vehicle = True
+    core._send_sim_action(plug_payload)
+    ocpp_cmd = {
+        "action": "RemoteStartTransaction",
+        "connectorId": req.connectorId,
+        "idTag": req.idTag,
+        "vehicleModel": req.vehicle_model,
+    }
+    core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "RemoteStartTransaction", ocpp_cmd)
+    model_note = f", model={req.vehicle_model}" if req.vehicle_model else ""
+    core.add_alert("info", evse_id, f"OCPP 1.6J RemoteStartTransaction accepted (idTag={req.idTag}{model_note}).")
+    return {"status": "Accepted", "ocpp": ocpp_cmd}
+
+
+@router.post("/api/evse/{evse_id}/remote-stop")
+def remote_stop_transaction(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    core._send_sim_action({"type": "unplug", "evse_id": evse_id})
+    ocpp_cmd = {"action": "RemoteStopTransaction", "transactionId": 1}
+    core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "RemoteStopTransaction", ocpp_cmd)
+    core.add_alert("info", evse_id, "OCPP 1.6J RemoteStopTransaction accepted.")
+    return {"status": "Accepted", "ocpp": ocpp_cmd}
+
+
+@router.post("/api/evse/{evse_id}/reset")
+def reset_evse(request: Request, evse_id: str, reset_type: str = "Soft") -> dict:
+    core = request.app.state.core
+    core._send_sim_action({"type": "unplug", "evse_id": evse_id})
+    ocpp_cmd = {"action": "Reset", "type": reset_type}
+    core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "Reset", ocpp_cmd)
+    core.add_alert("warning", evse_id, f"OCPP 1.6J Reset ({reset_type}) accepted.")
+    return {"status": "Accepted", "ocpp": ocpp_cmd}
+
+
+@router.post("/api/evse/{evse_id}/fault")
+def inject_evse_fault(request: Request, evse_id: str, active: bool = True) -> dict:
+    core = request.app.state.core
+    if active:
+        core._send_sim_action({"type": "fault", "evse_id": evse_id})
+        if evse_id in core.evses:
+            core.evses[evse_id].status = EVSEStatus.OFFLINE
+            core.evses[evse_id].current_a = 0.0
+            core.evses[evse_id].power_kw = 0.0
+        core.add_alert("critical", evse_id, f"Ground-fault / contactor trip on {evse_id} — output cut to 0 A.")
+    else:
+        core._send_sim_action({"type": "clear_fault", "evse_id": evse_id})
+        if evse_id in core.evses:
+            core.evses[evse_id].status = EVSEStatus.CHARGING if core.evses[evse_id].connected_vehicle else EVSEStatus.IDLE
+        core.add_alert("info", evse_id, f"Fault cleared on {evse_id}; charger restored.")
+    core.run_control_cycle()
+    return {"evse_id": evse_id, "fault_active": active}
+
+
+@router.post("/api/phases/auto-balance")
+def auto_balance_phases(request: Request) -> dict:
+    core = request.app.state.core
+    phases = ("L1", "L2", "L3")
+    reassigned: dict[str, str] = {}
+    idx = 0
+    for evse_id, evse in sorted(core.evses.items()):
+        if evse.phases == 1:
+            target_phase = phases[idx % 3]
+            evse.assigned_phase = target_phase
+            core._send_sim_action({"type": "set_phase", "evse_id": evse_id, "phases": 1, "assigned_phase": target_phase})
+            reassigned[evse_id] = target_phase
+            idx += 1
+    core.add_alert("info", "phase-monitor", f"Auto-balanced 1-phase EVSEs across L1/L2/L3: {reassigned or 'all 3-phase'}.")
+    core.run_control_cycle()
+    return {"reassigned": reassigned}
+
+
+@router.post("/api/evse/{evse_id}/trigger-meter")
+def trigger_meter_values(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    ev = core.evses.get(evse_id)
+    meter = {
+        "requestedMessage": "MeterValues",
+        "current_a": round(ev.current_a, 2) if ev else 0.0,
+        "power_kw": round(ev.power_kw, 2) if ev else 0.0,
+        "soc_pct": round(ev.soc_pct, 1) if ev else 0.0,
+        "voltage_v": round(core.voltage_v, 1),
+    }
+    core.last_commands[evse_id] = {"action": "TriggerMessage", **meter}
+    core.log_ocpp(evse_id, "TriggerMessage", meter)
+    return {"status": "Accepted", "evse_id": evse_id, "meter": meter}
+
+
+@router.post("/api/evse/{evse_id}/get-config")
+def get_evse_configuration(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    cfg = {
+        "MeterValueSampleInterval": 2,
+        "NumberOfConnectors": 1,
+        "ChargeProfileMaxStackLevel": 3,
+        "SupportedFeatureProfiles": "Core,SmartCharging,RemoteTrigger",
+    }
+    core.last_commands[evse_id] = {"action": "GetConfiguration", "configurationKey": cfg}
+    core.log_ocpp(evse_id, "GetConfiguration", cfg)
+    return {"status": "Accepted", "evse_id": evse_id, "configuration": cfg}
+
+
+@router.post("/api/evses/bulk")
+def bulk_evse_action(request: Request, action: str = "plug") -> dict:
+    core = request.app.state.core
+    connected = action == "plug"
+    for evse_id, ev in core.evses.items():
+        ev.connected_vehicle = connected
+        core._send_sim_action({"type": "plug" if connected else "unplug", "evse_id": evse_id})
+    core.add_alert("info", "fleet", f"Bulk fleet action '{action}' applied to all {len(core.evses)} EVSEs.")
+    core.run_control_cycle()
+    return {"action": action, "evse_count": len(core.evses)}
+
+
+@router.post("/api/evse/{evse_id}/availability")
+def change_evse_availability(request: Request, evse_id: str, type: str = "Operative") -> dict:
+    core = request.app.state.core
+    inop = type.lower() == "inoperative"
+    if evse_id in core.evses:
+        ev = core.evses[evse_id]
+        ev.status = EVSEStatus.OFFLINE if inop else (EVSEStatus.CHARGING if ev.connected_vehicle else EVSEStatus.IDLE)
+        if inop:
+            ev.current_a = 0.0
+            ev.power_kw = 0.0
+    ocpp_cmd = {"action": "ChangeAvailability", "connectorId": 1, "type": "Inoperative" if inop else "Operative"}
+    core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "ChangeAvailability", ocpp_cmd)
+    core.run_control_cycle()
+    return {"status": "Accepted", "evse_id": evse_id, "type": ocpp_cmd["type"]}
+
+
+@router.post("/api/evse/{evse_id}/unlock")
+def unlock_connector(request: Request, evse_id: str, connector_id: int = 1) -> dict:
+    core = request.app.state.core
+    if evse_id in core.evses:
+        core.evses[evse_id].connected_vehicle = False
+    core._send_sim_action({"type": "unplug", "evse_id": evse_id})
+    ocpp_cmd = {"action": "UnlockConnector", "connectorId": connector_id}
+    core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "UnlockConnector", ocpp_cmd)
+    core.run_control_cycle()
+    return {"status": "Unlocked", "evse_id": evse_id, "connectorId": connector_id}
+
+
+@router.post("/api/evse/{evse_id}/clear-cache")
+def clear_ocpp_cache(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    ocpp_cmd = {"action": "ClearCache", "status": "Accepted"}
+    core.last_commands[evse_id] = ocpp_cmd
+    core.log_ocpp(evse_id, "ClearCache", ocpp_cmd)
+    return {"status": "Accepted", "evse_id": evse_id}

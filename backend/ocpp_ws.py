@@ -30,7 +30,7 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
     """Parse an OCPP 1.6J CALL frame and return a serialized CALLRESULT/CALLERROR."""
     try:
         frame = json.loads(raw)
-    except Exception:
+    except (json.JSONDecodeError, TypeError, ValueError):
         return None
 
     if not isinstance(frame, list) or len(frame) < 4 or frame[0] != 2:

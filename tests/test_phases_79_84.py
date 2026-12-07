@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
@@ -11,11 +13,12 @@ from backend.main import app, state
 
 def test_session_cost_tl_and_billing_endpoint():
     client = TestClient(app)
+    sid = f"bill-s1-{uuid4().hex[:6]}"
     state.db.upsert_session(
         {
-            "session_id": "bill-s1",
+            "session_id": sid,
             "evse_id": "evse-1",
-            "started_at": "2026-12-05T11:00:00Z",
+            "started_at": datetime.now(timezone.utc).isoformat(),
             "ended_at": None,
             "energy_kwh": 5.0,
             "cost_tl": 16.0,
@@ -25,7 +28,7 @@ def test_session_cost_tl_and_billing_endpoint():
         }
     )
     sess = client.get("/api/sessions?evse_id=evse-1").json()
-    match = next(s for s in sess if s["session_id"] == "bill-s1")
+    match = next(s for s in sess if s["session_id"] == sid)
     assert match["cost_tl"] == 16.0
 
     bill = client.get("/api/billing")
