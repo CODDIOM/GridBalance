@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=3.35.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.36.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -261,43 +261,31 @@
         </div>
 
         <div id="tab-panel-der" class="deck-panel hidden">
-          <div class="der-sliders">
-            <div class="slider-item">
-              <div class="slider-head"><span data-i18n="der_temp">Transformer Temp</span><strong id="temp-label">45°C</strong></div>
-              <input id="temp-slider" type="range" min="35" max="95" value="45" step="5"
-                     style="accent-color:#14b8a6;" onchange="setDerating(this.value)" />
-            </div>
-            <div class="slider-item">
-              <div class="slider-head"><span data-i18n="der_voltage">Grid Voltage</span><strong id="voltage-label">400 V</strong></div>
-              <input id="voltage-slider" type="range" min="360" max="420" value="400" step="5"
-                     style="accent-color:#6366f1;" onchange="setGridVoltage(this.value)" />
-            </div>
-            <div class="slider-item">
-              <div class="slider-head"><span data-i18n="der_solar">Solar PV Offset</span><strong id="solar-label">0.0 A</strong></div>
-              <input id="solar-slider" type="range" min="0" max="30" value="0" step="2"
-                     style="accent-color:#f59e0b;" onchange="setSolar(this.value)" />
-            </div>
-            <div class="slider-item">
-              <div class="slider-head"><span data-i18n="der_bess">BESS Discharge</span><strong id="bess-label">0.0 A</strong></div>
-              <input id="bess-slider" type="range" min="0" max="20" value="0" step="2"
-                     style="accent-color:#3b82f6;" onchange="setBess(this.value)" />
-            </div>
+          <div class="der-telemetry-grid">
+            <div class="der-stat-card" id="der-card-temp"><div class="der-stat-top"><span data-i18n="der_temp">Transformer Temp</span><span id="der-badge-temp" class="pass-tag">NOMINAL · AUTO</span></div><div class="der-stat-main"><strong id="der-live-temp">45°C</strong><small id="der-limit-note">Cap: 100.0 A</small></div></div>
+            <div class="der-stat-card" id="der-card-volt"><div class="der-stat-top"><span data-i18n="der_voltage">Grid Voltage</span><span id="der-badge-volt" class="pass-tag">NOMINAL · 50 Hz</span></div><div class="der-stat-main"><strong id="der-live-volt">400 V</strong><small id="der-volt-note">PF 0.98</small></div></div>
+            <div class="der-stat-card" id="der-card-solar"><div class="der-stat-top"><span data-i18n="der_solar">Solar PV Offset</span><span id="der-badge-solar" class="pass-tag">AUTO / PV</span></div><div class="der-stat-main"><strong id="der-live-solar">0.0 A</strong><small id="der-solar-kw">0.0 kW</small></div></div>
+            <div class="der-stat-card" id="der-card-bess"><div class="der-stat-top"><span data-i18n="der_bess">BESS Discharge</span><span id="der-badge-bess" class="pass-tag">STANDBY</span></div><div class="der-stat-main"><strong id="der-live-bess">0.0 A</strong><small id="der-bess-soc">SoC 80%</small></div></div>
           </div>
-          <div class="toolbar-actions" style="margin-top:0.75rem;flex-wrap:wrap;">
-            <span data-i18n="spot_lbl" style="font-size:0.76rem;color:var(--muted);">Dynamic Spot Tariff (TL/kWh):</span>
-            <input id="spot-price-input" type="number" min="0.5" max="25" step="0.25" value="6.50"
-                   class="badge" style="width:82px;" />
+          <div class="toolbar-actions" style="margin-top:0.65rem;flex-wrap:wrap;">
+            <button id="btn-auto-thermal" class="badge action-btn" data-i18n="btn_auto_thermal" onclick="toggleAutoThermal()">Auto Thermal: OFF</button>
+            <button id="btn-auto-bess" class="badge action-btn" data-i18n="btn_auto_bess" onclick="toggleAutoBess()">Auto BESS: OFF</button>
+            <button id="btn-auto-balance" class="badge action-btn" data-i18n="btn_auto_balance" onclick="autoBalancePhases()">Auto-Balance Phases</button>
+            <span data-i18n="spot_lbl" style="font-size:0.75rem;color:var(--muted);">Spot (TL/kWh):</span>
+            <input id="spot-price-input" type="number" min="0.5" max="25" step="0.25" value="6.50" class="badge" style="width:74px;" />
             <button class="badge action-btn" data-i18n="btn_apply_spot" onclick="applySpotTariff()">Apply Spot</button>
             <button class="badge action-btn" data-i18n="btn_auto_tou" onclick="resetSpotTariff()">Auto ToU</button>
+            <button class="badge action-btn" data-i18n="btn_plug_all" onclick="bulkEvseAction('plug')">Plug All</button>
+            <button class="badge action-btn" data-i18n="btn_unplug_all" onclick="bulkEvseAction('unplug')">Unplug All</button>
           </div>
-          <details class="inline-advanced">
-            <summary>&#9889; Fleet &amp; Automation Controls</summary>
-            <div class="toolbar-actions" style="flex-wrap:wrap;">
-              <button id="btn-auto-bess" class="badge action-btn" data-i18n="btn_auto_bess" onclick="toggleAutoBess()">Auto BESS: OFF</button>
-              <button id="btn-auto-thermal" class="badge action-btn" data-i18n="btn_auto_thermal" onclick="toggleAutoThermal()">Auto Thermal: OFF</button>
-              <button id="btn-auto-balance" class="badge action-btn" data-i18n="btn_auto_balance" onclick="autoBalancePhases()">Auto-Balance Phases</button>
-              <button class="badge action-btn" data-i18n="btn_plug_all" onclick="bulkEvseAction('plug')">Plug All</button>
-              <button class="badge action-btn" data-i18n="btn_unplug_all" onclick="bulkEvseAction('unplug')">Unplug All</button>
+          <details class="inline-advanced" style="margin-top:0.6rem;">
+            <summary data-i18n="der_override_summary">&#129514; Hardware Sensor Override &amp; Fault Injection (Test Only) &#9662;</summary>
+            <p data-i18n="der_override_hint" style="font-size:0.72rem;color:var(--muted);margin:0.35rem 0 0.55rem;">Measured automatically via Modbus/PT100/SunSpec telemetry. Use sliders only to inject thermal or voltage faults.</p>
+            <div class="der-sliders">
+              <div class="slider-item"><div class="slider-head"><span data-i18n="der_temp">Transformer Temp</span><strong id="temp-label">45°C</strong></div><input id="temp-slider" type="range" min="35" max="95" value="45" step="5" style="accent-color:#14b8a6;" onchange="setDerating(this.value)" /></div>
+              <div class="slider-item"><div class="slider-head"><span data-i18n="der_voltage">Grid Voltage</span><strong id="voltage-label">400 V</strong></div><input id="voltage-slider" type="range" min="360" max="420" value="400" step="5" style="accent-color:#6366f1;" onchange="setGridVoltage(this.value)" /></div>
+              <div class="slider-item"><div class="slider-head"><span data-i18n="der_solar">Solar PV Offset</span><strong id="solar-label">0.0 A</strong></div><input id="solar-slider" type="range" min="0" max="30" value="0" step="2" style="accent-color:#f59e0b;" onchange="setSolar(this.value)" /></div>
+              <div class="slider-item"><div class="slider-head"><span data-i18n="der_bess">BESS Discharge</span><strong id="bess-label">0.0 A</strong></div><input id="bess-slider" type="range" min="0" max="20" value="0" step="2" style="accent-color:#3b82f6;" onchange="setBess(this.value)" /></div>
             </div>
           </details>
         </div>
@@ -472,12 +460,12 @@
     </form>
   </dialog>
 
-  <script src="/static/i18n.js?v=3.35.0"></script>
-  <script src="/static/chart.js?v=3.35.0"></script>
-  <script src="/static/demo-state.js?v=3.35.0"></script>
-  <script src="/static/demo-sim.js?v=3.35.1"></script>
-  <script src="/static/audit.js?v=3.35.0"></script>
-  <script src="/static/controls.js?v=3.35.0"></script>
-  <script src="/static/app.js?v=3.35.0"></script>
+  <script src="/static/i18n.js?v=3.36.0"></script>
+  <script src="/static/chart.js?v=3.36.0"></script>
+  <script src="/static/demo-state.js?v=3.36.0"></script>
+  <script src="/static/demo-sim.js?v=3.36.0"></script>
+  <script src="/static/audit.js?v=3.36.0"></script>
+  <script src="/static/controls.js?v=3.36.0"></script>
+  <script src="/static/app.js?v=3.36.0"></script>
 </body>
 </html>

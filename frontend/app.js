@@ -50,23 +50,73 @@ function updateDashboard(snap, skipChart = false) {
       fcEl.style.color = f.congestion_risk === "high" ? "var(--red)" : f.congestion_risk === "medium" ? "var(--amber)" : "var(--teal)";
     }
   }
-  document.getElementById("temp-label").textContent = `${snap.transformer_temp_c.toFixed(0)}°C`;
+  const tempVal = snap.transformer_temp_c || 45.0;
+  const effLim = snap.effective_feeder_limit_a || snap.feeder_limit_a || 100.0;
+  document.getElementById("temp-label").textContent = `${tempVal.toFixed(0)}°C`;
+  const tempSlider = document.getElementById("temp-slider");
+  if (tempSlider) tempSlider.value = tempVal;
+  const derTemp = document.getElementById("der-live-temp");
+  if (derTemp) derTemp.textContent = `${tempVal.toFixed(1)}°C`;
+  const derLimNote = document.getElementById("der-limit-note");
+  if (derLimNote) derLimNote.textContent = `Cap: ${effLim.toFixed(1)} A`;
+  const derTempBadge = document.getElementById("der-badge-temp");
+  const derTempCard = document.getElementById("der-card-temp");
+  if (derTempBadge && derTempCard) {
+    derTempCard.classList.remove("der-card-warn", "der-card-crit");
+    if (tempVal >= 85) {
+      derTempBadge.textContent = "THERMAL GUARD";
+      derTempCard.classList.add("der-card-crit");
+    } else if (tempVal > 65) {
+      derTempBadge.textContent = "DERATING >65°C";
+      derTempCard.classList.add("der-card-warn");
+    } else {
+      derTempBadge.textContent = snap.auto_thermal_enabled ? "NOMINAL · AUTO" : "NOMINAL";
+    }
+  }
   const v = snap.voltage_v || 400.0;
   const vl = document.getElementById("voltage-label");
   const vs = document.getElementById("voltage-slider");
   if (vl) vl.textContent = `${v.toFixed(0)} V`;
   if (vs) vs.value = v;
+  const derVolt = document.getElementById("der-live-volt");
+  if (derVolt) derVolt.textContent = `${v.toFixed(0)} V`;
+  const derVoltNote = document.getElementById("der-volt-note");
+  if (derVoltNote) derVoltNote.textContent = `${(snap.frequency_hz || 50.0).toFixed(2)} Hz · PF ${(snap.power_factor || 0.98).toFixed(2)}`;
+  const gqs = snap.grid_quality_status || (v < 380 ? "sag_derating" : v > 415 ? "swell_warning" : "nominal");
+  const derVoltBadge = document.getElementById("der-badge-volt");
+  const derVoltCard = document.getElementById("der-card-volt");
+  if (derVoltBadge && derVoltCard) {
+    derVoltCard.classList.remove("der-card-warn", "der-card-crit");
+    derVoltBadge.textContent = gqs === "sag_derating" ? "SAG DERATING" : gqs === "swell_warning" ? "SWELL WARN" : "NOMINAL · AUTO";
+    if (gqs === "sag_derating") derVoltCard.classList.add("der-card-crit");
+    else if (gqs === "swell_warning") derVoltCard.classList.add("der-card-warn");
+  }
   const pqb = document.getElementById("power-quality-badge");
   if (pqb) {
-    const gqs = snap.grid_quality_status || (v < 380 ? "sag_derating" : v > 415 ? "swell_warning" : "nominal");
     const label = gqs === "sag_derating" ? "SAG DERATING" : gqs === "swell_warning" ? "SWELL WARN" : "NOMINAL";
     pqb.textContent = `${v.toFixed(0)} V · ${(snap.frequency_hz || 50.0).toFixed(2)} Hz · PF ${(snap.power_factor || 0.98).toFixed(2)} · ${label}`;
     pqb.style.color = gqs === "nominal" ? "var(--teal)" : gqs === "sag_derating" ? "var(--red)" : "var(--amber)";
   }
+  const solarA = snap.solar_generation_a || 0;
   const solarLabel = document.getElementById("solar-label");
-  if (solarLabel) solarLabel.textContent = `${(snap.solar_generation_a || 0).toFixed(1)} A`;
+  if (solarLabel) solarLabel.textContent = `${solarA.toFixed(1)} A`;
+  const solarSlider = document.getElementById("solar-slider");
+  if (solarSlider) solarSlider.value = Math.min(30, solarA);
+  const derSolar = document.getElementById("der-live-solar");
+  if (derSolar) derSolar.textContent = `${solarA.toFixed(1)} A`;
+  const derSolarKw = document.getElementById("der-solar-kw");
+  if (derSolarKw) derSolarKw.textContent = `${((1.7320508 * v * solarA * 0.98) / 1000).toFixed(1)} kW`;
+  const bessA = snap.bess_discharge_a || 0;
   const bessLabel = document.getElementById("bess-label");
-  if (bessLabel) bessLabel.textContent = `${(snap.bess_discharge_a || 0).toFixed(1)} A`;
+  if (bessLabel) bessLabel.textContent = `${bessA.toFixed(1)} A`;
+  const bessSlider = document.getElementById("bess-slider");
+  if (bessSlider) bessSlider.value = Math.min(20, bessA);
+  const derBess = document.getElementById("der-live-bess");
+  if (derBess) derBess.textContent = `${bessA.toFixed(1)} A`;
+  const derBessSoc = document.getElementById("der-bess-soc");
+  if (derBessSoc && snap.bess_soc_pct !== undefined) derBessSoc.textContent = `SoC ${snap.bess_soc_pct.toFixed(0)}%`;
+  const derBessBadge = document.getElementById("der-badge-bess");
+  if (derBessBadge) derBessBadge.textContent = bessA > 0.1 ? "PEAK SHAVING" : snap.auto_bess_enabled ? "AUTO STANDBY" : "MANUAL";
   if (snap.phase_loads_a) {
     ["L1", "L2", "L3"].forEach((ph) => {
       const val = snap.phase_loads_a[ph];
@@ -228,10 +278,14 @@ function updateDashboard(snap, skipChart = false) {
 
       const CAP_KWH = { "Togg T10X": 88.5, "Tesla Model 3": 60.0, "Renault Zoe": 52.0, "BYD Atto 3": 60.4 }[vehicleName] || 60.0;
       const etaTxt = e.power_kw > 0.2 && e.soc_pct < targetSoc ? ` · ETA ~${Math.max(1, Math.round((((targetSoc - e.soc_pct) / 100) * CAP_KWH) / e.power_kw * 60))}m` : "";
+      const isThermalGuard = (snap.effective_feeder_limit_a || 100) < 99.5;
+      const dlmPill = e.connected_vehicle && e.status === "charging" && e.allocated_limit_a < 31.5
+        ? `<span class="evse-dlm-pill ${isThermalGuard ? "warn" : ""}">${isThermalGuard ? "Thermal/DLM" : "DLM Cap"} ${e.allocated_limit_a.toFixed(1)}A</span>`
+        : "";
       return `
         <div class="evse-card">
           <div class="evse-header">
-            <span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}${vehicleName ? ` <small style="color:var(--muted);font-weight:500;">· ${vehicleName}</small>` : ''}</span>
+            <span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}${dlmPill}${vehicleName ? ` <small style="color:var(--muted);font-weight:500;">· ${vehicleName}</small>` : ''}</span>
             <span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>
           </div>
           <div class="evse-metrics">

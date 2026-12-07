@@ -56,9 +56,10 @@ if (window.IS_STATIC_PAGES) {
       const liveBase = demoState.scenario === "real_data_replay"
         ? demoState.baseLoadA
         : Math.max(12.0, Math.min(effLimit - 4.0, Number((demoState.baseLoadA + Math.sin(demoState.cycles * 0.45) * 1.6 + Math.cos(demoState.cycles * 0.85) * 0.6).toFixed(1))));
+      if (demoState.bessSoc === undefined) demoState.bessSoc = 80.0;
       if (demoState.autoBessEnabled) {
-        if (demoState.solarA > liveBase) demoState.bessA = 0.0;
-        else if (liveBase > 50.0) demoState.bessA = 15.0;
+        if (demoState.solarA > liveBase) { demoState.bessA = 0.0; demoState.bessSoc = Math.min(95, Number((demoState.bessSoc + 0.5).toFixed(1))); }
+        else if (liveBase > 50.0 && demoState.bessSoc > 15) { demoState.bessA = 15.0; demoState.bessSoc = Math.max(15, Number((demoState.bessSoc - 0.4).toFixed(1))); }
         else demoState.bessA = 0.0;
       }
       const v2gTotal = demoState.evses.reduce((s, e) => s + (e.connected_vehicle && e.v2g_enabled && e.soc_pct > 25 ? e.v2g_discharge_a : 0), 0);
@@ -143,7 +144,11 @@ if (window.IS_STATIC_PAGES) {
       const phaseImbalance = Number((Math.max(phaseLoads.L1, phaseLoads.L2, phaseLoads.L3) - Math.min(phaseLoads.L1, phaseLoads.L2, phaseLoads.L3)).toFixed(1));
       const evLoad = demoState.evses.reduce((s, e) => s + e.current_a, 0);
       const managedTotal = Number((netBase + evLoad).toFixed(1));
-      if (demoState.autoThermalEnabled) { demoState.tempC = Number(Math.max(35, Math.min(95, demoState.tempC + (managedTotal > 75 ? 0.4 : -0.25))).toFixed(1)); }
+      if (demoState.autoThermalEnabled) {
+        const targetTemp = 38.0 + (managedTotal / 100.0) * 28.0;
+        const stepC = Math.abs(targetTemp - demoState.tempC) < 0.25 ? 0.0 : targetTemp > demoState.tempC ? 0.25 : -0.3;
+        demoState.tempC = Number(Math.max(35, Math.min(95, demoState.tempC + stepC)).toFixed(1));
+      }
       const unmanagedTotal = Number((liveBase + eligible.length * 32.0).toFixed(1));
       demoState.cycles += 1;
       demoState.energyKwh = Number((demoState.energyKwh + (evLoad * 0.692 * 2) / 3600).toFixed(3));
@@ -177,6 +182,7 @@ if (window.IS_STATIC_PAGES) {
         safety_margin_a: 1.0,
         solar_generation_a: demoState.solarA,
         bess_discharge_a: demoState.bessA,
+        bess_soc_pct: demoState.bessSoc,
         v2g_total_a: v2gTotal,
         net_base_load_a: netBase,
         phase_loads_a: phaseLoads,
