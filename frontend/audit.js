@@ -272,10 +272,11 @@ function toggleScrubberPlay() {
 
 async function updateSolarShareBadge() {
   try {
-    const [res, epdkRes, effRes] = await Promise.all([
+    const [res, epdkRes, effRes, auditRes] = await Promise.all([
       fetch("/api/summary"),
       fetch("/api/tariffs/epdk"),
       fetch("/api/analytics/efficiency"),
+      fetch("/api/audit/verify"),
     ]);
     const el = document.getElementById("bill-solar-share");
     const fs = document.getElementById("bill-fleet-soc");
@@ -293,6 +294,12 @@ async function updateSolarShareBadge() {
     if (effRes.ok && effPill) {
       const eff = await effRes.json();
       effPill.textContent = `${Number(eff.peak_shaving_kw || 0).toFixed(2)} kW (${Number(eff.epdk_peak_savings_pct || 62.2).toFixed(1)}%)`;
+    }
+    const shaBadge = document.getElementById("audit-integrity-badge");
+    if (auditRes.ok && shaBadge) {
+      const a = await auditRes.json();
+      shaBadge.textContent = a.valid ? `SHA-256: Valid (${a.entries_checked || 0})` : "SHA-256: Tamper Alert";
+      shaBadge.className = `status-pill ${a.valid ? "online" : "offline"}`;
     }
   } catch (_) {}
 }

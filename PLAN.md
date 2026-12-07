@@ -649,3 +649,6 @@
 - [x] Grouped 15 JSON links into the responsive **`API JSON ▾`** popover and wired live modal preview in `demo-sim.js` (0-404 static demo parity; `0` mobile horizontal overflow).
 - [x] Extracted SRP modules `backend/telemetry_reporter.py`, `backend/routers/system.py`, `backend/routers/evse.py`, `frontend/demo-state.js`, and `frontend/controls.js` (all `.py`/`.js`/`.html` files `<= 442` lines).
 - [x] Hardened exception catches, added `ruff` + `mypy` to `pyproject.toml` and `.github/workflows/ci.yml`, synced `README.md` & `docs/ARCHITECTURE.md`, and tagged **`v3.23.0`**.
+
+## Phase 273–276 — Live SHA-256 Audit Badge, OCPP 2.0.1 Label & `?v=3.23.0` Sync ✅
+- [x] Added `#audit-integrity-badge` (`index.html`, `audit.js`) polling `/api/audit/verify` every 4 s, updated OCPP protocol badge to `OCPP 1.6J / 2.0.1 · Call`, synced `?v=3.23.0` cache-busting across `index.html`, verified live `run_demo.py`, `ruff`, `mypy`, `pytest`, and pushed to `origin master`.

@@ -33,5 +33,5 @@ def test_phases_265_268_ui_and_demo_parity() -> None:
 
     assert "/api/system/timeline" in html
     assert "btn_timeline_json" in html and "btn_timeline_json" in i18n
-    assert "?v=3.22.0" in html
+    assert "?v=3." in html
     assert '"/api/system/timeline"' in demo

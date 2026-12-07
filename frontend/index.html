@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=3.22.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.23.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -327,6 +327,7 @@
         <div class="card-header">
           <h2 data-i18n="alerts_title">Alert &amp; Audit Feed</h2>
           <div class="toolbar-actions">
+            <span id="audit-integrity-badge" class="status-pill online" title="SHA-256 Audit Chain Integrity">SHA-256: Valid</span>
             <a href="/api/export/csv" class="badge action-link">&#8681; CSV</a>
             <a href="/api/export/audit" class="badge action-link">&#8681; Audit</a>
             <details class="api-export-menu">
@@ -421,7 +422,7 @@
         <div class="card-header">
           <h2 data-i18n="ocpp_console_title">OCPP 1.6J Live Protocol Console</h2>
           <div class="toolbar-actions">
-            <span class="badge">Call / CallResult</span>
+            <span class="badge">OCPP 1.6J / 2.0.1 · Call</span>
             <button class="badge action-btn" data-i18n="btn_clear_ocpp" onclick="clearOcppLogs()">Clear</button>
           </div>
         </div>
@@ -449,12 +450,12 @@
     <pre id="ocpp-modal-body" class="ocpp-pre"></pre>
   </dialog>
 
-  <script src="/static/i18n.js?v=3.22.0"></script>
-  <script src="/static/chart.js?v=3.22.0"></script>
-  <script src="/static/demo-state.js?v=3.22.0"></script>
-  <script src="/static/demo-sim.js?v=3.22.0"></script>
-  <script src="/static/audit.js?v=3.22.0"></script>
-  <script src="/static/controls.js?v=3.22.0"></script>
-  <script src="/static/app.js?v=3.22.0"></script>
+  <script src="/static/i18n.js?v=3.23.0"></script>
+  <script src="/static/chart.js?v=3.23.0"></script>
+  <script src="/static/demo-state.js?v=3.23.0"></script>
+  <script src="/static/demo-sim.js?v=3.23.0"></script>
+  <script src="/static/audit.js?v=3.23.0"></script>
+  <script src="/static/controls.js?v=3.23.0"></script>
+  <script src="/static/app.js?v=3.23.0"></script>
 </body>
 </html>
