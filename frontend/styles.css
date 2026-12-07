@@ -1395,6 +1395,10 @@ button.badge:hover, select.badge:hover {
     flex-wrap: wrap;
     gap: 0.4rem;
   }
+  .card-header h2 {
+    white-space: normal;
+    min-width: 0;
+  }
   .btn-mode, .btn-theme, .nav-tab, .filter-pill, .evse-actions button {
     min-height: 36px;
   }
