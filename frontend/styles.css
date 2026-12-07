@@ -878,7 +878,7 @@ button.badge:hover, select.badge:hover {
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.6rem;
 }
 
@@ -886,7 +886,8 @@ button.badge:hover, select.badge:hover {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 0.55rem 0.7rem;
+  padding: 0.55rem 0.65rem;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -894,7 +895,7 @@ button.badge:hover, select.badge:hover {
 }
 
 .stat-box strong {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
