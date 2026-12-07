@@ -10,7 +10,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from shared.models import AlertEvent, SystemSnapshot
+from shared.config import GRID_CONFIG
+from shared.models import AlertEvent, SystemSnapshot, utc_now_iso
 
 logger = logging.getLogger("gridbalance.db")
 
@@ -129,8 +130,94 @@ class TelemetryDatabase:
             cur.execute("ALTER TABLE charging_sessions ADD COLUMN cost_tl REAL NOT NULL DEFAULT 0.0")
         except Exception:
             pass
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS sites (
+                site_id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                feeder_limit_a REAL NOT NULL,
+                safety_margin_a REAL NOT NULL
+            )
+            """
+        )
+        cur.execute(
+            self._q(
+                """
+                INSERT INTO sites (site_id, name, feeder_limit_a, safety_margin_a)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(site_id) DO NOTHING
+                """
+            ),
+            (
+                GRID_CONFIG.site_id,
+                "Istanbul Aydın University · Engineering Block A",
+                GRID_CONFIG.feeder_limit_a,
+                GRID_CONFIG.safety_margin_a,
+            ),
+        )
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS schema_migrations (
+                version INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                applied_at TEXT NOT NULL
+            )
+            """
+        )
+        now_iso = utc_now_iso()
+        for ver, name in (
+            (1, "001_session_cost_tl"),
+            (2, "002_audit_hash_chain"),
+            (3, "003_sites_registry"),
+        ):
+            cur.execute(
+                self._q(
+                    """
+                    INSERT INTO schema_migrations (version, name, applied_at)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(version) DO NOTHING
+                    """
+                ),
+                (ver, name, now_iso),
+            )
         if not self._is_pg:
             self._conn.commit()
+
+    def list_migrations(self) -> list[dict[str, Any]]:
+        cur = self._conn.cursor()
+        cur.execute("SELECT version, name, applied_at FROM schema_migrations ORDER BY version ASC")
+        return [{"version": r[0], "name": r[1], "applied_at": r[2]} for r in cur.fetchall()]
+
+    def list_sites(self) -> list[dict[str, Any]]:
+        cur = self._conn.cursor()
+        cur.execute("SELECT site_id, name, feeder_limit_a, safety_margin_a FROM sites ORDER BY site_id ASC")
+        return [
+            {"site_id": r[0], "name": r[1], "feeder_limit_a": float(r[2]), "safety_margin_a": float(r[3])}
+            for r in cur.fetchall()
+        ]
+
+    def upsert_site(self, site_id: str, name: str, feeder_limit_a: float, safety_margin_a: float = 1.0) -> None:
+        cur = self._conn.cursor()
+        cur.execute(
+            self._q(
+                """
+                INSERT INTO sites (site_id, name, feeder_limit_a, safety_margin_a)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(site_id) DO UPDATE SET
+                    name=excluded.name,
+                    feeder_limit_a=excluded.feeder_limit_a,
+                    safety_margin_a=excluded.safety_margin_a
+                """
+            ),
+            (site_id, name, feeder_limit_a, safety_margin_a),
+        )
+        self._commit()
+
+    def delete_site(self, site_id: str) -> bool:
+        cur = self._conn.cursor()
+        cur.execute(self._q("DELETE FROM sites WHERE site_id = ?"), (site_id,))
+        self._commit()
+        return cur.rowcount > 0
 
     def _commit(self) -> None:
         if not self._is_pg:

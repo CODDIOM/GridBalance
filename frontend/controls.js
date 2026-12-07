@@ -7,8 +7,13 @@
   window.fetch = async function (url, opts = {}) {
     const reqOpts = { ...opts };
     const savedKey = localStorage.getItem("gridbalance-api-key");
-    if (savedKey && typeof url === "string" && url.startsWith("/api/")) {
-      reqOpts.headers = { ...(reqOpts.headers || {}), "X-API-Key": savedKey };
+    const savedOp = localStorage.getItem("gridbalance-operator") || "web-operator";
+    if (typeof url === "string" && url.startsWith("/api/")) {
+      reqOpts.headers = {
+        ...(reqOpts.headers || {}),
+        "X-Operator": savedOp,
+        ...(savedKey ? { "X-API-Key": savedKey } : {}),
+      };
     }
     let res = await origFetch(url, reqOpts);
     if (res.status === 401 && typeof url === "string" && url.startsWith("/api/")) {

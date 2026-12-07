@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
+from pydantic import BaseModel, Field
 
-from backend.routers.security import require_api_key
+from backend.routers.security import get_operator, require_api_key
 from backend.routers.telemetry import (
     get_config,
     get_epdk_tariffs,
@@ -186,19 +187,61 @@ def prometheus_metrics(request: Request) -> str:
     return request.app.state.core.format_prometheus_metrics()
 
 
+class SiteRegisterRequest(BaseModel):
+    site_id: str = Field(min_length=2, max_length=32, pattern=r"^[a-zA-Z0-9_-]+$")
+    name: str = Field(min_length=2, max_length=80)
+    feeder_limit_a: float = Field(default=100.0, ge=32.0, le=1000.0)
+    safety_margin_a: float = Field(default=1.0, ge=0.5, le=20.0)
+
+
+@router.get("/api/schema/migrations")
+def get_schema_migrations(request: Request) -> dict:
+    """List tracked database schema migrations."""
+    rows = request.app.state.core.db.list_migrations()
+    return {"count": len(rows), "migrations": rows}
+
+
 @router.get("/api/sites")
 def list_sites(request: Request) -> list[dict]:
     core = request.app.state.core
     snap = core.run_control_cycle()
     active_evses = sum(1 for e in snap.evses if e.connected_vehicle)
-    return [
-        {
-            "site_id": GRID_CONFIG.site_id,
-            "name": "Istanbul Aydın University · Engineering Block A",
-            "feeder_limit_a": snap.effective_feeder_limit_a,
-            "managed_total_a": snap.managed_total_a,
-            "active_evses": active_evses,
-            "v2g_total_a": snap.v2g_total_a,
-            "status": "online" if snap.mqtt_connected else "standby",
-        }
-    ]
+    registered = core.db.list_sites()
+    result: list[dict] = []
+    for row in registered:
+        is_primary = row["site_id"] == GRID_CONFIG.site_id
+        result.append(
+            {
+                "site_id": row["site_id"],
+                "name": row["name"],
+                "feeder_limit_a": snap.effective_feeder_limit_a if is_primary else row["feeder_limit_a"],
+                "managed_total_a": snap.managed_total_a if is_primary else 0.0,
+                "active_evses": active_evses if is_primary else 0,
+                "v2g_total_a": snap.v2g_total_a if is_primary else 0.0,
+                "status": ("online" if snap.mqtt_connected else "standby") if is_primary else "registered",
+            }
+        )
+    return result
+
+
+@router.post("/api/sites", dependencies=[Depends(require_api_key)])
+def register_site(request: Request, req: SiteRegisterRequest) -> dict:
+    core = request.app.state.core
+    core.db.upsert_site(req.site_id, req.name, req.feeder_limit_a, req.safety_margin_a)
+    core.add_alert(
+        "info",
+        "sites",
+        f"Registered site '{req.site_id}' ({req.name}, {req.feeder_limit_a:.1f} A).",
+        operator=get_operator(request),
+    )
+    return {"status": "registered", "site_id": req.site_id}
+
+
+@router.delete("/api/sites/{site_id}", dependencies=[Depends(require_api_key)])
+def remove_site(request: Request, site_id: str) -> dict:
+    if site_id == GRID_CONFIG.site_id:
+        raise HTTPException(status_code=400, detail="Cannot delete primary active site")
+    deleted = request.app.state.core.db.delete_site(site_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Site not found")
+    return {"status": "deleted", "site_id": site_id}
