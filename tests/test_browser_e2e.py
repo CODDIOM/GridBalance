@@ -98,6 +98,10 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("button[data-i18n='nav_chargers']").click()
             page.locator("button[onclick=\"openOcppConsole('evse-3')\"]").click()
             assert page.locator("#ocpp-evse-select").input_value() == "evse-3"
+            page.locator("button[data-i18n='btn_ocpp2_model']").click()
+            page.wait_for_selector("#ocpp-modal[open]", timeout=3000)
+            assert "EVSE-3" in page.locator("#ocpp-modal-title").inner_text()
+            page.locator("#ocpp-modal .ocpp-close-btn").click()
 
             # Verify mobile (390x844) 0 horizontal overflow across Overview & Audit
             page.set_viewport_size({"width": 390, "height": 844})

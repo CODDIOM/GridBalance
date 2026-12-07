@@ -678,3 +678,6 @@
 
 ## Phase 305–308 — OCPP 2.0.1 Heartbeat & EVSE Card Console Quick-Switch (`v3.31.0`) ✅
 - [x] Added `POST /api/evse/{evse_id}/ocpp201/heartbeat` (`backend/routers/evse.py`) updating `last_seen` LWT watchdog & OCPP logs, added EVSE-card `2.0.1` quick-switch button (`openOcppConsole()` in `app.js` / `audit.js`), `btn_ocpp2_hb` (`index.html`, `i18n.js`), static demo & catalog sync (`demo-sim.js`, `system.py`), Playwright E2E coverage (`test_browser_e2e.py`), added `tests/test_phases_305_308.py`, verified full CI checks, and tagged `v3.31.0`.
+
+## Phase 309–312 — OCPP 2.0.1 Device Model Inspector & Architecture Report Sync (`v3.32.0`) ✅
+- [x] Added `GET /api/evse/{evse_id}/ocpp201` (`backend/routers/evse.py`) exposing live OCPP 2.0.1 Device Model variables, wired `btn_ocpp2_model` (`inspectOcpp2Model()` in `audit.js`, `index.html`, `i18n.js`), synced static demo & catalog (`demo-sim.js`, `system.py`), refreshed `docs/ARCHITECTURE.md` and `docs/FINAL_REPORT.md` to `v3.32.0`, expanded Playwright E2E (`test_browser_e2e.py`), added `tests/test_phases_309_312.py`, verified full CI checks, and tagged `v3.32.0`.

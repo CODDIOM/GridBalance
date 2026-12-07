@@ -362,3 +362,27 @@ def ocpp201_heartbeat(request: Request, evse_id: str) -> dict:
     core.last_commands[evse_id] = payload
     core.log_ocpp(evse_id, "Heartbeat", payload)
     return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}
+
+
+@router.get("/api/evse/{evse_id}/ocpp201")
+def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    ev = core.evses.get(evse_id)
+    if ev is None:
+        raise HTTPException(status_code=404, detail=f"EVSE '{evse_id}' not found")
+    return {
+        "protocol": "ocpp2.0.1",
+        "evse_id": evse_id,
+        "chargingStation": {"model": "GridBalance-AC32", "vendorName": "GridBalance-IoT", "firmwareVersion": "v3.32.0"},
+        "variables": {
+            "MaxCurrentA": ev.allocated_limit_a,
+            "ChargingRateUnit": "A",
+            "Phases": ev.phases,
+            "AssignedPhase": ev.assigned_phase,
+            "V2GEnabled": ev.v2g_enabled,
+            "SoCPct": ev.soc_pct,
+            "TargetSoCPct": ev.target_soc_pct,
+            "ConnectedVehicle": ev.connected_vehicle,
+        },
+        "last_command": core.last_commands.get(evse_id),
+    }

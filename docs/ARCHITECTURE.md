@@ -1,7 +1,7 @@
 # GridBalance-IoT — System Architecture & Mathematical Model
 
 > **Course:** COM473 — Internet of Things and Industry 4.0 (Capstone Project, Istanbul Aydın University)  
-> **Standards:** IEC 61851-1 Mode 3 (`6 A–32 A`), OCPP 1.6J (`SetChargingProfile`), MQTT v5 (QoS 1, LWT, TLS 1.3, Per-Device ACL)
+> **Standards:** IEC 61851-1 Mode 3 (`6 A–32 A`), OCPP 1.6J & OCPP 2.0.1 (`SetChargingProfile`, `BootNotification`, `Heartbeat`, `TransactionEvent`, `GetVariables`/`SetVariables`, `NotifyReport`), MQTT v5 (QoS 1, LWT, TLS 1.3, Per-Device ACL), SHA-256 Hash-Chained Audit Log
 
 ---
 
@@ -92,8 +92,8 @@ If $|\mathcal{A}_p| \cdot 6.0\text{ A} > I_{\text{avail}}$ on any phase $p$, the
 
 ---
 
-## 4. Modular Package Layout (`v3.23.0`)
-All source modules enforce single-responsibility boundaries (`<= 442` lines per file) verified by `ruff`, `mypy`, and `tests/test_phases_89_96.py`:
-- **Backend Control Core (`backend/`):** `main.py` (app + WebSocket wiring), `control_core.py` (2 s loop state machine), `telemetry_reporter.py` (billing, analytics, audit bundle, Prometheus `/metrics`), `load_balancer.py`, `forecaster.py`, `session_manager.py`, `ocpp_mapper.py`, `ocpp_ws.py`, `scenario_orchestrator.py`, `database.py`, `mqtt_worker.py`.
-- **REST Routers (`backend/routers/`):** `telemetry.py` (snapshots, datasets, forecasts, billing), `system.py` (`/api/system/*`, `/api/export/*`, `/metrics`, `/api/sites`), `control.py` (modes, scenarios, DER, voltage), `evse.py` (`/api/evse/*`, bulk & phase balance), `security.py` (optional API key guard).
-- **Web Operator Console (`frontend/`):** `index.html`, `styles.css`, `app.js` (live telemetry rendering & WS), `controls.js` (operator actions & navigation), `audit.js` (OCPP console, alerts, scrubber, sessions), `chart.js`, `i18n.js`, `demo-state.js` & `demo-sim.js` (2 s browser closed-loop simulator + API mock).
+## 4. Modular Package Layout (`v3.32.0`)
+All source modules enforce single-responsibility boundaries (`<= 485` lines per file) verified by `ruff`, `mypy`, Chromium Playwright E2E, and `tests/test_phases_89_96.py`:
+- **Backend Control Core (`backend/`):** `main.py` (app + WebSocket wiring), `control_core.py` (2 s loop state machine), `telemetry_reporter.py` (billing, analytics, SHA-256 audit bundle, Prometheus `/metrics`), `load_balancer.py`, `forecaster.py`, `session_manager.py`, `ocpp_mapper.py`, `ocpp_ws.py` (OCPP 1.6J & 2.0.1 WS adapter), `scenario_orchestrator.py` (UCI/Kaggle + Campus 24h), `database.py` (migrations + SHA-256 chain), `mqtt_worker.py`.
+- **REST Routers (`backend/routers/`):** `telemetry.py` (snapshots, datasets, forecasts, billing), `system.py` (`/api/system/*`, `/api/export/*`, `/metrics`, `/api/sites`), `control.py` (modes, scenarios, DER, voltage), `evse.py` (`/api/evse/*`, full OCPP 1.6J + 2.0.1 suite, bulk & phase balance), `security.py` (API key + rate limiters).
+- **Web Operator Console (`frontend/`):** `index.html`, `styles.css`, `app.js` (live telemetry rendering & WS), `controls.js` (operator actions & navigation), `audit.js` (OCPP 1.6J/2.0.1 console, clickable modal inspector, alerts, scrubber, sessions), `chart.js`, `i18n.js`, `demo-state.js` & `demo-sim.js` (2 s browser closed-loop simulator + API mock).

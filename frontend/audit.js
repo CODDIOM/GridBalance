@@ -183,7 +183,7 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT v3.31.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT v3.32.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
 }
 
@@ -275,6 +275,14 @@ async function triggerOcpp2Boot(evseId = getOcppTargetEvse()) {
 async function triggerOcpp2Heartbeat(evseId = getOcppTargetEvse()) {
   await fetch(`/api/evse/${evseId}/ocpp201/heartbeat`, { method: "POST" });
   await refreshSessions();
+}
+
+async function inspectOcpp2Model(evseId = getOcppTargetEvse()) {
+  const res = await fetch(`/api/evse/${evseId}/ocpp201`);
+  const data = await res.json();
+  document.getElementById("ocpp-modal-title").textContent = `${evseId.toUpperCase()} · OCPP 2.0.1 Device Model`;
+  document.getElementById("ocpp-modal-body").textContent = JSON.stringify(data, null, 2);
+  document.getElementById("ocpp-modal").showModal();
 }
 
 async function copyModalJson() {
