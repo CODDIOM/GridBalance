@@ -6,6 +6,7 @@ import logging
 import os
 import time
 import uuid
+from dataclasses import replace
 from typing import Optional
 
 from fastapi import WebSocket
@@ -45,6 +46,7 @@ class ControlCoreState:
     def __init__(self, db_path: str | None = None) -> None:
         resolved_db = db_path if db_path is not None else os.getenv("GRIDBALANCE_DB_PATH", "gridbalance.db")
         self.load_balancer = LoadBalancer(GRID_CONFIG)
+        self.active_site_id: str = GRID_CONFIG.site_id
         self.db = TelemetryDatabase(resolved_db)
         self.allocation_mode: AllocationMode = AllocationMode.EQUAL
         self.base_load_a: float = 45.0
@@ -106,6 +108,20 @@ class ControlCoreState:
 
         self.ws_clients: set[WebSocket] = set()
         self.mqtt: Optional[MQTTWorker] = None
+
+    def activate_site(self, site_id: str, feeder_limit_a: float, safety_margin_a: float) -> None:
+        """Switch active site context and update LoadBalancer safety thresholds."""
+        self.active_site_id = site_id
+        self.safety_margin_a = safety_margin_a
+        self.load_balancer = LoadBalancer(
+            replace(
+                self.load_balancer.config,
+                site_id=site_id,
+                feeder_limit_a=feeder_limit_a,
+                safety_margin_a=safety_margin_a,
+            )
+        )
+        self.run_control_cycle()
 
     def add_alert(self, severity: str, source: str, message: str, operator: str = "system") -> None:
         alert = AlertEvent(

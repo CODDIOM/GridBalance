@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -98,6 +101,101 @@ def test_ocpp_201_security_event_and_transaction_event():
             )
             gv_res = json.loads(ws.receive_text())[2]["getVariableResult"]
             assert gv_res[0]["attributeStatus"] == "Accepted"
+
+            ws.send_text(json.dumps([2, "sc-1", "SignCertificate", {"csr": "MIIBIjANBgkqhkiG9w0BAQEF"}]))
+            assert json.loads(ws.receive_text())[2]["status"] == "Accepted"
+
+            ws.send_text(json.dumps([2, "iso-1", "Get15118EVCertificate", {"action": "Install"}]))
+            assert json.loads(ws.receive_text())[2]["status"] == "Accepted"
+
+            ws.send_text(json.dumps([2, "auth-1", "Authorize", {"idToken": {"idToken": "DE-GB-0001-9", "type": "eMAID"}}]))
+            assert json.loads(ws.receive_text())[2]["idTokenInfo"]["status"] == "Accepted"
     finally:
         app.state.core = prev_core
+
+
+def test_rbac_bearer_login_and_site_activation(monkeypatch):
+    reset_rate_limiter()
+    monkeypatch.setenv("GRIDBALANCE_ADMIN_KEY", "adm-secret")
+    monkeypatch.setenv("GRIDBALANCE_API_KEY", "op-secret")
+    monkeypatch.setenv("GRIDBALANCE_VIEWER_KEY", "view-secret")
+    prev_core = app.state.core
+    app.state.core = ControlCoreState(":memory:")
+    try:
+        client = TestClient(app)
+
+        # Viewer login -> cannot mutate
+        v_login = client.post("/api/auth/login", json={"username": "auditor", "api_key": "view-secret"})
+        assert v_login.status_code == 200
+        v_token = v_login.json()["access_token"]
+        assert client.post("/api/tariff/spot", json={"spot_price_tl": 3.5}, headers={"Authorization": f"Bearer {v_token}"}).status_code == 403
+
+        # Operator login -> can control tariff, cannot delete alerts (admin only)
+        op_login = client.post("/api/auth/login", json={"username": "op1", "api_key": "op-secret"})
+        op_token = op_login.json()["access_token"]
+        assert client.post("/api/tariff/spot", json={"spot_price_tl": 3.5}, headers={"Authorization": f"Bearer {op_token}"}).status_code == 200
+        assert client.delete("/api/alerts", headers={"Authorization": f"Bearer {op_token}"}).status_code == 403
+
+        # Admin login -> can register and activate site2, then delete alerts
+        adm_login = client.post("/api/auth/login", json={"username": "root", "api_key": "adm-secret"})
+        adm_token = adm_login.json()["access_token"]
+        me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {adm_token}"}).json()
+        assert me["role"] == "admin"
+
+        assert client.post(
+            "/api/sites",
+            json={"site_id": "site2", "name": "Substation B", "feeder_limit_a": 150.0, "safety_margin_a": 2.0},
+            headers={"Authorization": f"Bearer {adm_token}"},
+        ).status_code == 200
+        act = client.post("/api/sites/site2/activate", headers={"Authorization": f"Bearer {op_token}"})
+        assert act.status_code == 200
+        assert app.state.core.active_site_id == "site2"
+        assert app.state.core.run_control_cycle().effective_feeder_limit_a == 150.0
+        assert client.delete("/api/alerts", headers={"Authorization": f"Bearer {adm_token}"}).status_code == 200
+    finally:
+        app.state.core = prev_core
+
+
+def test_esp32_firmware_cpp_syntax_and_platformio(tmp_path: Path):
+    assert Path("edge_hw/platformio.ini").exists()
+    gxx = shutil.which("g++")
+    if gxx is None:
+        return
+    inc = tmp_path / "inc"
+    inc.mkdir()
+    (inc / "WiFi.h").write_text(
+        "#pragma once\n#include <cstdint>\n#include <cmath>\n#include <cstring>\n#include <string>\n"
+        "using byte = uint8_t;\nstruct String { std::string s; String(const char* p=\"\"):s(p){} "
+        "String operator+(const char* p) const { return String((s+p).c_str()); } "
+        "const char* c_str() const { return s.c_str(); } };\n"
+        "#define WL_CONNECTED 3\nstruct WiFiClass { void begin(const char*,const char*){} int status(){return 3;} };\n"
+        "inline WiFiClass WiFi;\nstruct WiFiClient {};\ninline void delay(unsigned long){}\n"
+        "inline unsigned long millis(){return 0;}\ninline void ledcAttach(int,int,int){}\n"
+        "inline void ledcWrite(int,uint32_t){}\n"
+        "template<typename T> T constrain(T v, T lo, T hi){return v<lo?lo:(v>hi?hi:v);}\n"
+        "struct SerialClass { void begin(int){} }; inline SerialClass Serial;\n",
+        encoding="utf-8",
+    )
+    (inc / "PubSubClient.h").write_text(
+        "#pragma once\n#include \"WiFi.h\"\nstruct PubSubClient { PubSubClient(WiFiClient&){} "
+        "void setServer(const char*,int){} void setCallback(void(*)(char*,byte*,unsigned int)){} "
+        "bool connect(const char*,const char*,const char*,const char*,int,bool,const char*){return true;} "
+        "void publish(const char*,const char*,bool=false){} void subscribe(const char*,int){} void loop(){} };\n",
+        encoding="utf-8",
+    )
+    (inc / "ArduinoJson.h").write_text(
+        "#pragma once\nstruct DeserializationError { enum Code { Ok }; };\n"
+        "struct JsonVar { template<typename T> T as() const { return T{}; } void operator=(const char*){} "
+        "void operator=(float){} void operator=(int){} void operator=(bool){} };\n"
+        "template<int N> struct StaticJsonDocument { bool containsKey(const char*) const { return false; } "
+        "JsonVar operator[](const char*) { return JsonVar{}; } };\n"
+        "template<int N> DeserializationError::Code deserializeJson(StaticJsonDocument<N>&,const byte*,unsigned int){return DeserializationError::Ok;}\n"
+        "template<int N> void serializeJson(StaticJsonDocument<N>&, char* out){ out[0]='\\0'; }\n",
+        encoding="utf-8",
+    )
+    src = tmp_path / "fw.cpp"
+    src.write_text(Path("edge_hw/esp32_cp_pwm.ino").read_text(encoding="utf-8"), encoding="utf-8")
+    proc = subprocess.run([gxx, "-fsyntax-only", "-std=c++17", f"-I{inc}", str(src)], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+
 

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hmac
 import os
 import re
 import time
@@ -10,6 +9,8 @@ from collections import defaultdict, deque
 from typing import Optional
 
 from fastapi import Header, HTTPException, Request, status
+
+from backend.auth import resolve_role_for_key, verify_auth_token
 
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
 
@@ -45,11 +46,17 @@ def _sanitize_operator(raw: Optional[str]) -> str:
 
 
 def verify_ws_token(token: Optional[str]) -> bool:
-    """Verify ?token= for /ws when GRIDBALANCE_API_KEY is configured."""
+    """Verify ?token= for /ws against configured API keys or signed bearer token."""
     expected = os.getenv("GRIDBALANCE_API_KEY", "").strip()
-    if not expected:
+    admin_key = os.getenv("GRIDBALANCE_ADMIN_KEY", "").strip()
+    viewer_key = os.getenv("GRIDBALANCE_VIEWER_KEY", "").strip()
+    if not (expected or admin_key or viewer_key):
         return True
-    return bool(token and hmac.compare_digest(token, expected))
+    if not token:
+        return False
+    if verify_auth_token(token) is not None:
+        return True
+    return resolve_role_for_key(token) is not None
 
 
 def get_operator(request: Request) -> str:
@@ -57,19 +64,55 @@ def get_operator(request: Request) -> str:
     return getattr(request.state, "operator", "local-operator")
 
 
+def _extract_identity(
+    authorization: Optional[str],
+    x_api_key: Optional[str],
+    x_operator: Optional[str],
+) -> tuple[str, str]:
+    keys_configured = any(
+        os.getenv(k, "").strip() for k in ("GRIDBALANCE_API_KEY", "GRIDBALANCE_ADMIN_KEY", "GRIDBALANCE_VIEWER_KEY")
+    )
+    if authorization and authorization.lower().startswith("bearer "):
+        claims = verify_auth_token(authorization[7:].strip())
+        if claims:
+            return _sanitize_operator(claims.get("sub")), str(claims["role"])
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired Bearer token")
+
+    if keys_configured:
+        if not x_api_key:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or missing X-API-Key header")
+        role = resolve_role_for_key(x_api_key)
+        if role is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or missing X-API-Key header")
+        return _sanitize_operator(x_operator or f"{role}-key"), role
+
+    return _sanitize_operator(x_operator or "local-operator"), "admin"
+
+
 def require_api_key(
     request: Request,
+    authorization: Optional[str] = Header(default=None),
     x_api_key: Optional[str] = Header(default=None),
     x_operator: Optional[str] = Header(default=None),
 ) -> str:
-    """Enforce constant-time X-API-Key header and rate limit on mutating routes."""
+    """Enforce RBAC (operator/admin) via Bearer token or X-API-Key plus rate limiting."""
     enforce_rate_limit(request)
-    expected = os.getenv("GRIDBALANCE_API_KEY", "").strip()
-    if expected and not (x_api_key and hmac.compare_digest(x_api_key, expected)):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing X-API-Key header",
-        )
-    operator = _sanitize_operator(x_operator or ("api-key-operator" if expected else "local-operator"))
+    operator, role = _extract_identity(authorization, x_api_key, x_operator)
+    if role == "viewer":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Viewer role is read-only")
     request.state.operator = operator
+    request.state.role = role
+    return operator
+
+
+def require_admin(
+    request: Request,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+    x_operator: Optional[str] = Header(default=None),
+) -> str:
+    """Enforce admin RBAC role on privileged administrative routes."""
+    operator = require_api_key(request, authorization, x_api_key, x_operator)
+    if getattr(request.state, "role", "operator") != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin role required")
     return operator

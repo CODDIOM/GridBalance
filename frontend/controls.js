@@ -7,11 +7,13 @@
   window.fetch = async function (url, opts = {}) {
     const reqOpts = { ...opts };
     const savedKey = localStorage.getItem("gridbalance-api-key");
+    const savedToken = localStorage.getItem("gridbalance-token");
     const savedOp = localStorage.getItem("gridbalance-operator") || "web-operator";
     if (typeof url === "string" && url.startsWith("/api/")) {
       reqOpts.headers = {
         ...(reqOpts.headers || {}),
         "X-Operator": savedOp,
+        ...(savedToken ? { Authorization: `Bearer ${savedToken}` } : {}),
         ...(savedKey ? { "X-API-Key": savedKey } : {}),
       };
     }
@@ -153,11 +155,44 @@ async function refreshSiteInfo() {
   try {
     const res = await fetch("/api/sites");
     const sites = await res.json();
+    const sel = document.getElementById("site-selector");
+    if (sel && Array.isArray(sites) && sites.length > 0) {
+      sel.innerHTML = sites
+        .map((s) => `<option value="${s.site_id}"${s.active ? " selected" : ""}>${s.site_id} · ${s.feeder_limit_a}A</option>`)
+        .join("");
+    }
+    const activeSite = sites.find((s) => s.active) || sites[0];
     const sub = document.querySelector(".subtitle");
-    if (sub && sites.length > 0) {
-      sub.textContent = `${sites[0].name} · IEC 61851-1 · OCPP 1.6J / 2.0.1 · MQTT v5`;
+    if (sub && activeSite) {
+      sub.textContent = `${activeSite.name} · IEC 61851-1 · OCPP 1.6J / 2.0.1 · MQTT v5`;
     }
   } catch (_) {}
+}
+
+async function switchActiveSite(siteId) {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/activate`, { method: "POST" });
+  if (res.ok) await refreshSiteInfo();
+}
+
+async function openOperatorLogin() {
+  const username = window.prompt("Operator username:", localStorage.getItem("gridbalance-operator") || "admin");
+  if (!username) return;
+  const apiKey = window.prompt("API / Role Key (leave empty in open demo mode):", localStorage.getItem("gridbalance-api-key") || "") || "";
+  const res = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: username.trim(), api_key: apiKey.trim() }),
+  });
+  if (res.ok) {
+    const data = await res.json();
+    localStorage.setItem("gridbalance-token", data.access_token);
+    localStorage.setItem("gridbalance-operator", data.username);
+    if (apiKey.trim()) localStorage.setItem("gridbalance-api-key", apiKey.trim());
+    const btn = document.getElementById("btn-operator-auth");
+    if (btn) btn.textContent = `🔒 ${data.role}`;
+  } else {
+    window.alert("Authentication failed (401).");
+  }
 }
 
 function setAlertFilter(severity, btn) {

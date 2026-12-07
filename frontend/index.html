@@ -32,11 +32,15 @@
         <span id="mqtt-badge" class="status-pill offline">MQTT: Connecting</span>
         <span id="ws-badge" class="status-pill offline">WS: Connecting</span>
       </div>
+      <select id="site-selector" class="badge select-badge" onchange="switchActiveSite(this.value)" title="Active Site / Substation" aria-label="Active Site">
+        <option value="site1">site1 · Engineering A</option>
+      </select>
       <button id="btn-autopilot" class="btn-autopilot active" onclick="toggleAutopilot()">&#9889; Autopilot: ON</button>
       <div class="mode-switch">
         <button id="btn-mode-equal" class="btn-mode active" data-i18n="mode_equal" onclick="setMode('equal')">Equal Split</button>
         <button id="btn-mode-priority" class="btn-mode" data-i18n="mode_priority" onclick="setMode('soc_priority')">SoC-Priority</button>
       </div>
+      <button id="btn-operator-auth" class="btn-theme" onclick="openOperatorLogin()" title="Operator Sign-In / RBAC">&#128274;</button>
       <button id="btn-lang" class="btn-theme" onclick="toggleLang()" title="Switch EN / TR">TR</button>
     </div>
   </header>
@@ -218,10 +222,7 @@
           </div>
           <div class="toolbar-actions">
             <select id="sim-speed-select" class="badge select-badge" onchange="setSimSpeed(this.value)">
-              <option value="1">Sim: 1x</option>
-              <option value="2">Sim: 2x</option>
-              <option value="5">Sim: 5x</option>
-              <option value="paused">Sim: Pause</option>
+              <option value="1">Sim: 1x</option><option value="2">Sim: 2x</option><option value="5">Sim: 5x</option><option value="paused">Sim: Pause</option>
             </select>
             <button class="badge action-btn" onclick="resetDemo()">&#8635; Reset</button>
           </div>
@@ -401,17 +402,10 @@
         <div id="per-evse-billing-strip" class="phase-strip" style="margin-bottom:0.75rem;grid-template-columns:repeat(4,1fr);"></div>
         <div style="overflow-x:auto;">
           <table class="sessions-table">
-            <thead>
-              <tr>
-                <th data-i18n="th_session">Session ID</th>
-                <th data-i18n="th_evse">EVSE</th>
-                <th data-i18n="th_energy">Energy (kWh)</th>
-                <th data-i18n="th_cost">Cost (TL)</th>
-                <th data-i18n="th_peak">Peak (A)</th>
-                <th data-i18n="th_throttles">Throttles</th>
-                <th data-i18n="th_status">Status</th>
-              </tr>
-            </thead>
+            <thead><tr>
+              <th data-i18n="th_session">Session ID</th><th data-i18n="th_evse">EVSE</th><th data-i18n="th_energy">Energy (kWh)</th>
+              <th data-i18n="th_cost">Cost (TL)</th><th data-i18n="th_peak">Peak (A)</th><th data-i18n="th_throttles">Throttles</th><th data-i18n="th_status">Status</th>
+            </tr></thead>
             <tbody id="sessions-tbody">
               <tr><td colspan="7" style="color:var(--muted);">No sessions recorded yet.</td></tr>
             </tbody>
@@ -424,10 +418,7 @@
           <h2 data-i18n="ocpp_console_title">OCPP 1.6J Live Protocol Console</h2>
           <div class="toolbar-actions">
             <select id="ocpp-evse-select" class="badge select-badge" aria-label="Target EVSE">
-              <option value="evse-1">EVSE-1</option>
-              <option value="evse-2">EVSE-2</option>
-              <option value="evse-3">EVSE-3</option>
-              <option value="evse-4">EVSE-4</option>
+              <option value="evse-1">EVSE-1</option><option value="evse-2">EVSE-2</option><option value="evse-3">EVSE-3</option><option value="evse-4">EVSE-4</option>
             </select>
             <span class="badge">OCPP 1.6J / 2.0.1 · Call</span>
             <button class="badge action-btn" data-i18n="btn_clear_ocpp" onclick="clearOcppLogs()">Clear</button>

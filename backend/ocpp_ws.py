@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from typing import TYPE_CHECKING
@@ -178,6 +179,26 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
     if action == "NotifyReport":
         core.log_ocpp(evse_id, "NotifyReport", payload)
         return json.dumps([3, unique_id, {}])
+
+    if action == "SignCertificate":
+        csr = str(payload.get("csr", ""))
+        fingerprint = hashlib.sha256(csr.encode("utf-8")).hexdigest()[:16] if csr else "empty"
+        core.log_ocpp(evse_id, "SignCertificate", {"certificateType": payload.get("certificateType", "ChargingStationCertificate"), "csrSha256": fingerprint})
+        core.add_alert("info", evse_id, f"OCPP 2.0.1 SignCertificate accepted (csr={fingerprint}).")
+        return json.dumps([3, unique_id, {"status": "Accepted"}])
+
+    if action == "Get15118EVCertificate":
+        iso_schema = str(payload.get("iso15118SchemaVersion", "urn:iso:15118:2:2013:MsgDef"))
+        act = str(payload.get("action", "Install"))
+        core.log_ocpp(evse_id, "Get15118EVCertificate", {"action": act, "schema": iso_schema})
+        return json.dumps([3, unique_id, {"status": "Accepted", "exiResponse": "ISO15118-CONTRACT-EXI-OK"}])
+
+    if action == "Authorize":
+        id_token = payload.get("idToken", {}) if isinstance(payload.get("idToken"), dict) else {}
+        token_type = str(id_token.get("type", "ISO14443"))
+        token_val = str(id_token.get("idToken", payload.get("idTag", "RFID")))
+        core.log_ocpp(evse_id, "Authorize", {"type": token_type, "idToken": token_val})
+        return json.dumps([3, unique_id, {"idTokenInfo": {"status": "Accepted"}, "certificateStatus": "Accepted"}])
 
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 
