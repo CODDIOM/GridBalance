@@ -15,6 +15,15 @@ from datetime import datetime, timezone
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
 
+from shared.mqtt_config import configure_mqtt_security
+
+
+def amps_to_pwm_duty(amps: float) -> float:
+    """Convert IEC 61851-1 current limit (6 A-51 A) to 1 kHz Control Pilot PWM duty (%)."""
+    if amps < 6.0:
+        return 100.0
+    return round(min(85.0, amps / 0.6), 1)
+
 
 def build_telemetry_payload(
     evse_id: str,
@@ -36,6 +45,7 @@ def build_telemetry_payload(
         "phases": phases,
         "assigned_phase": "L1",
         "allocated_limit_a": round(allocated_limit_a, 1),
+        "pwm_duty_pct": amps_to_pwm_duty(allocated_limit_a),
         "connected_vehicle": True,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
@@ -66,6 +76,7 @@ def run_hardware_node(evse_id: str = "evse-1", broker_host: str = "127.0.0.1", b
         client_id=f"hw-{evse_id}",
         protocol=mqtt.MQTTv5,
     )
+    configure_mqtt_security(client, default_username="evse-client", default_password="evse-secret")
     client.will_set(status_topic, payload=json.dumps({"evse_id": evse_id, "status": "offline"}), qos=1)
     client.on_connect = on_connect
     client.on_message = on_message

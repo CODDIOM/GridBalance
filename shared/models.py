@@ -83,6 +83,7 @@ class AlertEvent(BaseModel):
     severity: Literal["info", "warning", "critical"]
     source: str
     message: str
+    operator: str = "system"
     timestamp: str = Field(default_factory=utc_now_iso)
 
 

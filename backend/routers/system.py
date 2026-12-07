@@ -150,6 +150,12 @@ def export_audit(request: Request) -> JSONResponse:
     )
 
 
+@router.get("/api/audit/verify")
+def verify_audit_chain(request: Request) -> dict:
+    """Verify cryptographic SHA-256 hash chaining of persisted audit alerts."""
+    return request.app.state.core.db.verify_audit_chain()
+
+
 @router.get("/api/export/ocpp")
 def export_ocpp(request: Request) -> JSONResponse:
     core = request.app.state.core

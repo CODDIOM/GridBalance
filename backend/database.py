@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -87,10 +88,28 @@ class TelemetryDatabase:
                 timestamp TEXT NOT NULL,
                 severity TEXT NOT NULL,
                 source TEXT NOT NULL,
-                message TEXT NOT NULL
+                message TEXT NOT NULL,
+                operator TEXT NOT NULL DEFAULT 'system',
+                prev_hash TEXT NOT NULL DEFAULT '',
+                entry_hash TEXT NOT NULL DEFAULT '',
+                chain_seq INTEGER NOT NULL DEFAULT 0
             )
             """
         )
+        for col_sql in (
+            "ALTER TABLE audit_alerts ADD COLUMN operator TEXT NOT NULL DEFAULT 'system'",
+            "ALTER TABLE audit_alerts ADD COLUMN prev_hash TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE audit_alerts ADD COLUMN entry_hash TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE audit_alerts ADD COLUMN chain_seq INTEGER NOT NULL DEFAULT 0",
+        ):
+            try:
+                cur.execute(col_sql)
+            except Exception:
+                pass
+        cur.execute("SELECT chain_seq, entry_hash FROM audit_alerts ORDER BY chain_seq DESC LIMIT 1")
+        tail = cur.fetchone()
+        self._last_audit_seq: int = int(tail[0]) if tail and tail[0] is not None else 0
+        self._last_audit_hash: str = str(tail[1]) if tail and tail[1] else ""
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS charging_sessions (
@@ -219,19 +238,83 @@ class TelemetryDatabase:
         )
         self._commit()
 
+    @staticmethod
+    def _compute_audit_hash(
+        prev_hash: str,
+        alert_id: str,
+        timestamp: str,
+        severity: str,
+        source: str,
+        operator: str,
+        message: str,
+    ) -> str:
+        raw = f"{prev_hash}|{alert_id}|{timestamp}|{severity}|{source}|{operator}|{message}"
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
     def log_alert(self, alert: AlertEvent) -> None:
         cur = self._conn.cursor()
+        seq = self._last_audit_seq + 1
+        prev_hash = self._last_audit_hash
+        entry_hash = self._compute_audit_hash(
+            prev_hash, alert.id, alert.timestamp, alert.severity, alert.source, alert.operator, alert.message
+        )
         cur.execute(
             self._q(
                 """
-                INSERT INTO audit_alerts (id, timestamp, severity, source, message)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO audit_alerts (
+                    id, timestamp, severity, source, message, operator, prev_hash, entry_hash, chain_seq
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO NOTHING
                 """
             ),
-            (alert.id, alert.timestamp, alert.severity, alert.source, alert.message),
+            (
+                alert.id,
+                alert.timestamp,
+                alert.severity,
+                alert.source,
+                alert.message,
+                alert.operator,
+                prev_hash,
+                entry_hash,
+                seq,
+            ),
         )
+        if cur.rowcount != 0:
+            self._last_audit_seq = seq
+            self._last_audit_hash = entry_hash
         self._commit()
+
+    def verify_audit_chain(self) -> dict[str, Any]:
+        """Verify SHA-256 hash chaining across persisted audit_alerts entries."""
+        cur = self._conn.cursor()
+        cur.execute(
+            """
+            SELECT id, timestamp, severity, source, operator, message, prev_hash, entry_hash
+            FROM audit_alerts
+            WHERE entry_hash != ''
+            ORDER BY chain_seq ASC
+            """
+        )
+        rows = cur.fetchall()
+        expected_prev = ""
+        for idx, row in enumerate(rows):
+            aid, ts, sev, src, op, msg, prev_h, entry_h = row
+            recomputed = self._compute_audit_hash(expected_prev, aid, ts, sev, src, op, msg)
+            if prev_h != expected_prev or entry_h != recomputed:
+                return {
+                    "valid": False,
+                    "entries_checked": idx + 1,
+                    "head_hash": expected_prev or None,
+                    "broken_index": idx,
+                    "broken_id": aid,
+                }
+            expected_prev = entry_h
+        return {
+            "valid": True,
+            "entries_checked": len(rows),
+            "head_hash": expected_prev or None,
+            "broken_index": None,
+        }
 
     def recent_telemetry(self, limit: int = 60) -> list[dict]:
         cur = self._conn.cursor()

@@ -81,6 +81,7 @@ def build_audit_bundle(core: ControlCoreState) -> dict:
             "tariff_rates": core.tariff_rates,
         },
         "analytics": build_analytics(core),
+        "audit_chain_integrity": core.db.verify_audit_chain(),
         "recent_alerts": [a.model_dump() for a in core.alerts[:25]],
         "sessions": core.db.list_sessions(limit=50),
         "last_ocpp_commands": core.last_commands,

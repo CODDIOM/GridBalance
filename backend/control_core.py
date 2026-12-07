@@ -107,12 +107,13 @@ class ControlCoreState:
         self.ws_clients: set[WebSocket] = set()
         self.mqtt: Optional[MQTTWorker] = None
 
-    def add_alert(self, severity: str, source: str, message: str) -> None:
+    def add_alert(self, severity: str, source: str, message: str, operator: str = "system") -> None:
         alert = AlertEvent(
             id=str(uuid.uuid4())[:8],
             severity=severity,  # type: ignore[arg-type]
             source=source,
             message=message,
+            operator=operator,
         )
         self.alerts.insert(0, alert)
         self.alerts = self.alerts[:50]

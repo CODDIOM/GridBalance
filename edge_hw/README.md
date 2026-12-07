@@ -17,3 +17,6 @@ EVSE_ID=evse-1 MQTT_HOST=127.0.0.1 uv run python edge_hw/esp32_mqtt_node.py
 ```bash
 MODBUS_HOST=192.168.1.50 MODBUS_PORT=502 MQTT_HOST=127.0.0.1 uv run python edge_hw/modbus_meter.py
 ```
+
+## ESP32 C++ Reference Firmware (`1 kHz` IEC 61851-1 PWM)
+- `edge_hw/esp32_cp_pwm.ino`: Ready-to-flash Arduino/ESP32 sketch driving a `1 kHz` LEDC Control Pilot signal (`GPIO 18`) using `duty(%) = allocated_limit_a / 0.6` (`6 A = 10.0%`, `32 A = 53.3%`, `< 6 A = 100%` pause) with MQTT LWT configured.

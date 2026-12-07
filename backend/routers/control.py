@@ -8,7 +8,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
-from backend.routers.security import require_api_key
+from backend.routers.security import get_operator, require_api_key
 from shared.models import AllocationMode
 
 router = APIRouter(dependencies=[Depends(require_api_key)])
@@ -166,10 +166,15 @@ def set_spot_tariff(request: Request, req: SpotTariffRequest) -> dict:
     core = request.app.state.core
     if req.spot_price_tl is None:
         core.spot_price_override_tl = None
-        core.add_alert("info", "tariff", "Restored automatic ToU tariff schedule.")
+        core.add_alert("info", "tariff", "Restored automatic ToU tariff schedule.", operator=get_operator(request))
     else:
         core.spot_price_override_tl = round(max(0.1, min(25.0, req.spot_price_tl)), 2)
-        core.add_alert("info", "tariff", f"Dynamic spot tariff active: {core.spot_price_override_tl:.2f} TL/kWh.")
+        core.add_alert(
+            "info",
+            "tariff",
+            f"Dynamic spot tariff active: {core.spot_price_override_tl:.2f} TL/kWh.",
+            operator=get_operator(request),
+        )
     tier, rate = core._tou_tariff()
     return {"tariff_tier": tier, "tariff_rate_per_kwh": rate}
 
@@ -184,7 +189,7 @@ def set_base_load(request: Request, req: BaseLoadRequest) -> dict:
     val = round(max(5.0, min(95.0, req.base_load_a)), 1)
     core.base_load_a = val
     core._send_sim_action({"type": "set_base_load", "base_load_a": val})
-    core.add_alert("info", "operator", f"Building base load adjusted to {val:.1f} A.")
+    core.add_alert("info", "operator", f"Building base load adjusted to {val:.1f} A.", operator=get_operator(request))
     core.run_control_cycle()
     return {"base_load_a": val}
 
@@ -201,7 +206,7 @@ def reset_demo(request: Request) -> dict:
     core.solar_generation_a = 0.0
     core.bess_discharge_a = 0.0
     core.transformer_temp_c = 45.0
-    core.add_alert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.")
+    core.add_alert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.", operator=get_operator(request))
     return {"status": "reset"}
 
 
