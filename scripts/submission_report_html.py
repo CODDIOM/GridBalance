@@ -17,6 +17,8 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshot: Path, out_pd
     stress_uri = assets["stress"].resolve().as_uri()
     kaggle_uri = assets["kaggle"].resolve().as_uri()
     ui_uri = ui_screenshot.resolve().as_uri()
+    sec_uri = assets["sec_acl"].resolve().as_uri() if "sec_acl" in assets else ""
+    lwt_uri = assets["lwt_failsafe"].resolve().as_uri() if "lwt_failsafe" in assets else ""
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -199,6 +201,10 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshot: Path, out_pd
     <tr><td><strong>Field Edge Drivers</strong></td><td>Modbus TCP FC <code>0x04</code> smart meter bridge (<code>modbus_meter.py</code>) &amp; ESP32 C++ LEDC PWM sketch (<code>esp32_cp_pwm.ino</code> + <code>platformio.ini</code>).</td><td>Local TCP Modbus server + <code>g++ -fsyntax-only</code> C++17 check</td></tr>
   </tbody>
 </table>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;page-break-inside:avoid;">
+  <div class="fig" style="margin:0;"><img src="{sec_uri}" alt="MQTT Broker TLS 1.3 and ACL" /><div class="fig-cap">Figure 2a: Mosquitto TLS 1.3 &amp; per-device ACL topic isolation.</div></div>
+  <div class="fig" style="margin:0;"><img src="{lwt_uri}" alt="6-Second LWT Fail-Safe" /><div class="fig-cap">Figure 2b: 6-second heartbeat &amp; LWT fail-safe recovery.</div></div>
+</div>
 
 <div class="page-break"></div>
 
