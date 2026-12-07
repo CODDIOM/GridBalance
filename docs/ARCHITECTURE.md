@@ -89,3 +89,11 @@ $$
 \sum_{i \in \mathcal{A}_p} I_i \le I_{\text{avail}}
 $$
 If $|\mathcal{A}_p| \cdot 6.0\text{ A} > I_{\text{avail}}$ on any phase $p$, the highest-SoC vehicle on phase $p$ is temporarily paused (`PAUSED_BY_LB`, $I_i = 0\text{ A}$) so remaining sessions stay above the `6.0 A` IEC 61851-1 pilot floor. Remaining headroom is distributed via phase-safe water-filling weighted by $w_i = 1$ (`Equal`) or $w_i = (105 - \text{SoC}_i) \cdot \text{priority}_i$ (`SoC-Priority`), floored to `0.1 A`.
+
+---
+
+## 4. Modular Package Layout (`v3.23.0`)
+All source modules enforce single-responsibility boundaries (`<= 442` lines per file) verified by `ruff`, `mypy`, and `tests/test_phases_89_96.py`:
+- **Backend Control Core (`backend/`):** `main.py` (app + WebSocket wiring), `control_core.py` (2 s loop state machine), `telemetry_reporter.py` (billing, analytics, audit bundle, Prometheus `/metrics`), `load_balancer.py`, `forecaster.py`, `session_manager.py`, `ocpp_mapper.py`, `ocpp_ws.py`, `scenario_orchestrator.py`, `database.py`, `mqtt_worker.py`.
+- **REST Routers (`backend/routers/`):** `telemetry.py` (snapshots, datasets, forecasts, billing), `system.py` (`/api/system/*`, `/api/export/*`, `/metrics`, `/api/sites`), `control.py` (modes, scenarios, DER, voltage), `evse.py` (`/api/evse/*`, bulk & phase balance), `security.py` (optional API key guard).
+- **Web Operator Console (`frontend/`):** `index.html`, `styles.css`, `app.js` (live telemetry rendering & WS), `controls.js` (operator actions & navigation), `audit.js` (OCPP console, alerts, scrubber, sessions), `chart.js`, `i18n.js`, `demo-state.js` & `demo-sim.js` (2 s browser closed-loop simulator + API mock).

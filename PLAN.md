@@ -643,3 +643,9 @@
 - [x] Fix `demo-sim.js` billing `costSavedTl` & `avg_throttle_latency_ms` parity (`v2.0.1`).
 - [x] Make Overview, Chargers & Control, and Audit & Sessions full-viewport fluid across `390px`–`1920px+` (`v2.0.2`–`v2.1.0`).
 - [x] Add bilingual `Reset` (`Sıfırla`) OCPP 1.6 button on EVSE cards wired to `POST /api/evse/{id}/reset`.
+
+## Phase 269–272 — SRP Refactoring, API JSON Popover, Ruff + Mypy CI & `v3.23.0` ✅
+- [x] Fixed date-dependent `upsert_session` collisions in `tests/test_phases_59_64.py` & `tests/test_phases_79_84.py` and fixed `costSavedTl: 0` reset in `demo-sim.js`.
+- [x] Grouped 15 JSON links into the responsive **`API JSON ▾`** popover and wired live modal preview in `demo-sim.js` (0-404 static demo parity; `0` mobile horizontal overflow).
+- [x] Extracted SRP modules `backend/telemetry_reporter.py`, `backend/routers/system.py`, `backend/routers/evse.py`, `frontend/demo-state.js`, and `frontend/controls.js` (all `.py`/`.js`/`.html` files `<= 442` lines).
+- [x] Hardened exception catches, added `ruff` + `mypy` to `pyproject.toml` and `.github/workflows/ci.yml`, synced `README.md` & `docs/ARCHITECTURE.md`, and tagged **`v3.23.0`**.
