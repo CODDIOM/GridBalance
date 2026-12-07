@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+from uuid import uuid4
+
 from fastapi.testclient import TestClient
 
 from backend.forecaster import LoadForecaster
@@ -41,11 +44,12 @@ def test_forecast_spot_tariff_and_filtered_endpoints():
     assert rst.json()["tariff_tier"] != "spot"
 
     # Phase 62: Filtered sessions
+    sid = f"test-s1-{uuid4().hex[:6]}"
     state.db.upsert_session(
         {
-            "session_id": "test-s1",
+            "session_id": sid,
             "evse_id": "evse-1",
-            "started_at": "2026-12-05T10:00:00Z",
+            "started_at": datetime.now(timezone.utc).isoformat(),
             "ended_at": None,
             "energy_kwh": 2.5,
             "peak_current_a": 18.0,
@@ -55,7 +59,7 @@ def test_forecast_spot_tariff_and_filtered_endpoints():
     )
     sess_res = client.get("/api/sessions?evse_id=evse-1&status=active")
     assert sess_res.status_code == 200
-    assert any(s["session_id"] == "test-s1" for s in sess_res.json())
+    assert any(s["session_id"] == sid for s in sess_res.json())
 
     # Phase 63: Filtered CSV export
     csv_res = client.get("/api/export/csv?mode=equal")
