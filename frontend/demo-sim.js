@@ -258,7 +258,7 @@ if (window.IS_STATIC_PAGES) {
             active_tariff: demoState.spotPrice !== null ? "spot" : "standard",
           }), { status: 200 });
         }
-        if (url.startsWith("/api/datasets") || url === "/api/fleet/profiles") { return new Response(JSON.stringify({ co2_factor_kg_per_kwh: 0.42, tariff_reference: "EPDK 3-Time ToU (TR)", datasets: [{ id: "istanbul_campus" }, { id: "uci_kaggle_24h" }] }), { status: 200 }); }
+        if (url.startsWith("/api/datasets") || url === "/api/fleet/profiles") { return new Response(JSON.stringify({ co2_factor_kg_per_kwh: 0.42, tariff_reference: "EPDK 3-Time ToU (TR)", datasets: [{ id: "istanbul_campus" }, { id: "uci_kaggle_24h" }, { id: "smart_home_24h" }] }), { status: 200 }); }
         if (url === "/api/ocpp/logs") {
           if (opts.method === "DELETE") { demoState.ocppLog = []; return new Response(JSON.stringify({ cleared: true }), { status: 200 }); }
           return new Response(JSON.stringify(demoState.ocppLog.slice(0, 25)), { status: 200 });

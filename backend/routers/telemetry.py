@@ -95,7 +95,8 @@ def get_datasets() -> dict:
         "tariff_reference": "EPDK 3-Time ToU (TR)",
         "datasets": [
             {"id": "istanbul_campus", "name": "Istanbul Aydin Univ. Campus Feeder (24h)", "file": "data/istanbul_campus_dataset.json"},
-            {"id": "uci_kaggle_24h", "name": "UCI / Kaggle Smart Meter 24h (400V 3P Scaled)", "file": "data/uci_kaggle_24h.json"},
+            {"id": "uci_kaggle_24h", "name": "UCI / Kaggle Electric Power + Solar Plant 1 (24h)", "file": "data/uci_kaggle_24h.json"},
+            {"id": "smart_home_24h", "name": "Kaggle Smart Home + Weather PV Cluster (24h)", "file": "data/smart_home_24h.json"},
         ],
     }
 
@@ -105,7 +106,11 @@ def get_dataset_detail(dataset_id: str) -> dict:
     import json
     from pathlib import Path
 
-    fname = "uci_kaggle_24h.json" if dataset_id == "uci_kaggle_24h" else "istanbul_campus_dataset.json"
+    file_map = {
+        "uci_kaggle_24h": "uci_kaggle_24h.json",
+        "smart_home_24h": "smart_home_24h.json",
+    }
+    fname = file_map.get(dataset_id, "istanbul_campus_dataset.json")
     ds_path = Path(__file__).resolve().parent.parent.parent / "data" / fname
     return json.loads(ds_path.read_text(encoding="utf-8"))
 

@@ -11,8 +11,15 @@ if TYPE_CHECKING:
     from backend.control_core import ControlCoreState
 
 
+_DATASET_FILES = {
+    "uci_kaggle_24h": "uci_kaggle_24h.json",
+    "smart_home_24h": "smart_home_24h.json",
+    "istanbul_campus": "istanbul_campus_dataset.json",
+}
+
+
 def load_dataset_by_name(name: str = "istanbul_campus") -> list[dict]:
-    fname = "uci_kaggle_24h.json" if name == "uci_kaggle_24h" else "istanbul_campus_dataset.json"
+    fname = _DATASET_FILES.get(name, "istanbul_campus_dataset.json")
     ds_path = Path(__file__).resolve().parent.parent / "data" / fname
     data = json.loads(ds_path.read_text(encoding="utf-8"))
     return data.get("samples", [])

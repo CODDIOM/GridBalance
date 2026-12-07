@@ -199,3 +199,26 @@ def test_esp32_firmware_cpp_syntax_and_platformio(tmp_path: Path):
     assert proc.returncode == 0, proc.stderr
 
 
+def test_real_kaggle_datasets_ingested_and_replayable():
+    reset_rate_limiter()
+    for fname, expected_len in (("uci_kaggle_24h.json", 12), ("smart_home_24h.json", 24)):
+        data = json.loads((Path("data") / fname).read_text(encoding="utf-8"))
+        samples = data["samples"]
+        assert len(samples) == expected_len
+        peak_solar = max(samples, key=lambda s: s["solar_a"])
+        assert 9 <= int(peak_solar["hour"][:2]) <= 15
+
+    prev_core = app.state.core
+    app.state.core = ControlCoreState(":memory:")
+    try:
+        client = TestClient(app)
+        ds = client.get("/api/datasets").json()
+        assert {d["id"] for d in ds["datasets"]} >= {"istanbul_campus", "uci_kaggle_24h", "smart_home_24h"}
+        res = client.post("/api/dataset/preset?name=smart_home_24h")
+        assert res.status_code == 200
+        assert res.json()["count"] == 24
+    finally:
+        app.state.core = prev_core
+
+
+

@@ -1,0 +1,176 @@
+{
+  "dataset_id": "smart_home_24h",
+  "site_name": "Kaggle Smart Home + Weather PV Cluster (24h Real Aggregate)",
+  "source": "taranvee/smart-home-dataset-with-weather-information",
+  "co2_factor_kg_per_kwh": 0.42,
+  "samples": [
+    {
+      "hour": "00:00",
+      "kw": 23.36,
+      "base_load_a": 33.7,
+      "solar_a": 0.0,
+      "evs_connected": 2
+    },
+    {
+      "hour": "01:00",
+      "kw": 22.37,
+      "base_load_a": 32.3,
+      "solar_a": 0.0,
+      "evs_connected": 2
+    },
+    {
+      "hour": "02:00",
+      "kw": 22.11,
+      "base_load_a": 31.9,
+      "solar_a": 0.0,
+      "evs_connected": 2
+    },
+    {
+      "hour": "03:00",
+      "kw": 22.03,
+      "base_load_a": 31.8,
+      "solar_a": 0.0,
+      "evs_connected": 2
+    },
+    {
+      "hour": "04:00",
+      "kw": 22.47,
+      "base_load_a": 32.4,
+      "solar_a": 0.0,
+      "evs_connected": 2
+    },
+    {
+      "hour": "05:00",
+      "kw": 27.0,
+      "base_load_a": 39.0,
+      "solar_a": 0.1,
+      "evs_connected": 2
+    },
+    {
+      "hour": "06:00",
+      "kw": 31.76,
+      "base_load_a": 45.8,
+      "solar_a": 0.9,
+      "evs_connected": 2
+    },
+    {
+      "hour": "07:00",
+      "kw": 30.93,
+      "base_load_a": 44.6,
+      "solar_a": 2.8,
+      "evs_connected": 3
+    },
+    {
+      "hour": "08:00",
+      "kw": 23.36,
+      "base_load_a": 33.7,
+      "solar_a": 9.7,
+      "evs_connected": 3
+    },
+    {
+      "hour": "09:00",
+      "kw": 21.71,
+      "base_load_a": 31.3,
+      "solar_a": 18.0,
+      "evs_connected": 4
+    },
+    {
+      "hour": "10:00",
+      "kw": 20.64,
+      "base_load_a": 29.8,
+      "solar_a": 21.6,
+      "evs_connected": 4
+    },
+    {
+      "hour": "11:00",
+      "kw": 20.36,
+      "base_load_a": 29.4,
+      "solar_a": 23.4,
+      "evs_connected": 4
+    },
+    {
+      "hour": "12:00",
+      "kw": 21.15,
+      "base_load_a": 30.5,
+      "solar_a": 22.4,
+      "evs_connected": 4
+    },
+    {
+      "hour": "13:00",
+      "kw": 23.76,
+      "base_load_a": 34.3,
+      "solar_a": 19.7,
+      "evs_connected": 4
+    },
+    {
+      "hour": "14:00",
+      "kw": 31.13,
+      "base_load_a": 44.9,
+      "solar_a": 15.7,
+      "evs_connected": 4
+    },
+    {
+      "hour": "15:00",
+      "kw": 36.42,
+      "base_load_a": 52.6,
+      "solar_a": 10.4,
+      "evs_connected": 4
+    },
+    {
+      "hour": "16:00",
+      "kw": 40.02,
+      "base_load_a": 57.8,
+      "solar_a": 4.5,
+      "evs_connected": 4
+    },
+    {
+      "hour": "17:00",
+      "kw": 44.65,
+      "base_load_a": 64.4,
+      "solar_a": 1.3,
+      "evs_connected": 4
+    },
+    {
+      "hour": "18:00",
+      "kw": 45.08,
+      "base_load_a": 65.1,
+      "solar_a": 0.2,
+      "evs_connected": 3
+    },
+    {
+      "hour": "19:00",
+      "kw": 42.58,
+      "base_load_a": 61.5,
+      "solar_a": 0.0,
+      "evs_connected": 3
+    },
+    {
+      "hour": "20:00",
+      "kw": 43.57,
+      "base_load_a": 62.9,
+      "solar_a": 0.0,
+      "evs_connected": 3
+    },
+    {
+      "hour": "21:00",
+      "kw": 41.33,
+      "base_load_a": 59.7,
+      "solar_a": 0.0,
+      "evs_connected": 3
+    },
+    {
+      "hour": "22:00",
+      "kw": 35.69,
+      "base_load_a": 51.5,
+      "solar_a": 0.0,
+      "evs_connected": 2
+    },
+    {
+      "hour": "23:00",
+      "kw": 28.07,
+      "base_load_a": 40.5,
+      "solar_a": 0.0,
+      "evs_connected": 2
+    }
+  ]
+}
