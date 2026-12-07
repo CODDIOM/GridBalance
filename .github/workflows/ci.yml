@@ -25,13 +25,17 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
-        run: uv sync --extra dev
+      - name: Install dependencies & Chromium
+        run: |
+          uv sync --extra dev --extra browser
+          uv run playwright install chromium --with-deps
 
       - name: Run Ruff & Mypy checks
         run: |
-          uv run ruff check backend/ shared/ simulators/
-          uv run mypy backend/ shared/ simulators/
+          uv run ruff check backend/ shared/ simulators/ edge_hw/
+          uv run mypy backend/ shared/ simulators/ edge_hw/
 
-      - name: Run unit & E2E MQTT stress tests
+      - name: Run unit, browser & E2E MQTT stress tests
+        env:
+          GRIDBALANCE_BROWSER_E2E: "1"
         run: uv run pytest -v

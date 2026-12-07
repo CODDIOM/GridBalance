@@ -1,0 +1,84 @@
+"""Headless Playwright browser smoke test verifying desktop + mobile layout, Autopilot, and 0 errors."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import threading
+import time
+from pathlib import Path
+
+import pytest
+import uvicorn
+
+from backend.control_core import ControlCoreState
+from backend.main import app
+
+
+def _start_uvicorn_in_thread():
+    config = uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning", lifespan="off")
+    server = uvicorn.Server(config)
+
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    for _ in range(50):
+        if server.started and server.servers:
+            sock = server.servers[0].sockets[0]
+            return server, thread, sock.getsockname()[1]
+        time.sleep(0.05)
+    raise RuntimeError("Uvicorn test server failed to start")
+
+
+def test_browser_ui_desktop_and_mobile_smoke():
+    if os.getenv("GRIDBALANCE_BROWSER_E2E") != "1":
+        pytest.skip("Set GRIDBALANCE_BROWSER_E2E=1 to run headless Playwright UI smoke tests.")
+    sync_api = pytest.importorskip("playwright.sync_api")
+
+    prev_core = app.state.core
+    app.state.core = ControlCoreState(":memory:")
+    server, thread, port = _start_uvicorn_in_thread()
+    base_url = f"http://127.0.0.1:{port}/?demo=1"
+    chrome_bin = shutil.which("google-chrome") or shutil.which("chromium")
+    launch_kwargs: dict = {"headless": True}
+    if chrome_bin and Path(chrome_bin).exists():
+        launch_kwargs["executable_path"] = chrome_bin
+
+    console_errors: list[str] = []
+    failed_requests: list[str] = []
+    http_errors: list[str] = []
+
+    try:
+        with sync_api.sync_playwright() as p:
+            browser = p.chromium.launch(**launch_kwargs)
+            page = browser.new_page(viewport={"width": 1920, "height": 1080})
+            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            page.on("requestfailed", lambda req: failed_requests.append(req.url))
+            page.on("response", lambda resp: http_errors.append(f"{resp.status} {resp.url}") if resp.status >= 400 else None)
+
+            page.goto(base_url, wait_until="networkidle")
+            page.wait_for_selector("#managed-total")
+            assert page.locator("#btn-autopilot").is_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+            # Verify Audit & Sessions API JSON dropdown opens modal with 0 404s
+            page.locator("button[data-i18n='nav_audit']").click()
+            page.locator("summary[data-i18n='btn_api_exports']").click()
+            page.locator("a[data-i18n='btn_kpi_json']").click()
+            page.wait_for_selector("#ocpp-modal[open]", timeout=3000)
+            page.locator("#ocpp-modal button").click()
+
+            # Verify mobile (390x844) 0 horizontal overflow across Overview & Audit
+            page.set_viewport_size({"width": 390, "height": 844})
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            page.locator("button[data-i18n='nav_overview']").click()
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+            browser.close()
+    finally:
+        server.should_exit = True
+        thread.join(timeout=3)
+        app.state.core = prev_core
+
+    assert http_errors == []
+    assert console_errors == []
+    assert failed_requests == []

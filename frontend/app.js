@@ -289,7 +289,9 @@ function connectWS() {
     return;
   }
   const proto = location.protocol === "https:" ? "wss" : "ws";
-  const ws = new WebSocket(`${proto}://${location.host}/ws`);
+  const savedKey = localStorage.getItem("gridbalance-api-key");
+  const wsQuery = savedKey ? `?token=${encodeURIComponent(savedKey)}` : "";
+  const ws = new WebSocket(`${proto}://${location.host}/ws${wsQuery}`);
   const wsBadge = document.getElementById("ws-badge");
 
   ws.onopen = () => {

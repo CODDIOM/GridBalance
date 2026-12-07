@@ -1,6 +1,27 @@
 /**
  * Operator UI controls, EVSE action dispatchers, navigation, and live site sync.
  */
+(function () {
+  if (typeof window === "undefined" || window.IS_STATIC_PAGES) return;
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function (url, opts = {}) {
+    const reqOpts = { ...opts };
+    const savedKey = localStorage.getItem("gridbalance-api-key");
+    if (savedKey && typeof url === "string" && url.startsWith("/api/")) {
+      reqOpts.headers = { ...(reqOpts.headers || {}), "X-API-Key": savedKey };
+    }
+    let res = await origFetch(url, reqOpts);
+    if (res.status === 401 && typeof url === "string" && url.startsWith("/api/")) {
+      const entered = window.prompt("Operator API Key (GRIDBALANCE_API_KEY):");
+      if (entered) {
+        localStorage.setItem("gridbalance-api-key", entered.trim());
+        reqOpts.headers = { ...(reqOpts.headers || {}), "X-API-Key": entered.trim() };
+        res = await origFetch(url, reqOpts);
+      }
+    }
+    return res;
+  };
+})();
 
 async function inspectOCPP(evseId) {
   const res = await fetch(`/api/evse/${evseId}/ocpp`);
