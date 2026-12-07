@@ -97,8 +97,8 @@ def _plot_architecture(out_dir: Path) -> Path:
     tiers = [
         (2, 22, "#0d9488", "TIER 1 · EDGE & HIL", "Simulators + edge_hw/\n• EVSE-1..4 (IEC 6A–32A)\n• ESP32 1 kHz PWM (.ino)\n• Modbus TCP Meter (FC04)\n• MQTT LWT Heartbeat (4s)"),
         (27, 22, "#0284c7", "TIER 2 · BROKER", "Mosquitto MQTT v5\n• TLS 1.3 + Per-Device ACL\n• QoS 1 Telemetry & Cmd\n• Offline LWT (<0.5s)\n• Command Spoof Blocking"),
-        (52, 22, "#0f172a", "TIER 3 · CONTROL CORE", "FastAPI (2s Loop)\n• Phase-Aware L1/L2/L3\n• OCPP 1.6J / 2.0.1 + ISO15118\n• HS256 RBAC + 429 Limit\n• SQLite/PG + SHA-256 Chain"),
-        (77, 21, "#0369a1", "TIER 4 · CONSOLE", "Web UI & Monitoring\n• Overview + 24h Scrubber\n• Chargers & Stress Deck\n• Audit & OCPP Inspector\n• Prometheus + Grafana"),
+        (52, 22, "#0f172a", "TIER 3 · CONTROL CORE", "FastAPI (2s Autopilot)\n• Phase-Aware + Auto-DER\n• Auto-Thermal (>65°C)\n• OCPP 2.0.1 + ISO15118\n• HS256 + SHA-256 Chain"),
+        (77, 21, "#0369a1", "TIER 4 · CONSOLE", "3-View CPO Cockpit\n• Overview + Portals\n• Chargers & DLM Caps\n• Audit Charts & SLA\n• Prometheus + Grafana"),
     ]
     for x, w, col, title, body in tiers:
         box = mpatches.FancyBboxPatch((x, 4), w, 33, boxstyle="round,pad=0.6,rounding_size=1.8", linewidth=1.6, edgecolor=col, facecolor="#f8fafc")

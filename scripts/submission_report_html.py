@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 
-def render_final_report_pdf(assets: dict[str, Path], ui_screenshot: Path, out_pdf: Path) -> Path:
+def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, Path] | Path, out_pdf: Path) -> Path:
     """Render an academic-grade multi-page A4 Final Project Report PDF."""
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     html_path = out_pdf.with_suffix(".html")
@@ -16,7 +16,12 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshot: Path, out_pd
     arch_uri = assets["arch"].resolve().as_uri()
     stress_uri = assets["stress"].resolve().as_uri()
     kaggle_uri = assets["kaggle"].resolve().as_uri()
-    ui_uri = ui_screenshot.resolve().as_uri()
+    if isinstance(ui_screenshots, dict):
+        ui_overview_uri = ui_screenshots["overview"].resolve().as_uri()
+        ui_chargers_uri = ui_screenshots["chargers"].resolve().as_uri()
+        ui_audit_uri = ui_screenshots["audit"].resolve().as_uri()
+    else:
+        ui_overview_uri = ui_chargers_uri = ui_audit_uri = ui_screenshots.resolve().as_uri()
     sec_uri = assets["sec_acl"].resolve().as_uri() if "sec_acl" in assets else ""
     lwt_uri = assets["lwt_failsafe"].resolve().as_uri() if "lwt_failsafe" in assets else ""
 
@@ -92,10 +97,10 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshot: Path, out_pd
   </div>
 
   <div class="cover-hero">
-    <span class="cover-tag">FINAL PROJECT REPORT · RELEASE v3.35.0</span>
+    <span class="cover-tag">FINAL PROJECT REPORT · RELEASE v3.42.2</span>
     <h1>GridBalance-IoT:<br/>Closed-Loop Smart EV Charging Load Balancing System</h1>
     <p class="cover-sub">
-      A 4-tier MQTT v5, OCPP 1.6J / 2.0.1, ISO 15118, and IEC 61851-1 dynamic load management platform preventing building feeder overloads while integrating Solar PV, BESS, V2G, and real-world smart-meter data.
+      A 4-tier MQTT v5, OCPP 1.6J / 2.0.1, ISO 15118, and IEC 61851-1 dynamic load management platform with autonomous closed-loop Autopilot (Auto-Thermal, Auto-BESS, Auto-Phase Balance), Solar PV, V2G, real Kaggle telemetry, and a 3-view CPO SCADA cockpit.
     </p>
     <div class="cover-metrics">
       <div class="cm-card"><span class="cm-val">0.0%</span><span class="cm-lbl">Breaker Exceedance (&le; 99 A)</span></div>
@@ -108,16 +113,16 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshot: Path, out_pd
   <div class="cover-meta">
     <div>
       <h4>Project Team &amp; Responsibilities</h4>
-      <p><strong>Berat Erol Çelik</strong> (@BerattCelikk) — Group Leader; Architecture, Load Balancer &amp; Control Core</p>
+      <p><strong>Berat Erol Çelik</strong> (@BerattCelikk) — Group Leader; Architecture, Autopilot Engine &amp; Control Core</p>
       <p><strong>Umut Odabaş</strong> (@Umutodabass) — Virtual Edge Simulators, MQTT v5 Broker &amp; OCPP Mapping</p>
-      <p><strong>Elif Yaren Evin</strong> (@yarenn-code) — Web Operator Console, Telemetry Charts &amp; Alert UX</p>
+      <p><strong>Elif Yaren Evin</strong> (@yarenn-code) — 3-View CPO Web Console, Live Charts &amp; Alert UX</p>
     </div>
     <div>
       <h4>Deliverable &amp; Repository Metadata</h4>
-      <p><strong>Submission Date:</strong> December 7, 2026</p>
+      <p><strong>Submission Date:</strong> December 8, 2026</p>
       <p><strong>Repository:</strong> github.com/CODDIOM/GridBalance</p>
       <p><strong>Live Web Demo:</strong> coddiom.github.io/GridBalance/</p>
-      <p><strong>Release Tag:</strong> v3.35.0 (Green CI Verified)</p>
+      <p><strong>Release Tag:</strong> v3.42.2 (150/150 CI + E2E Verified)</p>
     </div>
   </div>
 </section>
@@ -149,7 +154,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshot: Path, out_pd
 
 <h2>2. 4-Tier IoT System Architecture</h2>
 <p>
-  GridBalance-IoT enforces strict separation of concerns across four decoupled tiers, maintaining modular source files (&le; 486 lines each) statically checked by <code>ruff</code> and <code>mypy</code>:
+  GridBalance-IoT enforces strict separation of concerns across four decoupled tiers, maintaining modular source files (&le; 500 lines each) statically checked by <code>ruff</code> and <code>mypy</code>:
 </p>
 <div class="fig">
   <img src="{arch_uri}" alt="4-Tier IoT Architecture" />
@@ -158,7 +163,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshot: Path, out_pd
 <ul>
   <li><strong>Tier 1 — Virtual Edge &amp; Hardware-in-the-Loop (<code>simulators/</code>, <code>edge_hw/</code>):</strong> Async EVSE agents (#1–#4) enforce BMS CC/CV charging taper above 80% SoC, single/three-phase current draw, thermal limits, and V2G discharge. Hardware support includes <code>edge_hw/modbus_meter.py</code> (3-phase Modbus TCP FC <code>0x04</code> smart meter bridge) and <code>edge_hw/esp32_cp_pwm.ino</code> (<code>1 kHz</code> IEC 61851-1 LEDC PWM firmware with <code>platformio.ini</code>).</li>
   <li><strong>Tier 2 — Mosquitto MQTT v5 Broker (<code>infra/mosquitto/</code>):</strong> Configured with TLS 1.3 transport (<code>gen_certs.sh</code>), per-device ACL topic rules blocking spoofed EVSE commands, QoS 1 delivery, and 4-second keepalive Last Will and Testament (LWT) fault detection.</li>
-  <li><strong>Tier 3 — FastAPI Control Core (<code>backend/</code>):</strong> Executes the 2 s phase-aware water-filling engine (<code>load_balancer.py</code>), rolling congestion predictor (<code>forecaster.py</code>), charging session billing/tariff manager (<code>session_manager.py</code>), dual SQLite/TimescaleDB persistence with versioned <code>schema_migrations</code> and SHA-256 audit hash-chaining (<code>database.py</code>), plus OCPP 1.6J / 2.0.1 / ISO 15118 WebSocket endpoints.</li>
+  <li><strong>Tier 3 — FastAPI Control Core (<code>backend/</code>):</strong> Executes the 2 s Autopilot closed-loop phase-aware engine (<code>load_balancer.py</code>, <code>auto_bess</code>, <code>auto_thermal</code>, <code>auto_balance</code>), rolling congestion predictor (<code>forecaster.py</code>), charging session billing/tariff manager (<code>session_manager.py</code>), dual SQLite/TimescaleDB persistence with versioned <code>schema_migrations</code> and SHA-256 audit hash-chaining (<code>database.py</code>), plus OCPP 1.6J / 2.0.1 / ISO 15118 WebSocket endpoints.</li>
   <li><strong>Tier 4 — Web Operator Console &amp; Observability (<code>frontend/</code>, <code>infra/</code>):</strong> 3-view responsive Light-Theme SPA (<code>Overview</code>, <code>Chargers &amp; Control</code>, <code>Audit &amp; Sessions</code>) with zero-install GitHub Pages demo parity (<code>demo-sim.js</code>), Prometheus <code>/metrics</code>, and Grafana provisioning.</li>
 </ul>
 
@@ -183,7 +188,15 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshot: Path, out_pd
   If dividing <code>I_avail</code> across active EVs on any phase drops any charger below the <code>6.0 A</code> IEC 61851-1 minimum pilot floor, the highest-SoC vehicle on that constrained phase is temporarily placed in <code>paused_by_lb</code> (<code>0 A</code>) so lower-SoC or urgent-departure vehicles charge safely without oscillating relays. Remaining phase capacity is allocated via progressive water-filling using either <code>Equal</code> weights (<code>w_i = 1</code>) or <code>SoC-Priority</code> + departure urgency weights (<code>w_i = (105 - SoC_i) * priority_i * urgency_i</code>), floored to <code>0.1 A</code>.
 </p>
 
-<h3>3.3 IEC 61851-1 1 kHz Control Pilot PWM Translation</h3>
+<h3>3.3 Closed-Loop Autopilot: Auto-Thermal, Auto-BESS &amp; Dynamic EV Reactivity</h3>
+<p>
+  Rather than relying on manual operator overrides during live operation, GridBalance-IoT v3.42.2 engages an autonomous <strong>Closed-Loop Autopilot</strong> mode across three subsystems:
+  (1) <strong>Auto-Thermal Guard (<code>auto_thermal</code>):</strong> transformer winding temperature dynamically evolves as a function of real-time feeder utilization and cooling rate, automatically throttling <code>I_eff</code> above <code>65 &deg;C</code>;
+  (2) <strong>Auto-BESS Dispatch (<code>auto_bess</code>):</strong> stationary storage harvests midday Solar PV surplus and discharges up to <code>20.0 A</code> during evening congestion or <code>4.90 TL/kWh</code> EPDK peak intervals; and
+  (3) <strong>Instant EV &amp; Base-Load Reactivity:</strong> plugging/unplugging any EVSE or adjusting building base load (<code>0–95 A</code>) immediately recomputes available EV capacity (<code>I_avail</code>) and redistributes per-charger DLM limits on the next cycle.
+</p>
+
+<h3>3.4 IEC 61851-1 1 kHz Control Pilot PWM Translation</h3>
 <p>Both <code>edge_hw/esp32_mqtt_node.py</code> and <code>edge_hw/esp32_cp_pwm.ino</code> translate allocated current limits into standard IEC 61851-1 Table A.1 <code>1 kHz</code> duty cycles on GPIO 18:</p>
 <div class="eq-box">
   Duty(%) = I_alloc / 0.6   for 6.0 A &le; I_alloc &le; 51.0 A   (6 A -&gt; 10.0%, 16 A -&gt; 26.7%, 32 A -&gt; 53.3%)<br/>
@@ -235,18 +248,33 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshot: Path, out_pd
 
 <div class="page-break"></div>
 
-<h2>6. Web Operator Console &amp; Quality Assurance</h2>
+<h2>6. 3-View CPO Web Operator Console &amp; Quality Assurance (v3.42.2)</h2>
 <p>
-  The 3-view Light-Theme Web Operator Console separates high-level feeder telemetry (<code>Overview</code>), charger scheduling &amp; DER simulation (<code>Chargers &amp; Control</code>), and billing/cryptographic logs (<code>Audit &amp; Sessions</code>). It supports instant EN/TR localization, multi-site substation switching (<code>/api/sites</code>), RBAC login dialog, 24h time-scrubber replay, and zero-install static hosting on GitHub Pages via <code>demo-sim.js</code>.
+  Redesigned in a Nordic-Slate Light SCADA theme (<code>frontend/styles.css</code>), the 3-view Web Operator Console fills 100% of desktop viewports (<code>1920&times;1080</code> &amp; <code>2560&times;1440</code>) with zero dead space while remaining strictly overflow-free on <code>390&times;844</code> mobile screens. Interactive telemetry updates in real time both against the FastAPI backend and in zero-install static mode on GitHub Pages (<code>demo-sim.js</code>):
 </p>
+<ul>
+  <li><strong>View 1 — Overview Cockpit:</strong> Features 4 KPI cards, a high-contrast 100 A feeder radial gauge (with Base Load / EV Load / EV Capacity &amp; interactive <code>0–95 A</code> Base Load slider), a dual-line load chart, clickable animated Flow Topology (<code>Feeder &rarr; Control Core &rarr; EVSE-1..4</code>), and 3 bottom Quick-Navigate Portal Cards with live mini-charts (<code>EV Fleet &amp; Chargers</code>, <code>DER &amp; Thermal Guard</code>, <code>Audit, Sessions &amp; CO<sub>2</sub></code>).</li>
+  <li><strong>View 2 — Chargers &amp; Control:</strong> Provides 2-tab Scenario Stress &amp; DER Telemetry switching, 4 side-by-side EVSE bay cards with live <code>DLM Cap</code> badges, SoC/ETA bars, instant <code>Plug/Unplug EV</code> &amp; OCPP 1.6/2.0.1 modal triggers, and dual bottom charts (<code>Per-EVSE Current vs. OCPP Cap</code> and <code>3-Phase L1/L2/L3 Load &amp; Headroom Split</code>).</li>
+  <li><strong>View 3 — Audit &amp; Sessions:</strong> Organized as a 2-column CPO cockpit pairing the energy/cost/CO<sub>2</sub> ledger (<code>EVSE-1..4</code> summary strip + pre-seeded active/completed sessions + live Financial Savings &amp; EVSE Power Mix charts) with the tamper-evident <code>SHA-256</code> Alert Feed, clickable OCPP 1.6J/2.0.1 protocol console, and <code>COM473 SLA 100% PASS</code> posture bars.</li>
+</ul>
 <div class="fig">
-  <img src="{ui_uri}" alt="GridBalance-IoT Live Web Operator Console" />
-  <div class="fig-cap">Figure 4: Live GridBalance-IoT Web Operator Console verified via Playwright on GitHub Pages with 0 console errors and 0 horizontal overflow (1920x1080 &amp; 390x844).</div>
+  <img src="{ui_overview_uri}" alt="Overview Cockpit View" />
+  <div class="fig-cap">Figure 4a: Overview Cockpit — 100 A Feeder Gauge, Interactive Topology, Base Load Reactivity &amp; 3 Quick-Navigate Portal Cards.</div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 10px 0;page-break-inside:avoid;">
+  <div class="fig" style="margin:0;">
+    <img src="{ui_chargers_uri}" alt="Chargers & Control View" />
+    <div class="fig-cap">Figure 4b: Chargers &amp; Control — 4-Bay DLM Cap Cards, Scenario Strip &amp; 3-Phase Load Charts.</div>
+  </div>
+  <div class="fig" style="margin:0;">
+    <img src="{ui_audit_uri}" alt="Audit & Sessions View" />
+    <div class="fig-cap">Figure 4c: Audit &amp; Sessions — 2-Column Cockpit, Savings/Power Charts, OCPP Console &amp; SLA 100% Posture.</div>
+  </div>
 </div>
 
 <h2>7. Conclusion &amp; References</h2>
 <p>
-  GridBalance-IoT demonstrates that software-defined closed-loop load balancing can safely triple usable EV charging capacity behind a constrained <code>100 A</code> building feeder without capital switchgear upgrades. Every requirement from the COM473 Capstone specification—and production-readiness extensions covering RBAC, SHA-256 audit integrity, OCPP 2.0.1 / ISO 15118, Modbus TCP / ESP32 hardware drivers, real Kaggle dataset replay, and automated CI—has been implemented and verified across <strong>150 passing automated tests</strong>.
+  GridBalance-IoT demonstrates that software-defined closed-loop load balancing can safely triple usable EV charging capacity behind a constrained <code>100 A</code> building feeder without capital switchgear upgrades. Every requirement from the COM473 Capstone specification—alongside autonomous closed-loop Autopilot, zero-trust RBAC, SHA-256 audit integrity, OCPP 2.0.1 / ISO 15118, Modbus TCP / ESP32 hardware drivers, real Kaggle dataset replay, and a responsive 3-view CPO Web Console—has been verified across <strong>150 passing automated tests</strong> (<code>pytest</code>, Playwright E2E, live Mosquitto Docker E2E, <code>ruff</code>, and <code>mypy</code>).
 </p>
 <ul>
   <li><strong>IEC 61851-1:2017:</strong> Electric vehicle conductive charging system — Control Pilot PWM signaling (<code>6 A–32 A</code>, <code>1 kHz</code> duty cycle).</li>
