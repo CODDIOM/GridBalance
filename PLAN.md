@@ -672,3 +672,6 @@
 
 ## Phase 297–300 — OCPP 2.0.1 BootNotification & 300-Phase Endpoint Catalog Milestone (`v3.29.0`) ✅
 - [x] Added `POST /api/evse/{evse_id}/ocpp201/boot-notification` (`backend/routers/evse.py`), interactive `btn_ocpp2_boot` (`triggerOcpp2Boot()` in `audit.js`, `index.html`, `i18n.js`), synced `/api/system/endpoints` catalog (`backend/routers/system.py` + `demo-sim.js`) with all 6 OCPP 2.0.1 & governance endpoints, synced header subtitle (`controls.js`), `README.md`, `docs/SLIDES.md`, `?v=3.29.0`, and Playwright E2E (`test_browser_e2e.py`), added `tests/test_phases_297_300.py`, verified full CI checks, and tagged `v3.29.0`.
+
+## Phase 301–304 — WebSocket OCPP 2.0.1 Parity & Multi-EVSE Console Selector (`v3.30.0`) ✅
+- [x] Added OCPP 2.0.1 `SetVariables` (`6–32 A` IEC 61851-1 enforcement) and `NotifyReport` handlers to `backend/ocpp_ws.py`, added `#ocpp-evse-select` (`EVSE-1`–`EVSE-4`) target selector in OCPP Live Console (`index.html`, `audit.js` `getOcppTargetEvse()`, `i18n.js`), expanded Playwright E2E (`test_browser_e2e.py`) to target `evse-2`, synced docs & `?v=3.30.0`, added `tests/test_phases_301_304.py`, verified full CI checks, and tagged `v3.30.0`.

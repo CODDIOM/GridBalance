@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=3.29.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.30.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -322,7 +322,7 @@
 
     <!-- VIEW 3: AUDIT & SESSIONS -->
     <div id="view-audit" class="view-section hidden">
-      <div id="print-report-meta" style="display:none;font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;">GridBalance-IoT v3.29.0 · 100 A 3-Phase EVSE Audit Report</div>
+      <div id="print-report-meta" style="display:none;font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;">GridBalance-IoT v3.30.0 · 100 A 3-Phase EVSE Audit Report</div>
       <section class="card alerts-card">
         <div class="card-header">
           <h2 data-i18n="alerts_title">Alert &amp; Audit Feed</h2>
@@ -423,6 +423,12 @@
         <div class="card-header">
           <h2 data-i18n="ocpp_console_title">OCPP 1.6J Live Protocol Console</h2>
           <div class="toolbar-actions">
+            <select id="ocpp-evse-select" class="badge select-badge" aria-label="Target EVSE">
+              <option value="evse-1">EVSE-1</option>
+              <option value="evse-2">EVSE-2</option>
+              <option value="evse-3">EVSE-3</option>
+              <option value="evse-4">EVSE-4</option>
+            </select>
             <span class="badge">OCPP 1.6J / 2.0.1 · Call</span>
             <button class="badge action-btn" data-i18n="btn_clear_ocpp" onclick="clearOcppLogs()">Clear</button>
           </div>
@@ -432,8 +438,8 @@
           <div class="toolbar-actions" style="flex-wrap:wrap;">
             <button class="badge action-btn" data-i18n="btn_trigger_ocpp" onclick="triggerOcppMeter()">Trigger MeterValues</button>
             <button class="badge action-btn" data-i18n="btn_get_config" onclick="triggerOcppGetConfig()">GetConfiguration</button>
-            <button class="badge action-btn" data-i18n="btn_unlock_evse" onclick="unlockConnector('evse-1')">Unlock EVSE-1</button>
-            <button class="badge action-btn" data-i18n="btn_clear_cache" onclick="clearOcppCache('evse-1')">ClearCache</button>
+            <button class="badge action-btn" data-i18n="btn_unlock_evse" onclick="unlockConnector()">Unlock Connector</button>
+            <button class="badge action-btn" data-i18n="btn_clear_cache" onclick="clearOcppCache()">ClearCache</button>
             <button class="badge action-btn" data-i18n="btn_ocpp2_sec" onclick="triggerOcpp2Security()">2.0.1 SecurityEvent</button>
             <button class="badge action-btn" data-i18n="btn_ocpp2_tx" onclick="triggerOcpp2Tx()">2.0.1 TransactionEvent</button>
             <button class="badge action-btn" data-i18n="btn_ocpp2_vars" onclick="triggerOcpp2Vars()">2.0.1 GetVariables</button>
@@ -460,12 +466,12 @@
     <pre id="ocpp-modal-body" class="ocpp-pre"></pre>
   </dialog>
 
-  <script src="/static/i18n.js?v=3.29.0"></script>
-  <script src="/static/chart.js?v=3.29.0"></script>
-  <script src="/static/demo-state.js?v=3.29.0"></script>
-  <script src="/static/demo-sim.js?v=3.29.0"></script>
-  <script src="/static/audit.js?v=3.29.0"></script>
-  <script src="/static/controls.js?v=3.29.0"></script>
-  <script src="/static/app.js?v=3.29.0"></script>
+  <script src="/static/i18n.js?v=3.30.0"></script>
+  <script src="/static/chart.js?v=3.30.0"></script>
+  <script src="/static/demo-state.js?v=3.30.0"></script>
+  <script src="/static/demo-sim.js?v=3.30.0"></script>
+  <script src="/static/audit.js?v=3.30.0"></script>
+  <script src="/static/controls.js?v=3.30.0"></script>
+  <script src="/static/app.js?v=3.30.0"></script>
 </body>
 </html>

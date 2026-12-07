@@ -86,9 +86,11 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("button[data-i18n='btn_ocpp2_vars']").click()
             page.locator("button[data-i18n='btn_ocpp2_setvars']").click()
             page.locator("button[data-i18n='btn_ocpp2_report']").click()
+            page.locator("#ocpp-evse-select").select_option("evse-2")
             page.locator("button[data-i18n='btn_ocpp2_boot']").click()
             page.locator("#ocpp-live-list li.ocpp-clickable").first.click()
             page.wait_for_selector("#ocpp-modal[open]", timeout=3000)
+            assert "EVSE-2" in page.locator("#ocpp-modal-title").inner_text()
             page.locator("#ocpp-modal .ocpp-close-btn").click()
 
             # Verify mobile (390x844) 0 horizontal overflow across Overview & Audit

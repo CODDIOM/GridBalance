@@ -183,8 +183,12 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT v3.29.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT v3.30.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
+}
+
+function getOcppTargetEvse() {
+  return document.getElementById("ocpp-evse-select")?.value || "evse-1";
 }
 
 function inspectOcppLog(idx) {
@@ -204,13 +208,13 @@ async function clearOcppLogs() {
   if (ocppList) ocppList.innerHTML = '<li class="alert-item info">Waiting for OCPP 1.6J frames...</li>';
 }
 
-async function triggerOcppMeter() {
-  await fetch("/api/evse/evse-1/trigger-meter", { method: "POST" });
+async function triggerOcppMeter(evseId = getOcppTargetEvse()) {
+  await fetch(`/api/evse/${evseId}/trigger-meter`, { method: "POST" });
   await refreshSessions();
 }
 
-async function triggerOcppGetConfig() {
-  await fetch("/api/evse/evse-1/get-config", { method: "POST" });
+async function triggerOcppGetConfig(evseId = getOcppTargetEvse()) {
+  await fetch(`/api/evse/${evseId}/get-config`, { method: "POST" });
   await refreshSessions();
 }
 
@@ -218,43 +222,43 @@ async function bulkEvseAction(action) {
   await fetch(`/api/evses/bulk?action=${action}`, { method: "POST" });
 }
 
-async function unlockConnector(evseId) {
+async function unlockConnector(evseId = getOcppTargetEvse()) {
   await fetch(`/api/evse/${evseId}/unlock`, { method: "POST" });
   await refreshSessions();
 }
 
-async function clearOcppCache(evseId) {
+async function clearOcppCache(evseId = getOcppTargetEvse()) {
   await fetch(`/api/evse/${evseId}/clear-cache`, { method: "POST" });
   await refreshSessions();
 }
 
-async function triggerOcpp2Security() {
-  await fetch("/api/evse/evse-1/ocpp201/security-event", { method: "POST" });
+async function triggerOcpp2Security(evseId = getOcppTargetEvse()) {
+  await fetch(`/api/evse/${evseId}/ocpp201/security-event`, { method: "POST" });
   await refreshSessions();
 }
 
-async function triggerOcpp2Tx() {
-  await fetch("/api/evse/evse-1/ocpp201/transaction-event", { method: "POST" });
+async function triggerOcpp2Tx(evseId = getOcppTargetEvse()) {
+  await fetch(`/api/evse/${evseId}/ocpp201/transaction-event`, { method: "POST" });
   await refreshSessions();
 }
 
-async function triggerOcpp2Vars() {
-  await fetch("/api/evse/evse-1/ocpp201/get-variables", { method: "POST" });
+async function triggerOcpp2Vars(evseId = getOcppTargetEvse()) {
+  await fetch(`/api/evse/${evseId}/ocpp201/get-variables`, { method: "POST" });
   await refreshSessions();
 }
 
-async function triggerOcpp2SetVars() {
-  await fetch("/api/evse/evse-1/ocpp201/set-variables", { method: "POST" });
+async function triggerOcpp2SetVars(evseId = getOcppTargetEvse()) {
+  await fetch(`/api/evse/${evseId}/ocpp201/set-variables`, { method: "POST" });
   await refreshSessions();
 }
 
-async function triggerOcpp2Report() {
-  await fetch("/api/evse/evse-1/ocpp201/notify-report", { method: "POST" });
+async function triggerOcpp2Report(evseId = getOcppTargetEvse()) {
+  await fetch(`/api/evse/${evseId}/ocpp201/notify-report`, { method: "POST" });
   await refreshSessions();
 }
 
-async function triggerOcpp2Boot() {
-  await fetch("/api/evse/evse-1/ocpp201/boot-notification", { method: "POST" });
+async function triggerOcpp2Boot(evseId = getOcppTargetEvse()) {
+  await fetch(`/api/evse/${evseId}/ocpp201/boot-notification`, { method: "POST" });
   await refreshSessions();
 }
 

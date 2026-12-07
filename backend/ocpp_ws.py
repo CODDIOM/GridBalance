@@ -151,6 +151,34 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
                 results.append({"attributeStatus": "UnknownVariable", "component": item.get("component", {}), "variable": item.get("variable", {})})
         return json.dumps([3, unique_id, {"getVariableResult": results}])
 
+    if action == "SetVariables":
+        set_vars = payload.get("setVariableData", [])
+        set_results = []
+        for item in set_vars:
+            var_obj = item.get("variable", {})
+            var_name = str(var_obj.get("name", ""))
+            raw_val = str(item.get("attributeValue", ""))
+            if var_name == "MaxCurrentA":
+                try:
+                    limit_a = float(raw_val)
+                except ValueError:
+                    limit_a = -1.0
+                if 6.0 <= limit_a <= 32.0:
+                    if evse_id in core.evses:
+                        core.evses[evse_id].allocated_limit_a = limit_a
+                    status = "Accepted"
+                else:
+                    status = "Rejected"
+            else:
+                status = "Accepted"
+            set_results.append({"attributeStatus": status, "component": item.get("component", {}), "variable": var_obj})
+        core.log_ocpp(evse_id, "SetVariables", payload)
+        return json.dumps([3, unique_id, {"setVariableResult": set_results}])
+
+    if action == "NotifyReport":
+        core.log_ocpp(evse_id, "NotifyReport", payload)
+        return json.dumps([3, unique_id, {}])
+
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 
 
