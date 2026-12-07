@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=3.42.2" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.43.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -45,41 +45,6 @@
   <main class="container">
     <!-- VIEW 1: OVERVIEW (Clean Executive Summary) -->
     <div id="view-overview" class="view-section">
-      <section class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label" data-i18n="kpi_exceedance">Breaker Exceedance (&le; 99 A)</span>
-            <span class="kpi-icon teal" aria-hidden="true">&#128737;&#65039;</span>
-          </div>
-          <span id="kpi-exceedance" class="kpi-value teal">0.0%</span>
-          <span class="kpi-target">Target: 0% · <strong class="pass-tag">PASS</strong></span>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label" data-i18n="kpi_latency">Throttle Response Latency</span>
-            <span class="kpi-icon blue" aria-hidden="true">&#9889;</span>
-          </div>
-          <span id="kpi-latency" class="kpi-value blue">-- ms</span>
-          <span class="kpi-target">Target: &lt; 2,000 ms</span>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label" data-i18n="kpi_utilization">Spare Capacity Utilization</span>
-            <span class="kpi-icon teal" aria-hidden="true">&#128202;</span>
-          </div>
-          <span id="kpi-utilization" class="kpi-value teal">--%</span>
-          <span class="kpi-target">Target: &gt; 90%</span>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label" data-i18n="kpi_recovery">Offline LWT Recovery</span>
-            <span class="kpi-icon blue" aria-hidden="true">&#128260;</span>
-          </div>
-          <span id="kpi-recovery" class="kpi-value blue">-- s</span>
-          <span class="kpi-target">Target: &lt; 6.0 s</span>
-        </div>
-      </section>
-
       <section class="main-grid">
         <div class="card feeder-card">
           <div class="card-header">

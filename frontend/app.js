@@ -17,12 +17,18 @@ function updateDashboard(snap, skipChart = false) {
     autoBtn.textContent = window._autopilotEnabled ? onLbl : offLbl;
   }
 
-  // KPIs
-  document.getElementById("kpi-exceedance").textContent = `${snap.kpis.exceedance_pct.toFixed(1)}%`;
-  document.getElementById("kpi-latency").textContent = `${snap.kpis.last_throttle_latency_ms.toFixed(1)} ms`;
-  document.getElementById("kpi-utilization").textContent = `${snap.kpis.night_utilization_pct.toFixed(1)}%`;
-  document.getElementById("kpi-recovery").textContent =
-    snap.kpis.last_offline_recovery_s !== null ? `${snap.kpis.last_offline_recovery_s.toFixed(2)} s` : "-- s";
+  // KPIs (guarded if KPI summary strip is omitted on Overview; mirrored in Audit SLA panel)
+  const kpiExc = document.getElementById("kpi-exceedance");
+  if (kpiExc) kpiExc.textContent = `${snap.kpis.exceedance_pct.toFixed(1)}%`;
+  const kpiLat = document.getElementById("kpi-latency");
+  if (kpiLat) kpiLat.textContent = `${snap.kpis.last_throttle_latency_ms.toFixed(1)} ms`;
+  const kpiUtil = document.getElementById("kpi-utilization");
+  if (kpiUtil) kpiUtil.textContent = `${snap.kpis.night_utilization_pct.toFixed(1)}%`;
+  const kpiRec = document.getElementById("kpi-recovery");
+  if (kpiRec) {
+    kpiRec.textContent =
+      snap.kpis.last_offline_recovery_s !== null ? `${snap.kpis.last_offline_recovery_s.toFixed(2)} s` : "-- s";
+  }
 
   // Feeder Overview
   document.getElementById("managed-total").textContent = snap.managed_total_a.toFixed(1);

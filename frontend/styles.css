@@ -1258,8 +1258,8 @@ button.badge:hover, select.badge:hover {
   }
   #view-overview .chart-wrapper {
     flex: 1;
-    height: clamp(320px, 44vh, 430px);
-    min-height: 310px;
+    height: clamp(340px, 48vh, 490px);
+    min-height: 330px;
   }
   #view-overview .chart-wrapper canvas {
     position: absolute;
