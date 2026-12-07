@@ -675,3 +675,6 @@
 
 ## Phase 301–304 — WebSocket OCPP 2.0.1 Parity & Multi-EVSE Console Selector (`v3.30.0`) ✅
 - [x] Added OCPP 2.0.1 `SetVariables` (`6–32 A` IEC 61851-1 enforcement) and `NotifyReport` handlers to `backend/ocpp_ws.py`, added `#ocpp-evse-select` (`EVSE-1`–`EVSE-4`) target selector in OCPP Live Console (`index.html`, `audit.js` `getOcppTargetEvse()`, `i18n.js`), expanded Playwright E2E (`test_browser_e2e.py`) to target `evse-2`, synced docs & `?v=3.30.0`, added `tests/test_phases_301_304.py`, verified full CI checks, and tagged `v3.30.0`.
+
+## Phase 305–308 — OCPP 2.0.1 Heartbeat & EVSE Card Console Quick-Switch (`v3.31.0`) ✅
+- [x] Added `POST /api/evse/{evse_id}/ocpp201/heartbeat` (`backend/routers/evse.py`) updating `last_seen` LWT watchdog & OCPP logs, added EVSE-card `2.0.1` quick-switch button (`openOcppConsole()` in `app.js` / `audit.js`), `btn_ocpp2_hb` (`index.html`, `i18n.js`), static demo & catalog sync (`demo-sim.js`, `system.py`), Playwright E2E coverage (`test_browser_e2e.py`), added `tests/test_phases_305_308.py`, verified full CI checks, and tagged `v3.31.0`.

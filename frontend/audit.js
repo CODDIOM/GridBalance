@@ -183,12 +183,22 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT v3.30.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT v3.31.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
 }
 
 function getOcppTargetEvse() {
   return document.getElementById("ocpp-evse-select")?.value || "evse-1";
+}
+
+function openOcppConsole(evseId) {
+  const sel = document.getElementById("ocpp-evse-select");
+  if (sel) sel.value = evseId;
+  const adv = document.querySelector("#view-audit details.inline-advanced");
+  if (adv) adv.open = true;
+  const auditTab = document.querySelector("button[data-i18n='nav_audit']");
+  if (typeof switchPage === "function") switchPage("audit", auditTab);
+  refreshSessions();
 }
 
 function inspectOcppLog(idx) {
@@ -259,6 +269,11 @@ async function triggerOcpp2Report(evseId = getOcppTargetEvse()) {
 
 async function triggerOcpp2Boot(evseId = getOcppTargetEvse()) {
   await fetch(`/api/evse/${evseId}/ocpp201/boot-notification`, { method: "POST" });
+  await refreshSessions();
+}
+
+async function triggerOcpp2Heartbeat(evseId = getOcppTargetEvse()) {
+  await fetch(`/api/evse/${evseId}/ocpp201/heartbeat`, { method: "POST" });
   await refreshSessions();
 }
 

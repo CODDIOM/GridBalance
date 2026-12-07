@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -350,4 +351,14 @@ def ocpp201_boot_notification(request: Request, evse_id: str) -> dict:
     core.last_commands[evse_id] = payload
     core.log_ocpp(evse_id, "BootNotification", payload)
     core.add_alert("info", evse_id, "OCPP 2.0.1 BootNotification Accepted (interval=10s).")
+    return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}
+
+
+@router.post("/api/evse/{evse_id}/ocpp201/heartbeat")
+def ocpp201_heartbeat(request: Request, evse_id: str) -> dict:
+    core = request.app.state.core
+    core.last_seen[evse_id] = time.monotonic()
+    payload = {"currentTime": utc_now_iso(), "interval": 6}
+    core.last_commands[evse_id] = payload
+    core.log_ocpp(evse_id, "Heartbeat", payload)
     return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}

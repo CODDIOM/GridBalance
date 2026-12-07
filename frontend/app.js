@@ -245,7 +245,7 @@ function updateDashboard(snap, skipChart = false) {
             </div>
             <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
           </div>
-          <div class="evse-actions-primary">${presetSelect}${plugBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button></div>
+          <div class="evse-actions-primary">${presetSelect}${plugBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button><button onclick="openOcppConsole('${e.evse_id}')">2.0.1</button></div>
           <details class="evse-advanced"><summary>&#9881; ${typeof t === "function" ? (t("lang_code") === "tr" ? "Gelişmiş Kontroller" : "Advanced Controls") : "Advanced Controls"}</summary><div class="evse-actions">${phaseBtn}${prioBtn}${urgentBtn}<button onclick="toggleTargetSoC('${e.evse_id}', ${targetSoc >= 95 ? 80 : 100})">Target ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${netBtn}${faultBtn}${resetBtn}</div></details>
         </div>
       `;
