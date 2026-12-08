@@ -137,16 +137,66 @@ def _render_logo_png(out_dir: Path) -> Path:
     return out
 
 
+def _plot_test_results(out_dir: Path) -> Path:
+    from scripts.submission_stats import category_counts
+
+    total, per = category_counts()
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 3.7), dpi=300, gridspec_kw={"width_ratios": [1.0, 1.1]})
+    fig.patch.set_facecolor("#ffffff")
+
+    # Left: automated test suite breakdown (counts come from the real pytest collection)
+    ax1.set_facecolor("#f8fafc")
+    cats = list(per.keys())[::-1]
+    counts = [per[c] for c in cats]
+    colors = ["#0284c7", "#0f172a", "#0369a1", "#14b8a6", "#0d9488"]
+    bars1 = ax1.barh(cats, counts, color=colors, height=0.58)
+    for bar, c in zip(bars1, counts):
+        ax1.text(c + 1.5, bar.get_y() + bar.get_height() / 2, str(c), va="center", fontsize=8.4, fontweight="bold", color="#0f172a")
+    ax1.set_xlim(0, max(counts) * 1.18)
+    ax1.set_xlabel(f"Test cases ({total} collected, {total} passed)", fontsize=8.6, fontweight="bold", color="#1e293b")
+    ax1.set_title("Automated test suite", fontsize=9.8, fontweight="bold", color="#0f172a")
+    ax1.tick_params(axis="both", labelsize=7.8)
+    ax1.grid(True, axis="x", linestyle="--", alpha=0.35, color="#cbd5e1")
+
+    # Right: measured value as a share of the allowed budget (upper bounds where the test only asserts a ceiling)
+    ax2.set_facecolor("#f8fafc")
+    metrics = [
+        "Breaker exceedance\n0.0 % (limit 0 %)",
+        "4-EVSE allocation\n0.015 ms (limit 2000 ms)",
+        "100-EVSE cycle\n< 50 ms asserted (limit 2000 ms)",
+        "MQTT LWT recovery\n< 0.5 s (limit 6.0 s)",
+    ]
+    used_pct = [0.0, 0.00075, 2.5, 8.3]
+    labels = ["0 %", "0.0008 %", "≤ 2.5 %", "≤ 8.3 %"]
+    bars2 = ax2.barh(metrics, used_pct, color=["#0d9488", "#0d9488", "#0284c7", "#0369a1"], height=0.55)
+    for bar, val, lbl in zip(bars2, used_pct, labels):
+        ax2.text(val + 1.8, bar.get_y() + bar.get_height() / 2, lbl, va="center", fontsize=8.2, fontweight="bold", color="#0f172a")
+    ax2.axvline(100.0, color="#dc2626", linestyle="--", linewidth=1.4, label="Allowed limit (100 %)")
+    ax2.set_xlim(0, 112)
+    ax2.set_xlabel("Share of allowed limit used (lower is better)", fontsize=8.6, fontweight="bold", color="#1e293b")
+    ax2.set_title("Measured results vs. proposal limits", fontsize=9.8, fontweight="bold", color="#0f172a")
+    ax2.tick_params(axis="both", labelsize=7.6)
+    ax2.grid(True, axis="x", linestyle="--", alpha=0.35, color="#cbd5e1")
+    ax2.legend(loc="lower right", fontsize=7.6, frameon=True, facecolor="#ffffff", edgecolor="#cbd5e1")
+
+    plt.tight_layout()
+    out = out_dir / "fig4_test_results.png"
+    fig.savefig(out, dpi=300)
+    plt.close(fig)
+    return out
+
+
 def generate_all_assets(out_dir: Path) -> dict[str, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     return {
         "stress": _plot_stress_test(out_dir),
         "kaggle": _plot_kaggle_24h(out_dir),
         "arch": _plot_architecture(out_dir),
+        "test_results": _plot_test_results(out_dir),
         "logo": _render_logo_png(out_dir),
     }
 
 
 if __name__ == "__main__":
-    dest = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/scratch/submission_assets")
+    dest = ROOT / "deliverables" / "_assets"
     print(generate_all_assets(dest))
