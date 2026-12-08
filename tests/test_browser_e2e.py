@@ -105,6 +105,13 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("button[data-i18n='nav_chargers']").click()
             page.locator("select[onchange*=\"plugPresetEV('evse-1'\"]").select_option("Hyundai Ioniq 5")
             assert "Hyundai Ioniq 5" in page.locator("#evse-grid .evse-card").first.inner_text()
+            assert page.evaluate("""() => Array.from(document.querySelectorAll('#evse-grid .evse-card')).every(card => {
+                const cr = card.getBoundingClientRect();
+                return Array.from(card.querySelectorAll('.evse-actions-primary > *')).every(el => {
+                    const er = el.getBoundingClientRect();
+                    return er.left >= cr.left - 1 && er.right <= cr.right + 1;
+                });
+            })""")
             page.locator("button[onclick=\"openOcppConsole('evse-3')\"]").click()
             assert page.locator("#ocpp-evse-select").input_value() == "evse-3"
             page.locator("button[data-i18n='btn_ocpp2_status']").click()

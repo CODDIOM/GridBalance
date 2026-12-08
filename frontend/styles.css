@@ -461,6 +461,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
+  min-width: 0;
 }
 
 .evse-header {
@@ -1640,19 +1641,28 @@ button.badge:hover, select.badge:hover {
 
 .evse-actions-primary {
   display: grid;
-  grid-template-columns: 1.35fr 1fr auto auto;
-  gap: 0.4rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.evse-actions-primary select {
+  grid-column: 1 / -1;
+  width: 100%;
 }
 
 .evse-actions-primary select,
 .evse-actions-primary button {
-  padding: 0.42rem 0.55rem;
+  padding: 0.42rem 0.5rem;
   font-size: 0.76rem;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .evse-advanced {
@@ -2155,8 +2165,5 @@ button.badge:hover, select.badge:hover {
 @media (max-width: 640px) {
   .der-telemetry-grid {
     grid-template-columns: 1fr;
-  }
-  .evse-actions-primary {
-    grid-template-columns: 1fr 1fr;
   }
 }
