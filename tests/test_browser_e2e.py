@@ -101,8 +101,10 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert "EVSE-2" in page.locator("#ocpp-modal-title").inner_text()
             page.locator("#ocpp-modal .ocpp-close-btn").click()
 
-            # Verify Chargers -> OCPP 2.0.1 quick-switch pre-selects target EVSE
+            # Verify Chargers -> expanded EV catalog selection & OCPP 2.0.1 quick-switch
             page.locator("button[data-i18n='nav_chargers']").click()
+            page.locator("select[onchange*=\"plugPresetEV('evse-1'\"]").select_option("Hyundai Ioniq 5")
+            assert "Hyundai Ioniq 5" in page.locator("#evse-grid .evse-card").first.inner_text()
             page.locator("button[onclick=\"openOcppConsole('evse-3')\"]").click()
             assert page.locator("#ocpp-evse-select").input_value() == "evse-3"
             page.locator("button[data-i18n='btn_ocpp2_status']").click()

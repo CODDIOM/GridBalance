@@ -684,3 +684,6 @@
 
 ## Phase 313–316 — OCPP 2.0.1 StatusNotification, Action Toast & Demo Docs Sync (`v3.33.0`) ✅
 - [x] Added `POST /api/evse/{evse_id}/ocpp201/status-notification` (`backend/routers/evse.py`), interactive `btn_ocpp2_status` (`triggerOcpp2Status()`) + accessible live `#action-toast` notifications (`audit.js`, `styles.css`, `index.html`, `i18n.js`), static demo & catalog sync (`demo-sim.js`, `system.py`), refreshed `docs/DEMO_GUIDE.md` (removed stale Light/Dark note) & `docs/DEMO_SCRIPT.md`, expanded Playwright E2E (`test_browser_e2e.py`), added `tests/test_phases_313_316.py`, verified full CI checks, and tagged `v3.33.0`.
+
+## Phase 317–320 — Expanded 13-Model EV Catalog & Custom EV Modal (`v3.43.0`) ✅
+- [x] Expanded `GET /api/fleet/profiles` (`backend/routers/telemetry.py` + `demo-sim.js`) with a 13-vehicle EV catalog (`Togg T10X`, `Tesla Model 3/Y`, `Renault Zoe/Megane E-Tech`, `BYD Atto 3`, `Hyundai Ioniq 5/6`, `Kia EV6`, `Volvo EX30`, `VW ID.4 Pro`, `BMW iX1`, `MG4 Electric`), wired dynamic catalog + `+ Custom EV (kWh)...` modal (`#custom-ev-modal` in `index.html`, `controls.js`, `app.js`), expanded Playwright E2E (`test_browser_e2e.py`), and added `tests/test_ev_catalog_custom.py`.

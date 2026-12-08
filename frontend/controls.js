@@ -292,3 +292,69 @@ async function toggleAutopilot() {
     ...(enable ? [fetch("/api/phases/auto-balance", { method: "POST" })] : []),
   ]);
 }
+
+window.EV_VEHICLE_CATALOG = {
+  "Togg T10X": { battery_kwh: 88.5, phases: 3, default_soc_pct: 24 },
+  "Tesla Model 3": { battery_kwh: 60.0, phases: 3, default_soc_pct: 36 },
+  "Tesla Model Y LR": { battery_kwh: 75.0, phases: 3, default_soc_pct: 32 },
+  "Renault Zoe": { battery_kwh: 52.0, phases: 3, default_soc_pct: 48 },
+  "Renault Megane E-Tech": { battery_kwh: 60.0, phases: 3, default_soc_pct: 34 },
+  "BYD Atto 3": { battery_kwh: 60.4, phases: 1, default_soc_pct: 19 },
+  "Hyundai Ioniq 5": { battery_kwh: 77.4, phases: 3, default_soc_pct: 28 },
+  "Hyundai Ioniq 6": { battery_kwh: 77.4, phases: 3, default_soc_pct: 30 },
+  "Kia EV6": { battery_kwh: 77.4, phases: 3, default_soc_pct: 26 },
+  "Volvo EX30": { battery_kwh: 69.0, phases: 3, default_soc_pct: 35 },
+  "VW ID.4 Pro": { battery_kwh: 77.0, phases: 3, default_soc_pct: 33 },
+  "BMW iX1": { battery_kwh: 64.7, phases: 3, default_soc_pct: 40 },
+  "MG4 Electric": { battery_kwh: 64.0, phases: 3, default_soc_pct: 29 },
+};
+
+function openCustomEvModal(evseId) {
+  window._customEvTarget = evseId;
+  const dlg = document.getElementById("custom-ev-modal");
+  if (!dlg) return;
+  document.getElementById("custom-ev-name").value = (window._evModels || {})[evseId] || "Porsche Taycan";
+  document.getElementById("custom-ev-kwh").value = String(((window._customEvCaps || {})[evseId]) || 93.4);
+  document.getElementById("custom-ev-soc").value = "25";
+  dlg.showModal();
+}
+
+async function submitCustomEv(ev) {
+  ev.preventDefault();
+  const evseId = window._customEvTarget || "evse-1";
+  const model = (document.getElementById("custom-ev-name")?.value || "Custom EV").trim() || "Custom EV";
+  const capKwh = Math.max(10, Math.min(250, Number(document.getElementById("custom-ev-kwh")?.value || 60)));
+  const socPct = Math.max(5, Math.min(95, Number(document.getElementById("custom-ev-soc")?.value || 25)));
+  window._evModels = window._evModels || {};
+  window._customEvCaps = window._customEvCaps || {};
+  window._evModels[evseId] = model;
+  window._customEvCaps[evseId] = capKwh;
+  document.getElementById("custom-ev-modal")?.close();
+  await fetch(`/api/evse/${evseId}/remote-start`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idTag: "RFID-CUSTOM-01", connectorId: 1, vehicle_model: model, initial_soc: socPct }),
+  });
+  if (typeof showActionToast === "function") showActionToast(`${evseId.toUpperCase()} · ${model} (${capKwh.toFixed(1)} kWh)`);
+  if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+}
+
+async function plugPresetEV(evseId, model) {
+  if (model === "__custom__") {
+    openCustomEvModal(evseId);
+    if (window._lastSnapshot && typeof updateDashboard === "function") updateDashboard(window._lastSnapshot, true);
+    return;
+  }
+  const spec = (window.EV_VEHICLE_CATALOG || {})[model];
+  const initialSoc = spec ? spec.default_soc_pct : 30;
+  window._evModels = window._evModels || {};
+  window._evModels[evseId] = model;
+  if (window._customEvCaps) delete window._customEvCaps[evseId];
+  await fetch(`/api/evse/${evseId}/remote-start`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idTag: "RFID-FLEET-01", connectorId: 1, vehicle_model: model, initial_soc: initialSoc }),
+  });
+  if (typeof showActionToast === "function") showActionToast(`${evseId.toUpperCase()} · ${model} (${(spec?.battery_kwh || 60).toFixed(1)} kWh)`);
+  if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+}

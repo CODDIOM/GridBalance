@@ -339,11 +339,16 @@ function updateDashboard(snap, skipChart = false) {
       const DEFAULT_EV_MODELS = { "evse-1": "Togg T10X", "evse-2": "Tesla Model 3", "evse-3": "Renault Zoe", "evse-4": "BYD Atto 3" };
       window._evModels = window._evModels || { ...DEFAULT_EV_MODELS };
       const vehicleName = window._evModels[e.evse_id] || "";
-      const presetOpts = ["Togg T10X", "Tesla Model 3", "Renault Zoe", "BYD Atto 3"]
-        .map((m) => `<option value="${m}" ${vehicleName === m ? "selected" : ""}>${m}</option>`).join("");
+      const catalog = window.EV_VEHICLE_CATALOG || {};
+      const modelList = Object.keys(catalog).length ? Object.keys(catalog) : ["Togg T10X", "Tesla Model 3", "Renault Zoe", "BYD Atto 3"];
+      if (vehicleName && !modelList.includes(vehicleName)) modelList.unshift(vehicleName);
+      const customLbl = typeof t === "function" && t("lang_code") === "tr" ? "+ Özel Araç (kWh)..." : "+ Custom EV (kWh)...";
+      const presetOpts = modelList.map((m) => `<option value="${m}" ${vehicleName === m ? "selected" : ""}>${m}</option>`).join("")
+        + `<option value="__custom__">${customLbl}</option>`;
       const presetSelect = `<select aria-label="EV Profile" onchange="plugPresetEV('${e.evse_id}', this.value)" style="font-size:0.72rem;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);">${presetOpts}</select>`;
 
-      const CAP_KWH = { "Togg T10X": 88.5, "Tesla Model 3": 60.0, "Renault Zoe": 52.0, "BYD Atto 3": 60.4 }[vehicleName] || 60.0;
+      const BASE_CAP_KWH = { "Togg T10X": 88.5, "Tesla Model 3": 60.0, "Renault Zoe": 52.0, "BYD Atto 3": 60.4 };
+      const CAP_KWH = ((window._customEvCaps || {})[e.evse_id]) || (catalog[vehicleName]?.battery_kwh) || BASE_CAP_KWH[vehicleName] || 60.0;
       const etaTxt = e.power_kw > 0.2 && e.soc_pct < targetSoc ? ` · ETA ~${Math.max(1, Math.round((((targetSoc - e.soc_pct) / 100) * CAP_KWH) / e.power_kw * 60))}m` : "";
       const isThermalGuard = (snap.effective_feeder_limit_a || 100) < 99.5;
       const dlmPill = e.connected_vehicle && e.status === "charging" && e.allocated_limit_a < 31.5
@@ -401,14 +406,6 @@ const toggleTargetSoC = (evseId, targetSoc) => postJSON(`/api/evse/${evseId}/act
 const autoBalancePhases = () => fetch("/api/phases/auto-balance", { method: "POST" });
 const setDerating = (temp) => postJSON("/api/derating", { transformer_temp_c: Number(temp) });
 const setSolar = (amps) => postJSON("/api/solar", { solar_generation_a: Number(amps) });
-
-async function plugPresetEV(evseId, model) {
-  const PRESET_SOC = { "Togg T10X": 24, "Tesla Model 3": 36, "Renault Zoe": 48, "BYD Atto 3": 19 };
-  window._evModels = window._evModels || {};
-  window._evModels[evseId] = model;
-  await postJSON(`/api/evse/${evseId}/remote-start`, { idTag: "RFID-FLEET-01", connectorId: 1, vehicle_model: model, initial_soc: PRESET_SOC[model] || 30 });
-}
-
 const setBess = (amps) => postJSON("/api/bess", { bess_discharge_a: Number(amps) });
 
 function connectWS() {

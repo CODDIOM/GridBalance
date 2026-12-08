@@ -132,6 +132,23 @@ def scrub_dataset_hour(request: Request, hour: int = 12) -> dict:
     return {"status": "scrubbed", "hour": target, "dataset_index": idx}
 
 
+EV_VEHICLE_CATALOG: dict[str, dict[str, float | int]] = {
+    "Togg T10X": {"battery_kwh": 88.5, "phases": 3, "default_soc_pct": 24},
+    "Tesla Model 3": {"battery_kwh": 60.0, "phases": 3, "default_soc_pct": 36},
+    "Tesla Model Y LR": {"battery_kwh": 75.0, "phases": 3, "default_soc_pct": 32},
+    "Renault Zoe": {"battery_kwh": 52.0, "phases": 3, "default_soc_pct": 48},
+    "Renault Megane E-Tech": {"battery_kwh": 60.0, "phases": 3, "default_soc_pct": 34},
+    "BYD Atto 3": {"battery_kwh": 60.4, "phases": 1, "default_soc_pct": 19},
+    "Hyundai Ioniq 5": {"battery_kwh": 77.4, "phases": 3, "default_soc_pct": 28},
+    "Hyundai Ioniq 6": {"battery_kwh": 77.4, "phases": 3, "default_soc_pct": 30},
+    "Kia EV6": {"battery_kwh": 77.4, "phases": 3, "default_soc_pct": 26},
+    "Volvo EX30": {"battery_kwh": 69.0, "phases": 3, "default_soc_pct": 35},
+    "VW ID.4 Pro": {"battery_kwh": 77.0, "phases": 3, "default_soc_pct": 33},
+    "BMW iX1": {"battery_kwh": 64.7, "phases": 3, "default_soc_pct": 40},
+    "MG4 Electric": {"battery_kwh": 64.0, "phases": 3, "default_soc_pct": 29},
+}
+
+
 @router.get("/api/fleet/profiles")
 def get_fleet_profiles() -> dict:
     import json
@@ -139,7 +156,7 @@ def get_fleet_profiles() -> dict:
 
     ds_path = Path(__file__).resolve().parent.parent.parent / "data" / "istanbul_campus_dataset.json"
     data = json.loads(ds_path.read_text(encoding="utf-8"))
-    return {"site_name": data.get("site_name"), "ev_fleet": data.get("ev_fleet", {})}
+    return {"site_name": data.get("site_name"), "ev_fleet": data.get("ev_fleet", {}), "catalog": EV_VEHICLE_CATALOG}
 
 
 @router.get("/api/solar/forecast")
