@@ -49,8 +49,9 @@ if (window.IS_STATIC_PAGES) {
         demoState.evses.forEach((e, idx) => { if (idx < conn) e.connected_vehicle = true; else { archiveSessionIfNeeded(e); e.connected_vehicle = false; } });
       } else { demoState.datasetHour = null; }
 
+      const siteLimit = demoState.feederLimitA || 100.0;
       const vGrid = demoState.voltageV || 400.0;
-      const thermalLimit = demoState.tempC <= 65 ? 100.0 : Math.max(60.0, 100.0 - (demoState.tempC - 65.0));
+      const thermalLimit = demoState.tempC <= 65 ? siteLimit : Math.max(60.0, siteLimit - (demoState.tempC - 65.0));
       const effLimit = vGrid < 380 ? Number(Math.max(60.0, thermalLimit * Math.max(0.75, vGrid / 400.0)).toFixed(1)) : thermalLimit;
       const gridQualityStatus = vGrid < 380 ? "sag_derating" : vGrid > 415 ? "swell_warning" : "nominal";
       const liveBase = demoState.scenario === "real_data_replay"
@@ -173,7 +174,7 @@ if (window.IS_STATIC_PAGES) {
 
       return {
         ...row,
-        feeder_limit_a: 100.0,
+        feeder_limit_a: siteLimit,
         effective_feeder_limit_a: effLimit,
         voltage_v: vGrid,
         grid_quality_status: gridQualityStatus,
@@ -254,9 +255,10 @@ if (window.IS_STATIC_PAGES) {
       if (typeof url === "string" && url.startsWith("/api/")) {
         const body = opts.body ? JSON.parse(opts.body) : {};
         if (url === "/api/sites") {
+          const activeId = demoState.activeSiteId || "site1";
           return new Response(JSON.stringify([
-            { site_id: "site1", name: "GitHub Pages Interactive Demo · Istanbul Aydın Univ.", feeder_limit_a: 100, active: true, status: "online" },
-            { site_id: "site2", name: "Engineering Block B Substation", feeder_limit_a: 160, active: false, status: "registered" }
+            { site_id: "site1", name: "GitHub Pages Interactive Demo · Istanbul Aydın Univ.", feeder_limit_a: 100, active: activeId === "site1", status: activeId === "site1" ? "online" : "registered" },
+            { site_id: "site2", name: "Engineering Block B Substation", feeder_limit_a: 160, active: activeId === "site2", status: activeId === "site2" ? "online" : "registered" }
           ]), { status: 200 });
         }
         if (url.startsWith("/api/sessions")) {
@@ -362,9 +364,9 @@ if (window.IS_STATIC_PAGES) {
         if (url.endsWith("/get-config")) { demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: url.split("/")[3], action: "GetConfiguration", payload: { MeterValueSampleInterval: 2, ChargeProfileMaxStackLevel: 3 } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
         if (url.startsWith("/api/evses/bulk")) { const plug = url.includes("action=plug"); demoState.evses.forEach((e) => { if (!plug) archiveSessionIfNeeded(e); e.connected_vehicle = plug; }); addAlert("info", "fleet", `Bulk ${plug ? "plug" : "unplug"} applied to all EVSEs.`); }
         if (url.includes("/availability")) { const id = url.split("/")[3]; const inop = url.toLowerCase().includes("inoperative"); const ev = demoState.evses.find((x) => x.evse_id === id); if (ev) { ev.status = inop ? "offline" : (ev.connected_vehicle ? "charging" : "idle"); if (inop) { ev.current_a = 0; ev.power_kw = 0; } } demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "ChangeAvailability", payload: { type: inop ? "Inoperative" : "Operative" } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
-        if (url === "/api/health") { return new Response(JSON.stringify({ status: "ok", version: "3.11.0", mqtt_connected: false, total_cycles: demoState.tick, active_evses: demoState.evses.filter((e) => e.connected_vehicle).length, active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, feeder_limit_a: 100.0 }), { status: 200 }); }
+        if (url === "/api/health") { return new Response(JSON.stringify({ status: "ok", version: "3.11.0", mqtt_connected: false, total_cycles: demoState.tick, active_evses: demoState.evses.filter((e) => e.connected_vehicle).length, active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, feeder_limit_a: demoState.feederLimitA || 100.0 }), { status: 200 }); }
         if (url === "/api/export/ocpp") { return new Response(JSON.stringify({ version: "3.11.0", count: demoState.ocppLog.length, logs: demoState.ocppLog }), { status: 200 }); }
-        if (url === "/api/export/config") { return new Response(JSON.stringify({ version: "3.11.0", site_id: "istanbul-campus-01", feeder_limit_a: 100.0, allocation_mode: demoState.mode, epdk_co2_factor_kg_per_kwh: 0.42 }), { status: 200 }); }
+        if (url === "/api/export/config") { return new Response(JSON.stringify({ version: "3.11.0", site_id: demoState.activeSiteId || "site1", feeder_limit_a: demoState.feederLimitA || 100.0, allocation_mode: demoState.mode, epdk_co2_factor_kg_per_kwh: 0.42 }), { status: 200 }); }
         if (url === "/api/analytics/efficiency") { const g = Math.max(0.1, demoState.baseLoadA + demoState.evses.reduce((s, e) => s + e.current_a, 0)); return new Response(JSON.stringify({ version: "3.13.0", peak_shaving_kw: Number((demoState.energyKwh * 0.8).toFixed(2)), load_factor_pct: 84.5, solar_share_pct: Number(Math.min(100, (demoState.solarA / g) * 100).toFixed(1)), epdk_peak_savings_pct: 62.2 }), { status: 200 }); }
         if (url === "/api/system/overview") { return new Response(JSON.stringify({ version: "3.19.0", health_status: "ok", active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, epdk_active_tier: "standard", epdk_rate_tl_per_kwh: 3.2, peak_shaving_kw: Number((demoState.energyKwh * 0.8).toFixed(2)), co2_avoided_kg: Number((demoState.energyKwh * 0.42).toFixed(2)) }), { status: 200 }); }
         if (url === "/api/system/endpoints") { return new Response(JSON.stringify({ version: "3.33.0", architecture: "4-Tier IoT (Edge <-> MQTT v5 <-> FastAPI <-> Web UI)", endpoints: ["/api/health", "/api/summary", "/api/system/overview", "/api/system/endpoints", "/api/system/kpis", "/api/system/report", "/api/system/timeline", "/api/tariffs/epdk", "/api/solar/forecast", "/api/datasets", "/api/fleet/profiles", "/api/analytics/efficiency", "/api/audit/verify", "/api/sites", "/api/evse/{evse_id}/ocpp201", "/api/evse/{evse_id}/ocpp201/boot-notification", "/api/evse/{evse_id}/ocpp201/heartbeat", "/api/evse/{evse_id}/ocpp201/status-notification", "/api/evse/{evse_id}/ocpp201/security-event", "/api/evse/{evse_id}/ocpp201/transaction-event", "/api/evse/{evse_id}/ocpp201/get-variables", "/api/evse/{evse_id}/ocpp201/set-variables", "/api/evse/{evse_id}/ocpp201/notify-report", "/api/export/csv", "/api/export/audit", "/api/export/ocpp", "/api/export/config", "/metrics"] }), { status: 200 }); }
@@ -379,7 +381,7 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/schema/migrations") { return new Response(JSON.stringify({ count: 3, migrations: [{ version: 1, name: "001_session_cost_tl" }, { version: 2, name: "002_audit_hash_chain" }, { version: 3, name: "003_sites_registry" }] }), { status: 200 }); }
         if (url === "/api/auth/login") { return new Response(JSON.stringify({ access_token: "demo-jwt-token", token_type: "Bearer", username: (body && body.username) || "demo-admin", role: "admin", expires_in: 3600 }), { status: 200 }); }
         if (url === "/api/auth/me") { return new Response(JSON.stringify({ username: "demo-admin", role: "admin", auth_mode: "demo" }), { status: 200 }); }
-        if (url.includes("/sites/") && url.endsWith("/activate")) { return new Response(JSON.stringify({ status: "activated", active_site_id: url.split("/")[3], feeder_limit_a: 100.0 }), { status: 200 }); }
+        if (url.includes("/sites/") && url.endsWith("/activate")) { const id = url.split("/")[3] === "site2" ? "site2" : "site1"; demoState.activeSiteId = id; demoState.feederLimitA = id === "site2" ? 160.0 : 100.0; addAlert("info", "sites", `Switched active substation to ${id} (${demoState.feederLimitA}A feeder cap).`); return new Response(JSON.stringify({ status: "activated", active_site_id: id, feeder_limit_a: demoState.feederLimitA }), { status: 200 }); }
         if (url.endsWith("/unlock") || url.endsWith("/clear-cache")) { const id = url.split("/")[3]; const act = url.endsWith("/unlock") ? "UnlockConnector" : "ClearCache"; if (act === "UnlockConnector") { const ev = demoState.evses.find((x) => x.evse_id === id); if (ev) { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; } } demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: act, payload: { status: "Accepted" } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
         if (url.endsWith("/ocpp201")) { const id = url.split("/")[3]; const ev = demoState.evses.find((x) => x.evse_id === id) || demoState.evses[0]; return new Response(JSON.stringify({ protocol: "ocpp2.0.1", evse_id: id, chargingStation: { model: "GridBalance-AC32", vendorName: "GridBalance-IoT", firmwareVersion: "v3.32.0" }, variables: { MaxCurrentA: ev.allocated_limit_a, ChargingRateUnit: "A", Phases: ev.phases, AssignedPhase: ev.assigned_phase, V2GEnabled: ev.v2g_enabled, SoCPct: ev.soc_pct, TargetSoCPct: ev.target_soc_pct, ConnectedVehicle: ev.connected_vehicle } }), { status: 200 }); }
         if (url.endsWith("/ocpp201/security-event")) { const id = url.split("/")[3]; const p = { type: "FirmwareUpdated", techInfo: "OCPP 2.0.1 TLS 1.3 security verification" }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "SecurityEventNotification", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); addAlert("info", id, "OCPP 2.0.1 SecurityEvent verified."); }

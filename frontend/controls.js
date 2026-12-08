@@ -180,7 +180,14 @@ async function refreshSiteInfo() {
 
 async function switchActiveSite(siteId) {
   const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/activate`, { method: "POST" });
-  if (res.ok) await refreshSiteInfo();
+  if (res.ok) {
+    const data = await res.json().catch(() => ({}));
+    await refreshSiteInfo();
+    if (typeof showActionToast === "function") {
+      showActionToast(`Substation · ${siteId} (${data.feeder_limit_a || ""} A)`);
+    }
+    if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+  }
 }
 
 function openOperatorLogin() {

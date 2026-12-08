@@ -67,6 +67,16 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("#auth-modal button[type='submit']").click()
             page.wait_for_function("document.getElementById('btn-operator-auth').textContent.includes('admin')", timeout=3000)
 
+            # Verify #site-selector switches to site2 (160A) and back to site1 (100A) in demo mode
+            page.locator("#site-selector").select_option("site2")
+            page.wait_for_function("document.getElementById('site-selector').value === 'site2'", timeout=3000)
+            demo_sites = page.evaluate("async () => (await fetch('/api/sites')).json()")
+            assert any(s["site_id"] == "site2" and s["active"] is True for s in demo_sites)
+            demo_health = page.evaluate("async () => (await fetch('/api/health')).json()")
+            assert demo_health["feeder_limit_a"] == 160.0
+            page.locator("#site-selector").select_option("site1")
+            page.wait_for_function("document.getElementById('site-selector').value === 'site1'", timeout=3000)
+
             # Exercise Overview 24h Time Scrubber & Auto-Play
             page.locator("details.overview-details > summary").click()
             page.locator("button[data-i18n='btn_scrubber_night']").click()
