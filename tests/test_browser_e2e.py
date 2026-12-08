@@ -122,6 +122,13 @@ def test_browser_ui_desktop_and_mobile_smoke():
                     return er.left >= cr.left - 1 && er.right <= cr.right + 1;
                 });
             })""")
+            adv = page.locator("#evse-grid .evse-card").nth(2).locator("details.evse-advanced")
+            adv.locator("summary").click()
+            assert adv.get_attribute("open") is not None
+            page.wait_for_timeout(2300)
+            assert adv.get_attribute("open") is not None
+            adv.locator("summary").click()
+            assert adv.get_attribute("open") is None
             page.locator("button[onclick=\"openOcppConsole('evse-3')\"]").click()
             assert page.locator("#ocpp-evse-select").input_value() == "evse-3"
             page.locator("button[data-i18n='btn_ocpp2_status']").click()
