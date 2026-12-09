@@ -1,4 +1,4 @@
-"""Build a clean, spacious, visual-first COM473 Final Project Report HTML and render it to PDF via Chromium."""
+"""Build a clean, structured COM473 Final Project Report HTML with diagrams, tables, and concise nested bullets."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, Path] | Path, out_pdf: Path) -> Path:
-    """Render a clean, uncluttered A4 Final Project Report PDF."""
+    """Render a clean, well-explained A4 Final Project Report PDF."""
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     html_path = out_pdf.with_suffix(".html")
 
@@ -54,7 +54,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
         else ""
     )
     sec_lwt_html = (
-        f'<div class="two-col" style="margin-top:14px;">'
+        f'<div class="two-col" style="margin-top:10px;">'
         f'<div class="fig" style="margin:0;"><img src="{sec_uri}" alt="MQTT Broker TLS 1.3 and ACL" /><div class="fig-cap">Figure 2a: Mosquitto TLS 1.3 &amp; per-device ACL isolation.</div></div>'
         f'<div class="fig" style="margin:0;"><img src="{lwt_uri}" alt="6-Second LWT Fail-Safe" /><div class="fig-cap">Figure 2b: 6-second heartbeat &amp; LWT fail-safe recovery.</div></div>'
         f"</div>"
@@ -70,7 +70,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 <style>
   @page {{
     size: A4;
-    margin: 18mm 18mm 20mm 18mm;
+    margin: 16mm 17mm 18mm 17mm;
     @bottom-left {{ content: "COM473 Capstone Project · Istanbul Aydin University"; font-size: 8.5pt; color: #64748b; font-family: "Plus Jakarta Sans", Arial, sans-serif; }}
     @bottom-right {{ content: "Page " counter(page) " of " counter(pages); font-size: 8.5pt; color: #64748b; font-family: "Plus Jakarta Sans", Arial, sans-serif; }}
   }}
@@ -80,7 +80,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
     @bottom-right {{ content: none; }}
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  body {{ font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif; color: #1e293b; line-height: 1.55; font-size: 9.6pt; }}
+  body {{ font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif; color: #1e293b; line-height: 1.5; font-size: 9.4pt; }}
 
   /* Cover */
   .cover {{
@@ -105,48 +105,54 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
   .cover-meta h4 {{ font-size: 8.2pt; text-transform: uppercase; letter-spacing: 0.06em; color: #5eead4; margin-bottom: 5px; }}
   .cover-meta p {{ color: #f1f5f9; margin-bottom: 2.5px; text-align: left; }}
 
-  /* Clean Editorial Typography & Layout */
-  .sec-head {{ display: flex; align-items: baseline; gap: 10px; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 6px; margin: 0 0 12px 0; page-break-after: avoid; }}
+  /* Clean Editorial Typography & Nested Lists */
+  .sec-head {{ display: flex; align-items: baseline; gap: 10px; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 5px; margin: 0 0 10px 0; page-break-after: avoid; }}
   .sec-num {{ font-size: 11pt; font-weight: 800; color: #0d9488; font-family: "JetBrains Mono", monospace; }}
-  h2 {{ font-size: 14pt; font-weight: 800; color: #0f172a; letter-spacing: -0.01em; }}
-  h3 {{ font-size: 10.5pt; font-weight: 700; color: #0f172a; margin: 14px 0 6px 0; page-break-after: avoid; }}
-  p.lead {{ font-size: 9.6pt; color: #475569; margin-bottom: 12px; }}
-  code {{ font-family: "JetBrains Mono", monospace; font-size: 8.4pt; color: #0f766e; font-weight: 600; }}
+  h2 {{ font-size: 13.6pt; font-weight: 800; color: #0f172a; letter-spacing: -0.01em; }}
+  h3 {{ font-size: 10.2pt; font-weight: 700; color: #0f172a; margin: 10px 0 5px 0; page-break-after: avoid; }}
+  p.lead {{ font-size: 9.4pt; color: #475569; margin-bottom: 9px; }}
+  code {{ font-family: "JetBrains Mono", monospace; font-size: 8.2pt; color: #0f766e; font-weight: 600; }}
 
-  .strip-3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 10px 0 14px 0; page-break-inside: avoid; }}
-  .stat-card {{ background: #f8fafc; border: 1px solid #e2e8f0; border-top: 3px solid #cbd5e1; border-radius: 8px; padding: 11px 12px; }}
+  ul.bullets {{ margin: 5px 0 10px 16px; }}
+  ul.bullets > li {{ margin-bottom: 5px; color: #1e293b; }}
+  ul.bullets ul {{ margin: 2px 0 4px 16px; list-style-type: circle; }}
+  ul.bullets ul li {{ margin-bottom: 2px; font-size: 8.9pt; color: #475569; }}
+
+  .strip-3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 11px 0; page-break-inside: avoid; }}
+  .stat-card {{ background: #f8fafc; border: 1px solid #e2e8f0; border-top: 3px solid #cbd5e1; border-radius: 8px; padding: 9px 11px; }}
   .stat-card.bad {{ border-top-color: #dc2626; }}
   .stat-card.warn {{ border-top-color: #d97706; }}
   .stat-card.good {{ border-top-color: #0d9488; background: #f0fdfa; border-color: #ccfbf1; border-top-color: #0d9488; }}
-  .stat-card .lbl {{ font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; }}
-  .stat-card .val {{ font-size: 15pt; font-weight: 800; color: #0f172a; margin: 3px 0; }}
+  .stat-card .lbl {{ font-size: 7.8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; }}
+  .stat-card .val {{ font-size: 14.5pt; font-weight: 800; color: #0f172a; margin: 2px 0; }}
   .stat-card.bad .val {{ color: #dc2626; }}
   .stat-card.warn .val {{ color: #b45309; }}
   .stat-card.good .val {{ color: #0d9488; }}
-  .stat-card .desc {{ font-size: 8.3pt; color: #475569; line-height: 1.4; }}
+  .stat-card .desc {{ font-size: 8.1pt; color: #475569; line-height: 1.35; }}
 
-  .tou-bar {{ display: grid; grid-template-columns: repeat(3, 1fr); background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin: 12px 0; page-break-inside: avoid; }}
-  .tou-cell {{ padding: 9px 12px; border-right: 1px solid #e2e8f0; }}
+  .tou-bar {{ display: grid; grid-template-columns: repeat(3, 1fr); background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin: 8px 0; page-break-inside: avoid; }}
+  .tou-cell {{ padding: 8px 11px; border-right: 1px solid #e2e8f0; }}
   .tou-cell:last-child {{ border-right: none; }}
-  .tou-cell .t-name {{ font-size: 8pt; font-weight: 700; color: #64748b; text-transform: uppercase; }}
-  .tou-cell .t-price {{ font-size: 12pt; font-weight: 800; color: #0f172a; margin: 2px 0; }}
-  .tou-cell .t-note {{ font-size: 8pt; color: #475569; }}
+  .tou-cell .t-name {{ font-size: 7.8pt; font-weight: 700; color: #64748b; text-transform: uppercase; }}
+  .tou-cell .t-price {{ font-size: 11.5pt; font-weight: 800; color: #0f172a; margin: 1px 0; }}
+  .tou-cell .t-note {{ font-size: 7.9pt; color: #475569; }}
 
-  .eq-box {{ background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3.5px solid #0d9488; padding: 10px 14px; margin: 10px 0 14px 0; border-radius: 0 8px 8px 0; font-family: "JetBrains Mono", monospace; font-size: 8.6pt; color: #0f172a; line-height: 1.65; }}
+  .eq-box {{ background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3.5px solid #0d9488; padding: 8px 12px; margin: 8px 0 10px 0; border-radius: 0 8px 8px 0; font-family: "JetBrains Mono", monospace; font-size: 8.4pt; color: #0f172a; line-height: 1.58; }}
 
   .pwm-bar {{ display: inline-block; height: 8px; background: #0d9488; border-radius: 4px; vertical-align: middle; margin-right: 8px; }}
   .pwm-bar.pause {{ background: #dc2626; }}
 
-  table {{ width: 100%; border-collapse: collapse; margin: 8px 0 14px 0; font-size: 8.6pt; page-break-inside: avoid; }}
-  th {{ background: #0f172a; color: #ffffff; text-align: left; padding: 7px 9px; font-weight: 700; font-size: 8.3pt; }}
-  td {{ border-bottom: 1px solid #e2e8f0; padding: 6.5px 9px; vertical-align: top; }}
+  table {{ width: 100%; border-collapse: collapse; margin: 6px 0 11px 0; font-size: 8.4pt; page-break-inside: avoid; }}
+  th {{ background: #0f172a; color: #ffffff; text-align: left; padding: 6px 8px; font-weight: 700; font-size: 8.1pt; }}
+  td {{ border-bottom: 1px solid #e2e8f0; padding: 5.5px 8px; vertical-align: top; }}
   tr:nth-child(even) td {{ background: #f8fafc; }}
   .pass {{ color: #0d9488; font-weight: 800; }}
 
-  .fig {{ margin: 10px 0 14px 0; text-align: center; page-break-inside: avoid; }}
+  .fig {{ margin: 8px 0 10px 0; text-align: center; page-break-inside: avoid; }}
   .fig img {{ max-width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; }}
-  .fig-cap {{ font-size: 8.2pt; color: #64748b; margin-top: 5px; font-style: italic; }}
-  .two-col {{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; page-break-inside: avoid; }}
+  .fig.compact img {{ max-height: 215px; width: auto; }}
+  .fig-cap {{ font-size: 8pt; color: #64748b; margin-top: 4px; font-style: italic; }}
+  .two-col {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; page-break-inside: avoid; }}
   .page-break {{ page-break-before: always; }}
 </style>
 </head>
@@ -194,23 +200,36 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 
 <!-- PAGE 2: PROBLEM & KPI TARGETS -->
 <div class="sec-head"><span class="sec-num">01</span><h2>Problem Statement &amp; Engineering Targets</h2></div>
-<p class="lead">Standard EV chargers draw full current without knowing building load. GridBalance-IoT prevents 100 A main breaker trips purely in software on a 2-second closed loop.</p>
+<p class="lead">Standard EV chargers draw fixed rated current without checking building load, causing breaker trips during peak hours and wasted capacity overnight.</p>
+
+<ul class="bullets">
+  <li><strong>Feeder Overload Risk:</strong> Three 32 A Mode 3 chargers pull 96 A. Added to a normal 45–60 A daytime building load, feeder current hits 141–156 A and trips a 100 A main breaker.
+    <ul>
+      <li><em>Our fix:</em> Software-only 2-second closed-loop throttling keeps total current at &le; 99.0 A without transformer upgrades.</li>
+    </ul>
+  </li>
+  <li><strong>Static Limits &amp; Peak Tariffs:</strong> Hard-capping chargers at 10 A wastes up to 60 A overnight, while unscheduled daytime charging triggers high EPDK peak bills (4.90 TL/kWh).
+    <ul>
+      <li><em>Our fix:</em> Dynamic off-peak replenishment (1.85 TL/kWh) paired with daytime Solar PV and BESS offsets.</li>
+    </ul>
+  </li>
+</ul>
 
 <div class="strip-3">
   <div class="stat-card bad">
     <div class="lbl">Unmanaged (3 &times; 32 A EVs)</div>
     <div class="val">141–156 A</div>
-    <div class="desc">Daytime base load (45–60 A) + 3 EVs trips the 100 A feeder breaker.</div>
+    <div class="desc">Trips 100 A main breaker during daytime load.</div>
   </div>
   <div class="stat-card warn">
     <div class="lbl">Static 10 A Night Cap</div>
     <div class="val">60 A Wasted</div>
-    <div class="desc">Fixed throttling avoids daytime trips but leaves night capacity idle.</div>
+    <div class="desc">Leaves overnight spare capacity unused.</div>
   </div>
   <div class="stat-card good">
     <div class="lbl">GridBalance-IoT (2s Loop)</div>
     <div class="val">&le; 99.0 A Safe</div>
-    <div class="desc">Dynamic L1/L2/L3 allocation with 1.0 A safety margin and 0 trips.</div>
+    <div class="desc">Per-phase control with 1.0 A safety margin.</div>
   </div>
 </div>
 
@@ -225,20 +244,19 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
   </tbody>
 </table>
 
-<h3>Turkish Electricity Tariff &amp; Carbon Context (EPDK 3-Time ToU &amp; TEİAŞ)</h3>
 <div class="tou-bar">
   <div class="tou-cell">
-    <div class="t-name">Off-Peak · 22:00–06:00</div>
+    <div class="t-name">EPDK Off-Peak · 22:00–06:00</div>
     <div class="t-price">1.85 TL / kWh</div>
     <div class="t-note">62.2% cheaper than peak; full 32 A charging</div>
   </div>
   <div class="tou-cell">
-    <div class="t-name">Standard · 06:00–17:00</div>
+    <div class="t-name">EPDK Standard · 06:00–17:00</div>
     <div class="t-price">3.20 TL / kWh</div>
     <div class="t-note">Midday Solar PV offsets building base load</div>
   </div>
   <div class="tou-cell">
-    <div class="t-name">Peak · 17:00–22:00</div>
+    <div class="t-name">EPDK Peak · 17:00–22:00</div>
     <div class="t-price">4.90 TL / kWh</div>
     <div class="t-note">Auto-BESS peak shaving &middot; 0.42 kg CO₂/kWh</div>
   </div>
@@ -248,20 +266,35 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 
 <!-- PAGE 3: ARCHITECTURE -->
 <div class="sec-head"><span class="sec-num">02</span><h2>Physical &amp; Protocol System Architecture</h2></div>
-<p class="lead">Decoupled 4-tier loop connecting physical field hardware, TLS-secured MQTT v5 messaging, the FastAPI control core, and the live operator console.</p>
+<p class="lead">A decoupled 4-tier architecture links physical meters and chargers to the FastAPI control core and web cockpit over encrypted MQTT v5 and OCPP WebSockets.</p>
 
 <div class="fig">
   <img src="{proto_uri}" alt="Physical Hardware and Protocol Flow Diagram" />
   <div class="fig-cap">Figure 1: Physical field hardware &amp; end-to-end protocol flow (Modbus TCP FC 0x04, MQTT v5 TLS/ACL/LWT, OCPP 1.6J/2.0.1 WS, and WebSocket /ws).</div>
 </div>
 
+<ul class="bullets">
+  <li><strong>Sensing &amp; Control Cycle (2s Cadence):</strong>
+    <ul>
+      <li><code>edge_hw/modbus_meter.py</code> polls 3-phase building currents (L1/L2/L3) via Modbus TCP (<code>FC 0x04</code>) and publishes telemetry to Mosquitto.</li>
+      <li><code>backend/load_balancer.py</code> computes safe per-charger limits and dispatches them via MQTT v5 or <code>/ocpp/{{evse_id}}</code> WebSockets.</li>
+    </ul>
+  </li>
+  <li><strong>Hardware Pilot &amp; Live UI:</strong>
+    <ul>
+      <li><code>edge_hw/esp32_cp_pwm.ino</code> converts allocated Amps to a <code>1 kHz</code> IEC 61851-1 PWM signal on GPIO 18.</li>
+      <li>The 3-view Web Console receives live updates over <code>/ws</code> (or runs standalone via <code>demo-sim.js</code> on GitHub Pages).</li>
+    </ul>
+  </li>
+</ul>
+
 <table>
-  <thead><tr><th>Tier</th><th>Components &amp; Files</th><th>Key Responsibilities</th></tr></thead>
+  <thead><tr><th>Tier</th><th>Modules</th><th>Core Responsibilities</th></tr></thead>
   <tbody>
-    <tr><td><strong>Tier 1 · Edge &amp; HIL</strong></td><td><code>simulators/</code>, <code>edge_hw/</code></td><td>3P Modbus TCP smart meter (FC 0x04), 4 EVSE agents (6–32 A, BMS taper, V2G), ESP32 1 kHz PWM node</td></tr>
-    <tr><td><strong>Tier 2 · Broker</strong></td><td><code>infra/mosquitto/</code></td><td>Mosquitto MQTT v5 with TLS 1.3, per-device topic ACLs, QoS 1, and 4s keepalive LWT (&lt; 0.5 s release)</td></tr>
-    <tr><td><strong>Tier 3 · Core &amp; DB</strong></td><td><code>backend/</code></td><td>2s Autopilot (water-filling, Auto-Thermal, Auto-BESS), SQLite/TimescaleDB + SHA-256 chain, OCPP / ISO 15118</td></tr>
-    <tr><td><strong>Tier 4 · Console</strong></td><td><code>frontend/</code>, <code>infra/</code></td><td>3-view UI (Overview, Chargers, Audit), site1/site2 switch, GitHub Pages demo, Prometheus &amp; Grafana</td></tr>
+    <tr><td><strong>Tier 1 · Edge &amp; HIL</strong></td><td><code>simulators/</code>, <code>edge_hw/</code></td><td>Modbus TCP meter, 4 EVSE agents (6–32 A, BMS CC/CV taper, V2G), ESP32 1 kHz PWM</td></tr>
+    <tr><td><strong>Tier 2 · Broker</strong></td><td><code>infra/mosquitto/</code></td><td>Mosquitto MQTT v5 with TLS 1.3, per-device ACLs, QoS 1, and 4s LWT fault detection</td></tr>
+    <tr><td><strong>Tier 3 · Core &amp; DB</strong></td><td><code>backend/</code></td><td>2s Autopilot, 5m/15m forecaster, SQLite/TimescaleDB + SHA-256 chain, OCPP / ISO 15118</td></tr>
+    <tr><td><strong>Tier 4 · Console</strong></td><td><code>frontend/</code>, <code>infra/</code></td><td>3-view UI, site1/site2 switch, 13-EV catalog, GitHub Pages demo, Prometheus &amp; Grafana</td></tr>
   </tbody>
 </table>
 
@@ -269,25 +302,40 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 
 <!-- PAGE 4: CONTROL LOGIC & PWM -->
 <div class="sec-head"><span class="sec-num">03</span><h2>Control Logic, Autopilot &amp; IEC 61851-1 PWM</h2></div>
-<p class="lead">Every 2 seconds, the Autopilot computes safe per-phase budgets while respecting transformer temperature, grid voltage, and the 6 A minimum pilot floor.</p>
+<p class="lead">The control loop adapts charging limits dynamically to transformer heat, voltage sags, renewable generation, and vehicle battery state.</p>
 
 <div class="strip-3">
   <div class="stat-card">
     <div class="lbl">1 · Auto-Thermal Guard</div>
     <div class="val">&gt; 65 °C Derate</div>
-    <div class="desc">Steps down effective feeder capacity above 65 °C or &lt; 380 V sag (min 60 A).</div>
+    <div class="desc">Scales down capacity above 65 °C or &lt; 380 V sag.</div>
   </div>
   <div class="stat-card">
     <div class="lbl">2 · DER Offset First</div>
     <div class="val">PV + BESS + V2G</div>
-    <div class="desc">Solar PV, BESS (&le; 20 A) and V2G (&le; 16 A) subtract from base load before EV split.</div>
+    <div class="desc">Subtracts Solar PV, BESS (&le;20 A), and V2G (&le;16 A).</div>
   </div>
   <div class="stat-card good">
     <div class="lbl">3 · 6 A Floor &amp; Split</div>
     <div class="val">Equal / SoC-Prio</div>
-    <div class="desc">Pauses highest-SoC EV (0 A) below 6 A to stop relay chatter; water-fills the rest.</div>
+    <div class="desc">Pauses highest-SoC EV below 6 A; water-fills rest.</div>
   </div>
 </div>
+
+<ul class="bullets">
+  <li><strong>Transformer &amp; Margin Protection:</strong>
+    <ul>
+      <li>Subtracts a fixed <code>1.0 A</code> safety margin from effective feeder capacity (keeping total load &le; <code>99.0 A</code> on <code>site1</code>).</li>
+      <li>Auto-BESS stores midday Solar PV surplus and discharges up to <code>20.0 A</code> during evening congestion or 4.90 TL/kWh peaks.</li>
+    </ul>
+  </li>
+  <li><strong>IEC 61851-1 6 A Minimum Floor:</strong>
+    <ul>
+      <li>If splitting headroom drops a charger below <code>6.0 A</code>, the highest-SoC EV enters <code>paused_by_lb</code> (0 A) to avoid relay chatter.</li>
+      <li>Remaining active EVs share capacity via progressive water-filling using <code>Equal</code> or <code>SoC-Priority</code> weights.</li>
+    </ul>
+  </li>
+</ul>
 
 <div class="eq-box">
   I_therm = max(60.0, I_nom - max(0.0, T_tx - 65.0)) &nbsp;&nbsp;|&nbsp;&nbsp; I_eff = max(60.0, I_therm * (V_grid / 400.0)) if V_grid &lt; 380 else I_therm<br/>
@@ -309,13 +357,28 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 
 <!-- PAGE 5: SECURITY & FAIL-SAFE -->
 <div class="sec-head"><span class="sec-num">04</span><h2>Security, Protocols &amp; Offline Fail-Safe</h2></div>
-<p class="lead">Defense-in-depth across MQTT transport, REST/WebSocket authentication, tamper-evident audit logs, and offline charger capacity release.</p>
+<p class="lead">Every layer enforces authentication, topic isolation, and deterministic fail-safe behavior if a charger loses network connectivity.</p>
+
+<ul class="bullets">
+  <li><strong>Transport &amp; API Hardening:</strong>
+    <ul>
+      <li><strong>Mosquitto ACLs:</strong> Each EVSE can publish only to its own <code>evse/&lt;id&gt;/telemetry</code> topic; spoofed <code>/command</code> publishes are blocked.</li>
+      <li><strong>RBAC &amp; Audit Integrity:</strong> HS256 Bearer tokens (<code>viewer</code>, <code>operator</code>, <code>admin</code>), 429 rate limiting, and SHA-256 hash-chained audit logs.</li>
+    </ul>
+  </li>
+  <li><strong>Dual Offline Fail-Safe (&lt; 0.5 s LWT):</strong>
+    <ul>
+      <li>On disconnect, Mosquitto LWT notifies the Control Core in <code>&lt; 0.5 s</code> to release the charger's 32 A reservation to active EVs.</li>
+      <li>Simultaneously, the offline charger's local watchdog clamps its PWM output to the safe <code>6 A</code> IEC floor.</li>
+    </ul>
+  </li>
+</ul>
 
 <table>
   <thead><tr><th>Layer / Standard</th><th>Implemented Controls</th><th>Verification Evidence</th></tr></thead>
   <tbody>
     <tr><td><strong>MQTT v5 Security</strong></td><td>TLS 1.3 + username/password ACL rules isolating telemetry vs. read-only command topics</td><td>Live Docker Mosquitto spoof block test</td></tr>
-    <tr><td><strong>API RBAC &amp; Rate Limit</strong></td><td>HS256 Bearer tokens (viewer, operator, admin), X-API-Key, WS token check, 429 limiter</td><td><code>test_rbac_bearer_login_and_site_activation</code></td></tr>
+    <tr><td><strong>API RBAC &amp; Rate Limit</strong></td><td>HS256 Bearer tokens, constant-time X-API-Key, WS token check, sliding-window 429 limiter</td><td><code>test_rbac_bearer_login_and_site_activation</code></td></tr>
     <tr><td><strong>Audit Hash Chain</strong></td><td>SHA-256 chained <code>audit_alerts</code> log with X-Operator tracking &amp; <code>/api/audit/verify</code></td><td>SQLite row tampering detection test</td></tr>
     <tr><td><strong>OCPP &amp; ISO 15118</strong></td><td>SetChargingProfile, BootNotification, SecurityEvent, Get/SetVariables, SignCertificate</td><td>WS &amp; REST protocol test suite</td></tr>
     <tr><td><strong>Field Edge Drivers</strong></td><td>Modbus TCP FC 0x04 smart meter bridge &amp; ESP32 C++ LEDC 1 kHz PWM firmware</td><td>Local TCP Modbus server + g++ C++17 check</td></tr>
@@ -327,9 +390,18 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 
 <!-- PAGE 6: TEST RESULTS & STRESS TABLE -->
 <div class="sec-head"><span class="sec-num">05</span><h2>Automated Verification &amp; Stress Benchmark</h2></div>
-<p class="lead">Verified after final edits via ruff, mypy, and Playwright-enabled pytest ({total_tests} / {total_tests} passing, 0 skipped).</p>
+<p class="lead">All {total_tests} automated tests, static type/lint checks, and Playwright browser E2E checks pass after final edits with zero skipped cases.</p>
 
 {test_fig_html}
+
+<ul class="bullets">
+  <li><strong>Verification Pipeline:</strong> <code>ruff</code>, <code>mypy</code>, and <code>GRIDBALANCE_BROWSER_E2E=1 pytest</code> confirm <code>{total_tests} / {total_tests}</code> passing tests.
+    <ul>
+      <li><em>Scale SLA:</em> 50 consecutive cycles across 100 mixed 1P/3P EVSEs complete in <code>&lt; 50 ms</code> per cycle (vs. 2,000 ms limit).</li>
+      <li><em>Browser E2E:</em> Verifies 1920&times;1080 desktop, 390&times;844 mobile, <code>site2</code> (160 A) switching, and persistent <code>Advanced Controls</code>.</li>
+    </ul>
+  </li>
+</ul>
 
 <table>
   <thead><tr><th>Test Group</th><th>Scope Covered</th><th>Count</th><th>Status</th></tr></thead>
@@ -355,15 +427,20 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 <div class="sec-head"><span class="sec-num">06</span><h2>Measured Stress Curve &amp; Real Kaggle Replay</h2></div>
 <p class="lead">Reproducible 60-second surge clamping alongside 24-hour diurnal load and Solar PV curves ingested from three public Kaggle datasets.</p>
 
-<div class="fig">
+<div class="fig compact">
   <img src="{stress_uri}" alt="60-Second Stress Test Chart" />
   <div class="fig-cap">Figure 4: 60-second stress trajectory keeping total feeder current &le; 99.0 A across 141 A and 156 A unmanaged peaks.</div>
 </div>
 
-<div class="fig">
+<div class="fig compact">
   <img src="{kaggle_uri}" alt="Real Kaggle 24h Aggregate Profiles" />
   <div class="fig-cap">Figure 5: Kaggle 24-hour load &amp; Solar PV offset profiles replayed with EPDK Peak Tariff windows (17:00–22:00).</div>
 </div>
+
+<ul class="bullets">
+  <li><strong>Surge Clamping:</strong> Unmanaged 141 A and 156 A fault spikes are clamped to <code>99.0 A</code> within one cycle (<code>0.0%</code> exceedance).</li>
+  <li><strong>Real Data Replay:</strong> Ingested Kaggle curves verify midday Solar PV headroom expansion and 17:00–22:00 peak tariff shaving.</li>
+</ul>
 
 <table>
   <thead><tr><th>Kaggle Dataset</th><th>Raw Scale</th><th>Role in GridBalance-IoT</th></tr></thead>
@@ -378,9 +455,19 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 
 <!-- PAGE 8: WEB CONSOLE & STANDARDS -->
 <div class="sec-head"><span class="sec-num">07</span><h2>3-View CPO Web Console &amp; Standards</h2></div>
-<p class="lead">Responsive Nordic-Slate cockpit supporting live substation switching (site1 100 A / site2 160 A), a 13-EV catalog, persistent Advanced Controls, and static GitHub Pages demo mode.</p>
+<p class="lead">The Nordic-Slate Light SCADA cockpit runs identically against the live FastAPI backend and in zero-install GitHub Pages demo mode.</p>
 
-<div class="fig">
+<ul class="bullets">
+  <li><strong>Overview &amp; Topology:</strong> Displays the 100 A / 160 A radial gauge, 0–95 A Base Load slider, 24h Time Scrubber, and 3 quick-navigate portal cards.</li>
+  <li><strong>Chargers &amp; Audit:</strong>
+    <ul>
+      <li><em>Chargers &amp; Control:</em> Live <code>site1</code> / <code>site2</code> switch, 13-EV catalog + custom kWh modal, persistent <code>Advanced Controls</code>, and 3-phase split charts.</li>
+      <li><em>Audit &amp; Sessions:</em> Session billing/CO₂ ledger, Financial Savings charts, clickable OCPP 1.6J/2.0.1 console, and SHA-256 verification feed.</li>
+    </ul>
+  </li>
+</ul>
+
+<div class="fig compact">
   <img src="{ui_overview_uri}" alt="Overview Cockpit View" />
   <div class="fig-cap">Figure 6a: Overview Cockpit — Feeder Gauge, Flow Topology, 24h Scrubber &amp; Quick-Navigate Portal Cards.</div>
 </div>
