@@ -26,6 +26,13 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
         ui_overview_uri = ui_chargers_uri = ui_audit_uri = ui_screenshots.resolve().as_uri()
     sec_uri = assets["sec_acl"].resolve().as_uri() if "sec_acl" in assets else ""
     lwt_uri = assets["lwt_failsafe"].resolve().as_uri() if "lwt_failsafe" in assets else ""
+    cover_bg_path = Path(__file__).resolve().parent / "assets" / "cover_ev_bg.jpg"
+    cover_bg_css = (
+        f"linear-gradient(175deg, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.58) 48%, rgba(15,23,42,0.90) 100%), "
+        f"url('{cover_bg_path.resolve().as_uri()}') center bottom / cover no-repeat"
+        if cover_bg_path.exists()
+        else "linear-gradient(155deg, #0f172a 0%, #0f2942 55%, #0d4b5e 100%)"
+    )
 
     from scripts.submission_stats import CATEGORIES, category_counts
 
@@ -76,26 +83,26 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{ font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif; color: #0f172a; line-height: 1.46; font-size: 9.5pt; }}
   .cover {{
-    width: 210mm; min-height: 297mm; padding: 26mm 22mm;
-    background: linear-gradient(155deg, #0f172a 0%, #0f2942 55%, #0d4b5e 100%);
+    width: 210mm; min-height: 297mm; padding: 24mm 22mm;
+    background: {cover_bg_css};
     color: #f8fafc; display: flex; flex-direction: column; justify-content: space-between;
     page-break-after: always;
   }}
-  .cover-top {{ display: flex; align-items: center; gap: 14px; border-bottom: 1px solid rgba(255,255,255,0.16); padding-bottom: 14px; }}
-  .cover-top img {{ width: 52px; height: 52px; border-radius: 12px; }}
+  .cover-top {{ display: flex; align-items: center; gap: 14px; border-bottom: 1px solid rgba(255,255,255,0.18); padding-bottom: 14px; }}
+  .cover-top img {{ width: 50px; height: 50px; border-radius: 12px; }}
   .cover-top .uni {{ font-size: 10.5pt; font-weight: 700; letter-spacing: 0.04em; color: #5eead4; text-transform: uppercase; }}
-  .cover-top .dept {{ font-size: 9.5pt; color: #cbd5e1; margin-top: 2px; }}
-  .cover-hero {{ margin: 18mm 0 12mm 0; }}
-  .cover-tag {{ display: inline-block; padding: 5px 12px; border-radius: 999px; background: rgba(20,184,166,0.18); border: 1px solid rgba(94,234,212,0.4); color: #5eead4; font-size: 9pt; font-weight: 700; margin-bottom: 14px; }}
-  .cover h1 {{ font-size: 27pt; line-height: 1.18; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px; }}
-  .cover-sub {{ font-size: 11.2pt; color: #cbd5e1; max-width: 155mm; line-height: 1.48; }}
-  .cover-metrics {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16mm; }}
-  .cm-card {{ background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 11px 12px; }}
+  .cover-top .dept {{ font-size: 9.2pt; color: #cbd5e1; margin-top: 2px; }}
+  .cover-hero {{ margin: 14mm 0 10mm 0; }}
+  .cover-tag {{ display: inline-block; padding: 5px 12px; border-radius: 999px; background: rgba(15,23,42,0.72); border: 1px solid rgba(94,234,212,0.5); color: #5eead4; font-size: 8.8pt; font-weight: 700; margin-bottom: 12px; }}
+  .cover h1 {{ font-size: 27pt; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px; text-shadow: 0 2px 12px rgba(0,0,0,0.45); }}
+  .cover-sub {{ font-size: 11pt; color: #e2e8f0; max-width: 155mm; line-height: 1.4; font-weight: 500; }}
+  .cover-metrics {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12mm; }}
+  .cm-card {{ background: rgba(15,23,42,0.72); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 11px 12px; backdrop-filter: blur(6px); }}
   .cm-val {{ font-size: 16pt; font-weight: 800; color: #5eead4; display: block; }}
-  .cm-lbl {{ font-size: 8pt; color: #cbd5e1; margin-top: 2px; display: block; }}
-  .cover-meta {{ border-top: 1px solid rgba(255,255,255,0.16); padding-top: 14px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; font-size: 9.5pt; }}
-  .cover-meta h4 {{ font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.06em; color: #5eead4; margin-bottom: 6px; }}
-  .cover-meta p {{ color: #e2e8f0; margin-bottom: 3px; text-align: left; }}
+  .cm-lbl {{ font-size: 8pt; color: #e2e8f0; margin-top: 2px; display: block; }}
+  .cover-meta {{ border-top: 1px solid rgba(255,255,255,0.18); padding-top: 12px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; font-size: 9.2pt; background: rgba(15,23,42,0.48); border-radius: 10px; padding: 12px 14px; }}
+  .cover-meta h4 {{ font-size: 8.2pt; text-transform: uppercase; letter-spacing: 0.06em; color: #5eead4; margin-bottom: 5px; }}
+  .cover-meta p {{ color: #f1f5f9; margin-bottom: 2.5px; text-align: left; }}
 
   h2 {{ font-size: 13pt; font-weight: 800; color: #0f172a; border-bottom: 2px solid #0d9488; padding-bottom: 3px; margin: 11px 0 7px 0; page-break-after: avoid; }}
   h3 {{ font-size: 10.4pt; font-weight: 700; color: #0369a1; margin: 8px 0 4px 0; page-break-after: avoid; }}
@@ -145,7 +152,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
     <span class="cover-tag">FINAL PROJECT REPORT · RELEASE v3.43.3</span>
     <h1>GridBalance-IoT:<br/>Closed-Loop Smart EV Charging Load Balancing System</h1>
     <p class="cover-sub">
-      2-second EV load management over Modbus TCP, MQTT v5, OCPP 1.6J / 2.0.1, ISO 15118, and IEC 61851-1 — featuring closed-loop Autopilot, multi-substation support (100 A / 160 A), real Kaggle telemetry replay, and a 3-view operator console.
+      2s Closed-Loop EV Load Management &middot; Modbus TCP &middot; MQTT v5 &middot; OCPP 1.6J / 2.0.1 &middot; ISO 15118
     </p>
     <div class="cover-metrics">
       <div class="cm-card"><span class="cm-val">0.0%</span><span class="cm-lbl">Breaker Exceedance (&le; 99 A)</span></div>
@@ -157,10 +164,10 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 
   <div class="cover-meta">
     <div>
-      <h4>Project Team &amp; Responsibilities</h4>
-      <p><strong>Berat Erol Çelik</strong> (@BerattCelikk) — Group Leader; Architecture, Autopilot Engine &amp; Control Core</p>
-      <p><strong>Umut Odabaş</strong> (@Umutodabass) — Virtual Edge Simulators, MQTT v5 Broker &amp; OCPP Mapping</p>
-      <p><strong>Elif Yaren Evin</strong> (@yarenn-code) — 3-View CPO Web Console, Live Charts &amp; Alert UX</p>
+      <h4>Project Team</h4>
+      <p><strong>Berat Erol Çelik</strong> (@BerattCelikk) — Team Lead &amp; Control Core</p>
+      <p><strong>Umut Odabaş</strong> (@Umutodabass) — Edge Simulators, MQTT &amp; OCPP</p>
+      <p><strong>Elif Yaren Evin</strong> (@yarenn-code) — 3-View Web Console &amp; UX</p>
     </div>
     <div>
       <h4>Deliverable &amp; Repository Metadata</h4>
