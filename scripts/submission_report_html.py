@@ -13,7 +13,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
     html_path = out_pdf.with_suffix(".html")
 
     logo_uri = assets["logo"].resolve().as_uri()
-    arch_uri = assets["arch"].resolve().as_uri()
+    arch_uri = (assets.get("protocol_arch") or assets["arch"]).resolve().as_uri()
     stress_uri = assets["stress"].resolve().as_uri()
     kaggle_uri = assets["kaggle"].resolve().as_uri()
     test_results_uri = assets["test_results"].resolve().as_uri() if "test_results" in assets else ""
