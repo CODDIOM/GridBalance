@@ -32,6 +32,13 @@
       "source": "anthropics/skills",
       "sourceType": "github"
     },
+    "grafana-oss": {
+      "commit": "8fb72a527961f05e708f53d2a0500709e12d7970",
+      "computedHash": "1f7d5cd7960686d534407584293df4e71de010a626d3be60b6b5df975f558897",
+      "skillPath": "skills/grafana-core/grafana-oss/SKILL.md",
+      "source": "grafana/skills",
+      "sourceType": "github"
+    },
     "pdf": {
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
       "computedHash": "c9c58ce1e1c334d4beb50dfe97aee27aee1d074aed17b3aa1df03b8982028200",
@@ -54,6 +61,20 @@
       "installMode": "copy",
       "skillPath": "skills/pptx/SKILL.md",
       "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "promql": {
+      "commit": "8fb72a527961f05e708f53d2a0500709e12d7970",
+      "computedHash": "cd2734ebf460270c3c0b17abe568f7283f77e2336c3ffc5687ccb7dcc1de08e1",
+      "skillPath": "skills/grafana-core/promql/SKILL.md",
+      "source": "grafana/skills",
+      "sourceType": "github"
+    },
+    "pydantic": {
+      "commit": "06d0f39341721a983bd6ac931e3629d2006ed70d",
+      "computedHash": "434540e43897b5ad8db567d7a77bd71ec0522e10134aaa23941050ca7ff7e1e7",
+      "skillPath": "skills/pydantic/SKILL.md",
+      "source": "pydantic/skills",
       "sourceType": "github"
     },
     "pytest-coverage": {
