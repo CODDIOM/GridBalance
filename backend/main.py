@@ -21,12 +21,14 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.backup import scheduled_backup, upload_backup
 from backend.control_core import ControlCoreState
+from backend.leader_election import acquire_leader, release_leader
 from backend.logging_config import configure_logging
 from backend.mqtt_worker import MQTTWorker
 from backend.ocpp_ws import handle_ocpp_websocket
 from backend.routers.agent import router as agent_router
 from backend.routers.control import router as control_router
 from backend.routers.evse import router as evse_router
+from backend.routers.leader import router as leader_router
 from backend.routers.security import authenticate_read_request, verify_ws_token
 from backend.routers.system import router as system_router
 from backend.routers.telemetry import router as telemetry_router
@@ -43,6 +45,9 @@ from backend.settings import (
     enforce_runtime_config,
     environment,
     is_production,
+    leader_election_enabled,
+    leader_instance_id,
+    leader_lease_seconds,
     retention_days,
 )
 from shared.config import APP_VERSION, GRID_CONFIG
@@ -60,6 +65,8 @@ def _request_id(raw: str) -> str:
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 state = ControlCoreState()
+state.is_leader = True
+
 
 
 async def retention_task() -> None:
@@ -144,19 +151,42 @@ async def lifespan(app: FastAPI):
             "Run a single control-core worker (or scale the API behind a separate controller).",
             configured_worker_count(),
         )
+
+    is_leader = True
+    if leader_election_enabled():
+        try:
+            is_leader = await asyncio.to_thread(
+                acquire_leader,
+                state.db,
+                leader_instance_id(),
+                leader_lease_seconds(),
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Leader election failed (%s); assuming leader.", exc)
+            is_leader = True
+    state.is_leader = is_leader
+    app.state.is_leader = is_leader
+    if is_leader:
+        logger.info("This instance is the LEADER (%s).", leader_instance_id())
+    else:
+        logger.info("This instance is a FOLLOWER (%s); standing by.", leader_instance_id())
+
     loop = asyncio.get_running_loop()
-    state.mqtt = MQTTWorker(
-        on_meter_telemetry=state.on_meter_telemetry,
-        on_evse_telemetry=state.on_evse_telemetry,
-        on_evse_status=state.on_evse_status,
-        on_alert=state.on_alert,
-    )
-    state.mqtt.start(loop)
-    tasks = [
-        asyncio.create_task(control_loop_task()),
-        asyncio.create_task(retention_task()),
-        asyncio.create_task(backup_task()),
-    ]
+    state.mqtt = None
+    tasks: list[asyncio.Task] = []
+    if is_leader:
+        state.mqtt = MQTTWorker(
+            on_meter_telemetry=state.on_meter_telemetry,
+            on_evse_telemetry=state.on_evse_telemetry,
+            on_evse_status=state.on_evse_status,
+            on_alert=state.on_alert,
+        )
+        state.mqtt.start(loop)
+        tasks = [
+            asyncio.create_task(control_loop_task()),
+            asyncio.create_task(retention_task()),
+            asyncio.create_task(backup_task()),
+        ]
     yield
     for task in tasks:
         task.cancel()
@@ -165,6 +195,11 @@ async def lifespan(app: FastAPI):
             await task
     if state.mqtt:
         state.mqtt.stop()
+    if leader_election_enabled() and is_leader:
+        try:
+            await asyncio.to_thread(release_leader, state.db, leader_instance_id())
+        except Exception:  # noqa: BLE001
+            pass
     state.db.close()
 
 
@@ -272,6 +307,7 @@ app.include_router(system_router)
 app.include_router(control_router)
 app.include_router(evse_router)
 app.include_router(agent_router)
+app.include_router(leader_router)
 
 
 @app.websocket("/ws")

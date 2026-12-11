@@ -9,6 +9,7 @@ explicitly, so a misconfigured container can never expose an unauthenticated adm
 from __future__ import annotations
 
 import os
+import socket
 
 PRODUCTION_ENVS = {"production", "prod"}
 
@@ -43,6 +44,37 @@ def configured_worker_count() -> int:
         if raw.isdigit():
             return int(raw)
     return 1
+
+
+def leader_election_enabled() -> bool:
+    """Whether multi-replica leader election is active (default: enabled)."""
+    raw = os.getenv("GRIDBALANCE_LEADER_ELECTION", "1").strip().lower()
+    if not raw:
+        return True
+    return raw in {"1", "true", "yes", "on"}
+
+
+def leader_lease_seconds() -> int:
+    """Lease duration (seconds) for the leader lock."""
+    raw = os.getenv("GRIDBALANCE_LEADER_LEASE_SECONDS", "10").strip()
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return 10
+
+
+def leader_instance_id() -> str:
+    """Stable identifier for this control-core instance."""
+    raw = os.getenv("GRIDBALANCE_LEADER_INSTANCE_ID", "").strip()
+    if raw:
+        return raw
+    return f"{socket.gethostname()}-{os.getpid()}"
+
+
+def leader_lock_path() -> str:
+    """Filesystem path used for the (single-host) leader lock fallback."""
+    raw = os.getenv("GRIDBALANCE_LEADER_LOCK_PATH", ".gridbalance-leader.lock").strip()
+    return raw or ".gridbalance-leader.lock"
 
 
 def _days_env(name: str, default: int) -> int:

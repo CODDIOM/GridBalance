@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.agent_outcomes_db import AgentOutcomeStore
+from backend.leader_store import LeaderStore
 from backend.rate_limit_store import RateLimitStore
 from backend.retention_db import RetentionStore
 from backend.settings import is_production
@@ -20,7 +21,7 @@ from shared.models import AlertEvent, SystemSnapshot, utc_now_iso
 logger = logging.getLogger("gridbalance.db")
 
 
-class TelemetryDatabase(AgentOutcomeStore, RateLimitStore, RetentionStore):
+class TelemetryDatabase(AgentOutcomeStore, RateLimitStore, RetentionStore, LeaderStore):
     """Stores time-series feeder snapshots, alerts, and charging sessions."""
 
     def __init__(self, db_path: str = "gridbalance.db", database_url: str | None = None) -> None:
@@ -166,6 +167,17 @@ class TelemetryDatabase(AgentOutcomeStore, RateLimitStore, RetentionStore):
         )
         self._init_agent_outcomes(cur)
         self._init_rate_limits(cur)
+        for _table in ("leader_leases", "leader_election", "leader_locks"):
+            cur.execute(
+                f"""
+                CREATE TABLE IF NOT EXISTS {_table} (
+                    lease_name TEXT PRIMARY KEY,
+                    holder TEXT NOT NULL,
+                    acquired_at TEXT NOT NULL,
+                    expires_at TEXT NOT NULL
+                )
+                """
+            )
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -182,6 +194,7 @@ class TelemetryDatabase(AgentOutcomeStore, RateLimitStore, RetentionStore):
             (3, "003_sites_registry"),
             (4, "004_agent_outcomes"),
             (5, "005_rate_limit_windows"),
+            (6, "006_leader_election"),
         ):
             cur.execute(
                 self._q(

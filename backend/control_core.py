@@ -113,6 +113,7 @@ class ControlCoreState:
 
         self.ws_clients: set[WebSocket] = set()
         self.mqtt: Optional[MQTTWorker] = None
+        self.is_leader: bool = True
 
     def activate_site(self, site_id: str, feeder_limit_a: float, safety_margin_a: float) -> None:
         """Switch active site context and update LoadBalancer safety thresholds."""
