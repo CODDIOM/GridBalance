@@ -734,4 +734,5 @@
 ## Phase 331 — Remaining Production Risks: Read Auth & Shared Rate Limits ✅
 - [x] Added a production HTTP middleware that requires an authenticated identity (bearer or `X-API-Key`, any role) on every `/api/*` route except health and login, and credentials on `/ocpp/{evse}` WebSocket streams; the frontend already forwards bearer/API-key headers and now uses the token for `/ws` too.
 - [x] Replaced the process-local rate limiter with the database-backed `rate_limit_windows` table (migration `005_rate_limit_windows`, atomic upsert, `X-Forwarded-For` support), so multiple workers share one quota; the in-memory window remains as fallback.
-- [x] Added cross-worker rate-limit and production read-auth tests, synced static-demo migrations, docs and `.env.example`, verified `uv run pytest -q` (**172 passed, 1 skipped**), `ruff`, `mypy backend`, and pushed to `origin master`.
+- [x] Added cross-worker rate-limit and production read-auth tests, synced static-demo migrations, docs and `.env.example`, and extended CI with a Docker job that builds the image, smoke-tests `/api/health`, and asserts production mode refuses to start without secrets.
+- [x] Verified `uv run pytest -q` (**172 passed, 1 skipped**), `ruff`, `mypy backend`, and pushed to `origin master`.

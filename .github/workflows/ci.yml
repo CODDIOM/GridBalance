@@ -39,3 +39,29 @@ jobs:
         env:
           GRIDBALANCE_BROWSER_E2E: "1"
         run: uv run pytest -v
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production image
+        run: docker build -t gridbalance:ci .
+
+      - name: Smoke-test container health
+        run: |
+          docker run -d --name gridbalance-ci -p 8000:8000 gridbalance:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/api/health
+          docker rm -f gridbalance-ci
+
+      - name: Production mode must refuse to start without secrets
+        run: |
+          if docker run --rm -e GRIDBALANCE_ENV=production gridbalance:ci; then
+            echo "production started without RBAC/JWT/CORS secrets" >&2
+            exit 1
+          fi
