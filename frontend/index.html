@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=3.43.3" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.44.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -171,6 +171,19 @@
         </div>
       </section>
 
+      <section class="card ai-agent-strip" id="ai-agent-strip" aria-label="AI Ops Agent summary">
+        <div class="agent-strip-head">
+          <span class="agent-strip-title">&#129302; <strong data-i18n="agent_title">AI Ops Agent</strong></span>
+          <span id="agent-strip-verdict" class="agent-strip-verdict" aria-live="polite">--</span>
+          <div class="agent-mode-group" role="group" aria-label="Agent autonomy mode">
+            <button type="button" id="agent-strip-mode-off" class="badge action-btn" onclick="setAgentMode('off')">Off</button>
+            <button type="button" id="agent-strip-mode-shadow" class="badge action-btn" onclick="setAgentMode('shadow')">Shadow</button>
+            <button type="button" id="agent-strip-mode-auto" class="badge action-btn" onclick="setAgentMode('auto')">Auto</button>
+          </div>
+          <button type="button" class="badge action-btn" onclick="switchPage('chargers', document.querySelectorAll('.nav-tab')[1]); document.getElementById('ai-agent-card')?.scrollIntoView({behavior:'smooth',block:'center'});" data-i18n="agent_open">Open agent &#8594;</button>
+        </div>
+      </section>
+
       <section class="overview-portals" aria-label="Module Quick Portals">
         <button type="button" class="portal-card" onclick="switchPage('chargers', document.querySelectorAll('.nav-tab')[1]); switchControlTab('scenarios');">
           <div class="portal-head"><span>&#9889; <strong data-i18n="portal_fleet_title">EV Fleet &amp; Chargers</strong></span><span id="portal-fleet-badge" class="badge">3 / 4 Active</span></div>
@@ -203,6 +216,30 @@
 
     <!-- VIEW 2: CHARGERS & CONTROL -->
     <div id="view-chargers" class="view-section hidden">
+      <section class="card ai-agent-card" id="ai-agent-card" aria-label="AI Operations Agent">
+        <div class="card-header">
+          <h2>&#129302; <span data-i18n="agent_title">AI Ops Agent</span></h2>
+          <div class="toolbar-actions">
+            <span id="agent-mode-pill" class="status-pill online">SHADOW</span>
+            <span id="agent-cap-pill" class="badge">Fleet cap: —</span>
+            <span id="agent-confidence-pill" class="badge">—</span>
+          </div>
+        </div>
+        <p id="agent-narrative" class="agent-narrative" aria-live="polite">--</p>
+        <div class="agent-mode-group" role="group" aria-label="Agent autonomy mode">
+          <button type="button" id="agent-mode-off" class="badge action-btn" onclick="setAgentMode('off')" data-i18n="agent_mode_off">Off</button>
+          <button type="button" id="agent-mode-shadow" class="badge action-btn" onclick="setAgentMode('shadow')" data-i18n="agent_mode_shadow">Shadow</button>
+          <button type="button" id="agent-mode-auto" class="badge action-btn" onclick="setAgentMode('auto')" data-i18n="agent_mode_auto">Auto</button>
+          <button type="button" id="btn-agent-run" class="badge action-btn" onclick="runAgentAnalysis()" data-i18n="agent_run">Run analysis</button>
+          <button type="button" class="badge action-btn" onclick="releaseAgentCap()" data-i18n="agent_release_cap">Release fleet cap</button>
+        </div>
+        <ul id="agent-insight-list" class="agent-insight-list" aria-live="polite"></ul>
+        <details class="inline-advanced">
+          <summary data-i18n="agent_log_lbl">Agent decision log &#9662;</summary>
+          <ul id="agent-log-list" class="agent-log-list"></ul>
+        </details>
+      </section>
+
       <section class="card control-deck">
         <div class="deck-header">
           <div class="deck-tabs">
@@ -307,7 +344,7 @@
 
     <!-- VIEW 3: AUDIT & SESSIONS -->
     <div id="view-audit" class="view-section hidden">
-      <div id="print-report-meta" style="display:none;font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;">GridBalance-IoT v3.33.0 · 100 A 3-Phase EVSE Audit Report</div>
+      <div id="print-report-meta" style="display:none;font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;">GridBalance-IoT v3.44.0 · 100 A 3-Phase EVSE Audit Report</div>
       <div class="audit-cockpit-grid">
       <div class="audit-main-col">
       <section class="card audit-main-card">
@@ -444,12 +481,15 @@
   <dialog id="ocpp-modal" class="ocpp-modal"><div class="ocpp-modal-header"><h3 id="ocpp-modal-title">OCPP 1.6 SetChargingProfile</h3><div class="ocpp-modal-actions"><button id="btn-copy-modal-json" type="button" class="badge action-btn" data-i18n="btn_copy_json" onclick="copyModalJson()">Copy JSON</button><button class="ocpp-close-btn" onclick="document.getElementById('ocpp-modal').close()">&times;</button></div></div><pre id="ocpp-modal-body" class="ocpp-pre"></pre></dialog>
   <dialog id="auth-modal" class="ocpp-modal" style="max-width:380px;"><div class="ocpp-modal-header"><h3>&#128274; Operator RBAC Sign-In</h3><button class="ocpp-close-btn" onclick="document.getElementById('auth-modal').close()">&times;</button></div><form onsubmit="submitOperatorLogin(event)" style="display:flex;flex-direction:column;gap:0.6rem;padding-top:0.4rem;"><label style="font-size:0.78rem;color:var(--muted);">Operator ID <input id="auth-username" type="text" value="admin" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><label style="font-size:0.78rem;color:var(--muted);">API / Role Key <input id="auth-apikey" type="password" placeholder="Optional in open demo mode" style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.2rem;"><button type="button" class="badge action-btn" onclick="logoutOperator()">Sign Out</button><button type="submit" class="badge action-btn" style="background:var(--accent);color:#fff;border-color:var(--accent);">Sign In</button></div></form></dialog>
   <dialog id="custom-ev-modal" class="ocpp-modal" style="max-width:380px;"><div class="ocpp-modal-header"><h3>&#128663; Custom EV Profile</h3><button class="ocpp-close-btn" onclick="document.getElementById('custom-ev-modal').close()">&times;</button></div><form onsubmit="submitCustomEv(event)" style="display:flex;flex-direction:column;gap:0.6rem;padding-top:0.4rem;"><label style="font-size:0.78rem;color:var(--muted);">Vehicle Model <input id="custom-ev-name" type="text" value="Porsche Taycan" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><label style="font-size:0.78rem;color:var(--muted);">Battery Capacity (kWh) <input id="custom-ev-kwh" type="number" min="10" max="250" step="0.1" value="93.4" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><label style="font-size:0.78rem;color:var(--muted);">Initial SoC (%) <input id="custom-ev-soc" type="number" min="5" max="95" step="1" value="25" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.2rem;"><button type="button" class="badge action-btn" onclick="document.getElementById('custom-ev-modal').close()">Cancel</button><button type="submit" class="badge action-btn" style="background:var(--teal);color:#fff;border-color:var(--teal);">Plug EV</button></div></form></dialog>
-  <script src="/static/i18n.js?v=3.43.3"></script>
-  <script src="/static/chart.js?v=3.43.3"></script>
-  <script src="/static/demo-state.js?v=3.43.3"></script>
-  <script src="/static/demo-sim.js?v=3.43.3"></script>
-  <script src="/static/audit.js?v=3.43.3"></script>
-  <script src="/static/controls.js?v=3.43.3"></script>
-  <script src="/static/app.js?v=3.43.3"></script>
+  <script src="/static/i18n.js?v=3.44.0"></script>
+  <script src="/static/chart.js?v=3.44.0"></script>
+  <script src="/static/demo-state.js?v=3.44.0"></script>
+  <script src="/static/agent-rules.js?v=3.44.0"></script>
+  <script src="/static/agent-demo.js?v=3.44.0"></script>
+  <script src="/static/demo-sim.js?v=3.44.0"></script>
+  <script src="/static/audit.js?v=3.44.0"></script>
+  <script src="/static/controls.js?v=3.44.0"></script>
+  <script src="/static/app.js?v=3.44.0"></script>
+  <script src="/static/agent.js?v=3.44.0"></script>
 </body>
 </html>

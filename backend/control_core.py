@@ -12,6 +12,7 @@ from typing import Optional
 from fastapi import WebSocket
 from pydantic import ValidationError
 
+from backend.ai_agent import AIOpsAgent
 from backend.database import TelemetryDatabase
 from backend.forecaster import LoadForecaster
 from backend.load_balancer import LoadBalancer, evse_phases
@@ -55,6 +56,8 @@ class ControlCoreState:
         self.bess_soc_pct: float = 80.0
         self.auto_bess_enabled: bool = False
         self.auto_thermal_enabled: bool = False
+        self.agent_cap_a: Optional[float] = None
+        self.ai_agent = AIOpsAgent()
         self.ocpp_log: list[dict] = []
         self.voltage_v: float = GRID_CONFIG.voltage_v
         self.transformer_temp_c: float = 45.0
@@ -277,6 +280,8 @@ class ControlCoreState:
 
         evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
         effective_limit_a = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)
+        if self.agent_cap_a is not None:
+            effective_limit_a = round(min(effective_limit_a, self.agent_cap_a), 1)
         if self.auto_bess_enabled:
             if self.solar_generation_a > self.base_load_a and self.bess_soc_pct < 95.0:
                 self.bess_discharge_a = 0.0
@@ -386,6 +391,8 @@ class ControlCoreState:
         if phase_imbalance_a > 20.0:
             self.add_alert("warning", "phase-monitor", f"3-phase imbalance {phase_imbalance_a:.1f} A (> 20 A).")
 
+        agent_insights = self.ai_agent.tick(self)
+
         snapshot = SystemSnapshot(
             timestamp=utc_now_iso(),
             allocation_mode=self.allocation_mode,
@@ -429,6 +436,9 @@ class ControlCoreState:
             scenario_elapsed_s=elapsed_s,
             dataset_hour=self.dataset_hour,
             mqtt_connected=bool(self.mqtt and self.mqtt.connected),
+            agent_mode=self.ai_agent.mode,
+            agent_cap_a=self.agent_cap_a,
+            agent_insights=agent_insights[:4],
         )
         self.db.log_snapshot(snapshot)
         return snapshot

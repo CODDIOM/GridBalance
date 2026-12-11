@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.control_core import ControlCoreState
 from backend.mqtt_worker import MQTTWorker
 from backend.ocpp_ws import handle_ocpp_websocket
+from backend.routers.agent import router as agent_router
 from backend.routers.control import router as control_router
 from backend.routers.evse import router as evse_router
 from backend.routers.security import verify_ws_token
@@ -86,6 +87,7 @@ app.include_router(telemetry_router)
 app.include_router(system_router)
 app.include_router(control_router)
 app.include_router(evse_router)
+app.include_router(agent_router)
 
 
 @app.websocket("/ws")

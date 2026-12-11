@@ -17,6 +17,7 @@
 3. **DER & Bidirectional V2G Integration:** Supports Solar PV offset, Stationary BESS discharge, and **V2G** vehicle discharge (`<= 16 A`) with immediate rebalance on DER drops.
 4. **Predictive & Financial Layer:** Rolling `LoadForecaster` (`+5m` / `+15m` congestion risk), Time-of-Use (ToU) + dynamic **Spot Tariff** engine, and SQLite/TimescaleDB session audit.
 5. **Industrial Observability & Security:** OCPP 1.6J (`SetChargingProfile`, `RemoteStartTransaction`, `RemoteStopTransaction`, WS `/ocpp/{evse_id}`), Prometheus `/metrics` + Grafana, optional `X-API-Key` guard, and CSV / Audit JSON exports.
+6. **AI Ops Agent (`v3.44.0`):** Deterministic, explainable perceive → reason → act loop (`backend/ai_agent.py`, `agent_rules.py`, `agent_actions.py`) over 10 ranked rules with confidence scores, evidence bundles and `off / shadow / auto` autonomy. Every action passes a guardrailed executor clamped to IEC 61851-1 `6–32 A` and `<= 99 A`, is written to a decision audit log, and optionally narrated by an OpenAI-compatible LLM (`GRIDBALANCE_LLM_BASE_URL`); the Web UI and GitHub Pages demo mirror the same rule engine.
 
 ---
 
@@ -26,3 +27,4 @@
 - **v3.32.0 Milestones:** Full OCPP 2.0.1 REST & WebSocket suite (`BootNotification`, `Heartbeat`, `SecurityEventNotification`, `TransactionEvent`, `GetVariables`, `SetVariables`, `NotifyReport`, Device Model JSON inspector), multi-EVSE console selector & quick-switch, UCI/Kaggle 24h replay, EPDK 3-Time ToU scrubber + auto-play, SHA-256 audit hash-chain badge, and pure Light-Theme responsive console verified at 1080p and 390px.
 - **Reference Docs:** [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`BENCHMARK_REPORT.md`](./BENCHMARK_REPORT.md), [`DEMO_GUIDE.md`](./DEMO_GUIDE.md), [`SLIDES.md`](./SLIDES.md).
 - **v3.34.0 Production Verification:** **149** automated tests passing (including 100-EVSE scale SLA `< 50 ms`, SHA-256 audit tamper detection, HS256 RBAC, ISO 15118 OCPP 2.0.1 handlers, ESP32 C++ syntax validation, and headless Playwright E2E).
+- **v3.44.0 AI Ops Agent:** **156** automated tests passing, including congestion look-ahead autonomy, electrical-envelope guardrail clamping (`6–32 A` / `<= 99 A`), agent REST surface (`status` / `run` / `apply` / `autonomy` / `cap` / `log`), and static-demo rule-engine parity.

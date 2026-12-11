@@ -206,6 +206,8 @@ def reset_demo(request: Request) -> dict:
     core.solar_generation_a = 0.0
     core.bess_discharge_a = 0.0
     core.transformer_temp_c = 45.0
+    core.agent_cap_a = None
+    core.ai_agent.log = []
     core.add_alert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.", operator=get_operator(request))
     return {"status": "reset"}
 

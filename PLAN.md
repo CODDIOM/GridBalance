@@ -687,3 +687,19 @@
 
 ## Phase 317–320 — Expanded 13-Model EV Catalog & Custom EV Modal (`v3.43.0`) ✅
 - [x] Expanded `GET /api/fleet/profiles` (`backend/routers/telemetry.py` + `demo-sim.js`) with a 13-vehicle EV catalog (`Togg T10X`, `Tesla Model 3/Y`, `Renault Zoe/Megane E-Tech`, `BYD Atto 3`, `Hyundai Ioniq 5/6`, `Kia EV6`, `Volvo EX30`, `VW ID.4 Pro`, `BMW iX1`, `MG4 Electric`), wired dynamic catalog + `+ Custom EV (kWh)...` modal (`#custom-ev-modal` in `index.html`, `controls.js`, `app.js`), expanded Playwright E2E (`test_browser_e2e.py`), and added `tests/test_ev_catalog_custom.py`.
+
+## Phase 321 — Explainable AI Ops Agent Engine (`backend/ai_agent.py`) ✅
+- [x] Added `AIOpsAgent` (perceive → reason → act) with `off / shadow / auto` autonomy, cached ranked insights, decision audit log, and optional OpenAI-compatible narration (`GRIDBALANCE_LLM_BASE_URL`).
+- [x] Extracted 10 deterministic rules into `backend/agent_rules.py` (voltage sag/swell, thermal guard, 5-min congestion look-ahead, 3-phase imbalance, tariff-aware BESS peak shaving, solar capture, cap release, off-peak SoC priority, offline recovery) each returning severity, confidence, evidence, and impact estimate.
+
+## Phase 322 — Guardrailed Action Executor & Fleet-Cap Lever (`backend/agent_actions.py`) ✅
+- [x] Added whitelisted `apply_action` mutations (`set_fleet_cap`, `clear_fleet_cap`, `set_bess_discharge`, `enable_auto_bess`, `enable_auto_thermal`, `rebalance_phases`, `set_mode`, `reset_evse`) hard-clamped to IEC 61851-1 `6–32 A`, `<= 99 A` feeder and `20 A` BESS bounds.
+- [x] Added `ControlCoreState.agent_cap_a` honoured by the 2 s allocator, plus `agent_mode` / `agent_cap_a` / `agent_insights` in `SystemSnapshot` so the WebSocket stream carries live agent state.
+
+## Phase 323 — Agent REST Surface, Web UI Panel & GitHub Pages Parity (`v3.44.0`) ✅
+- [x] Added `backend/routers/agent.py` (`GET /api/agent/status`, `POST /api/agent/run`, `POST /api/agent/apply`, `POST /api/agent/autonomy`, `POST /api/agent/cap`, `GET|DELETE /api/agent/log`) and registered the router + endpoint catalog.
+- [x] Added Overview `#ai-agent-strip` and Chargers `#ai-agent-card` (`frontend/agent.js`, `styles.css`), bilingual `i18n.js` keys, and static-demo parity via `frontend/agent-rules.js` + `frontend/agent-demo.js` (`demo-sim.js` snapshot & fetch interception).
+
+## Phase 324 — Test Suite (`tests/test_phases_321_324.py`), Docs Sync & `v3.44.0` ✅
+- [x] Added tests for congestion look-ahead autonomy, safety-envelope clamping, Healthy/Sag/Offline rules, the full `/api/agent/*` surface, and UI/demo parity (`node --check`).
+- [x] Verified `uv run pytest -q` (**156 passed, 1 skipped**), `ruff check backend/ tests/`, `mypy backend`, synced `README.md`, `docs/SLIDES.md`, `docs/FINAL_REPORT.md`, `docs/DEMO_SCRIPT.md`, bumped `?v=3.44.0`, and pushed to `origin master`.

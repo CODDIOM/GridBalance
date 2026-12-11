@@ -147,3 +147,6 @@ class SystemSnapshot(BaseModel):
     scenario_elapsed_s: Optional[float] = None
     dataset_hour: Optional[str] = None
     mqtt_connected: bool = False
+    agent_mode: str = "shadow"
+    agent_cap_a: Optional[float] = None
+    agent_insights: list[dict] = Field(default_factory=list)

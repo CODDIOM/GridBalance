@@ -22,6 +22,12 @@
       cycles: 0,
       autoBessEnabled: true,
       autoThermalEnabled: true,
+      agentMode: "shadow",
+      agentCapA: null,
+      agentInsights: [],
+      agentNarrative: "",
+      agentLog: [],
+      bessSoc: 80.0,
       ocppLog: [
         { timestamp: new Date().toISOString(), evse_id: "evse-1", action: "SetChargingProfile", payload: { stackLevel: 1, chargingSchedule: { chargingRateUnit: "A", limit: 21.0 } } },
         { timestamp: new Date().toISOString(), evse_id: "evse-2", action: "BootNotification", payload: { protocol: "OCPP 2.0.1", reason: "PowerUp", status: "Accepted" } },

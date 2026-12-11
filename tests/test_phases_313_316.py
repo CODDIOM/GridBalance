@@ -47,5 +47,5 @@ def test_phases_313_316_toast_ui_and_demo_docs_sync() -> None:
     assert "/ocpp201/status-notification" in demo
     assert "btn_ocpp2_status" in i18n and "2.0.1 Durum Bildirimi" in i18n
     assert "Light/Dark" not in guide and "Pure Light Theme" in guide
-    assert "v3.33.0" in script
+    assert "v3.44.0" in script
     assert "?v=3." in html

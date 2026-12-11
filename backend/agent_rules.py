@@ -1,0 +1,313 @@
+"""Deterministic, explainable reasoning rules for the GridBalance AI Ops Agent.
+
+Pure functions over a plain telemetry context so both the FastAPI control core and the
+static browser demo can share the same decision model (mirrored in `frontend/agent-rules.js`).
+Every rule returns the evidence it used plus a confidence score, and never mutates state.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from shared.models import utc_now_iso
+
+IEC_MIN_A = 6.0
+IEC_MAX_A = 32.0
+FEEDER_HARD_CAP_A = 99.0
+BESS_MAX_DISCHARGE_A = 20.0
+AUTO_CONFIDENCE_FLOOR = 0.80
+
+AUTO_SAFE_ACTIONS = frozenset(
+    {
+        "set_fleet_cap",
+        "clear_fleet_cap",
+        "set_bess_discharge",
+        "enable_auto_bess",
+        "enable_auto_thermal",
+        "rebalance_phases",
+        "set_mode",
+    }
+)
+
+SEVERITY_RANK = {"critical": 0, "warning": 1, "info": 2, "ok": 3}
+
+
+def clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, float(value)))
+
+
+def make_insight(
+    insight_id: str,
+    severity: str,
+    title: str,
+    rationale: str,
+    confidence: float,
+    action: Optional[dict[str, Any]] = None,
+    evidence: Optional[dict[str, Any]] = None,
+    impact_a: float = 0.0,
+) -> dict[str, Any]:
+    """Build a serialisable insight in the exact shape the REST API and Web UI expect."""
+    return {
+        "id": insight_id,
+        "severity": severity,
+        "title": title,
+        "rationale": rationale,
+        "confidence": round(clamp(confidence, 0.0, 1.0), 2),
+        "action": action,
+        "evidence": evidence or {},
+        "impact_a": round(impact_a, 2),
+        "auto_ok": bool(
+            action
+            and action.get("kind") in AUTO_SAFE_ACTIONS
+            and confidence >= AUTO_CONFIDENCE_FLOOR
+            and severity in ("critical", "warning")
+        ),
+        "created_at": utc_now_iso(),
+    }
+
+
+def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
+    """Rank every applicable rule by severity and confidence."""
+    insights: list[dict[str, Any]] = []
+    eff_limit = float(ctx["eff_limit_a"])
+    headroom = float(ctx["headroom_a"])
+    forecast = ctx.get("forecast") or {}
+    predicted_5m = float(forecast.get("predicted_base_5m_a", ctx["net_base_a"]))
+    risk = str(forecast.get("congestion_risk", "low"))
+    voltage = float(ctx["voltage_v"])
+    base_load = float(ctx["base_load_a"])
+
+    # R1 / R2 — Voltage envelope protection.
+    if voltage < 380.0:
+        target_cap = round(min(eff_limit, FEEDER_HARD_CAP_A), 1)
+        insights.append(
+            make_insight(
+                "R1-voltage-sag",
+                "critical" if voltage < 372.0 else "warning",
+                f"Grid voltage sag at {voltage:.1f} V",
+                (
+                    f"Measured {voltage:.1f} V is below the 380 V statutory floor. Holding the feeder at "
+                    f"{target_cap:.1f} A protects EVSE rectifiers from over-current damage until voltage recovers."
+                ),
+                confidence=0.96,
+                action={
+                    "kind": "set_fleet_cap",
+                    "label": f"Cap feeder at {target_cap:.1f} A",
+                    "params": {"cap_a": target_cap},
+                },
+                evidence={"voltage_v": voltage, "nominal_v": 400.0},
+                impact_a=max(0.0, FEEDER_HARD_CAP_A - target_cap),
+            )
+        )
+    elif voltage > 415.0:
+        target_cap = round(min(eff_limit, float(ctx["net_base_a"]) + 30.0), 1)
+        insights.append(
+            make_insight(
+                "R2-voltage-swell",
+                "warning",
+                f"Grid voltage swell at {voltage:.1f} V",
+                (
+                    f"Voltage above 415 V raises apparent power on every EVSE. Capping the feeder at "
+                    f"{target_cap:.1f} A keeps the transformer inside its insulation envelope."
+                ),
+                confidence=0.82,
+                action={
+                    "kind": "set_fleet_cap",
+                    "label": f"Cap feeder at {target_cap:.1f} A",
+                    "params": {"cap_a": max(IEC_MIN_A, target_cap)},
+                },
+                evidence={"voltage_v": voltage},
+            )
+        )
+
+    # R3 — Transformer thermal guard automation.
+    if float(ctx["temp_c"]) > 65.0 and not ctx["auto_thermal"]:
+        insights.append(
+            make_insight(
+                "R3-thermal-guard",
+                "critical" if float(ctx["temp_c"]) > 80.0 else "warning",
+                f"Transformer at {float(ctx['temp_c']):.1f} °C — derating not automated",
+                (
+                    "Top-oil temperature crossed the 65 °C derating knee but the thermal drift model is off. "
+                    "Enabling it lets the feeder limit follow the IEC 60076 load curve automatically instead "
+                    "of relying on an operator."
+                ),
+                confidence=0.95,
+                action={
+                    "kind": "enable_auto_thermal",
+                    "label": "Enable Auto Thermal Guard",
+                    "params": {"enabled": True},
+                },
+                evidence={"transformer_temp_c": float(ctx["temp_c"]), "knee_c": 65.0},
+            )
+        )
+
+    # R4 — Five-minute congestion look-ahead.
+    if headroom < 12.0 or risk == "high":
+        target_cap = round(clamp(predicted_5m + max(8.0, 0.25 * headroom), IEC_MIN_A, FEEDER_HARD_CAP_A), 1)
+        insights.append(
+            make_insight(
+                "R4-congestion",
+                "critical" if headroom < 6.0 else "warning",
+                f"Feeder congestion predicted in 5 min ({predicted_5m:.1f} A base)",
+                (
+                    f"Live headroom is {headroom:.1f} A and the moving-average forecaster projects "
+                    f"{predicted_5m:.1f} A of base load within 5 minutes ({risk} risk). Reserving a "
+                    f"{target_cap:.1f} A fleet cap keeps total demand under {FEEDER_HARD_CAP_A:.0f} A."
+                ),
+                confidence=0.92 if risk == "high" else 0.85,
+                action={
+                    "kind": "set_fleet_cap",
+                    "label": f"Reserve {target_cap:.1f} A fleet cap",
+                    "params": {"cap_a": target_cap},
+                },
+                evidence={"headroom_a": headroom, "predicted_base_5m_a": predicted_5m, "congestion_risk": risk},
+                impact_a=max(
+                    0.0, float(ctx["net_base_a"]) + IEC_MAX_A * int(ctx["active_count"]) - target_cap
+                ),
+            )
+        )
+
+    # R5 — Three-phase imbalance.
+    if float(ctx["imbalance_a"]) > 20.0:
+        insights.append(
+            make_insight(
+                "R5-phase-imbalance",
+                "warning",
+                f"3-phase imbalance {float(ctx['imbalance_a']):.1f} A (> 20 A)",
+                (
+                    "Single-phase vehicles are stacked on the same phase. Round-robin re-assignment across "
+                    "L1/L2/L3 cuts neutral current without touching the total energy budget."
+                ),
+                confidence=0.88,
+                action={"kind": "rebalance_phases", "label": "Auto-balance L1 / L2 / L3", "params": {}},
+                evidence={"imbalance_a": float(ctx["imbalance_a"])},
+            )
+        )
+
+    # R6 — Tariff-aware BESS peak shaving.
+    if (
+        ctx["tariff_tier"] == "peak"
+        and base_load > 50.0
+        and float(ctx["bess_soc_pct"]) > 25.0
+        and float(ctx["bess_a"]) < 10.0
+        and not ctx["auto_bess"]
+    ):
+        insights.append(
+            make_insight(
+                "R6-bess-peak-shave",
+                "warning",
+                f"Peak tariff {float(ctx['tariff_rate']):.2f} TL/kWh — BESS idle at {float(ctx['bess_soc_pct']):.0f}% SoC",
+                (
+                    "Discharging the stationary battery during the EPDK peak window shaves the most expensive "
+                    "kWh of the day and simultaneously frees feeder headroom for EVs."
+                ),
+                confidence=0.86,
+                action={"kind": "set_bess_discharge", "label": "Discharge BESS at 15 A", "params": {"amps": 15.0}},
+                evidence={
+                    "tariff_tier": ctx["tariff_tier"],
+                    "tariff_rate_tl": float(ctx["tariff_rate"]),
+                    "bess_soc_pct": float(ctx["bess_soc_pct"]),
+                },
+                impact_a=5.0,
+            )
+        )
+
+    # R7 — Solar surplus capture.
+    if (
+        float(ctx["solar_a"]) > base_load
+        and float(ctx["bess_soc_pct"]) < 95.0
+        and not ctx["auto_bess"]
+    ):
+        surplus = float(ctx["solar_a"]) - base_load
+        insights.append(
+            make_insight(
+                "R7-solar-capture",
+                "info",
+                f"{surplus:.1f} A solar surplus is being exported",
+                (
+                    "Auto-BESS stores the midday PV surplus instead of exporting it at a low feed-in tariff, "
+                    "so the same kWh can displace peak-hour imports later."
+                ),
+                confidence=0.80,
+                action={"kind": "enable_auto_bess", "label": "Enable Auto BESS capture", "params": {"enabled": True}},
+                evidence={"solar_a": float(ctx["solar_a"]), "base_load_a": base_load},
+            )
+        )
+
+    # R8 — Release a temporary agent cap once risk clears.
+    if ctx["fleet_cap_a"] is not None and headroom > 25.0 and risk == "low" and float(ctx["temp_c"]) <= 65.0:
+        insights.append(
+            make_insight(
+                "R8-release-cap",
+                "info",
+                f"Agent cap {float(ctx['fleet_cap_a']):.1f} A is no longer required",
+                (
+                    f"Headroom recovered to {headroom:.1f} A with low congestion risk, so the temporary fleet "
+                    "cap can be released to restore full charging speed."
+                ),
+                confidence=0.90,
+                action={"kind": "clear_fleet_cap", "label": "Release agent fleet cap", "params": {}},
+                evidence={"headroom_a": headroom, "congestion_risk": risk},
+            )
+        )
+
+    # R9 — Off-peak cost-optimal dispatch.
+    if (
+        ctx["tariff_tier"] == "off_peak"
+        and headroom > 20.0
+        and int(ctx["active_count"]) > 0
+        and ctx["allocation_mode"] != "soc_priority"
+    ):
+        insights.append(
+            make_insight(
+                "R9-offpeak-priority",
+                "info",
+                f"Off-peak window ({float(ctx['tariff_rate']):.2f} TL/kWh) with {headroom:.1f} A headroom",
+                (
+                    "Cheapest energy of the day: switching to SoC-Priority water-filling drains the "
+                    "lowest-SoC vehicles first while the tariff is low."
+                ),
+                confidence=0.75,
+                action={"kind": "set_mode", "label": "Switch to SoC-Priority", "params": {"mode": "soc_priority"}},
+                evidence={"tariff_tier": ctx["tariff_tier"], "headroom_a": headroom},
+            )
+        )
+
+    # R10 — Offline charger recovery.
+    offline = ctx.get("offline_evses") or []
+    if offline:
+        evse_id = offline[0]
+        insights.append(
+            make_insight(
+                "R10-offline-recovery",
+                "warning",
+                f"{evse_id} is OFFLINE (LWT / heartbeat loss)",
+                (
+                    "A soft OCPP reset re-establishes the WebSocket and clears the stale reservation. "
+                    "The 6 A IEC floor already protects the feeder in the meantime."
+                ),
+                confidence=0.65,
+                action={"kind": "reset_evse", "label": f"Soft reset {evse_id}", "params": {"evse_id": evse_id}},
+                evidence={"offline_evses": offline},
+            )
+        )
+
+    if not insights:
+        insights.append(
+            make_insight(
+                "R0-healthy",
+                "ok",
+                "Feeder healthy — no action required",
+                (
+                    f"Headroom {headroom:.1f} A, transformer {float(ctx['temp_c']):.1f} °C, "
+                    f"voltage {voltage:.1f} V, congestion risk {risk}. The 2 s closed loop is already "
+                    "inside every KPI target."
+                ),
+                confidence=0.99,
+                evidence={"headroom_a": headroom, "congestion_risk": risk},
+            )
+        )
+
+    insights.sort(key=lambda i: (SEVERITY_RANK.get(i["severity"], 9), -i["confidence"]))
+    return insights

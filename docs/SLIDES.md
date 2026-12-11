@@ -29,6 +29,10 @@
 - Net base load offset via rooftop Solar PV, stationary BESS, and bidirectional **V2G** EV discharge.
 - Immediate rebalance on DER drop prevents transient breaker spikes.
 
+## Slide 6b — AI Ops Agent (`v3.44.0`)
+- Explainable **perceive → reason → act** agent fusing forecast, thermal drift, voltage envelope, phase imbalance, SoC fleet and EPDK tariff into ranked, confidence-scored recommendations.
+- `off / shadow / auto` autonomy with guardrailed actions (fleet cap, BESS peak-shaving, phase rebalance, mode switch, OCPP reset) hard-clamped to IEC `6–32 A` and `<= 99 A`, plus a full decision audit log.
+
 ## Slide 7 — Industrial Protocols: MQTT v5 & OCPP 1.6J / 2.0.1
 - Per-device ACLs prevent current-limit spoofing; LWT releases `32 A` reservations in `< 0.5 s`.
 - OCPP 1.6J (`SetChargingProfile`, `RemoteStartTransaction`, `RemoteStopTransaction`) & OCPP 2.0.1 (`SecurityEventNotification`, `TransactionEvent`, `GetVariables`) via live WS Charge Point adapter.

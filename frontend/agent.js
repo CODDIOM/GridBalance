@@ -1,0 +1,178 @@
+/**
+ * AI Ops Agent UI: autonomy switcher, live explainable insights, and one-click actions.
+ * Insights arrive inside the 2 s WebSocket snapshot (`agent_insights`); the agent log is polled.
+ */
+(function () {
+  const SEV_LABEL = { critical: "CRITICAL", warning: "WARNING", info: "INFO", ok: "HEALTHY" };
+  const MODE_LABEL = { off: "OFF", shadow: "SHADOW", auto: "AUTO" };
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function isoTime(ts) {
+    if (!ts) return "--";
+    const d = new Date(ts);
+    return Number.isNaN(d.getTime()) ? "--" : d.toLocaleTimeString();
+  }
+
+  function setActiveModeButtons(mode) {
+    ["off", "shadow", "auto"].forEach((m) => {
+      [`agent-mode-${m}`, `agent-strip-mode-${m}`].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("active", m === mode);
+      });
+    });
+    const pill = document.getElementById("agent-mode-pill");
+    if (pill) {
+      pill.textContent = MODE_LABEL[mode] || String(mode).toUpperCase();
+      pill.className = `status-pill ${mode === "auto" ? "online" : mode === "off" ? "offline" : "online"}`;
+    }
+  }
+
+  function renderInsights(insights) {
+    const list = document.getElementById("agent-insight-list");
+    if (!list) return;
+    if (!insights || insights.length === 0) {
+      list.innerHTML = `<li class="agent-insight severity-ok"><strong>${escapeHtml(
+        typeof t === "function" ? t("agent_waiting") : "Awaiting first control cycle…"
+      )}</strong></li>`;
+      return;
+    }
+    list.innerHTML = insights
+      .map((ins) => {
+        const action = ins.action
+          ? `<button type="button" class="badge action-btn agent-apply-btn" onclick="applyAgentInsight('${escapeHtml(
+              ins.id
+            )}')">${escapeHtml(ins.action.label)}</button>`
+          : "";
+        const evidence = Object.entries(ins.evidence || {})
+          .slice(0, 4)
+          .map(([k, v]) => `${escapeHtml(k)}=${escapeHtml(v)}`)
+          .join(" · ");
+        return `
+          <li class="agent-insight severity-${escapeHtml(ins.severity)}">
+            <div class="agent-insight-head">
+              <span class="agent-sev-dot" aria-hidden="true"></span>
+              <strong>${escapeHtml(ins.title)}</strong>
+              <span class="agent-conf" title="Confidence">${Math.round((ins.confidence || 0) * 100)}%</span>
+              <span class="badge agent-sev-badge">${SEV_LABEL[ins.severity] || ins.severity}</span>
+            </div>
+            <p class="agent-rationale">${escapeHtml(ins.rationale)}</p>
+            ${evidence ? `<p class="agent-evidence">${evidence}</p>` : ""}
+            ${action}
+          </li>`;
+      })
+      .join("");
+  }
+
+  function renderAgentPanel(snap) {
+    if (!snap) return;
+    const mode = snap.agent_mode || "shadow";
+    const insights = snap.agent_insights || [];
+    const top = insights[0];
+    const signature = JSON.stringify([mode, snap.agent_cap_a, insights.map((i) => `${i.id}:${i.title}`)]);
+    setActiveModeButtons(mode);
+
+    const capPill = document.getElementById("agent-cap-pill");
+    if (capPill) {
+      capPill.textContent =
+        snap.agent_cap_a != null ? `Fleet cap: ${Number(snap.agent_cap_a).toFixed(1)} A` : "Fleet cap: —";
+      capPill.style.color = snap.agent_cap_a != null ? "var(--amber)" : "";
+    }
+    const confPill = document.getElementById("agent-confidence-pill");
+    if (confPill) confPill.textContent = top ? `Confidence ${Math.round((top.confidence || 0) * 100)}%` : "—";
+
+    const verdict = document.getElementById("agent-strip-verdict");
+    if (verdict) {
+      verdict.textContent = top ? `${SEV_LABEL[top.severity] || ""} · ${top.title}` : "—";
+      verdict.className = `agent-strip-verdict sev-${top ? top.severity : "ok"}`;
+    }
+
+    if (window._agentSig === signature) return;
+    window._agentSig = signature;
+    const narrative = document.getElementById("agent-narrative");
+    if (narrative && top) narrative.textContent = `${top.title} — ${top.rationale}`;
+    renderInsights(insights);
+  }
+
+  async function refreshAgentLog() {
+    const list = document.getElementById("agent-log-list");
+    if (!list || (typeof window.fetch !== "function")) return;
+    try {
+      const res = await fetch("/api/agent/log");
+      if (!res.ok) return;
+      const data = await res.json();
+      const entries = data.log || [];
+      list.innerHTML = entries.length
+        ? entries
+            .slice(0, 8)
+            .map((e) => `<li><span>${isoTime(e.timestamp)}</span> <strong>${escapeHtml(e.kind)}</strong> ${escapeHtml(e.message)}</li>`)
+            .join("")
+        : `<li>${escapeHtml(typeof t === "function" ? t("agent_no_log") : "No agent decisions yet.")}</li>`;
+    } catch (err) {
+      /* offline demo silently ignores */
+    }
+  }
+
+  async function postAgent(url, payload) {
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload === undefined ? undefined : JSON.stringify(payload),
+    });
+  }
+
+  async function setAgentMode(mode) {
+    const res = await postAgent("/api/agent/autonomy", { mode });
+    if (res.ok && typeof showActionToast === "function") showActionToast(`AI Ops Agent mode: ${mode.toUpperCase()}`);
+    window._agentSig = null;
+    refreshAgentLog();
+  }
+
+  async function runAgentAnalysis() {
+    const res = await postAgent("/api/agent/run");
+    if (res.ok) {
+      const data = await res.json();
+      const top = (data.insights || [])[0];
+      if (typeof showActionToast === "function") showActionToast(top ? `AI: ${top.title}` : "AI analysis complete");
+      if (top) renderInsights(data.insights);
+    }
+    refreshAgentLog();
+  }
+
+  async function applyAgentInsight(insightId) {
+    const res = await postAgent("/api/agent/apply", { insight_id: insightId });
+    if (res.ok) {
+      const data = await res.json();
+      if (typeof showActionToast === "function") showActionToast(`Applied: ${data.action}`);
+    } else {
+      const body = await res.json().catch(() => ({}));
+      if (typeof showActionToast === "function") showActionToast(`Rejected: ${body.detail || "guardrail"}`);
+    }
+    refreshAgentLog();
+  }
+
+  async function releaseAgentCap() {
+    const res = await postAgent("/api/agent/cap", { cap_a: null });
+    if (res.ok && typeof showActionToast === "function") showActionToast("Agent fleet cap released");
+    window._agentSig = null;
+    refreshAgentLog();
+  }
+
+  window.renderAgentPanel = renderAgentPanel;
+  window.setAgentMode = setAgentMode;
+  window.runAgentAnalysis = runAgentAnalysis;
+  window.applyAgentInsight = applyAgentInsight;
+  window.releaseAgentCap = releaseAgentCap;
+  window.refreshAgentLog = refreshAgentLog;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    refreshAgentLog();
+    setInterval(refreshAgentLog, 8000);
+  });
+})();
