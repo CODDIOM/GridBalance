@@ -13,6 +13,7 @@ from typing import Any
 from backend.agent_outcomes_db import AgentOutcomeStore
 from backend.rate_limit_store import RateLimitStore
 from backend.retention_db import RetentionStore
+from backend.settings import is_production
 from shared.config import GRID_CONFIG
 from shared.models import AlertEvent, SystemSnapshot, utc_now_iso
 
@@ -36,6 +37,11 @@ class TelemetryDatabase(AgentOutcomeStore, RateLimitStore, RetentionStore):
                 self._ph = "%s"
                 logger.info("Connected to TimescaleDB/PostgreSQL backend.")
             except Exception as exc:
+                if is_production():
+                    raise RuntimeError(
+                        f"DATABASE_URL is set but the database is unreachable ({exc}); "
+                        "refusing to fall back to local SQLite in production."
+                    ) from exc
                 logger.warning("TimescaleDB unavailable (%s); falling back to SQLite.", exc)
 
         if not self._is_pg:

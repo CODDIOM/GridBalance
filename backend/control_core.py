@@ -69,6 +69,8 @@ class ControlCoreState:
         }
         self.spot_price_override_tl: Optional[float] = None
         self.forecaster = LoadForecaster()
+        self.created_monotonic: float = time.monotonic()
+        self.last_cycle_monotonic: float = 0.0
         self.sim_speed_multiplier: float = 1.0
         self.sim_paused: bool = False
         self.peak_shaved_a: float = 0.0
@@ -273,8 +275,19 @@ class ControlCoreState:
     def format_prometheus_metrics(self) -> str:
         return render_prometheus_metrics(self)
 
+    def loop_age_s(self) -> Optional[float]:
+        """Seconds since the last control cycle (None before the first cycle)."""
+        if self.last_cycle_monotonic <= 0.0:
+            return None
+        return round(time.monotonic() - self.last_cycle_monotonic, 2)
+
+    def uptime_s(self) -> float:
+        """Seconds since this control core was created."""
+        return round(time.monotonic() - self.created_monotonic, 2)
+
     def run_control_cycle(self) -> SystemSnapshot:
         cycle_start = time.perf_counter()
+        self.last_cycle_monotonic = time.monotonic()
         self._advance_stress_test_if_active()
         self._check_heartbeats()
 

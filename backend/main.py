@@ -28,6 +28,7 @@ from backend.routers.telemetry import router as telemetry_router
 from backend.settings import (
     configured_worker_count,
     cors_origins,
+    docs_enabled,
     enforce_runtime_config,
     environment,
     is_production,
@@ -110,11 +111,15 @@ async def lifespan(app: FastAPI):
     state.db.close()
 
 
+_docs = docs_enabled()
 app = FastAPI(
     title="GridBalance-IoT Control Core",
     version=APP_VERSION,
     lifespan=lifespan,
     description=f"GridBalance-IoT control core ({environment()}) v{APP_VERSION}",
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
 )
 app.state.core = state
 

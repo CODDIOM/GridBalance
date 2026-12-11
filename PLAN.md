@@ -741,3 +741,8 @@
 - [x] Added `backend/retention_db.py` and an hourly background task pruning telemetry (`7 d`), completed sessions (`365 d`) and agent outcomes (`90 d`), configurable via `GRIDBALANCE_RETENTION_*_DAYS` (`0` disables); running sessions and the SHA-256 audit chain are preserved.
 - [x] Added a startup warning when `WEB_CONCURRENCY`/`UVICORN_WORKERS` exceeds 1, because each worker would run its own 2 s control loop and MQTT client; documented the single-controller deployment rule.
 - [x] Added retention tests (expired vs fresh rows, running sessions kept, `0` = no-op), synced docs/`.env.example`, verified `uv run pytest -q` (**173 passed, 1 skipped**), `ruff`, and `mypy backend`.
+
+## Phase 333 — Startup & Readiness Reliability Hardening ✅
+- [x] Production now aborts startup when a configured `DATABASE_URL` is unreachable instead of silently falling back to local SQLite; development keeps the fallback.
+- [x] `/api/health/ready` now also verifies control-loop freshness (`<= 6 s`, `15 s` startup grace) so a stalled dispatch loop fails readiness even when DB/MQTT answer.
+- [x] `/docs`, `/redoc` and `/openapi.json` are disabled in production unless `GRIDBALANCE_ENABLE_DOCS=1`; added tests for stale-loop readiness, DB fail-fast and docs policy (**175 passed, 1 skipped**).

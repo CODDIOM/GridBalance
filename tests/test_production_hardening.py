@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import sys
+import time
+import types
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -12,6 +15,7 @@ from fastapi.testclient import TestClient
 from backend import settings
 from backend.auth import resolve_role_for_key
 from backend.control_core import ControlCoreState
+from backend.database import TelemetryDatabase
 from backend.main import app
 from backend.routers.security import _extract_identity, reset_rate_limiter, verify_ws_token
 from shared.config import APP_VERSION
@@ -84,6 +88,14 @@ def test_readiness_probe_reports_database_and_rejects_when_down(monkeypatch: pyt
         body = ready.json()
         assert body["version"] == APP_VERSION
         assert body["checks"]["database"] is True
+        assert body["checks"]["control_loop"] is True
+
+        # A stale control loop must fail readiness even when the DB answers.
+        core.run_control_cycle()
+        core.last_cycle_monotonic = time.monotonic() - 60.0
+        stale = client.get("/api/health/ready")
+        assert stale.status_code == 503
+        assert stale.json()["checks"]["control_loop"] is False
 
         monkeypatch.setattr(core.db, "ping", lambda: False)
         down = client.get("/api/health/ready")
@@ -217,6 +229,37 @@ def test_retention_prunes_only_expired_completed_rows(monkeypatch: pytest.Monkey
         "charging_sessions": 0,
         "agent_outcomes": 0,
     }
+
+
+def test_production_refuses_silent_sqlite_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GRIDBALANCE_ENV", "production")
+    fake = types.ModuleType("psycopg")
+
+    def _boom(*args: object, **kwargs: object) -> None:
+        raise OSError("database unreachable")
+
+    fake.connect = _boom  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "psycopg", fake)
+    with pytest.raises(RuntimeError, match="refusing to fall back"):
+        TelemetryDatabase(database_url="postgresql://user:pass@db:5432/gridbalance")
+
+    # Development keeps the zero-config SQLite fallback.
+    monkeypatch.setenv("GRIDBALANCE_ENV", "development")
+    db = TelemetryDatabase(
+        db_path=":memory:", database_url="postgresql://user:pass@db:5432/gridbalance"
+    )
+    assert db.ping() is True
+    db.close()
+
+
+def test_docs_are_opt_in_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GRIDBALANCE_ENV", "development")
+    assert settings.docs_enabled() is True
+    monkeypatch.setenv("GRIDBALANCE_ENV", "production")
+    monkeypatch.delenv("GRIDBALANCE_ENABLE_DOCS", raising=False)
+    assert settings.docs_enabled() is False
+    monkeypatch.setenv("GRIDBALANCE_ENABLE_DOCS", "1")
+    assert settings.docs_enabled() is True
 
 
 def test_openapi_and_catalog_use_the_same_version() -> None:

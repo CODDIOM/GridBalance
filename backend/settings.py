@@ -29,6 +29,13 @@ def is_production() -> bool:
     return environment() in PRODUCTION_ENVS
 
 
+def docs_enabled() -> bool:
+    """Interactive API docs are on in development, opt-in only in production."""
+    if not is_production():
+        return True
+    return os.getenv("GRIDBALANCE_ENABLE_DOCS", "0").strip().lower() in {"1", "true", "yes"}
+
+
 def configured_worker_count() -> int:
     """Best-effort worker count for the duplicate-controller warning."""
     for name in ("WEB_CONCURRENCY", "UVICORN_WORKERS", "GUNICORN_WORKERS"):

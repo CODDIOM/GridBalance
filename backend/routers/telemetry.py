@@ -50,7 +50,13 @@ def health_ready(request: Request) -> JSONResponse:
     require_mqtt = os.getenv(
         "GRIDBALANCE_REQUIRE_MQTT", "1" if is_production() else "0"
     ).strip().lower() in {"1", "true", "yes"}
-    ready = db_ok and (mqtt_ok or not require_mqtt)
+    loop_age = core.loop_age_s()
+    startup_grace_s = 15.0
+    max_loop_age_s = max(6.0, GRID_CONFIG.control_loop_interval_s * 3.0)
+    loop_ok = (
+        loop_age is not None and loop_age <= max_loop_age_s
+    ) or (loop_age is None and core.uptime_s() < startup_grace_s)
+    ready = db_ok and loop_ok and (mqtt_ok or not require_mqtt)
     status = "ok" if ready and mqtt_ok else "degraded" if ready else "unhealthy"
     return JSONResponse(
         status_code=200 if ready else 503,
@@ -62,6 +68,9 @@ def health_ready(request: Request) -> JSONResponse:
                 "database": db_ok,
                 "mqtt": mqtt_ok,
                 "mqtt_required": require_mqtt,
+                "control_loop": loop_ok,
+                "control_loop_age_s": loop_age,
+                "uptime_s": core.uptime_s(),
                 "total_cycles": core.kpis.total_cycles,
             },
         },
