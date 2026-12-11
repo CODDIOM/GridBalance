@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -141,6 +142,81 @@ def test_rate_limit_window_is_shared_across_workers(
     finally:
         app.state.core = prev_core
         reset_rate_limiter()
+
+
+def test_retention_prunes_only_expired_completed_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GRIDBALANCE_RETENTION_TELEMETRY_DAYS", "7")
+    assert settings.retention_days()["telemetry_days"] == 7
+
+    core = ControlCoreState(":memory:")
+    core.run_control_cycle()
+    now = datetime.now(timezone.utc)
+    old = (now - timedelta(days=30)).isoformat()
+    fresh = (now - timedelta(days=1)).isoformat()
+
+    core.db._conn.execute("UPDATE telemetry_logs SET timestamp = ?", (old,))
+    core.db._conn.commit()
+    core.db.upsert_session(
+        {
+            "session_id": "old-complete",
+            "evse_id": "evse-1",
+            "started_at": old,
+            "ended_at": old,
+            "energy_kwh": 12.0,
+            "peak_current_a": 16.0,
+            "throttle_events": 0,
+            "status": "completed",
+        }
+    )
+    core.db.upsert_session(
+        {
+            "session_id": "fresh-complete",
+            "evse_id": "evse-2",
+            "started_at": fresh,
+            "ended_at": fresh,
+            "energy_kwh": 4.0,
+            "peak_current_a": 10.0,
+            "throttle_events": 0,
+            "status": "completed",
+        }
+    )
+    core.db.upsert_session(
+        {
+            "session_id": "old-active",
+            "evse_id": "evse-3",
+            "started_at": old,
+            "ended_at": None,
+            "energy_kwh": 1.0,
+            "peak_current_a": 9.0,
+            "throttle_events": 0,
+            "status": "charging",
+        }
+    )
+    base_outcome = {
+        "action_kind": "set_fleet_cap",
+        "severity": "warning",
+        "confidence": 0.8,
+        "headroom_before_a": 1.0,
+        "headroom_after_a": 3.0,
+        "managed_total_before_a": 99.0,
+        "managed_total_after_a": 97.0,
+        "success": True,
+    }
+    core.db.log_agent_outcome({**base_outcome, "insight_id": "R4-congestion", "timestamp": old})
+    core.db.log_agent_outcome({**base_outcome, "insight_id": "R4-congestion", "timestamp": fresh})
+
+    deleted = core.db.prune_retention(telemetry_days=7, session_days=7, agent_days=7)
+    assert deleted == {"telemetry_logs": 1, "charging_sessions": 1, "agent_outcomes": 1}
+    assert core.db.recent_telemetry(limit=10) == []
+    assert {s["session_id"] for s in core.db.list_sessions(limit=10)} == {"fresh-complete", "old-active"}
+    assert core.db.agent_outcome_stats()["R4-congestion"]["samples"] == 1
+
+    # Disabled windows (0) are a no-op rather than deleting everything.
+    assert core.db.prune_retention(telemetry_days=0, session_days=0, agent_days=0) == {
+        "telemetry_logs": 0,
+        "charging_sessions": 0,
+        "agent_outcomes": 0,
+    }
 
 
 def test_openapi_and_catalog_use_the_same_version() -> None:

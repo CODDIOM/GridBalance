@@ -29,6 +29,34 @@ def is_production() -> bool:
     return environment() in PRODUCTION_ENVS
 
 
+def configured_worker_count() -> int:
+    """Best-effort worker count for the duplicate-controller warning."""
+    for name in ("WEB_CONCURRENCY", "UVICORN_WORKERS", "GUNICORN_WORKERS"):
+        raw = os.getenv(name, "").strip()
+        if raw.isdigit():
+            return int(raw)
+    return 1
+
+
+def _days_env(name: str, default: int) -> int:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return default
+
+
+def retention_days() -> dict[str, int]:
+    """History retention windows in days; ``0`` disables pruning for that table."""
+    return {
+        "telemetry_days": _days_env("GRIDBALANCE_RETENTION_TELEMETRY_DAYS", 7),
+        "session_days": _days_env("GRIDBALANCE_RETENTION_SESSION_DAYS", 365),
+        "agent_days": _days_env("GRIDBALANCE_RETENTION_AGENT_DAYS", 90),
+    }
+
+
 def configured_api_keys() -> dict[str, str]:
     """Configured RBAC keys, omitting empty values."""
     return {name: value.strip() for name in API_KEY_ENVS if (value := os.getenv(name, "")).strip()}

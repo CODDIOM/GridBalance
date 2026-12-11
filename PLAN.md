@@ -736,3 +736,8 @@
 - [x] Replaced the process-local rate limiter with the database-backed `rate_limit_windows` table (migration `005_rate_limit_windows`, atomic upsert, `X-Forwarded-For` support), so multiple workers share one quota; the in-memory window remains as fallback.
 - [x] Added cross-worker rate-limit and production read-auth tests, synced static-demo migrations, docs and `.env.example`, and extended CI with a Docker job that builds the image, smoke-tests `/api/health`, and asserts production mode refuses to start without secrets.
 - [x] Verified `uv run pytest -q` (**172 passed, 1 skipped**), `ruff`, `mypy backend`, and pushed to `origin master`.
+
+## Phase 332 — History Retention & Single-Controller Guard ✅
+- [x] Added `backend/retention_db.py` and an hourly background task pruning telemetry (`7 d`), completed sessions (`365 d`) and agent outcomes (`90 d`), configurable via `GRIDBALANCE_RETENTION_*_DAYS` (`0` disables); running sessions and the SHA-256 audit chain are preserved.
+- [x] Added a startup warning when `WEB_CONCURRENCY`/`UVICORN_WORKERS` exceeds 1, because each worker would run its own 2 s control loop and MQTT client; documented the single-controller deployment rule.
+- [x] Added retention tests (expired vs fresh rows, running sessions kept, `0` = no-op), synced docs/`.env.example`, verified `uv run pytest -q` (**173 passed, 1 skipped**), `ruff`, and `mypy backend`.

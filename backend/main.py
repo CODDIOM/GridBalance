@@ -25,7 +25,14 @@ from backend.routers.evse import router as evse_router
 from backend.routers.security import authenticate_read_request, verify_ws_token
 from backend.routers.system import router as system_router
 from backend.routers.telemetry import router as telemetry_router
-from backend.settings import cors_origins, enforce_runtime_config, environment, is_production
+from backend.settings import (
+    configured_worker_count,
+    cors_origins,
+    enforce_runtime_config,
+    environment,
+    is_production,
+    retention_days,
+)
 from shared.config import APP_VERSION, GRID_CONFIG
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -34,6 +41,24 @@ logger = logging.getLogger("gridbalance.core")
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 state = ControlCoreState()
+
+
+async def retention_task() -> None:
+    """Prune operational history once at startup and then hourly."""
+    while True:
+        try:
+            windows = retention_days()
+            deleted = await asyncio.to_thread(
+                state.db.prune_retention,
+                telemetry_days=windows["telemetry_days"],
+                session_days=windows["session_days"],
+                agent_days=windows["agent_days"],
+            )
+            if any(deleted.values()):
+                logger.info("Retention pruned %s", deleted)
+        except Exception as exc:  # noqa: BLE001 - maintenance must never kill the app
+            logger.warning("Retention pruning failed: %s", exc)
+        await asyncio.sleep(3600.0)
 
 
 async def control_loop_task() -> None:
@@ -59,6 +84,12 @@ async def lifespan(app: FastAPI):
     enforce_runtime_config()
     if is_production():
         logger.info("Starting GridBalance-IoT in production mode.")
+    if configured_worker_count() > 1:
+        logger.warning(
+            "%s workers configured: every worker runs its own control loop and MQTT client. "
+            "Run a single control-core worker (or scale the API behind a separate controller).",
+            configured_worker_count(),
+        )
     loop = asyncio.get_running_loop()
     state.mqtt = MQTTWorker(
         on_meter_telemetry=state.on_meter_telemetry,
@@ -67,11 +98,13 @@ async def lifespan(app: FastAPI):
         on_alert=state.on_alert,
     )
     state.mqtt.start(loop)
-    task = asyncio.create_task(control_loop_task())
+    tasks = [asyncio.create_task(control_loop_task()), asyncio.create_task(retention_task())]
     yield
-    task.cancel()
-    with contextlib.suppress(asyncio.CancelledError):
-        await task
+    for task in tasks:
+        task.cancel()
+    for task in tasks:
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
     if state.mqtt:
         state.mqtt.stop()
     state.db.close()
