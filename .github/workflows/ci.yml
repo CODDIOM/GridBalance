@@ -65,3 +65,82 @@ jobs:
             echo "production started without RBAC/JWT/CORS secrets" >&2
             exit 1
           fi
+
+  monitoring:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate compose configuration
+        run: docker compose -f docker-compose.yml -f docker-compose.monitoring.yml config >/dev/null
+
+      - name: Validate Prometheus alert rules
+        run: |
+          docker run --rm \
+            -v "$PWD/infra/monitoring:/etc/prometheus:ro" \
+            prom/prometheus:latest \
+            promtool check rules /etc/prometheus/alerts.yml
+
+      - name: Validate Alertmanager configuration
+        run: |
+          docker run --rm \
+            -v "$PWD/infra/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" \
+            prom/alertmanager:latest \
+            amtool check-config /etc/alertmanager/alertmanager.yml
+
+      - name: Build production image
+        run: docker build -t gridbalance:ci .
+
+      - name: Boot monitoring stack
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d \
+            mosquitto timescaledb backend prometheus alertmanager grafana
+          for _ in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:9090/-/ready >/dev/null 2>&1 && \
+               curl -fsS http://127.0.0.1:9093/-/ready >/dev/null 2>&1 && \
+               curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1 && \
+               curl -fsS http://127.0.0.1:8000/api/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+
+      - name: Verify monitoring endpoints
+        run: |
+          curl -fsS http://127.0.0.1:9090/-/ready
+          curl -fsS http://127.0.0.1:9093/-/ready
+          curl -fsS http://127.0.0.1:3000/api/health
+          curl -fsS http://127.0.0.1:8000/api/health
+          curl -fsS http://127.0.0.1:9090/api/v1/rules | grep -q 'GridBalanceFeederOverload'
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.monitoring.yml down -v
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+
+      - name: Audit Python dependencies
+        run: |
+          uv sync --extra dev
+          uv export --format requirements-txt --no-hashes -o /tmp/requirements.txt
+          uv run --with pip-audit pip-audit -r /tmp/requirements.txt
+
+      - name: Scan repository filesystem
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          format: "table"
+          exit-code: "1"
+          severity: "CRITICAL,HIGH"
+          ignore-unfixed: true
