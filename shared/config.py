@@ -2,6 +2,9 @@
 
 from dataclasses import dataclass
 
+# Single source of truth for the public application version reported by every API surface.
+APP_VERSION = "3.46.0"
+
 
 @dataclass(frozen=True)
 class GridConfig:

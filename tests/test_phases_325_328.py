@@ -155,7 +155,7 @@ def test_agent_whatif_memory_and_copilot_rest_surface() -> None:
         catalog = client.get("/api/system/endpoints").json()
         for endpoint in ("/api/agent/whatif", "/api/agent/ask", "/api/agent/memory"):
             assert endpoint in catalog["endpoints"]
-        assert catalog["version"] == "3.45.0"
+        assert catalog["version"] == "3.46.0"
     finally:
         app.state.core = prev
 
@@ -191,7 +191,7 @@ def test_agent_lab_ui_parity_and_js_syntax() -> None:
 
     for element in ("agent-whatif-cap", "agent-whatif-bess", "agent-whatif-result", "agent-copilot-input"):
         assert f'id="{element}"' in html
-    assert "agent-lab.js" in html and "agent-copilot.js" in html and "?v=3.45.0" in html
+    assert "agent-lab.js" in html and "agent-copilot.js" in html and "?v=3.46.0" in html
 
     for fn in (
         "runAgentWhatIf",

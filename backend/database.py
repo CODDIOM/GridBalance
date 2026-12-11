@@ -435,5 +435,14 @@ class TelemetryDatabase(AgentOutcomeStore):
             for r in rows
         ]
 
+    def ping(self) -> bool:
+        """Readiness check: verify the database connection answers a trivial query."""
+        try:
+            cur = self._conn.cursor()
+            cur.execute("SELECT 1")
+            return cur.fetchone() is not None
+        except Exception:  # noqa: BLE001 - readiness must report, never raise
+            return False
+
     def close(self) -> None:
         self._conn.close()

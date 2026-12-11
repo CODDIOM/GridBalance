@@ -725,3 +725,8 @@
 - [x] Rendered the last five persisted outcomes (rule, success mark, headroom delta, action kind) in `#agent-memory-list` and added the missing **Clear memory** control for the existing `DELETE /api/agent/memory` route (`frontend/agent-lab.js`, `index.html`, `styles.css`).
 - [x] Added an **Apply fleet cap** action to feasible what-if results wired to `POST /api/agent/cap` (with static-demo parity), closing the simulate → apply loop.
 - [x] Added bilingual `agent_memory_clear` / `agent_memory_cleared` / `agent_memory_clear_fail` / `agent_memory_recent` / `agent_whatif_apply` labels, extended the parity and Playwright E2E assertions, and documented the Agent Lab, its math and module layout in `docs/ARCHITECTURE.md` (`v3.45.0`).
+
+## Phase 330 — Production Hardening: Fail-Closed Auth, Readiness & `v3.46.0` ✅
+- [x] Added `backend/settings.py` and `GRIDBALANCE_ENV=production` startup validation: explicit RBAC key, `GRIDBALANCE_JWT_SECRET` and non-wildcard CORS origins are mandatory; unauthenticated REST and `/ws` access is rejected instead of defaulting to admin.
+- [x] Added `GET /api/health/ready` (DB `SELECT 1` + MQTT, `503` when unhealthy), a single `shared/config.APP_VERSION` used by FastAPI/OpenAPI, health, summary, benchmark and the endpoint catalog, and graceful control-loop shutdown.
+- [x] Hardened the container (unprivileged user, no `uv` at runtime, `HEALTHCHECK`), added compose restart/healthcheck and env-overridable keys, committed `.env.example` while git-ignoring `.env`, documented production deployment, and added `tests/test_production_hardening.py` (**170 passed, 1 skipped**).

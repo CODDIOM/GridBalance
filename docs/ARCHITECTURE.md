@@ -104,7 +104,15 @@ REST surface: `GET /api/agent/status`, `POST /api/agent/run|apply|autonomy|cap|w
 
 ---
 
-## 5. Modular Package Layout (`v3.45.0`)
+## 5. Production Security & Operations (`v3.46.0`)
+
+- **Fail-closed authentication (`backend/settings.py`, `backend/auth.py`, `backend/routers/security.py`):** `GRIDBALANCE_ENV=production` rejects startup unless a `GRIDBALANCE_*_KEY`, `GRIDBALANCE_JWT_SECRET` and explicit `GRIDBALANCE_CORS_ORIGINS` are set. With no keys configured, production returns `401` for mutations and rejects `/ws` instead of granting admin.
+- **Readiness (`GET /api/health/ready`):** probes the database (`SELECT 1`) and MQTT connection; returns `503` when the DB is down, and when MQTT is required (`GRIDBALANCE_REQUIRE_MQTT`, default on in production) and disconnected.
+- **Versioning:** `shared/config.py::APP_VERSION` is the single source for FastAPI/OpenAPI, `/api/health`, `/api/summary`, `/api/benchmark` and the endpoint catalog.
+- **Container:** unprivileged `gridbalance` user, no `uv` at runtime (`.venv/bin/uvicorn`), Docker `HEALTHCHECK`; `docker-compose.yml` adds restart policy, healthcheck and env-overridable RBAC/TLS settings.
+- **Secrets:** `.env` is git-ignored and `.env.example` documents every production variable.
+
+## 6. Modular Package Layout (`v3.46.0`)
 All source modules enforce single-responsibility boundaries (`<= 485` lines per file) verified by `ruff`, `mypy`, Chromium Playwright E2E, and `tests/test_phases_89_96.py`:
 - **Backend Control Core (`backend/`):** `main.py` (app + WebSocket wiring), `auth.py` (HS256 bearer RBAC), `control_core.py` (2 s loop state machine & multi-site activation), `telemetry_reporter.py` (billing, analytics, SHA-256 audit bundle, Prometheus `/metrics`), `load_balancer.py`, `forecaster.py`, `session_manager.py`, `ocpp_mapper.py`, `ocpp_ws.py` (OCPP 1.6J, 2.0.1 & ISO 15118 WS adapter), `scenario_orchestrator.py` (UCI/Kaggle + Campus 24h), `database.py` (migrations + SHA-256 chain), `mqtt_worker.py`.
 - **AI Ops Agent (`backend/`):** `ai_agent.py` (perceive → reason → act loop & autonomy), `agent_rules.py` (10 ranked rules), `agent_actions.py` (guardrailed executor), `whatif_engine.py`, `agent_memory.py`, `agent_outcomes_db.py`, `agent_copilot.py`.

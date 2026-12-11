@@ -1,0 +1,118 @@
+"""Production hardening: fail-closed auth, startup validation, readiness and versions."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+
+from backend import settings
+from backend.auth import resolve_role_for_key
+from backend.control_core import ControlCoreState
+from backend.main import app
+from backend.routers.security import _extract_identity, reset_rate_limiter, verify_ws_token
+from shared.config import APP_VERSION
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _clear_auth_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in settings.API_KEY_ENVS + ("GRIDBALANCE_JWT_SECRET", "GRIDBALANCE_CORS_ORIGINS"):
+        monkeypatch.delenv(key, raising=False)
+
+
+def test_production_config_rejects_open_auth_and_wildcard(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GRIDBALANCE_ENV", "production")
+    _clear_auth_env(monkeypatch)
+
+    problems = settings.validate_runtime_config()
+    assert len(problems) == 3
+    assert any("RBAC key" in p for p in problems)
+    assert any("JWT_SECRET" in p for p in problems)
+    assert any("CORS" in p for p in problems)
+    with pytest.raises(RuntimeError):
+        settings.enforce_runtime_config()
+
+
+def test_production_config_accepts_hardened_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GRIDBALANCE_ENV", "production")
+    monkeypatch.setenv("GRIDBALANCE_ADMIN_KEY", "adm-secret")
+    monkeypatch.setenv("GRIDBALANCE_JWT_SECRET", "jwt-secret")
+    monkeypatch.setenv("GRIDBALANCE_CORS_ORIGINS", "https://ops.example.com")
+
+    assert settings.validate_runtime_config() == []
+    settings.enforce_runtime_config()
+    assert resolve_role_for_key("adm-secret") == "admin"
+
+
+def test_production_authentication_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GRIDBALANCE_ENV", "production")
+    _clear_auth_env(monkeypatch)
+
+    assert resolve_role_for_key("anything") is None
+    assert verify_ws_token(None) is False
+    with pytest.raises(HTTPException) as exc:
+        _extract_identity(None, None, "attacker")
+    assert exc.value.status_code == 401
+
+    # Local development keeps the zero-config demo flow.
+    monkeypatch.setenv("GRIDBALANCE_ENV", "development")
+    assert resolve_role_for_key("anything") == "admin"
+    assert verify_ws_token(None) is True
+    assert _extract_identity(None, None, "local") == ("local", "admin")
+
+
+def test_readiness_probe_reports_database_and_rejects_when_down(monkeypatch: pytest.MonkeyPatch) -> None:
+    reset_rate_limiter()
+    monkeypatch.setenv("GRIDBALANCE_ENV", "development")
+    prev_core = app.state.core
+    core = ControlCoreState(":memory:")
+    app.state.core = core
+    try:
+        client = TestClient(app)
+
+        health = client.get("/api/health").json()
+        assert health["version"] == APP_VERSION
+        assert health["environment"] == "development"
+        assert health["database_ok"] is True
+
+        ready = client.get("/api/health/ready")
+        assert ready.status_code == 200
+        body = ready.json()
+        assert body["version"] == APP_VERSION
+        assert body["checks"]["database"] is True
+
+        monkeypatch.setattr(core.db, "ping", lambda: False)
+        down = client.get("/api/health/ready")
+        assert down.status_code == 503
+        assert down.json()["status"] == "unhealthy"
+        assert down.json()["checks"]["database"] is False
+    finally:
+        app.state.core = prev_core
+
+
+def test_openapi_and_catalog_use_the_same_version() -> None:
+    reset_rate_limiter()
+    prev_core = app.state.core
+    app.state.core = ControlCoreState(":memory:")
+    try:
+        client = TestClient(app)
+        assert app.version == APP_VERSION
+        assert client.get("/openapi.json").json()["info"]["version"] == APP_VERSION
+        catalog = client.get("/api/system/endpoints").json()
+        assert catalog["version"] == APP_VERSION
+        assert "/api/health/ready" in catalog["endpoints"]
+    finally:
+        app.state.core = prev_core
+
+
+def test_container_runs_unprivileged_with_healthcheck() -> None:
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "USER gridbalance" in dockerfile
+    assert "HEALTHCHECK" in dockerfile
+    assert "uvicorn" in dockerfile
+    env_example = (ROOT / ".env.example").read_text(encoding="utf-8")
+    assert "GRIDBALANCE_JWT_SECRET" in env_example
+    assert ".env" in (ROOT / ".gitignore").read_text(encoding="utf-8")

@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import csv
 import io
+import os
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from backend.routers.security import require_api_key
-from shared.config import GRID_CONFIG
+from backend.settings import environment, is_production
+from shared.config import APP_VERSION, GRID_CONFIG
 from shared.models import SystemSnapshot
 
 router = APIRouter()
@@ -27,14 +29,43 @@ def health(request: Request) -> dict:
     core = request.app.state.core
     return {
         "status": "ok",
-        "version": "3.11.0",
+        "version": APP_VERSION,
+        "environment": environment(),
         "mqtt_connected": bool(core.mqtt and core.mqtt.connected),
+        "database_ok": core.db.ping(),
         "total_cycles": core.kpis.total_cycles,
         "active_evses": sum(1 for e in core.evses.values() if e.connected_vehicle),
         "active_scenario": core.active_scenario,
         "dataset_hour": core.dataset_hour,
         "feeder_limit_a": GRID_CONFIG.feeder_limit_a,
     }
+
+
+@router.get("/api/health/ready")
+def health_ready(request: Request) -> JSONResponse:
+    """Liveness/readiness probe: 503 unless the database is reachable and MQTT is healthy."""
+    core = request.app.state.core
+    db_ok = core.db.ping()
+    mqtt_ok = bool(core.mqtt and core.mqtt.connected)
+    require_mqtt = os.getenv(
+        "GRIDBALANCE_REQUIRE_MQTT", "1" if is_production() else "0"
+    ).strip().lower() in {"1", "true", "yes"}
+    ready = db_ok and (mqtt_ok or not require_mqtt)
+    status = "ok" if ready and mqtt_ok else "degraded" if ready else "unhealthy"
+    return JSONResponse(
+        status_code=200 if ready else 503,
+        content={
+            "status": status,
+            "version": APP_VERSION,
+            "environment": environment(),
+            "checks": {
+                "database": db_ok,
+                "mqtt": mqtt_ok,
+                "mqtt_required": require_mqtt,
+                "total_cycles": core.kpis.total_cycles,
+            },
+        },
+    )
 
 
 @router.get("/api/summary")
@@ -49,7 +80,7 @@ def get_summary(request: Request) -> dict:
     avg_soc = round(sum(e.soc_pct for e in conn_evs) / max(1, len(conn_evs)), 1) if conn_evs else 0.0
     ready_evs = sum(1 for e in conn_evs if e.soc_pct >= e.target_soc_pct)
     return {
-        "version": "3.11.0",
+        "version": APP_VERSION,
         "active_scenario": snap.active_scenario,
         "dataset_hour": snap.dataset_hour,
         "allocation_mode": snap.allocation_mode.value,
@@ -81,7 +112,7 @@ def get_benchmark(request: Request) -> dict:
         "lwt_under_6s": (k.last_offline_recovery_s or 0.0) < 6.0,
     }
     return {
-        "version": "2.9.0",
+        "version": APP_VERSION,
         "overall_status": "PASS" if all(checks.values()) else "WARN",
         "checks": checks,
         "kpis": k.model_dump(),

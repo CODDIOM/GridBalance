@@ -6,8 +6,8 @@ Wires MQTT v5, the 2-second closed-loop engine, REST routers, WebSockets, and st
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
-import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -25,7 +25,8 @@ from backend.routers.evse import router as evse_router
 from backend.routers.security import verify_ws_token
 from backend.routers.system import router as system_router
 from backend.routers.telemetry import router as telemetry_router
-from shared.config import GRID_CONFIG
+from backend.settings import cors_origins, enforce_runtime_config, environment, is_production
+from shared.config import APP_VERSION, GRID_CONFIG
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("gridbalance.core")
@@ -55,6 +56,9 @@ async def control_loop_task() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    enforce_runtime_config()
+    if is_production():
+        logger.info("Starting GridBalance-IoT in production mode.")
     loop = asyncio.get_running_loop()
     state.mqtt = MQTTWorker(
         on_meter_telemetry=state.on_meter_telemetry,
@@ -66,19 +70,24 @@ async def lifespan(app: FastAPI):
     task = asyncio.create_task(control_loop_task())
     yield
     task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
     if state.mqtt:
         state.mqtt.stop()
     state.db.close()
 
 
-app = FastAPI(title="GridBalance-IoT Control Core", version="1.2.0", lifespan=lifespan)
+app = FastAPI(
+    title="GridBalance-IoT Control Core",
+    version=APP_VERSION,
+    lifespan=lifespan,
+    description=f"GridBalance-IoT control core ({environment()}) v{APP_VERSION}",
+)
 app.state.core = state
 
-cors_raw = os.getenv("GRIDBALANCE_CORS_ORIGINS", "*")
-cors_origins = [o.strip() for o in cors_raw.split(",") if o.strip()] or ["*"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=cors_origins,
+    allow_origins=cors_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
 )

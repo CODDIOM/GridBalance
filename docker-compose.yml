@@ -19,12 +19,26 @@ services:
 
   backend:
     build: .
+    restart: unless-stopped
     environment:
       MQTT_HOST: mosquitto
       MQTT_PORT: "1883"
       DATABASE_URL: postgresql://gridbalance:gridbalance_pass@timescaledb:5432/gridbalance
+      GRIDBALANCE_ENV: ${GRIDBALANCE_ENV:-development}
+      GRIDBALANCE_ADMIN_KEY: ${GRIDBALANCE_ADMIN_KEY:-}
+      GRIDBALANCE_API_KEY: ${GRIDBALANCE_API_KEY:-}
+      GRIDBALANCE_VIEWER_KEY: ${GRIDBALANCE_VIEWER_KEY:-}
+      GRIDBALANCE_JWT_SECRET: ${GRIDBALANCE_JWT_SECRET:-}
+      GRIDBALANCE_CORS_ORIGINS: ${GRIDBALANCE_CORS_ORIGINS:-*}
+      GRIDBALANCE_REQUIRE_MQTT: ${GRIDBALANCE_REQUIRE_MQTT:-0}
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
     depends_on:
       - mosquitto
       - timescaledb

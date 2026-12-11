@@ -17,7 +17,7 @@ from backend.routers.telemetry import (
     get_solar_forecast,
     get_summary,
 )
-from shared.config import GRID_CONFIG, three_phase_kw
+from shared.config import APP_VERSION, GRID_CONFIG, three_phase_kw
 
 router = APIRouter()
 
@@ -60,11 +60,12 @@ def get_system_overview(request: Request) -> dict:
 @router.get("/api/system/endpoints")
 def get_system_endpoints() -> dict:
     return {
-        "version": "3.45.0",
+        "version": APP_VERSION,
         "architecture": "4-Tier IoT (Edge <-> MQTT v5 <-> FastAPI <-> Web UI)",
         "agent": "AI Ops Agent (rule-based, explainable, guardrailed)",
         "endpoints": [
             "/api/health",
+            "/api/health/ready",
             "/api/summary",
             "/api/system/overview",
             "/api/system/endpoints",

@@ -11,6 +11,7 @@ from typing import Optional
 from fastapi import Header, HTTPException, Request, status
 
 from backend.auth import resolve_role_for_key, verify_auth_token
+from backend.settings import is_production
 
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
 
@@ -51,7 +52,8 @@ def verify_ws_token(token: Optional[str]) -> bool:
     admin_key = os.getenv("GRIDBALANCE_ADMIN_KEY", "").strip()
     viewer_key = os.getenv("GRIDBALANCE_VIEWER_KEY", "").strip()
     if not (expected or admin_key or viewer_key):
-        return True
+        # Refuse unauthenticated WebSocket streams in production; keep local demo open.
+        return not is_production()
     if not token:
         return False
     if verify_auth_token(token) is not None:
@@ -86,6 +88,11 @@ def _extract_identity(
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or missing X-API-Key header")
         return _sanitize_operator(x_operator or f"{role}-key"), role
 
+    if is_production():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication is required but no RBAC keys are configured",
+        )
     return _sanitize_operator(x_operator or "local-operator"), "admin"
 
 

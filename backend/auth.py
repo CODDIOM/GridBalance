@@ -11,6 +11,8 @@ import secrets
 import time
 from typing import Literal
 
+from backend.settings import is_production
+
 Role = Literal["viewer", "operator", "admin"]
 _PROCESS_SECRET = secrets.token_hex(32)
 
@@ -71,7 +73,8 @@ def resolve_role_for_key(secret_key: str) -> Role | None:
     viewer_key = os.getenv("GRIDBALANCE_VIEWER_KEY", "").strip()
 
     if not (admin_key or op_key or viewer_key):
-        return "admin"
+        # Fail closed in production; local development and the static demo stay open.
+        return None if is_production() else "admin"
     if admin_key and hmac.compare_digest(secret_key, admin_key):
         return "admin"
     if op_key and hmac.compare_digest(secret_key, op_key):

@@ -32,6 +32,24 @@ Open **http://127.0.0.1:8000** in your browser.
 docker compose up --build
 ```
 
+## Production Deployment
+
+Production mode is **fail-closed**: the process refuses to start unless authentication, token signing and CORS are explicitly configured.
+
+```bash
+cp .env.example .env   # fill in real values; .env is git-ignored
+export GRIDBALANCE_ENV=production
+export GRIDBALANCE_ADMIN_KEY="$(openssl rand -hex 24)"
+export GRIDBALANCE_JWT_SECRET="$(openssl rand -hex 32)"
+export GRIDBALANCE_CORS_ORIGINS="https://ops.example.com"
+uv run uvicorn backend.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+```
+
+- Unauthenticated REST mutations and `/ws` streams are rejected when no keys exist; they never fall back to admin.
+- `GET /api/health/ready` returns `503` when the database is unreachable (and when MQTT is down if `GRIDBALANCE_REQUIRE_MQTT=1`, the default in production).
+- The container image runs as an unprivileged `gridbalance` user and ships a `HEALTHCHECK` against `/api/health`.
+- Set `GRIDBALANCE_RATE_LIMIT_RPM` (default `300`) and terminate TLS at your ingress/reverse proxy.
+
 ## Enable TLS 1.3 & Per-Device Auth (Optional)
 
 ```bash
@@ -53,12 +71,13 @@ uv run mypy backend/ shared/ simulators/
 uv run pytest -v
 ```
 
-## v3.45.0 Highlights
-- **AI Ops Agent (`v3.45.0`):** explainable perceive → reason → act agent (`backend/ai_agent.py` + `backend/agent_rules.py` + `backend/agent_actions.py`) that fuses the 5-minute load forecast, transformer thermal drift, voltage envelope, 3-phase imbalance, SoC fleet state and EPDK tariff tier into ranked recommendations with confidence scores and evidence. Autonomy modes `off / shadow / auto`, guardrailed actions (`set_fleet_cap`, BESS peak-shaving, Auto-BESS/thermal enablement, phase rebalancing, SoC-Priority switch, soft OCPP reset) hard-clamped to IEC 61851-1 `6–32 A` and `<= 99 A`, decision audit log (`/api/agent/log`), optional OpenAI-compatible narration (`GRIDBALANCE_LLM_BASE_URL`), live Web UI panel + Overview strip, and full static GitHub Pages parity (`frontend/agent-rules.js`, `frontend/agent-demo.js`).
-- **Agent Lab (`v3.45.0`):** read-only **what-if sandbox** (`POST /api/agent/whatif`, per-EVSE before/after simulation), **self-calibrating outcome memory** (`004_agent_outcomes`, `/api/agent/memory` shrinking rule confidence toward measured success, with a recent-outcome history and clear action in the UI), and **one-click apply** of a feasible simulated cap, and a deterministic bilingual **NL ops copilot** (`POST /api/agent/ask`, “Why is this recommended?”, “Cap the feeder at 70 A”) — all mirrored in the static GitHub Pages demo (`frontend/agent-lab.js`, `frontend/agent-copilot.js`).
+## v3.46.0 Highlights
+- **AI Ops Agent (`v3.46.0`):** explainable perceive → reason → act agent (`backend/ai_agent.py` + `backend/agent_rules.py` + `backend/agent_actions.py`) that fuses the 5-minute load forecast, transformer thermal drift, voltage envelope, 3-phase imbalance, SoC fleet state and EPDK tariff tier into ranked recommendations with confidence scores and evidence. Autonomy modes `off / shadow / auto`, guardrailed actions (`set_fleet_cap`, BESS peak-shaving, Auto-BESS/thermal enablement, phase rebalancing, SoC-Priority switch, soft OCPP reset) hard-clamped to IEC 61851-1 `6–32 A` and `<= 99 A`, decision audit log (`/api/agent/log`), optional OpenAI-compatible narration (`GRIDBALANCE_LLM_BASE_URL`), live Web UI panel + Overview strip, and full static GitHub Pages parity (`frontend/agent-rules.js`, `frontend/agent-demo.js`).
+- **Agent Lab (`v3.46.0`):** read-only **what-if sandbox** (`POST /api/agent/whatif`, per-EVSE before/after simulation), **self-calibrating outcome memory** (`004_agent_outcomes`, `/api/agent/memory` shrinking rule confidence toward measured success, with a recent-outcome history and clear action in the UI), and **one-click apply** of a feasible simulated cap, and a deterministic bilingual **NL ops copilot** (`POST /api/agent/ask`, “Why is this recommended?”, “Cap the feeder at 70 A”) — all mirrored in the static GitHub Pages demo (`frontend/agent-lab.js`, `frontend/agent-copilot.js`).
 - **Real-World Kaggle & UCI 24h Smart-Meter Replay** (`kW / W / MW` $\rightarrow$ `400 V` 3-phase Amperes), **Istanbul Campus 24h**, **EPDK 3-Time ToU** hour schedule (`22–06` off-peak, `17–22` peak, `62.2%` peak-vs-off-peak savings) & **TEİAŞ `0.42 kg CO₂/kWh`** factor.
 - **Pure Light-Theme Animated Operator Console** (`390 px` mobile → `1080p+` full-viewport fluid layout) with sticky glassmorphic topbar, **Autopilot**, **SHA-256 Audit Integrity Badge**, animated **L1/L2/L3** load bars, topology wires, live **EPDK & Peak Shaving** Overview strip, **24h Time Scrubber + Auto-Play**, accessible `#action-toast` feedback, and grouped **`API JSON ▾`** modal inspector with one-click **Copy JSON**.
 - **Auto-BESS, 3-Phase Auto-Balance & Bulk Fleet Control** (`Plug All / Unplug All`, `L1 / L2 / L3` imbalance monitor `> 20 A`, solar capture + 24h PV yield forecast, Modbus TCP meter bridge).
 - **Full OCPP 1.6J & OCPP 2.0.1 Live Protocol Console & WebSocket** (`TriggerMessage`, `GetConfiguration`, `Reset`, `ChangeAvailability`, `UnlockConnector`, `ClearCache`, `BootNotification`, `Heartbeat`, `StatusNotification`, `SecurityEventNotification`, `TransactionEvent`, `GetVariables`, `SetVariables`, `NotifyReport`, Device Model JSON + EVSE card quick-switch & click-to-inspect modal), real EV fleet capacities (`88.5 / 60.0 / 52.0 / 60.4 kWh`), and modular SRP architecture (`<= 485` lines per source file across `backend/`, `simulators/`, `frontend/`).
-- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**164** automated tests passing, up from the **135+** milestone at `v3.25.0`; Ruff + Mypy + Playwright + Mosquitto E2E Green CI)
+- **Production hardening (`v3.46.0`):** `GRIDBALANCE_ENV=production` **fails startup** unless RBAC keys, `GRIDBALANCE_JWT_SECRET` and explicit CORS origins are configured; unauthenticated REST/WebSocket access is refused instead of defaulting to admin. Added `GET /api/health/ready` (DB + MQTT readiness, `503` when unhealthy), a single `APP_VERSION` source, a non-root container user with a Docker `HEALTHCHECK`, and a committed `.env.example` (`.env` is now git-ignored).
+- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**170** automated tests passing, up from the **135+** milestone at `v3.25.0`; Ruff + Mypy + Playwright + Mosquitto E2E Green CI)
 - **Production & Hardware Readiness (v3.34.0):** HS256 RBAC (`viewer` / `operator` / `admin` via `/api/auth/login`), persistent multi-site switching (`/api/sites/{id}/activate`), ISO 15118 Plug & Charge OCPP 2.0.1 (`SignCertificate`, `Get15118EVCertificate`, `Authorize` eMAID), sliding-window write rate limiter (`429`), tracked `schema_migrations`, ESP32 1 kHz PWM C++ firmware (`edge_hw/esp32_cp_pwm.ino` + `platformio.ini`), and **149** total passing tests.
