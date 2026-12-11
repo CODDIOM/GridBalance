@@ -6,6 +6,7 @@
 (function () {
   let initialised = false;
   let lastMemoryFetch = 0;
+  let lastWhatIf = null;
 
   const esc = (v) =>
     String(v == null ? "" : v)
@@ -61,12 +62,45 @@
           `<li><code>${esc(e.evse_id)}</code> ${amp(e.before_a)} → <strong>${amp(e.after_a)}</strong></li>`
       )
       .join("");
+    lastWhatIf = result;
+    const cap = result.scenario ? result.scenario.cap_a : null;
+    const applyBtn =
+      result.feasible && cap != null
+        ? `<button type="button" class="badge action-btn agent-whatif-apply" onclick="applyWhatIfCap()">${esc(
+            tOr("agent_whatif_apply", "Apply fleet cap")
+          )} · ${amp(cap)}</button>`
+        : "";
     box.innerHTML = `
       <div class="agent-whatif-stats">
         ${stats.map(([k, v]) => `<span><em>${esc(k)}</em><strong>${esc(v)}</strong></span>`).join("")}
       </div>
       ${notes ? `<ul class="agent-whatif-notes">${notes}</ul>` : ""}
-      ${rows ? `<ul class="agent-whatif-evse">${rows}</ul>` : ""}`;
+      ${rows ? `<ul class="agent-whatif-evse">${rows}</ul>` : ""}
+      ${applyBtn}`;
+  }
+
+  async function applyWhatIfCap() {
+    const cap = lastWhatIf && lastWhatIf.scenario ? lastWhatIf.scenario.cap_a : null;
+    if (cap == null) return;
+    try {
+      const res = await fetch("/api/agent/cap", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cap_a: Number(cap) }),
+      });
+      if (!res.ok) throw new Error("cap rejected");
+      const data = await res.json();
+      if (typeof showActionToast === "function") {
+        showActionToast(`${tOr("agent_whatif_applied", "Fleet cap applied")}: ${amp(data.fleet_cap_a)}`);
+      }
+      window._agentSig = null;
+      if (typeof refreshAgentLog === "function") refreshAgentLog();
+      if (typeof refreshAgentMemory === "function") refreshAgentMemory(true);
+    } catch (err) {
+      if (typeof showActionToast === "function") {
+        showActionToast(tOr("agent_whatif_apply_fail", "Could not apply the fleet cap"));
+      }
+    }
   }
 
   async function runAgentWhatIf() {
@@ -244,6 +278,7 @@
   window.askAgentCopilot = askAgentCopilot;
   window.refreshAgentMemory = refreshAgentMemory;
   window.clearAgentMemory = clearAgentMemory;
+  window.applyWhatIfCap = applyWhatIfCap;
 
   document.addEventListener("DOMContentLoaded", () => {
     syncAgentLabLabels();

@@ -723,4 +723,5 @@
 
 ## Phase 329 — Outcome Memory History, Clear Action & Architecture Sync ✅
 - [x] Rendered the last five persisted outcomes (rule, success mark, headroom delta, action kind) in `#agent-memory-list` and added the missing **Clear memory** control for the existing `DELETE /api/agent/memory` route (`frontend/agent-lab.js`, `index.html`, `styles.css`).
-- [x] Added bilingual `agent_memory_clear` / `agent_memory_cleared` / `agent_memory_clear_fail` / `agent_memory_recent` labels, extended the parity and Playwright E2E assertions, and documented the Agent Lab, its math and module layout in `docs/ARCHITECTURE.md` (`v3.45.0`).
+- [x] Added an **Apply fleet cap** action to feasible what-if results wired to `POST /api/agent/cap` (with static-demo parity), closing the simulate → apply loop.
+- [x] Added bilingual `agent_memory_clear` / `agent_memory_cleared` / `agent_memory_clear_fail` / `agent_memory_recent` / `agent_whatif_apply` labels, extended the parity and Playwright E2E assertions, and documented the Agent Lab, its math and module layout in `docs/ARCHITECTURE.md` (`v3.45.0`).

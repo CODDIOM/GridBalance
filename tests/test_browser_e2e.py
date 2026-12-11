@@ -147,6 +147,8 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.wait_for_selector("#agent-whatif-result .agent-whatif-stats", timeout=5000)
             assert page.locator("#agent-whatif-verdict").inner_text() in ("SAFE", "TIGHT", "VIOLATION")
             assert "70.0 A" in page.locator("#agent-whatif-cap-label").inner_text()
+            page.locator(".agent-whatif-apply").click()
+            page.wait_for_function("document.getElementById('action-toast').innerText.includes('70.0 A')", timeout=3000)
 
             page.locator("#agent-copilot-input").fill("Why is this recommended?")
             page.locator("#agent-copilot-form button[type='submit']").click()

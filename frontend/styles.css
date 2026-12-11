@@ -2370,6 +2370,7 @@ button.badge:hover, select.badge:hover {
 }
 
 .agent-lab-hint { font-size: 0.72rem; color: var(--muted); }
+.agent-whatif-apply { margin-top: 0.45rem; }
 
 .agent-whatif-result { margin-top: 0.6rem; font-size: 0.74rem; }
 .agent-whatif-stats { display: flex; flex-wrap: wrap; gap: 0.5rem; }

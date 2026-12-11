@@ -193,11 +193,19 @@ def test_agent_lab_ui_parity_and_js_syntax() -> None:
         assert f'id="{element}"' in html
     assert "agent-lab.js" in html and "agent-copilot.js" in html and "?v=3.45.0" in html
 
-    for fn in ("runAgentWhatIf", "askAgentCopilot", "refreshAgentMemory", "syncAgentLabLabels", "clearAgentMemory"):
+    for fn in (
+        "runAgentWhatIf",
+        "applyWhatIfCap",
+        "askAgentCopilot",
+        "refreshAgentMemory",
+        "syncAgentLabLabels",
+        "clearAgentMemory",
+    ):
         assert fn in lab_js
     assert 'id="btn-agent-memory-clear"' in html
     assert "agent_memory_recent" in i18n and "agent_memory_clear" in i18n
-    assert ".agent-memory-recent" in css
+    assert "agent_whatif_apply" in i18n
+    assert ".agent-memory-recent" in css and ".agent-whatif-apply" in css
     assert "simulatePlan" in rules_js and "allocate(" in rules_js
     assert "GridBalanceAgentCopilot" in copilot_js and "explain" in copilot_js
     for route in ("/api/agent/whatif", "/api/agent/ask", "/api/agent/memory"):
