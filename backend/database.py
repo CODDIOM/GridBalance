@@ -12,6 +12,7 @@ from typing import Any
 
 from backend.agent_outcomes_db import AgentOutcomeStore
 from backend.leader_store import LeaderStore
+from backend.migration_store import MigrationStore
 from backend.rate_limit_store import RateLimitStore
 from backend.retention_db import RetentionStore
 from backend.settings import is_production
@@ -21,7 +22,7 @@ from shared.models import AlertEvent, SystemSnapshot, utc_now_iso
 logger = logging.getLogger("gridbalance.db")
 
 
-class TelemetryDatabase(AgentOutcomeStore, RateLimitStore, RetentionStore, LeaderStore):
+class TelemetryDatabase(AgentOutcomeStore, RateLimitStore, RetentionStore, LeaderStore, MigrationStore):
     """Stores time-series feeder snapshots, alerts, and charging sessions."""
 
     def __init__(self, db_path: str = "gridbalance.db", database_url: str | None = None) -> None:
