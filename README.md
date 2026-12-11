@@ -53,6 +53,8 @@ uv run uvicorn backend.main:app --host 0.0.0.0 --port 8000 --proxy-headers
 - The container image runs as an unprivileged `gridbalance` user and ships a `HEALTHCHECK` against `/api/health`; CI builds the image, smoke-tests it, and asserts production mode refuses to start without secrets.
 - Write rate limits (`GRIDBALANCE_RATE_LIMIT_RPM`, default `300`) are stored in the shared database, so multiple uvicorn workers enforce one quota; `X-Forwarded-For` is honored behind a proxy.
 - History is pruned hourly (`GRIDBALANCE_RETENTION_TELEMETRY_DAYS=7`, `SESSION_DAYS=365`, `AGENT_DAYS=90`; `0` disables) so the 2 s telemetry stream cannot fill the volume.
+- Verified backups run automatically when `GRIDBALANCE_BACKUP_DIR` is set (`GRIDBALANCE_BACKUP_INTERVAL_HOURS=24`, `GRIDBALANCE_BACKUP_KEEP=7`, `GRIDBALANCE_BACKUP_GZIP=1`); admins can also trigger one with `POST /api/system/backup` and list retained archives with `GET /api/system/backups`.
+- Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy`; production adds HSTS. `/metrics` requires the same credentials as `/api/*` in production.
 - Run **one control-core process**: every worker/replica starts its own 2 s loop and MQTT client, which would duplicate dispatch. The app logs a warning when `WEB_CONCURRENCY`/`UVICORN_WORKERS` is above 1.
 - Terminate TLS at your ingress/reverse proxy (the container starts with `--proxy-headers`).
 
@@ -68,6 +70,13 @@ DATABASE_URL=postgresql://... uv run python scripts/backup_db.py --output backup
 ```
 
 Restore SQLite by stopping the core and replacing the database file; restore PostgreSQL with `pg_restore --clean --if-exists --dbname "$DATABASE_URL" backups/gridbalance.dump`.
+
+Set `GRIDBALANCE_BACKUP_DIR=/var/backups/gridbalance` to let the control core write a timestamped, integrity-checked backup every `GRIDBALANCE_BACKUP_INTERVAL_HOURS` (default `24`) and prune archives beyond `GRIDBALANCE_BACKUP_KEEP` (default `7`). On-demand and inventory endpoints require the admin role:
+
+```bash
+curl -X POST -H "X-API-Key: $GRIDBALANCE_ADMIN_KEY" https://ops.example.com/api/system/backup
+curl -H "X-API-Key: $GRIDBALANCE_ADMIN_KEY" https://ops.example.com/api/system/backups
+```
 
 ## Enable TLS 1.3 & Per-Device Auth (Optional)
 
@@ -90,7 +99,10 @@ uv run mypy backend/ shared/ simulators/
 uv run pytest -v
 ```
 
-## v3.46.0 Highlights
+## v3.47.0 Highlights
+- **Operational backups (`v3.47.0`):** the control core now writes timestamped, integrity-checked backups automatically when `GRIDBALANCE_BACKUP_DIR` is set (interval, gzip and retention are env-driven), and admins can trigger a backup or inspect retained archives over `POST /api/system/backup` / `GET /api/system/backups`.
+- **Response hardening (`v3.47.0`):** every response carries `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` headers (plus HSTS in production), and the Prometheus `/metrics` endpoint now requires authentication in production like the rest of the API.
+- **Version:** `v3.46.0` highlights below remain accurate for the agent, control and demo features.
 - **AI Ops Agent (`v3.46.0`):** explainable perceive → reason → act agent (`backend/ai_agent.py` + `backend/agent_rules.py` + `backend/agent_actions.py`) that fuses the 5-minute load forecast, transformer thermal drift, voltage envelope, 3-phase imbalance, SoC fleet state and EPDK tariff tier into ranked recommendations with confidence scores and evidence. Autonomy modes `off / shadow / auto`, guardrailed actions (`set_fleet_cap`, BESS peak-shaving, Auto-BESS/thermal enablement, phase rebalancing, SoC-Priority switch, soft OCPP reset) hard-clamped to IEC 61851-1 `6–32 A` and `<= 99 A`, decision audit log (`/api/agent/log`), optional OpenAI-compatible narration (`GRIDBALANCE_LLM_BASE_URL`), live Web UI panel + Overview strip, and full static GitHub Pages parity (`frontend/agent-rules.js`, `frontend/agent-demo.js`).
 - **Agent Lab (`v3.46.0`):** read-only **what-if sandbox** (`POST /api/agent/whatif`, per-EVSE before/after simulation), **self-calibrating outcome memory** (`004_agent_outcomes`, `/api/agent/memory` shrinking rule confidence toward measured success, with a recent-outcome history and clear action in the UI), and **one-click apply** of a feasible simulated cap, and a deterministic bilingual **NL ops copilot** (`POST /api/agent/ask`, “Why is this recommended?”, “Cap the feeder at 70 A”) — all mirrored in the static GitHub Pages demo (`frontend/agent-lab.js`, `frontend/agent-copilot.js`).
 - **Real-World Kaggle & UCI 24h Smart-Meter Replay** (`kW / W / MW` $\rightarrow$ `400 V` 3-phase Amperes), **Istanbul Campus 24h**, **EPDK 3-Time ToU** hour schedule (`22–06` off-peak, `17–22` peak, `62.2%` peak-vs-off-peak savings) & **TEİAŞ `0.42 kg CO₂/kWh`** factor.

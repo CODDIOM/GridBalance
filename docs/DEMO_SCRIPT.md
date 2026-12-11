@@ -1,4 +1,4 @@
-# GridBalance-IoT (`v3.16.0` → `v3.44.0` → `v3.46.0`) — COM473 Live Demo Script (3–5 Min)
+# GridBalance-IoT (`v3.16.0` → `v3.44.0` → `v3.46.0` → `v3.47.0`) — COM473 Live Demo Script (3–5 Min)
 
 ## 1. Launch (Local or Zero-Install GitHub Pages)
 - **Local:** `uv run python scripts/run_demo.py` $\rightarrow$ `http://127.0.0.1:8000`

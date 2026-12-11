@@ -64,6 +64,41 @@ def retention_days() -> dict[str, int]:
     }
 
 
+def _bool_env(name: str, default: bool) -> bool:
+    raw = os.getenv(name, "").strip().lower()
+    if not raw:
+        return default
+    return raw in {"1", "true", "yes", "on"}
+
+
+def backup_directory() -> str:
+    """Directory for automatic backups; empty disables the background task."""
+    return os.getenv("GRIDBALANCE_BACKUP_DIR", "").strip()
+
+
+def backup_interval_hours() -> float:
+    """Hours between automatic backups (``0`` disables scheduling)."""
+    raw = os.getenv("GRIDBALANCE_BACKUP_INTERVAL_HOURS", "24").strip()
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        return 24.0
+
+
+def backup_keep() -> int:
+    """How many timestamped backups to retain (``0`` keeps everything)."""
+    raw = os.getenv("GRIDBALANCE_BACKUP_KEEP", "7").strip()
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return 7
+
+
+def backup_compressed() -> bool:
+    """Gzip automatic backups; enabled by default to save volume space."""
+    return _bool_env("GRIDBALANCE_BACKUP_GZIP", True)
+
+
 def configured_api_keys() -> dict[str, str]:
     """Configured RBAC keys, omitting empty values."""
     return {name: value.strip() for name in API_KEY_ENVS if (value := os.getenv(name, "")).strip()}

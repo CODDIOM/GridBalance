@@ -14,8 +14,11 @@ import shutil
 import sqlite3
 import subprocess
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+BACKUP_PREFIX = "gridbalance-"
 
 
 def _gzip_in_place(source: Path, destination: Path) -> None:
@@ -110,3 +113,48 @@ def backup_database(
         return postgres_backup(url, destination)
     source = Path(db_path or os.getenv("GRIDBALANCE_DB_PATH") or "gridbalance.db")
     return sqlite_backup(source, destination, compress=compress)
+
+
+def rotate_backups(directory: str | Path, keep: int, prefix: str = BACKUP_PREFIX) -> list[str]:
+    """Delete the oldest backups beyond ``keep``; returns the removed paths.
+
+    Newest files are kept by modification time, so a manually copied archive in the same
+    directory is only pruned when it matches the generated ``gridbalance-*`` prefix.
+    """
+    if keep <= 0:
+        return []
+    folder = Path(directory)
+    if not folder.is_dir():
+        return []
+    files = sorted(
+        (p for p in folder.iterdir() if p.is_file() and p.name.startswith(prefix)),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    removed: list[str] = []
+    for stale in files[keep:]:
+        stale.unlink(missing_ok=True)
+        removed.append(str(stale))
+    return removed
+
+
+def scheduled_backup(
+    directory: str | Path,
+    *,
+    db_path: str | Path | None = None,
+    database_url: str | None = None,
+    compress: bool = True,
+    keep: int = 7,
+) -> dict[str, Any]:
+    """Write one timestamped, verified backup into ``directory`` and apply rotation."""
+    url = (database_url if database_url is not None else os.getenv("DATABASE_URL") or "").strip()
+    suffix = ".dump" if url.startswith("postgresql") else ".db"
+    if compress:
+        suffix += ".gz"
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    destination = Path(directory) / f"{BACKUP_PREFIX}{stamp}{suffix}"
+    result = backup_database(
+        destination, db_path=db_path, database_url=url or None, compress=compress
+    )
+    result["removed"] = rotate_backups(directory, keep)
+    return result

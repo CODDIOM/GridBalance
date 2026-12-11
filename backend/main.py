@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.backup import scheduled_backup
 from backend.control_core import ControlCoreState
 from backend.logging_config import configure_logging
 from backend.mqtt_worker import MQTTWorker
@@ -30,6 +31,10 @@ from backend.routers.security import authenticate_read_request, verify_ws_token
 from backend.routers.system import router as system_router
 from backend.routers.telemetry import router as telemetry_router
 from backend.settings import (
+    backup_compressed,
+    backup_directory,
+    backup_interval_hours,
+    backup_keep,
     configured_worker_count,
     cors_origins,
     docs_enabled,
@@ -73,6 +78,33 @@ async def retention_task() -> None:
         await asyncio.sleep(3600.0)
 
 
+async def backup_task() -> None:
+    """Write a timestamped database backup on a fixed interval with rotation."""
+    directory = backup_directory()
+    interval_h = backup_interval_hours()
+    if not directory or interval_h <= 0:
+        return
+    while True:
+        try:
+            result = await asyncio.to_thread(
+                scheduled_backup,
+                directory,
+                db_path=getattr(state.db, "db_path", None),
+                database_url=state.db.database_url,
+                compress=backup_compressed(),
+                keep=backup_keep(),
+            )
+            logger.info(
+                "Scheduled backup written to %s (%s bytes, %s pruned)",
+                result["destination"],
+                result["bytes"],
+                len(result["removed"]),
+            )
+        except Exception as exc:  # noqa: BLE001 - maintenance must never kill the app
+            logger.warning("Scheduled database backup failed: %s", exc)
+        await asyncio.sleep(interval_h * 3600.0)
+
+
 async def control_loop_task() -> None:
     while True:
         try:
@@ -110,7 +142,11 @@ async def lifespan(app: FastAPI):
         on_alert=state.on_alert,
     )
     state.mqtt.start(loop)
-    tasks = [asyncio.create_task(control_loop_task()), asyncio.create_task(retention_task())]
+    tasks = [
+        asyncio.create_task(control_loop_task()),
+        asyncio.create_task(retention_task()),
+        asyncio.create_task(backup_task()),
+    ]
     yield
     for task in tasks:
         task.cancel()
@@ -142,9 +178,10 @@ READ_PUBLIC_PATHS = {"/api/health", "/api/health/ready", "/api/auth/login"}
 @app.middleware("http")
 async def enforce_production_read_auth(request, call_next):
     path = request.url.path
+    guarded = path.startswith("/api/") or path == "/metrics"
     if (
         is_production()
-        and path.startswith("/api/")
+        and guarded
         and path not in READ_PUBLIC_PATHS
         and request.method != "OPTIONS"
     ):
@@ -153,6 +190,26 @@ async def enforce_production_read_auth(request, call_next):
         except HTTPException as exc:
             return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
     return await call_next(request)
+
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+}
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    if is_production():
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+    return response
 
 
 @app.middleware("http")

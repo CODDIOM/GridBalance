@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from backend.auth import issue_auth_token, resolve_role_for_key, verify_auth_token
+from backend.backup import BACKUP_PREFIX, scheduled_backup
 from backend.routers.security import get_operator, require_admin, require_api_key
 from backend.routers.telemetry import (
     get_config,
@@ -17,6 +18,7 @@ from backend.routers.telemetry import (
     get_solar_forecast,
     get_summary,
 )
+from backend.settings import backup_compressed, backup_directory, backup_keep
 from shared.config import APP_VERSION, GRID_CONFIG, three_phase_kw
 
 router = APIRouter()
@@ -101,6 +103,8 @@ def get_system_endpoints() -> dict:
             "/api/agent/ask",
             "/api/agent/memory",
             "/api/agent/log",
+            "/api/system/backup",
+            "/api/system/backups",
             "/metrics",
         ],
     }
@@ -199,6 +203,70 @@ def export_config(request: Request) -> JSONResponse:
         content=cfg,
         headers={"Content-Disposition": "attachment; filename=gridbalance_config.json"},
     )
+
+
+@router.post("/api/system/backup", dependencies=[Depends(require_admin)])
+def create_backup(request: Request) -> dict:
+    """Create an on-demand verified backup in GRIDBALANCE_BACKUP_DIR."""
+    directory = backup_directory()
+    if not directory:
+        raise HTTPException(
+            status_code=400,
+            detail="GRIDBALANCE_BACKUP_DIR is not configured; set it to enable backups.",
+        )
+    core = request.app.state.core
+    try:
+        result = scheduled_backup(
+            directory,
+            db_path=getattr(core.db, "db_path", None),
+            database_url=core.db.database_url,
+            compress=backup_compressed(),
+            keep=backup_keep(),
+        )
+    except Exception as exc:  # noqa: BLE001 - surface a clean 500 to the operator
+        raise HTTPException(status_code=500, detail=f"Backup failed: {exc}") from exc
+    core.add_alert(
+        "info",
+        "backup",
+        f"On-demand database backup written ({result['bytes']} bytes).",
+        operator=get_operator(request),
+    )
+    return {
+        "status": "created",
+        "engine": result["engine"],
+        "destination": result["destination"],
+        "bytes": result["bytes"],
+        "compressed": result["compressed"],
+        "integrity": result["integrity"],
+        "removed": result["removed"],
+    }
+
+
+@router.get("/api/system/backups", dependencies=[Depends(require_admin)])
+def list_backups() -> dict:
+    """List retained automatic backups (newest first)."""
+    directory = backup_directory()
+    if not directory:
+        return {"configured": False, "directory": None, "backups": []}
+    folder = Path(directory)
+    files = sorted(
+        (p for p in folder.glob(f"{BACKUP_PREFIX}*") if p.is_file()),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    return {
+        "configured": True,
+        "directory": directory,
+        "keep": backup_keep(),
+        "backups": [
+            {
+                "name": p.name,
+                "bytes": p.stat().st_size,
+                "modified": p.stat().st_mtime,
+            }
+            for p in files
+        ],
+    }
 
 
 @router.delete("/api/alerts", dependencies=[Depends(require_admin)])

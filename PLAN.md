@@ -754,3 +754,10 @@
 ## Phase 335 — Verified Database Backups ✅
 - [x] Added `backend/backup.py`: SQLite online backup with `PRAGMA integrity_check`, PostgreSQL `pg_dump --format=custom`, and optional gzip; added the `scripts/backup_db.py` CLI and documented restore steps in the README.
 - [x] Added backup tests (integrity, row preservation, gzip round-trip, missing source) — verified `uv run pytest -q` (**180 passed, 1 skipped**), `ruff`, and `mypy backend`.
+
+## Phase 336 — Scheduled Backups, Security Headers & `v3.47.0` ✅
+- [x] Added timestamped, integrity-checked automatic backups: `backend/backup.py::scheduled_backup` writes into `GRIDBALANCE_BACKUP_DIR` (gzip via `GRIDBALANCE_BACKUP_GZIP`), rotates to the newest `GRIDBALANCE_BACKUP_KEEP`, and a background task repeats every `GRIDBALANCE_BACKUP_INTERVAL_HOURS` (`0` disables the schedule).
+- [x] Added admin-only `POST /api/system/backup` (on-demand backup, audit alert, metadata response) and `GET /api/system/backups` (configured directory, retention and retained archive inventory); both appear in the endpoint catalog.
+- [x] Added response hardening middleware (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, production HSTS) and extended the production read-authentication guard to `/metrics`.
+- [x] Added `tests/test_ops_backup_and_security.py` (rotation, scheduled archive, on-demand endpoint, unconfigured directory, headers, metrics auth), bumped `APP_VERSION` and frontend asset versions to `3.47.0`, and synced README/ARCHITECTURE/SLIDES/FINAL_REPORT/`.env.example`.
+- [x] Verified `uv run pytest -q` (**186 passed, 1 skipped**), `ruff`, and `mypy backend`.
