@@ -1,0 +1,102 @@
+# Prometheus alerting rules for the GridBalance-IoT control core.
+# Loaded by infra/monitoring/prometheus.yml (mounted at /etc/prometheus/alerts.yml).
+#
+# Every expression below relies only on the series exported by GET /metrics, so the
+# rules stay valid without exporters or recording-rule dependencies.
+
+groups:
+  - name: gridbalance-core
+    interval: 15s
+    rules:
+      - record: gridbalance:feeder_utilization:ratio
+        expr: gridbalance_feeder_managed_a / clamp_min(gridbalance_feeder_effective_limit_a, 1)
+
+      - alert: GridBalanceTargetDown
+        expr: up{job="gridbalance_control_core"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          component: control-core
+        annotations:
+          summary: "GridBalance control core is not being scraped"
+          description: "Prometheus has failed to scrape {{ $labels.instance }} for 30s. Check the container, its readiness probe and the network path."
+
+      - alert: GridBalanceDatabaseDown
+        expr: gridbalance_database_up == 0
+        for: 30s
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "GridBalance database is unreachable"
+          description: "The control core cannot reach its database. Charging commands and telemetry persistence are degraded."
+
+      - alert: GridBalanceMqttDisconnected
+        expr: gridbalance_mqtt_connected == 0
+        for: 60s
+        labels:
+          severity: warning
+          component: mqtt
+        annotations:
+          summary: "GridBalance lost the MQTT broker link"
+          description: "No MQTT session for 60s. In production this also fails the readiness probe (GRIDBALANCE_REQUIRE_MQTT=1)."
+
+      - alert: GridBalanceControlLoopStalled
+        expr: gridbalance_control_loop_age_seconds > 20
+        for: 30s
+        labels:
+          severity: critical
+          component: control-loop
+        annotations:
+          summary: "GridBalance control loop has stalled"
+          description: "The last control cycle ran {{ $value }}s ago (2s nominal). Load balancing is not reacting to feeder demand."
+
+      - alert: GridBalanceFeederOverLimit
+        expr: gridbalance_feeder_managed_a > 99
+        for: 10s
+        labels:
+          severity: critical
+          component: safety
+        annotations:
+          summary: "Managed feeder current exceeded the 99 A safety bound"
+          description: "Managed load is {{ $value }}A on the 100A breaker. Verify throttling and the IEC 61851-1 6-32A pilot limits immediately."
+
+      - alert: GridBalanceHeadroomLow
+        expr: gridbalance_feeder_headroom_a < 6
+        for: 5m
+        labels:
+          severity: warning
+          component: capacity
+        annotations:
+          summary: "EV charging headroom below one minimum pilot current"
+          description: "Only {{ $value }}A of headroom remained for 5m; new sessions will be refused or held at 6A."
+
+      - alert: GridBalanceBreakerExceedance
+        expr: gridbalance_exceedance_pct > 0
+        for: 5m
+        labels:
+          severity: warning
+          component: safety
+        annotations:
+          summary: "Feeder limit exceedance recorded"
+          description: "Cumulative exceedance is {{ $value }}%. Investigate unmanaged load or a slow throttle response."
+
+      - alert: GridBalanceBackupMissing
+        expr: gridbalance_backup_configured == 1 and gridbalance_backup_interval_seconds > 0 and gridbalance_backup_age_seconds < 0
+        for: 15m
+        labels:
+          severity: warning
+          component: backup
+        annotations:
+          summary: "No scheduled database backup has been written"
+          description: "Backups are configured but the directory is empty after 15m. Check GRIDBALANCE_BACKUP_DIR permissions and the backup task log."
+
+      - alert: GridBalanceBackupStale
+        expr: gridbalance_backup_configured == 1 and gridbalance_backup_interval_seconds > 0 and gridbalance_backup_age_seconds > gridbalance_backup_interval_seconds * 1.5
+        for: 10m
+        labels:
+          severity: warning
+          component: backup
+        annotations:
+          summary: "Scheduled database backups are stale"
+          description: "The newest backup is {{ $value }}s old, beyond 1.5x the configured interval. Run POST /api/system/backup and inspect the archive volume."

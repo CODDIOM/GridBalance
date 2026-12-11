@@ -761,3 +761,10 @@
 - [x] Added response hardening middleware (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, production HSTS) and extended the production read-authentication guard to `/metrics`.
 - [x] Added `tests/test_ops_backup_and_security.py` (rotation, scheduled archive, on-demand endpoint, unconfigured directory, headers, metrics auth), bumped `APP_VERSION` and frontend asset versions to `3.47.0`, and synced README/ARCHITECTURE/SLIDES/FINAL_REPORT/`.env.example`.
 - [x] Verified `uv run pytest -q` (**186 passed, 1 skipped**), `ruff`, and `mypy backend`.
+
+## Phase 337 — Operational Metrics, Alert Rules & `v3.48.0` ✅
+- [x] Extended `format_prometheus_metrics` with operational gauges: `gridbalance_up`, `_database_up`, `_mqtt_connected`, `_control_loop_age_seconds`, `_uptime_seconds`, `_total_cycles`, `_active_evses`, feeder limit/effective limit, and backup configured/age/count/interval.
+- [x] Added `infra/monitoring/alerts.yml` (target/DB/MQTT/loop/feeder/headroom/exceedance/backup alerts) plus a feeder-utilization recording rule, and wired `rule_files` into `prometheus.yml` with a template for authenticated production scrapes.
+- [x] Mounted the alert rules and provisioned Grafana's Prometheus datasource + dashboard in `docker-compose.monitoring.yml`; expanded `grafana-dashboard.json` with loop-age, MQTT, database and backup panels and a fixed grid layout.
+- [x] Added `tests/test_ops_alerting.py` (metric series with/without backup directory, alert rule coverage and metric-reference validation, compose/prometheus/Grafana wiring) and bumped `APP_VERSION`/asset versions to `3.48.0`.
+- [x] Verified `uv run pytest -q`, `uv run ruff check backend tests shared`, and `uv run mypy backend`.

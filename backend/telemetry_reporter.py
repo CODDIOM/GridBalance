@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import time
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+from backend.backup import BACKUP_PREFIX
 from backend.load_balancer import evse_phases
+from backend.settings import backup_directory, backup_interval_hours
 from shared.config import GRID_CONFIG, three_phase_kw
 from shared.models import EVSEStatus, utc_now_iso
 
@@ -88,6 +92,25 @@ def build_audit_bundle(core: ControlCoreState) -> dict:
     }
 
 
+def _backup_snapshot() -> tuple[int, float, int]:
+    """Return ``(configured, newest_age_seconds, count)`` for scheduled backups."""
+    directory = backup_directory()
+    if not directory:
+        return 0, -1.0, 0
+    folder = Path(directory)
+    try:
+        files = sorted(
+            (p for p in folder.glob(f"{BACKUP_PREFIX}*") if p.is_file()),
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+        if not files:
+            return 1, -1.0, 0
+        return 1, round(max(0.0, time.time() - files[0].stat().st_mtime), 1), len(files)
+    except OSError:  # unreadable volume: report as configured-but-empty, never break scraping
+        return 1, -1.0, 0
+
+
 def format_prometheus_metrics(core: ControlCoreState) -> str:
     evse_list = [core.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
     net_base = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a)
@@ -117,5 +140,52 @@ def format_prometheus_metrics(core: ControlCoreState) -> str:
         "# HELP gridbalance_total_energy_kwh Cumulative delivered EV energy in kWh",
         "# TYPE gridbalance_total_energy_kwh counter",
         f"gridbalance_total_energy_kwh {core.total_energy_kwh:.4f}",
+    ]
+
+    # Operational gauges used by the bundled alert rules (see infra/monitoring/alerts.yml).
+    loop_age = core.loop_age_s()
+    backup_configured, backup_age, backup_count = _backup_snapshot()
+    database_up = 1 if core.db.ping() else 0
+    mqtt_connected = 1 if (core.mqtt and core.mqtt.connected) else 0
+    lines += [
+        "# HELP gridbalance_up Always 1 when the control core answers scrapes",
+        "# TYPE gridbalance_up gauge",
+        "gridbalance_up 1",
+        "# HELP gridbalance_database_up Database reachability (1 healthy, 0 failing)",
+        "# TYPE gridbalance_database_up gauge",
+        f"gridbalance_database_up {database_up}",
+        "# HELP gridbalance_mqtt_connected MQTT broker link state (1 connected, 0 disconnected)",
+        "# TYPE gridbalance_mqtt_connected gauge",
+        f"gridbalance_mqtt_connected {mqtt_connected}",
+        "# HELP gridbalance_control_loop_age_seconds Seconds since the last control cycle",
+        "# TYPE gridbalance_control_loop_age_seconds gauge",
+        f"gridbalance_control_loop_age_seconds {loop_age if loop_age is not None else -1}",
+        "# HELP gridbalance_uptime_seconds Process uptime in seconds",
+        "# TYPE gridbalance_uptime_seconds gauge",
+        f"gridbalance_uptime_seconds {core.uptime_s()}",
+        "# HELP gridbalance_active_evses EVSEs with a connected vehicle",
+        "# TYPE gridbalance_active_evses gauge",
+        f"gridbalance_active_evses {sum(1 for e in evse_list if e.connected_vehicle)}",
+        "# HELP gridbalance_feeder_limit_a Configured per-phase feeder limit in Amperes",
+        "# TYPE gridbalance_feeder_limit_a gauge",
+        f"gridbalance_feeder_limit_a {GRID_CONFIG.feeder_limit_a:.2f}",
+        "# HELP gridbalance_feeder_effective_limit_a Derated feeder limit after temperature and voltage",
+        "# TYPE gridbalance_feeder_effective_limit_a gauge",
+        f"gridbalance_feeder_effective_limit_a {eff_limit:.2f}",
+        "# HELP gridbalance_total_cycles Completed control loop iterations",
+        "# TYPE gridbalance_total_cycles counter",
+        f"gridbalance_total_cycles {core.kpis.total_cycles}",
+        "# HELP gridbalance_backup_configured Scheduled backup directory configured (1 yes, 0 no)",
+        "# TYPE gridbalance_backup_configured gauge",
+        f"gridbalance_backup_configured {backup_configured}",
+        "# HELP gridbalance_backup_age_seconds Age of the newest scheduled backup (-1 when none)",
+        "# TYPE gridbalance_backup_age_seconds gauge",
+        f"gridbalance_backup_age_seconds {backup_age}",
+        "# HELP gridbalance_backups_count Retained scheduled backup archives",
+        "# TYPE gridbalance_backups_count gauge",
+        f"gridbalance_backups_count {backup_count}",
+        "# HELP gridbalance_backup_interval_seconds Configured backup interval in seconds (0 disabled)",
+        "# TYPE gridbalance_backup_interval_seconds gauge",
+        f"gridbalance_backup_interval_seconds {round(backup_interval_hours() * 3600)}",
     ]
     return "\n".join(lines) + "\n"

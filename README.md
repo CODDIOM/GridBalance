@@ -32,6 +32,15 @@ Open **http://127.0.0.1:8000** in your browser.
 docker compose up --build
 ```
 
+## Monitoring & Alerting
+
+```bash
+# Prometheus (:9090, rules from infra/monitoring/alerts.yml) + Grafana (:3000, provisioned dashboard)
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up --build
+```
+
+Grafana logs in with `admin` / `gridbalance_grafana`. In production `/metrics` requires an API key, so mount a key into Prometheus and enable the `authorization` block in `infra/monitoring/prometheus.yml`.
+
 ## Production Deployment
 
 Production mode is **fail-closed**: the process refuses to start unless authentication, token signing and CORS are explicitly configured.
@@ -99,6 +108,12 @@ uv run mypy backend/ shared/ simulators/
 uv run pytest -v
 ```
 
+## v3.48.0 Highlights
+- **Operational alerting (`v3.48.0`):** `infra/monitoring/alerts.yml` ships Prometheus rules for scrape failure, database loss, MQTT disconnection, stalled control loops, the `99 A` managed-load ceiling, low headroom, breaker exceedance, and missing/stale backups; every rule only references series exported by `/metrics`.
+- **Operational metrics (`v3.48.0`):** `/metrics` now also exports `gridbalance_up`, `gridbalance_database_up`, `gridbalance_mqtt_connected`, `gridbalance_control_loop_age_seconds`, `gridbalance_uptime_seconds`, `gridbalance_total_cycles`, `gridbalance_active_evses`, feeder limit/effective limit, and backup configured/age/count/interval gauges, so the bundled alerts and dashboards work without extra exporters.
+- **Provisioned observability:** the `docker-compose.monitoring.yml` overlay mounts the alert rules and auto-provisions Grafana's Prometheus datasource plus the expanded GridBalance dashboard (loop age, MQTT/database state, backup age). Production scrapes must send an API key via `authorization.credentials_file` (template in `prometheus.yml`).
+- **Version:** `v3.47.0` highlights below remain accurate for backups, headers and authentication.
+
 ## v3.47.0 Highlights
 - **Operational backups (`v3.47.0`):** the control core now writes timestamped, integrity-checked backups automatically when `GRIDBALANCE_BACKUP_DIR` is set (interval, gzip and retention are env-driven), and admins can trigger a backup or inspect retained archives over `POST /api/system/backup` / `GET /api/system/backups`.
 - **Response hardening (`v3.47.0`):** every response carries `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` headers (plus HSTS in production), and the Prometheus `/metrics` endpoint now requires authentication in production like the rest of the API.
@@ -110,5 +125,5 @@ uv run pytest -v
 - **Auto-BESS, 3-Phase Auto-Balance & Bulk Fleet Control** (`Plug All / Unplug All`, `L1 / L2 / L3` imbalance monitor `> 20 A`, solar capture + 24h PV yield forecast, Modbus TCP meter bridge).
 - **Full OCPP 1.6J & OCPP 2.0.1 Live Protocol Console & WebSocket** (`TriggerMessage`, `GetConfiguration`, `Reset`, `ChangeAvailability`, `UnlockConnector`, `ClearCache`, `BootNotification`, `Heartbeat`, `StatusNotification`, `SecurityEventNotification`, `TransactionEvent`, `GetVariables`, `SetVariables`, `NotifyReport`, Device Model JSON + EVSE card quick-switch & click-to-inspect modal), real EV fleet capacities (`88.5 / 60.0 / 52.0 / 60.4 kWh`), and modular SRP architecture (`<= 485` lines per source file across `backend/`, `simulators/`, `frontend/`).
 - **Production hardening (`v3.46.0`):** `GRIDBALANCE_ENV=production` **fails startup** unless RBAC keys, `GRIDBALANCE_JWT_SECRET` and explicit CORS origins are configured; unauthenticated REST/WebSocket access is refused instead of defaulting to admin. Added `GET /api/health/ready` (DB + MQTT readiness, `503` when unhealthy), a single `APP_VERSION` source, a non-root container user with a Docker `HEALTHCHECK`, and a committed `.env.example` (`.env` is now git-ignored).
-- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**180** automated tests passing, up from the **135+** milestone at `v3.25.0`; Ruff + Mypy + Playwright + Mosquitto E2E Green CI)
+- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**190** automated tests passing, up from the **135+** milestone at `v3.25.0`; Ruff + Mypy + Playwright + Mosquitto E2E Green CI)
 - **Production & Hardware Readiness (v3.34.0):** HS256 RBAC (`viewer` / `operator` / `admin` via `/api/auth/login`), persistent multi-site switching (`/api/sites/{id}/activate`), ISO 15118 Plug & Charge OCPP 2.0.1 (`SignCertificate`, `Get15118EVCertificate`, `Authorize` eMAID), sliding-window write rate limiter (`429`), tracked `schema_migrations`, ESP32 1 kHz PWM C++ firmware (`edge_hw/esp32_cp_pwm.ino` + `platformio.ini`), and **149** total passing tests.
