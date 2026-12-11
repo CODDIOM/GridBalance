@@ -79,6 +79,9 @@ uv run uvicorn backend.main:app --host 0.0.0.0 --port 8000 --proxy-headers
 - Verified backups run automatically when `GRIDBALANCE_BACKUP_DIR` is set (`GRIDBALANCE_BACKUP_INTERVAL_HOURS=24`, `GRIDBALANCE_BACKUP_KEEP=7`, `GRIDBALANCE_BACKUP_GZIP=1`); admins can also trigger one with `POST /api/system/backup` and list retained archives with `GET /api/system/backups`.
 - Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy`; production adds HSTS. `/metrics` requires the same credentials as `/api/*` in production.
 - Run **one control-core process**: every worker/replica starts its own 2 s loop and MQTT client, which would duplicate dispatch. The app logs a warning when `WEB_CONCURRENCY`/`UVICORN_WORKERS` is above 1.
+- **Leader election (`v3.51.0+`):** when `GRIDBALANCE_LEADER_ELECTION=1` (default), replicas coordinate through a shared database lease so only the elected leader runs the control loop, MQTT client and scheduled tasks; followers serve the read-only API. Inspect state via `GET /api/leader`.
+- **Restore drill (`v3.52.0+`):** `uv run python scripts/restore_db.py <backup> --target <db>` (or `POST /api/system/restore`) rebuilds a database from a verified backup archive.
+- **Migration rollback (`v3.53.0+`):** `POST /api/schema/rollback` (admin) reverts tracked schema migrations to a target version.
 - Terminate TLS at your ingress/reverse proxy (the container starts with `--proxy-headers`).
 
 ### Backups
