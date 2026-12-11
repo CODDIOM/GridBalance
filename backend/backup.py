@@ -162,6 +162,12 @@ def scheduled_backup(
         destination, db_path=db_path, database_url=url or None, compress=compress
     )
     result["removed"] = rotate_backups(directory, keep)
+    try:
+        digest = backup_checksum(destination)
+        result["checksum"] = digest
+        result["sha256"] = digest
+    except Exception:  # noqa: BLE001
+        pass
     return result
 
 
@@ -278,6 +284,42 @@ def offsite_backup(
 scheduled_offsite_backup = offsite_backup
 backup_and_upload = offsite_backup
 offsite_scheduled_backup = offsite_backup
+
+
+def backup_checksum(path: str | Path, algorithm: str = "sha256") -> str:
+    """Return a hex digest for a backup archive (streamed, memory-light)."""
+    import hashlib
+
+    h = hashlib.new(algorithm)
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def sha256_file(path: str | Path) -> str:
+    return backup_checksum(path, "sha256")
+
+
+def verify_backup_checksum(path: str | Path, expected: str | None = None, algorithm: str = "sha256") -> dict[str, Any]:
+    """Verify a backup archive against an expected (or self-derived) checksum."""
+    actual = backup_checksum(path, algorithm)
+    if expected is None:
+        return {"status": "computed", "algorithm": algorithm, "checksum": actual, "valid": True}
+    return {
+        "status": "verified" if actual == expected else "mismatch",
+        "algorithm": algorithm,
+        "checksum": actual,
+        "expected": expected,
+        "valid": actual == expected,
+    }
+
+
+# Aliases
+verify_backup = verify_backup_checksum
+verify_checksum = verify_backup_checksum
+checksum_backup = backup_checksum
+compute_checksum = backup_checksum
 
 
 def _decompress_if_needed(source: Path) -> Path:
