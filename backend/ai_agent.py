@@ -19,6 +19,7 @@ import urllib.request
 from typing import TYPE_CHECKING, Any, Optional
 
 from backend.agent_actions import apply_action
+from backend.agent_memory import calibrate, summarise
 from backend.agent_rules import (
     AUTO_CONFIDENCE_FLOOR,
     BESS_MAX_DISCHARGE_A,
@@ -26,9 +27,10 @@ from backend.agent_rules import (
     IEC_MAX_A,
     IEC_MIN_A,
     build_insights,
+    finalise_insight,
 )
 from backend.load_balancer import evse_phases
-from shared.config import GRID_CONFIG
+from shared.config import GRID_CONFIG, three_phase_kw
 from shared.models import EVSEStatus, utc_now_iso
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -50,6 +52,7 @@ class AIOpsAgent:
         self.cycles_since_assess: int = DEFAULT_ASSESS_EVERY_N_CYCLES
         self.assess_every_n_cycles: int = DEFAULT_ASSESS_EVERY_N_CYCLES
         self.narrative: str = "Agent idle — awaiting first control cycle."
+        self._last_memory_stats: dict[str, dict[str, Any]] = {}
 
     # ------------------------------------------------------------------ state
     def set_mode(self, mode: str) -> str:
@@ -80,6 +83,7 @@ class AIOpsAgent:
             },
             "insights": self.insights[:6],
             "log": self.log[:10],
+            "memory": summarise(self._last_memory_stats),
             "llm_narration": bool(os.getenv("GRIDBALANCE_LLM_BASE_URL")),
         }
 
@@ -129,10 +133,29 @@ class AIOpsAgent:
     def assess(self, core: "ControlCoreState") -> list[dict[str, Any]]:
         """Run every rule against live telemetry and cache the ranked recommendations."""
         ctx = self._context(core)
-        self.insights = build_insights(ctx)
+        insights = build_insights(ctx)
+        stats = self._outcome_stats(core)
+        self._last_memory_stats = stats
+        for insight in insights:
+            calibration = calibrate(insight["id"], float(insight["confidence"]), stats)
+            insight["confidence"] = calibration["confidence"]
+            insight["base_confidence"] = calibration["base_confidence"]
+            insight["memory"] = calibration["memory"]
+            finalise_insight(insight)
+        self.insights = insights
         self.last_run_iso = utc_now_iso()
         self.narrative = self._narrate(ctx)
         return self.insights
+
+    @staticmethod
+    def _outcome_stats(core: "ControlCoreState") -> dict[str, dict[str, Any]]:
+        db = getattr(core, "db", None)
+        if db is None or not hasattr(db, "agent_outcome_stats"):
+            return {}
+        try:
+            return db.agent_outcome_stats()
+        except Exception:  # noqa: BLE001 - memory must never break the control loop
+            return {}
 
     def _narrate(self, ctx: dict[str, Any]) -> str:
         top = self.insights[0] if self.insights else None
@@ -212,7 +235,81 @@ class AIOpsAgent:
                 return result
         return None
 
-    def apply(self, core: "ControlCoreState", insight_id: str, trigger_cycle: bool = True) -> dict[str, Any]:
+    @staticmethod
+    def _feeder_metrics(core: "ControlCoreState") -> dict[str, float]:
+        """Feeder state used to score an action before/after it runs."""
+        effective = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
+        if core.agent_cap_a is not None:
+            effective = round(min(effective, core.agent_cap_a), 1)
+        v2g = sum(
+            e.v2g_discharge_a
+            for e in core.evses.values()
+            if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status != EVSEStatus.OFFLINE
+        )
+        net_base = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a - v2g)
+        ev_draw = sum(e.current_a for e in core.evses.values())
+        total = round(net_base + ev_draw, 2)
+        _, rate = core._tou_tariff()  # noqa: SLF001 - read-only tariff probe
+        return {
+            "headroom_a": round(max(0.0, effective - core.safety_margin_a - total), 2),
+            "managed_total_a": total,
+            "effective_limit_a": effective,
+            "exceeded": total > effective - core.safety_margin_a + 0.05,
+            "cost_tl_per_hour": round(three_phase_kw(total, core.voltage_v) * rate, 3),
+        }
+
+    def _record_outcome(
+        self,
+        core: "ControlCoreState",
+        insight: dict[str, Any],
+        before: dict[str, float],
+        after: dict[str, float],
+        operator: str = "ai-agent",
+    ) -> None:
+        db = getattr(core, "db", None)
+        if db is None or not hasattr(db, "log_agent_outcome"):
+            return
+        success = (not after["exceeded"]) and (
+            after["headroom_a"] + max(0.0, before["effective_limit_a"] - after["effective_limit_a"])
+            >= before["headroom_a"] - 0.1
+        )
+        try:
+            db.log_agent_outcome(
+                {
+                    "timestamp": utc_now_iso(),
+                    "insight_id": insight["id"],
+                    "action_kind": str(insight["action"]["kind"]),
+                    "severity": insight["severity"],
+                    "confidence": float(insight["confidence"]),
+                    "headroom_before_a": before["headroom_a"],
+                    "headroom_after_a": after["headroom_a"],
+                    "managed_total_before_a": before["managed_total_a"],
+                    "managed_total_after_a": after["managed_total_a"],
+                    "cost_before_tl_per_hour": before["cost_tl_per_hour"],
+                    "cost_after_tl_per_hour": after["cost_tl_per_hour"],
+                    "exceeded": after["exceeded"],
+                    "success": success,
+                    "operator": operator,
+                    "note": str(insight["action"]["label"]),
+                }
+            )
+        except Exception:  # noqa: BLE001 - memory is best-effort telemetry
+            return
+        self._log_event(
+            "outcome",
+            f"{insight['id']} {'improved' if success else 'underperformed'} "
+            f"(headroom {before['headroom_a']:.1f} → {after['headroom_a']:.1f} A).",
+            success=success,
+        )
+        self._last_memory_stats = self._outcome_stats(core)
+
+    def apply(
+        self,
+        core: "ControlCoreState",
+        insight_id: str,
+        trigger_cycle: bool = True,
+        operator: str = "ai-agent",
+    ) -> dict[str, Any]:
         """Execute one cached recommendation through the safety guardrails."""
         insight = next((i for i in self.insights if i["id"] == insight_id), None)
         if insight is None:
@@ -221,6 +318,7 @@ class AIOpsAgent:
         if not action:
             return {"applied": False, "reason": "Insight is informational only (no action)."}
 
+        before = self._feeder_metrics(core)
         applied, reason, detail = apply_action(core, action)
         if not applied:
             return {"applied": False, "reason": reason}
@@ -230,4 +328,22 @@ class AIOpsAgent:
         self._log_event("action", str(action["label"]), insight_id=insight_id, detail=detail)
         if trigger_cycle:
             core.run_control_cycle()
-        return {"applied": True, "insight_id": insight_id, "action": action["label"], "detail": detail}
+        after = self._feeder_metrics(core)
+        self._record_outcome(core, insight, before, after, operator)
+        return {
+            "applied": True,
+            "insight_id": insight_id,
+            "action": action["label"],
+            "detail": detail,
+            "outcome": {
+                "success": (not after["exceeded"])
+                and (
+                    after["headroom_a"]
+                    + max(0.0, before["effective_limit_a"] - after["effective_limit_a"])
+                    >= before["headroom_a"] - 0.1
+                ),
+                "headroom_before_a": before["headroom_a"],
+                "headroom_after_a": after["headroom_a"],
+                "managed_total_after_a": after["managed_total_a"],
+            },
+        }

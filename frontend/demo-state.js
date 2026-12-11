@@ -27,6 +27,9 @@
       agentInsights: [],
       agentNarrative: "",
       agentLog: [],
+      agentOutcomes: [],
+      tariffTier: "standard",
+      tariffRate: 3.2,
       bessSoc: 80.0,
       ocppLog: [
         { timestamp: new Date().toISOString(), evse_id: "evse-1", action: "SetChargingProfile", payload: { stackLevel: 1, chargingSchedule: { chargingRateUnit: "A", limit: 21.0 } } },

@@ -1,0 +1,214 @@
+/**
+ * AI Ops Agent "lab": read-only what-if sandbox, self-calibrating outcome memory, and the
+ * deterministic natural-language copilot. Talks to `/api/agent/whatif|memory|ask` so the same
+ * code drives both the FastAPI backend and the static GitHub Pages demo.
+ */
+(function () {
+  let initialised = false;
+  let lastMemoryFetch = 0;
+
+  const esc = (v) =>
+    String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  const amp = (v) => `${Number(v || 0).toFixed(1)} A`;
+  const tOr = (key, fallback) => (typeof t === "function" ? t(key) : fallback);
+
+  function syncAgentLabLabels() {
+    const cap = document.getElementById("agent-whatif-cap");
+    const capLabel = document.getElementById("agent-whatif-cap-label");
+    if (cap && capLabel) capLabel.textContent = amp(cap.value);
+    const bess = document.getElementById("agent-whatif-bess");
+    const bessLabel = document.getElementById("agent-whatif-bess-label");
+    if (bess && bessLabel) bessLabel.textContent = `${Number(bess.value).toFixed(0)} A`;
+  }
+
+  function seedFromSnapshot(snap) {
+    const cap = document.getElementById("agent-whatif-cap");
+    if (cap && snap.agent_cap_a != null) cap.value = String(snap.agent_cap_a);
+    const mode = document.getElementById("agent-whatif-mode");
+    if (mode && snap.allocation_mode) mode.value = snap.allocation_mode;
+    const bess = document.getElementById("agent-whatif-bess");
+    if (bess && snap.bess_discharge_a != null) bess.value = String(Math.round(snap.bess_discharge_a));
+    syncAgentLabLabels();
+  }
+
+  function renderWhatIf(result) {
+    const box = document.getElementById("agent-whatif-result");
+    const badge = document.getElementById("agent-whatif-verdict");
+    if (!box) return;
+    const verdict = String(result.verdict || "safe");
+    if (badge) {
+      badge.textContent = verdict.toUpperCase();
+      badge.className = `badge agent-verdict-badge verdict-${esc(verdict)}`;
+    }
+    const after = result.after || {};
+    const delta = result.delta || {};
+    const stats = [
+      ["Total", amp(after.total_a)],
+      ["Headroom", amp(after.headroom_a)],
+      ["Imbalance", amp(after.phase_imbalance_a)],
+      ["Δ Cost/h", `${Number(delta.cost_tl_per_hour || 0).toFixed(2)} TL`],
+    ];
+    const notes = (result.notes || []).map((n) => `<li>${esc(n)}</li>`).join("");
+    const moved = (result.per_evse || []).filter((e) => Math.abs(e.delta_a) >= 0.1).slice(0, 4);
+    const rows = moved
+      .map(
+        (e) =>
+          `<li><code>${esc(e.evse_id)}</code> ${amp(e.before_a)} → <strong>${amp(e.after_a)}</strong></li>`
+      )
+      .join("");
+    box.innerHTML = `
+      <div class="agent-whatif-stats">
+        ${stats.map(([k, v]) => `<span><em>${esc(k)}</em><strong>${esc(v)}</strong></span>`).join("")}
+      </div>
+      ${notes ? `<ul class="agent-whatif-notes">${notes}</ul>` : ""}
+      ${rows ? `<ul class="agent-whatif-evse">${rows}</ul>` : ""}`;
+  }
+
+  async function runAgentWhatIf() {
+    const cap = document.getElementById("agent-whatif-cap");
+    const bess = document.getElementById("agent-whatif-bess");
+    const mode = document.getElementById("agent-whatif-mode");
+    const rebalance = document.getElementById("agent-whatif-rebalance");
+    const payload = {
+      cap_a: cap ? Number(cap.value) : null,
+      bess_discharge_a: bess ? Number(bess.value) : null,
+      allocation_mode: mode ? mode.value : null,
+      rebalance_phases: Boolean(rebalance && rebalance.checked),
+    };
+    try {
+      const res = await fetch("/api/agent/whatif", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error("simulation failed");
+      const data = await res.json();
+      renderWhatIf(data);
+      if (typeof showActionToast === "function") {
+        showActionToast(`What-if: ${String(data.verdict).toUpperCase()} · ${amp(data.after?.total_a)}`);
+      }
+    } catch (err) {
+      if (typeof showActionToast === "function") showActionToast("What-if simulation unavailable");
+    }
+  }
+
+  function renderMemory(data) {
+    const list = document.getElementById("agent-memory-list");
+    if (!list) return;
+    const rules = (data && data.rules) || [];
+    if (!rules.length) {
+      list.innerHTML = `<p class="agent-lab-hint">${esc(
+        tOr("agent_memory_empty", "No applied actions yet — confidence starts at each rule's static prior.")
+      )}</p>`;
+      return;
+    }
+    const overall = data.overall_success_rate;
+    const head = `<div class="agent-memory-head">
+      <span>${esc(tOr("agent_outcome_success", "success rate"))}</span>
+      <strong>${overall == null ? "—" : `${Math.round(overall * 100)}% of ${data.total_outcomes}`}</strong>
+    </div>`;
+    const rows = rules
+      .map((r) => {
+        const pct = r.success_rate == null ? 0 : Math.round(r.success_rate * 100);
+        return `<div class="agent-memory-row">
+          <code>${esc(r.rule_id)}</code>
+          <span class="agent-memory-bar"><i style="width:${pct}%"></i></span>
+          <span class="agent-memory-pct">${pct}% · n=${r.samples}${r.trusted ? "" : " (prior)"}</span>
+        </div>`;
+      })
+      .join("");
+    list.innerHTML = `${head}${rows}`;
+  }
+
+  async function refreshAgentMemory(force) {
+    const list = document.getElementById("agent-memory-list");
+    if (!list || typeof fetch !== "function") return;
+    const now = Date.now();
+    if (!force && now - lastMemoryFetch < 12000) return;
+    lastMemoryFetch = now;
+    try {
+      const res = await fetch("/api/agent/memory");
+      if (!res.ok) return;
+      renderMemory(await res.json());
+    } catch (err) {
+      /* demo/offline: ignore */
+    }
+  }
+
+  function renderSuggestions(list) {
+    const box = document.getElementById("agent-copilot-suggestions");
+    if (!box || !Array.isArray(list)) return;
+    box.innerHTML = list
+      .slice(0, 4)
+      .map(
+        (q) =>
+          `<button type="button" class="badge agent-chip" onclick="askAgentCopilot(null, '${esc(q).replace(/'/g, "&#39;")}')">${esc(q)}</button>`
+      )
+      .join("");
+  }
+
+  function renderCopilot(data) {
+    const box = document.getElementById("agent-copilot-answer");
+    if (!box) return;
+    const facts = Object.entries(data.facts || {})
+      .filter(([, v]) => typeof v !== "object" || Array.isArray(v))
+      .slice(0, 4)
+      .map(([k, v]) => `<span class="agent-fact"><em>${esc(k)}</em>${esc(Array.isArray(v) ? v.join("/") : v)}</span>`)
+      .join("");
+    box.innerHTML = `
+      <p class="agent-answer-text">${esc(data.answer)}</p>
+      <div class="agent-answer-meta">
+        <span class="badge">${esc(data.intent)} · ${Math.round((data.confidence || 0) * 100)}%</span>
+        ${facts}
+      </div>`;
+    if (data.suggestions) renderSuggestions(data.suggestions);
+  }
+
+  async function askAgentCopilot(ev, preset) {
+    if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+    const input = document.getElementById("agent-copilot-input");
+    const question = preset || (input ? input.value : "");
+    if (!question || !String(question).trim()) return;
+    if (input && !preset) input.value = "";
+    try {
+      const res = await fetch("/api/agent/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: String(question) }),
+      });
+      if (!res.ok) throw new Error("ask failed");
+      renderCopilot(await res.json());
+    } catch (err) {
+      const box = document.getElementById("agent-copilot-answer");
+      if (box) box.innerHTML = `<p class="agent-lab-hint">Copilot unavailable — check the API connection.</p>`;
+    }
+  }
+
+  function renderAgentLab(snap) {
+    if (!snap) return;
+    if (!initialised) {
+      initialised = true;
+      seedFromSnapshot(snap);
+      refreshAgentMemory(true);
+      fetch("/api/agent/status")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => d && renderSuggestions(d.suggested_questions))
+        .catch(() => {});
+    }
+    refreshAgentMemory(false);
+  }
+
+  window.renderAgentLab = renderAgentLab;
+  window.syncAgentLabLabels = syncAgentLabLabels;
+  window.runAgentWhatIf = runAgentWhatIf;
+  window.askAgentCopilot = askAgentCopilot;
+  window.refreshAgentMemory = refreshAgentMemory;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    syncAgentLabLabels();
+  });
+})();

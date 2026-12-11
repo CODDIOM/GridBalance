@@ -215,5 +215,198 @@
     return top ? `${top.title}. ${local}` : local;
   }
 
-  window.GridBalanceAgentRules = { computeAgentInsights, narrate, IEC_MIN_A, IEC_MAX_A, FEEDER_HARD_CAP_A };
+  function evsePhasesOf(e) {
+    const helpers = window.GridBalanceDemoHelpers;
+    if (helpers && typeof helpers.evsePhases === "function") return helpers.evsePhases(e);
+    return e.phases === 3 ? ["L1", "L2", "L3"] : [e.assigned_phase || "L1"];
+  }
+
+  function bmsCap(soc) {
+    return soc <= 80 ? IEC_MAX_A : Math.max(IEC_MIN_A, IEC_MAX_A - ((soc - 80) / 20) * (IEC_MAX_A - IEC_MIN_A));
+  }
+
+  function naturalLimit(state) {
+    const site = Number(state.feederLimitA || 100);
+    const temp = Number(state.tempC || 45);
+    const voltage = Number(state.voltageV || 400);
+    let limit = temp > 65 ? Math.max(60, site - (temp - 65)) : site;
+    if (voltage < 380) limit = Math.max(60, limit * Math.max(0.75, voltage / 400));
+    return round(limit, 1);
+  }
+
+  function allocate(evses, netBase, effective, mode) {
+    const headroom = Math.max(0, effective - netBase - 1.0);
+    let active = evses.filter(
+      (e) => e.connected_vehicle && e.status !== "offline" && !(e.v2g_enabled && e.v2g_discharge_a > 0)
+    );
+    const paused = [];
+    const alloc = {};
+    evses.forEach((e) => (alloc[e.evse_id] = 0));
+    while (active.length) {
+      const overloaded = ["L1", "L2", "L3"].find(
+        (p) => active.filter((e) => evsePhasesOf(e).includes(p)).length * IEC_MIN_A > headroom + 1e-6
+      );
+      if (!overloaded) break;
+      const victim = active
+        .filter((e) => evsePhasesOf(e).includes(overloaded))
+        .sort((a, b) => b.soc_pct - a.soc_pct)[0];
+      active = active.filter((e) => e !== victim);
+      paused.push(victim.evse_id);
+    }
+    active.forEach((e) => (alloc[e.evse_id] = IEC_MIN_A));
+    const rem = {};
+    ["L1", "L2", "L3"].forEach((p) => {
+      rem[p] = Math.max(0, headroom - active.filter((e) => evsePhasesOf(e).includes(p)).length * IEC_MIN_A);
+    });
+    const caps = {};
+    active.forEach((e) => (caps[e.evse_id] = Math.min(IEC_MAX_A, bmsCap(e.soc_pct))));
+    for (let iter = 0; iter < 6; iter++) {
+      const unsat = active.filter(
+        (e) => alloc[e.evse_id] < caps[e.evse_id] - 0.05 && Math.min(...evsePhasesOf(e).map((p) => rem[p])) > 0.05
+      );
+      if (!unsat.length) break;
+      const weights = {};
+      unsat.forEach((e) => {
+        weights[e.evse_id] = mode === "equal" ? 1.0 : Math.max(1.0, (105 - e.soc_pct) * (e.priority || 1));
+      });
+      const phaseW = {};
+      ["L1", "L2", "L3"].forEach((p) => {
+        phaseW[p] = unsat
+          .filter((e) => evsePhasesOf(e).includes(p))
+          .reduce((s, e) => s + weights[e.evse_id], 0);
+      });
+      const remSnap = { ...rem };
+      unsat.forEach((e) => {
+        const ps = evsePhasesOf(e);
+        const rate = Math.min(...ps.map((p) => remSnap[p] / Math.max(1e-6, phaseW[p])));
+        const grant = Math.min(weights[e.evse_id] * rate, caps[e.evse_id] - alloc[e.evse_id]);
+        if (grant > 0) {
+          alloc[e.evse_id] += grant;
+          ps.forEach((p) => (rem[p] = Math.max(0, rem[p] - grant)));
+        }
+      });
+    }
+    Object.keys(alloc).forEach((k) => (alloc[k] = Math.floor(alloc[k] * 10) / 10));
+    return { alloc, paused, headroom };
+  }
+
+  function evaluate(state, evses, capA, bessA, mode) {
+    const natural = naturalLimit(state);
+    const effective = capA != null ? round(Math.min(natural, capA), 1) : natural;
+    const v2g = evses.reduce(
+      (s, e) => s + (e.connected_vehicle && e.v2g_enabled && e.soc_pct > 25 ? e.v2g_discharge_a : 0),
+      0
+    );
+    const netBase = round(Math.max(0, Number(state.baseLoadA || 0) - Number(state.solarA || 0) - bessA - v2g), 2);
+    const { alloc, paused } = allocate(evses, netBase, effective, mode);
+    const evLoad = round(Object.values(alloc).reduce((s, v) => s + v, 0), 2);
+    const total = round(netBase + evLoad, 2);
+    const phaseLoads = {};
+    ["L1", "L2", "L3"].forEach((p) => {
+      phaseLoads[p] = round(netBase + evses.filter((e) => evsePhasesOf(e).includes(p)).reduce((s, e) => s + (alloc[e.evse_id] || 0), 0), 1);
+    });
+    const imbalance = round(Math.max(...Object.values(phaseLoads)) - Math.min(...Object.values(phaseLoads)), 1);
+    const eligible = evses.filter(
+      (e) => e.connected_vehicle && e.status !== "offline" && !(e.v2g_enabled && e.v2g_discharge_a > 0)
+    );
+    const unmanagedEv = eligible.length * IEC_MAX_A;
+    const unmanagedTotal = round(Number(state.baseLoadA || 0) + unmanagedEv, 2);
+    const rate = Number(state.tariffRate || 3.2);
+    const kwh = round((1.7320508 * Number(state.voltageV || 400) * total) / 1000, 2);
+    const breach = total > effective - 1.0 + 0.05;
+    return {
+      verdict: total > effective ? "violation" : breach ? "tight" : "safe",
+      effective_limit_a: effective,
+      natural_limit_a: natural,
+      net_base_a: netBase,
+      managed_ev_load_a: evLoad,
+      total_a: total,
+      headroom_a: round(Math.max(0, effective - 1.0 - total), 2),
+      exceedance: breach,
+      bess_discharge_a: round(bessA, 1),
+      bess_soc_after_1h_pct: round(Math.max(15, Number(state.bessSoc || 80) - bessA / 100), 1),
+      allocation_mode: mode,
+      phase_loads_a: phaseLoads,
+      phase_imbalance_a: imbalance,
+      paused_evses: paused,
+      unmanaged_total_a: unmanagedTotal,
+      peak_shaved_a: round(Math.max(0, unmanagedTotal - Math.max(total, effective)), 2),
+      energy_kwh_per_hour: kwh,
+      cost_tl_per_hour: round(kwh * rate, 2),
+      tariff_tier: state.tariffTier || "standard",
+      tariff_rate_per_kwh: rate,
+      allocations: alloc,
+    };
+  }
+
+  function simulatePlan(state, options) {
+    const opts = options || {};
+    const evses = (state.evses || []).map((e) => ({ ...e }));
+    const mode = opts.allocation_mode || state.mode || "equal";
+    const capRaw = opts.cap_a !== undefined ? opts.cap_a : state.agentCapA;
+    const cap = capRaw == null ? null : round(Math.max(IEC_MIN_A, Math.min(Number(capRaw), 100)), 1);
+    const bess = round(Math.max(0, Math.min(Number(opts.bess_discharge_a != null ? opts.bess_discharge_a : state.bessA || 0), 20)), 1);
+
+    const before = evaluate(state, evses, state.agentCapA, Number(state.bessA || 0), state.mode || "equal");
+    let target = evses;
+    if (opts.rebalance_phases) {
+      const phases = ["L1", "L2", "L3"];
+      let idx = 0;
+      target = evses.map((e) => {
+        if (e.phases === 1) {
+          const copy = { ...e, assigned_phase: phases[idx % 3] };
+          idx += 1;
+          return copy;
+        }
+        return { ...e };
+      });
+    }
+    const after = evaluate(state, target, cap, bess, mode);
+    const perEvse = target.map((e) => ({
+      evse_id: e.evse_id,
+      phase: String(e.assigned_phase),
+      phases: e.phases,
+      before_a: before.allocations[e.evse_id] || 0,
+      after_a: after.allocations[e.evse_id] || 0,
+      delta_a: round((after.allocations[e.evse_id] || 0) - (before.allocations[e.evse_id] || 0), 1),
+    }));
+    const notes = [];
+    if (after.verdict === "violation") notes.push(`Plan exceeds the ${after.effective_limit_a.toFixed(1)} A envelope.`);
+    else if (after.verdict === "tight") notes.push("Plan eats the safety margin; expect throttling on the next surge.");
+    if (cap != null && cap < before.effective_limit_a - 0.1) {
+      notes.push(`Temporary cap narrows the envelope from ${before.effective_limit_a.toFixed(1)} A to ${after.effective_limit_a.toFixed(1)} A.`);
+    }
+    if (after.phase_imbalance_a < before.phase_imbalance_a - 1) {
+      notes.push(`Rebalancing cuts neutral current by ${(before.phase_imbalance_a - after.phase_imbalance_a).toFixed(1)} A.`);
+    }
+    if (bess > (Number(state.bessA) || 0) + 0.1) {
+      notes.push(`BESS discharge frees ${(bess - (Number(state.bessA) || 0)).toFixed(1)} A of headroom.`);
+    }
+    return {
+      verdict: after.verdict,
+      feasible: after.verdict !== "violation",
+      scenario: { cap_a: cap, bess_discharge_a: bess, allocation_mode: mode, rebalance_phases: Boolean(opts.rebalance_phases) },
+      before,
+      after,
+      delta: {
+        total_a: round(after.total_a - before.total_a, 2),
+        headroom_a: round(after.headroom_a - before.headroom_a, 2),
+        phase_imbalance_a: round(after.phase_imbalance_a - before.phase_imbalance_a, 2),
+        cost_tl_per_hour: round(after.cost_tl_per_hour - before.cost_tl_per_hour, 2),
+        energy_kwh_per_hour: round(after.energy_kwh_per_hour - before.energy_kwh_per_hour, 2),
+      },
+      per_evse: perEvse,
+      notes,
+    };
+  }
+
+  window.GridBalanceAgentRules = {
+    computeAgentInsights,
+    narrate,
+    simulatePlan,
+    naturalLimit,
+    IEC_MIN_A,
+    IEC_MAX_A,
+    FEEDER_HARD_CAP_A,
+  };
 })();

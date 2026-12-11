@@ -29,9 +29,10 @@
 - Net base load offset via rooftop Solar PV, stationary BESS, and bidirectional **V2G** EV discharge.
 - Immediate rebalance on DER drop prevents transient breaker spikes.
 
-## Slide 6b — AI Ops Agent (`v3.44.0`)
+## Slide 6b — AI Ops Agent (`v3.45.0`)
 - Explainable **perceive → reason → act** agent fusing forecast, thermal drift, voltage envelope, phase imbalance, SoC fleet and EPDK tariff into ranked, confidence-scored recommendations.
 - `off / shadow / auto` autonomy with guardrailed actions (fleet cap, BESS peak-shaving, phase rebalance, mode switch, OCPP reset) hard-clamped to IEC `6–32 A` and `<= 99 A`, plus a full decision audit log.
+- **Agent Lab:** read-only what-if sandbox, self-calibrating outcome memory (confidence shrinks toward measured success), and a bilingual natural-language ops copilot — 100% mirrored in the static demo.
 
 ## Slide 7 — Industrial Protocols: MQTT v5 & OCPP 1.6J / 2.0.1
 - Per-device ACLs prevent current-limit spoofing; LWT releases `32 A` reservations in `< 0.5 s`.
@@ -46,5 +47,5 @@
 ## Slide 10 — Conclusion & Live Access
 - Ready for deployment via `docker compose up --build` or `uv run python scripts/run_demo.py`, with Prometheus `/metrics` & Grafana support.
 - **Live Interactive Demo (Zero-Install):** `https://coddiom.github.io/GridBalance/`
-- **GitHub Repository & Live Demo (`v3.33.0`):** `https://github.com/CODDIOM/GridBalance` · `https://coddiom.github.io/GridBalance/` (135+ automated tests, Green CI)
+- **GitHub Repository & Live Demo (`v3.45.0`):** `https://github.com/CODDIOM/GridBalance` · `https://coddiom.github.io/GridBalance/` (163 automated tests, Green CI)
 - **Production & Hardware Readiness (`v3.34.0`):** HS256 RBAC (`viewer` / `operator` / `admin`), SHA-256 audit hash-chaining, multi-site activation (`/api/sites/{id}/activate`), Modbus TCP meter bridge, ESP32 `1 kHz` PWM firmware (`esp32_cp_pwm.ino`), and ISO 15118 Plug & Charge (`149` passing tests).

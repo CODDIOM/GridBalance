@@ -10,13 +10,14 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from backend.agent_outcomes_db import AgentOutcomeStore
 from shared.config import GRID_CONFIG
 from shared.models import AlertEvent, SystemSnapshot, utc_now_iso
 
 logger = logging.getLogger("gridbalance.db")
 
 
-class TelemetryDatabase:
+class TelemetryDatabase(AgentOutcomeStore):
     """Stores time-series feeder snapshots, alerts, and charging sessions."""
 
     def __init__(self, db_path: str = "gridbalance.db", database_url: str | None = None) -> None:
@@ -155,6 +156,7 @@ class TelemetryDatabase:
                 GRID_CONFIG.safety_margin_a,
             ),
         )
+        self._init_agent_outcomes(cur)
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -169,6 +171,7 @@ class TelemetryDatabase:
             (1, "001_session_cost_tl"),
             (2, "002_audit_hash_chain"),
             (3, "003_sites_registry"),
+            (4, "004_agent_outcomes"),
         ):
             cur.execute(
                 self._q(

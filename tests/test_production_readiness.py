@@ -40,7 +40,12 @@ def test_tracked_schema_migrations_and_multi_site_registry():
         mig = client.get("/api/schema/migrations")
         assert mig.status_code == 200
         names = [m["name"] for m in mig.json()["migrations"]]
-        assert names == ["001_session_cost_tl", "002_audit_hash_chain", "003_sites_registry"]
+        assert names == [
+            "001_session_cost_tl",
+            "002_audit_hash_chain",
+            "003_sites_registry",
+            "004_agent_outcomes",
+        ]
 
         # Primary site seeded; register and delete a secondary site
         reg = client.post(

@@ -702,4 +702,21 @@
 
 ## Phase 324 — Test Suite (`tests/test_phases_321_324.py`), Docs Sync & `v3.44.0` ✅
 - [x] Added tests for congestion look-ahead autonomy, safety-envelope clamping, Healthy/Sag/Offline rules, the full `/api/agent/*` surface, and UI/demo parity (`node --check`).
-- [x] Verified `uv run pytest -q` (**156 passed, 1 skipped**), `ruff check backend/ tests/`, `mypy backend`, synced `README.md`, `docs/SLIDES.md`, `docs/FINAL_REPORT.md`, `docs/DEMO_SCRIPT.md`, bumped `?v=3.44.0`, and pushed to `origin master`.
+- [x] Verified `uv run pytest -q` (**156 passed, 1 skipped**), `ruff check backend/ tests/`, `mypy backend`, synced `README.md`, `docs/SLIDES.md`, `docs/FINAL_REPORT.md`, `docs/DEMO_SCRIPT.md`,   bumped `?v=3.44.0`, and pushed to `origin master`.
+
+## Phase 325 — Read-Only What-If Sandbox (`backend/whatif_engine.py`) ✅
+- [x] Added `simulate(core, scenario)` which deep-copies the live state, re-runs the allocator for `cap_a`, `bess_discharge_a`, `allocation_mode` and optional phase rebalance, and returns `before` / `after` / `delta` / `per_evse` / feasibility verdict with explanatory notes — live state is never mutated.
+- [x] Exposed `POST /api/agent/whatif` with IEC `6–32 A` and `<= 99 A` scenario clamping.
+
+## Phase 326 — Outcome Memory & Self-Calibrating Confidence (`backend/agent_memory.py`, `backend/agent_outcomes_db.py`) ✅
+- [x] Added migration `004_agent_outcomes` and `agent_outcomes` table with `log_agent_outcome`, `agent_outcome_stats`, `list_agent_outcomes`, `clear_agent_outcomes`.
+- [x] Every executed agent action now records its measured before/after headroom, managed current and cost, and `calibrate()` shrinks rule confidence toward the measured success rate (`base_confidence` preserved).
+- [x] Exposed `GET|DELETE /api/agent/memory` and `memory` in `GET /api/agent/status`.
+
+## Phase 327 — Natural-Language Ops Copilot (`backend/agent_copilot.py`) ✅
+- [x] Added deterministic bilingual (EN/TR) intent router covering status, explain, cost, safety, forecast, BESS/solar, offline and EVSE queries, plus `cap the feeder at N A` what-if actions.
+- [x] Exposed `POST /api/agent/ask` returning `intent`, evidence-backed `answer`, `facts`, `references` and follow-up `suggestions`; optional LLM polishing stays non-blocking.
+
+## Phase 328 — Agent Lab UI, Static-Demo Parity & `v3.45.0` ✅
+- [x] Added `#agent-whatif-lab` (cap/BESS sliders, dispatch mode, phase rebalance, per-EVSE simulation table), `#agent-copilot-form` with suggestion chips, and `#agent-memory-list` outcome history in the Chargers & Control agent card (`index.html`, `agent-lab.js`, `agent-copilot.js`, `styles.css`, `i18n.js`).
+- [x] Mirrored what-if, copilot and memory routes in `frontend/agent-demo.js` / `demo-sim.js`; added `tests/test_phases_325_328.py`, verified `uv run pytest -q` (**163 passed, 1 skipped**), `ruff`, `mypy backend`, synced docs, bumped `?v=3.45.0`, and pushed to `origin master`.

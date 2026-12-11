@@ -3,6 +3,7 @@
 function updateDashboard(snap, skipChart = false) {
   window._lastSnapshot = snap;
   if (typeof renderAgentPanel === "function") renderAgentPanel(snap);
+  if (typeof renderAgentLab === "function") renderAgentLab(snap);
   const mqttBadge = document.getElementById("mqtt-badge");
   mqttBadge.textContent = snap.mqtt_connected ? "MQTT v5: Online" : "MQTT v5: Offline";
   mqttBadge.className = `status-pill ${snap.mqtt_connected ? "online" : "offline"}`;

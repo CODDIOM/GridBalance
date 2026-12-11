@@ -13,6 +13,7 @@
   function apply(demoState, insightId, hooks) {
     const insight = (demoState.agentInsights || []).find((i) => i.id === insightId);
     if (!insight || !insight.action) return { applied: false, reason: `Unknown insight '${insightId}'.` };
+    demoState._agentBefore = feederMetrics(demoState);
     const { kind, params, label } = insight.action;
 
     if (kind === "set_fleet_cap") demoState.agentCapA = Math.max(6, Math.min(99, Number(params.cap_a || 99)));
@@ -42,7 +43,110 @@
 
     if (hooks && typeof hooks.addAlert === "function") hooks.addAlert("info", "ai-agent", `AI Ops Agent applied: ${label}.`);
     logDecision(demoState, "action", label);
+    recordOutcome(demoState, insight, hooks);
     return { applied: true, insight_id: insightId, action: label };
+  }
+
+  function feederMetrics(state) {
+    const rules = window.GridBalanceAgentRules;
+    const v2g = (state.evses || []).reduce(
+      (s, e) => s + (e.connected_vehicle && e.v2g_enabled && e.soc_pct > 25 ? e.v2g_discharge_a : 0),
+      0
+    );
+    const net = Math.max(0, Number(state.baseLoadA || 0) - Number(state.solarA || 0) - Number(state.bessA || 0) - v2g);
+    const natural = rules ? rules.naturalLimit(state) : Number(state.feederLimitA || 100);
+    const eff = state.agentCapA != null ? Math.min(natural, state.agentCapA) : natural;
+    const ev = (state.evses || []).reduce((s, e) => s + Number(e.current_a || 0), 0);
+    const total = net + ev;
+    return { headroom: Math.max(0, eff - 1.0 - total), total, effective: eff, exceeded: total > eff - 1.0 + 0.05 };
+  }
+
+  function recordOutcome(state, insight, hooks) {
+    if (!state.agentOutcomes) state.agentOutcomes = [];
+    const after = feederMetrics(state);
+    const before = state._agentBefore || after;
+    const success =
+      !after.exceeded && after.headroom + Math.max(0, before.effective - after.effective) >= before.headroom - 0.1;
+    state.agentOutcomes.unshift({
+      timestamp: new Date().toISOString(),
+      insight_id: insight.id,
+      action_kind: insight.action.kind,
+      severity: insight.severity,
+      confidence: insight.confidence,
+      headroom_before_a: Number(before.headroom.toFixed(2)),
+      headroom_after_a: Number(after.headroom.toFixed(2)),
+      success,
+    });
+    state.agentOutcomes = state.agentOutcomes.slice(0, 100);
+    logDecision(state, "outcome", `${insight.id} ${success ? "improved" : "underperformed"} the feeder state.`);
+  }
+
+  function memoryStats(state) {
+    const stats = {};
+    (state.agentOutcomes || []).forEach((o) => {
+      const bucket = stats[o.insight_id] || { samples: 0, successes: 0 };
+      bucket.samples += 1;
+      if (o.success) bucket.successes += 1;
+      stats[o.insight_id] = bucket;
+    });
+    return stats;
+  }
+
+  const AUTO_SAFE = new Set([
+    "set_fleet_cap",
+    "clear_fleet_cap",
+    "set_bess_discharge",
+    "enable_auto_bess",
+    "enable_auto_thermal",
+    "rebalance_phases",
+    "set_mode",
+  ]);
+
+  function calibrate(state, insights) {
+    const stats = memoryStats(state);
+    insights.forEach((ins) => {
+      const bucket = stats[ins.id];
+      ins.base_confidence = ins.confidence;
+      if (bucket && bucket.samples) {
+        ins.confidence = Number(((bucket.successes + 4 * ins.confidence) / (bucket.samples + 4)).toFixed(2));
+        ins.memory = {
+          samples: bucket.samples,
+          success_rate: Number((bucket.successes / bucket.samples).toFixed(3)),
+          trusted: bucket.samples >= 3,
+        };
+        ins.auto_ok = Boolean(
+          ins.action &&
+            AUTO_SAFE.has(ins.action.kind) &&
+            ins.confidence >= 0.8 &&
+            (ins.severity === "critical" || ins.severity === "warning")
+        );
+      } else {
+        ins.memory = { samples: 0, success_rate: null, trusted: false };
+      }
+    });
+    return insights;
+  }
+
+  function memoryPayload(state) {
+    const stats = memoryStats(state);
+    const rules = Object.keys(stats).map((id) => ({
+      rule_id: id,
+      samples: stats[id].samples,
+      successes: stats[id].successes,
+      success_rate: Number((stats[id].successes / stats[id].samples).toFixed(3)),
+      trusted: stats[id].samples >= 3,
+    }));
+    rules.sort((a, b) => b.samples - a.samples || a.rule_id.localeCompare(b.rule_id));
+    const total = rules.reduce((s, r) => s + r.samples, 0);
+    const wins = rules.reduce((s, r) => s + r.successes, 0);
+    return {
+      prior_strength: 4,
+      min_samples_for_trust: 3,
+      total_outcomes: total,
+      overall_success_rate: total ? Number((wins / total).toFixed(3)) : null,
+      rules,
+      recent: (state.agentOutcomes || []).slice(0, 10),
+    };
   }
 
   function json(payload, status = 200) {
@@ -67,6 +171,10 @@
         log: (demoState.agentLog || []).slice(0, 10),
         llm_narration: false,
         top_title: top ? top.title : null,
+        memory: memoryPayload(demoState),
+        suggested_questions: window.GridBalanceAgentCopilot
+          ? window.GridBalanceAgentCopilot.SUGGESTED_QUESTIONS
+          : [],
       });
     }
 
@@ -105,6 +213,27 @@
       return json({ fleet_cap_a: demoState.agentCapA, evse_bounds_a: [6, 32] });
     }
 
+    if (url === "/api/agent/whatif") {
+      const rules = window.GridBalanceAgentRules;
+      if (!rules) return json({ detail: "Rules engine unavailable." }, 500);
+      return json(rules.simulatePlan(demoState, body || {}));
+    }
+
+    if (url === "/api/agent/ask") {
+      const copilot = window.GridBalanceAgentCopilot;
+      if (!copilot) return json({ detail: "Copilot unavailable." }, 500);
+      return json(copilot.answer(demoState, String((body || {}).question || "")));
+    }
+
+    if (url === "/api/agent/memory") {
+      if (opts.method === "DELETE") {
+        const removed = (demoState.agentOutcomes || []).length;
+        demoState.agentOutcomes = [];
+        return json({ cleared: true, removed });
+      }
+      return json(memoryPayload(demoState));
+    }
+
     if (url === "/api/agent/log") {
       if (opts.method === "DELETE") {
         demoState.agentLog = [];
@@ -116,5 +245,5 @@
     return null;
   }
 
-  window.GridBalanceAgentDemo = { handle, apply, logDecision };
+  window.GridBalanceAgentDemo = { handle, apply, logDecision, calibrate, memoryPayload, feederMetrics };
 })();

@@ -149,7 +149,13 @@
     const res = await postAgent("/api/agent/apply", { insight_id: insightId });
     if (res.ok) {
       const data = await res.json();
-      if (typeof showActionToast === "function") showActionToast(`Applied: ${data.action}`);
+      const outcome = data.outcome || {};
+      const suffix =
+        outcome.success === true
+          ? ` · headroom ${Number(outcome.headroom_before_a || 0).toFixed(1)}→${Number(outcome.headroom_after_a || 0).toFixed(1)} A`
+          : "";
+      if (typeof showActionToast === "function") showActionToast(`Applied: ${data.action}${suffix}`);
+      if (typeof refreshAgentMemory === "function") refreshAgentMemory(true);
     } else {
       const body = await res.json().catch(() => ({}));
       if (typeof showActionToast === "function") showActionToast(`Rejected: ${body.detail || "guardrail"}`);

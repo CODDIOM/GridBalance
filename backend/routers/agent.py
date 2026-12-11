@@ -1,14 +1,18 @@
-"""AI Ops Agent endpoints: autonomy control, reasoning cycles, action applying, audit log."""
+"""AI Ops Agent endpoints: autonomy, reasoning, guardrailed actions, what-if, memory, copilot."""
 
 from __future__ import annotations
 
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from backend.agent_copilot import SUGGESTED_QUESTIONS
+from backend.agent_copilot import answer as copilot_answer
+from backend.agent_memory import summarise
 from backend.ai_agent import AGENT_MODES, FEEDER_HARD_CAP_A, IEC_MAX_A, IEC_MIN_A
 from backend.routers.security import get_operator, require_admin, require_api_key
+from backend.whatif_engine import simulate
 
 router = APIRouter(dependencies=[Depends(require_api_key)])
 
@@ -25,12 +29,24 @@ class FleetCapRequest(BaseModel):
     cap_a: Optional[float] = None
 
 
+class WhatIfRequest(BaseModel):
+    cap_a: Optional[float] = None
+    bess_discharge_a: Optional[float] = None
+    allocation_mode: Optional[str] = None
+    rebalance_phases: bool = False
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=400)
+
+
 @router.get("/api/agent/status")
 def agent_status(request: Request) -> dict:
     core = request.app.state.core
     payload = core.ai_agent.status()
     payload["fleet_cap_a"] = core.agent_cap_a
     payload["site_id"] = core.active_site_id
+    payload["suggested_questions"] = SUGGESTED_QUESTIONS
     return payload
 
 
@@ -46,10 +62,10 @@ def agent_run(request: Request) -> dict:
 @router.post("/api/agent/apply")
 def agent_apply(request: Request, req: ApplyRequest) -> dict:
     core = request.app.state.core
-    result = core.ai_agent.apply(core, req.insight_id)
+    operator = get_operator(request)
+    result = core.ai_agent.apply(core, req.insight_id, operator=operator)
     if not result.get("applied"):
         raise HTTPException(status_code=400, detail=result.get("reason", "Action rejected by guardrails."))
-    operator = get_operator(request)
     core.ai_agent._log_event(  # noqa: SLF001 - single agent instance owns its audit log
         "operator", f"{operator} applied '{result['action']}'."
     )
@@ -81,6 +97,38 @@ def agent_fleet_cap(request: Request, req: FleetCapRequest) -> dict:
         core.add_alert("info", "ai-agent", f"Operator fleet cap set to {core.agent_cap_a:.1f} A.")
     core.run_control_cycle()
     return {"fleet_cap_a": core.agent_cap_a, "evse_bounds_a": [IEC_MIN_A, IEC_MAX_A]}
+
+
+@router.post("/api/agent/whatif")
+def agent_whatif(request: Request, req: WhatIfRequest) -> dict:
+    """Read-only sandbox: evaluate a plan without mutating live dispatch state."""
+    core = request.app.state.core
+    options = req.model_dump(exclude_none=True)
+    return simulate(core, options)
+
+
+@router.post("/api/agent/ask")
+def agent_ask(request: Request, req: AskRequest) -> dict:
+    """Deterministic natural-language copilot over live telemetry and agent insights."""
+    core = request.app.state.core
+    return copilot_answer(core, req.question)
+
+
+@router.get("/api/agent/memory")
+def agent_memory(request: Request) -> dict:
+    core = request.app.state.core
+    stats = core.db.agent_outcome_stats()
+    payload = summarise(stats)
+    payload["recent"] = core.db.list_agent_outcomes(limit=10)
+    return payload
+
+
+@router.delete("/api/agent/memory", dependencies=[Depends(require_admin)])
+def agent_memory_clear(request: Request) -> dict:
+    core = request.app.state.core
+    removed = core.db.clear_agent_outcomes()
+    core.ai_agent._log_event("memory", f"Outcome memory cleared ({removed} record(s)).")  # noqa: SLF001
+    return {"cleared": True, "removed": removed}
 
 
 @router.get("/api/agent/log")

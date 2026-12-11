@@ -66,6 +66,18 @@ def make_insight(
     }
 
 
+def finalise_insight(insight: dict[str, Any]) -> dict[str, Any]:
+    """Recompute ``auto_ok`` after confidence has been recalibrated by outcome memory."""
+    action = insight.get("action")
+    insight["auto_ok"] = bool(
+        action
+        and action.get("kind") in AUTO_SAFE_ACTIONS
+        and float(insight.get("confidence", 0.0)) >= AUTO_CONFIDENCE_FLOOR
+        and insight.get("severity") in ("critical", "warning")
+    )
+    return insight
+
+
 def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
     """Rank every applicable rule by severity and confidence."""
     insights: list[dict[str, Any]] = []

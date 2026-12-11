@@ -60,7 +60,7 @@ def get_system_overview(request: Request) -> dict:
 @router.get("/api/system/endpoints")
 def get_system_endpoints() -> dict:
     return {
-        "version": "3.44.0",
+        "version": "3.45.0",
         "architecture": "4-Tier IoT (Edge <-> MQTT v5 <-> FastAPI <-> Web UI)",
         "agent": "AI Ops Agent (rule-based, explainable, guardrailed)",
         "endpoints": [
@@ -96,6 +96,9 @@ def get_system_endpoints() -> dict:
             "/api/agent/apply",
             "/api/agent/autonomy",
             "/api/agent/cap",
+            "/api/agent/whatif",
+            "/api/agent/ask",
+            "/api/agent/memory",
             "/api/agent/log",
             "/metrics",
         ],
