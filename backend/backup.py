@@ -278,3 +278,116 @@ def offsite_backup(
 scheduled_offsite_backup = offsite_backup
 backup_and_upload = offsite_backup
 offsite_scheduled_backup = offsite_backup
+
+
+def _decompress_if_needed(source: Path) -> Path:
+    """Return a (possibly temporary) decompressed path for ``source``."""
+    if source.suffix != ".gz":
+        return source
+    tmp = Path(tempfile.mkdtemp()) / source.name[:-3]
+    with gzip.open(source, "rb") as src, tmp.open("wb") as dst:
+        shutil.copyfileobj(src, dst)
+    return tmp
+
+
+def _sqlite_integrity(path: Path) -> str:
+    if not path.exists():
+        raise FileNotFoundError(f"SQLite database not found: {path}")
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        return str(conn.execute("PRAGMA integrity_check").fetchone()[0])
+    finally:
+        conn.close()
+
+
+def restore_sqlite_backup(source: str | Path, target: str | Path, *, verify: bool = True) -> dict[str, Any]:
+    """Restore a (possibly gzipped) SQLite backup into ``target``."""
+    src = Path(source)
+    if not src.is_file():
+        raise FileNotFoundError(f"Backup file not found: {src}")
+    decompressed = _decompress_if_needed(src)
+    try:
+        if verify:
+            integrity = _sqlite_integrity(decompressed)
+            if integrity != "ok":
+                raise RuntimeError(f"Backup integrity check failed: {integrity}")
+        dst = Path(target)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        # Write through a temp file so a failed copy never clobbers the target.
+        tmp = dst.with_suffix(dst.suffix + ".restore")
+        if tmp.exists():
+            tmp.unlink()
+        shutil.copyfile(decompressed, tmp)
+        if verify:
+            integrity = _sqlite_integrity(tmp)
+            if integrity != "ok":
+                tmp.unlink(missing_ok=True)
+                raise RuntimeError(f"Restored database integrity check failed: {integrity}")
+        if dst.exists():
+            dst.unlink()
+        tmp.replace(dst)
+        return {
+            "engine": "sqlite",
+            "status": "restored",
+            "source": str(src),
+            "target": str(dst),
+            "bytes": dst.stat().st_size,
+            "integrity": "ok" if verify else "unchecked",
+        }
+    finally:
+        if decompressed != src and decompressed.exists():
+            decompressed.unlink(missing_ok=True)
+
+
+def restore_postgres_backup(source: str | Path, database_url: str, *, verify: bool = True) -> dict[str, Any]:
+    """Restore a custom-format (optionally gzipped) PostgreSQL backup via pg_restore."""
+    pg_restore = shutil.which("pg_restore")
+    if pg_restore is None:
+        raise RuntimeError("pg_restore is not installed; install the PostgreSQL client tools to restore.")
+    src = Path(source)
+    if not src.is_file():
+        raise FileNotFoundError(f"Backup file not found: {src}")
+    decompressed = _decompress_if_needed(src)
+    try:
+        proc = subprocess.run(
+            [pg_restore, "--clean", "--if-exists", f"--dbname={database_url}", str(decompressed)],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(f"pg_restore failed ({proc.returncode}): {proc.stderr.strip()}")
+        return {
+            "engine": "postgresql",
+            "status": "restored",
+            "source": str(src),
+            "target": database_url,
+            "bytes": decompressed.stat().st_size,
+            "integrity": "pg_restore",
+        }
+    finally:
+        if decompressed != src and decompressed.exists():
+            decompressed.unlink(missing_ok=True)
+
+
+def restore_database(
+    source: str | Path,
+    target: str | Path | None = None,
+    *,
+    db_path: str | Path | None = None,
+    database_url: str | None = None,
+    verify: bool = True,
+) -> dict[str, Any]:
+    """Restore a backup into ``target`` (SQLite path) or ``database_url`` (PostgreSQL)."""
+    resolved_url = (database_url or os.getenv("DATABASE_URL") or "").strip()
+    if resolved_url.startswith("postgresql"):
+        return restore_postgres_backup(source, resolved_url, verify=verify)
+    resolved_target = target if target is not None else (db_path or os.getenv("GRIDBALANCE_DB_PATH") or "gridbalance.db")
+    if resolved_target is None:
+        raise RuntimeError("A target database path is required to restore a SQLite backup.")
+    return restore_sqlite_backup(source, resolved_target, verify=verify)
+
+
+# Backwards/alternative names.
+restore_backup = restore_database
+restore_from_backup = restore_database
+restore_db = restore_database

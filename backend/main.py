@@ -29,6 +29,7 @@ from backend.routers.agent import router as agent_router
 from backend.routers.control import router as control_router
 from backend.routers.evse import router as evse_router
 from backend.routers.leader import router as leader_router
+from backend.routers.restore import router as restore_router
 from backend.routers.security import authenticate_read_request, verify_ws_token
 from backend.routers.system import router as system_router
 from backend.routers.telemetry import router as telemetry_router
@@ -308,6 +309,7 @@ app.include_router(control_router)
 app.include_router(evse_router)
 app.include_router(agent_router)
 app.include_router(leader_router)
+app.include_router(restore_router)
 
 
 @app.websocket("/ws")
