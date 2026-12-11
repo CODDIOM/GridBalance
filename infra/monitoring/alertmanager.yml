@@ -1,0 +1,42 @@
+# Alertmanager configuration for the GridBalance-IoT monitoring overlay.
+#
+# Started with `--config.expand-env`, so every `${VAR}` below is substituted from the
+# container environment (see docker-compose.monitoring.yml / .env.example):
+#   GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL  incoming-webhook URL (leave empty to only keep
+#                                        alerts in the Alertmanager UI at :9093)
+#   GRIDBALANCE_ALERT_SLACK_CHANNEL      target channel, e.g. #gridbalance-alerts
+#
+# Routing keeps critical incidents (99 A ceiling, stalled loop, DB/MQTT loss) on a fast
+# repeat cycle while capacity warnings stay grouped for longer.
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: operations
+  group_by: [alertname, component, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: operations
+      group_wait: 10s
+      group_interval: 2m
+      repeat_interval: 1h
+
+inhibit_rules:
+  # A critical alert for a component already explains any warning on that same component.
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: [component, instance]
+
+receivers:
+  - name: operations
+    slack_configs:
+      - api_url: ${GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL}
+        channel: ${GRIDBALANCE_ALERT_SLACK_CHANNEL}
+        send_resolved: true
+        title: '{{ if eq .Status "firing" }}[{{ .CommonLabels.severity | toUpper }}]{{ else }}[RESOLVED]{{ end }} {{ .CommonLabels.alertname }}'
+        text: >-
+          {{ range .Alerts }}{{ .Annotations.summary }}{{ "\n" }}{{ .Annotations.description }}{{ "\n\n" }}{{ end }}

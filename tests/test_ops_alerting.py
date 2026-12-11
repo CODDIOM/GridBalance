@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ALERTS = ROOT / "infra" / "monitoring" / "alerts.yml"
 PROMETHEUS = ROOT / "infra" / "monitoring" / "prometheus.yml"
 DASHBOARD = ROOT / "infra" / "monitoring" / "grafana-dashboard.json"
+ALERTMANAGER = ROOT / "infra" / "monitoring" / "alertmanager.yml"
 COMPOSE = ROOT / "docker-compose.monitoring.yml"
 
 EXPECTED_ALERTS = {
@@ -147,3 +148,58 @@ def test_prometheus_compose_and_grafana_are_wired_together() -> None:
     expressions = {target["expr"] for panel in panels for target in panel["targets"]}
     assert any("gridbalance_control_loop_age_seconds" in expr for expr in expressions)
     assert any("gridbalance_backup_age_seconds" in expr for expr in expressions)
+
+
+def test_prometheus_forwards_alerts_to_alertmanager() -> None:
+    prometheus = yaml.safe_load(PROMETHEUS.read_text(encoding="utf-8"))
+    targets = [
+        target
+        for manager in prometheus["alerting"]["alertmanagers"]
+        for static in manager["static_configs"]
+        for target in static["targets"]
+    ]
+    assert "alertmanager:9093" in targets
+
+    compose = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))
+    services = compose["services"]
+    alertmanager = services["alertmanager"]
+    assert any("alertmanager.yml" in mount for mount in alertmanager["volumes"])
+    assert "--config.expand-env" in alertmanager["command"]
+    assert "9093:9093" in alertmanager["ports"]
+    assert "alertmanager-data" in compose["volumes"]
+    assert "alertmanager" in services["prometheus"]["depends_on"]
+    assert "GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL" in alertmanager["environment"]
+    # The channel survives docker-compose interpolation even when it starts with '#'.
+    assert str(alertmanager["environment"]["GRIDBALANCE_ALERT_SLACK_CHANNEL"]).startswith("${")
+
+
+def test_alertmanager_routes_every_severity_to_a_receiver() -> None:
+    config = yaml.safe_load(ALERTMANAGER.read_text(encoding="utf-8"))
+    receivers = {receiver["name"] for receiver in config["receivers"]}
+    route = config["route"]
+    assert route["receiver"] in receivers
+    for child in route.get("routes", []):
+        assert child["receiver"] in receivers
+        assert child["matchers"]
+
+    routed_severities = {
+        matcher.split("=", 1)[1].strip('"')
+        for child in route.get("routes", [])
+        for matcher in child["matchers"]
+        if matcher.startswith("severity=")
+    }
+    # Every severity used by the alert rules must reach a real receiver: critical gets its
+    # own faster route, everything else falls through to the default route.
+    rule_severities = {rule["labels"]["severity"] for rule in _alert_rules() if "alert" in rule}
+    assert routed_severities == {"critical"}
+    assert "warning" in rule_severities and "critical" in rule_severities
+
+    # The receiver must actually deliver somewhere once configured.
+    slack = [cfg for receiver in config["receivers"] for cfg in receiver.get("slack_configs", [])]
+    assert slack and all("${GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL}" in cfg["api_url"] for cfg in slack)
+    assert all(cfg["send_resolved"] is True for cfg in slack)
+
+    inhibit = config["inhibit_rules"][0]
+    assert inhibit["source_matchers"] == ['severity="critical"']
+    assert inhibit["target_matchers"] == ['severity="warning"']
+    assert set(inhibit["equal"]) == {"component", "instance"}

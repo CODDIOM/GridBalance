@@ -768,3 +768,10 @@
 - [x] Mounted the alert rules and provisioned Grafana's Prometheus datasource + dashboard in `docker-compose.monitoring.yml`; expanded `grafana-dashboard.json` with loop-age, MQTT, database and backup panels and a fixed grid layout.
 - [x] Added `tests/test_ops_alerting.py` (metric series with/without backup directory, alert rule coverage and metric-reference validation, compose/prometheus/Grafana wiring) and bumped `APP_VERSION`/asset versions to `3.48.0`.
 - [x] Verified `uv run pytest -q`, `uv run ruff check backend tests shared`, and `uv run mypy backend`.
+
+## Phase 338 — Alertmanager Routing & `v3.49.0` ✅
+- [x] Added `infra/monitoring/alertmanager.yml`: severity-based routing (critical repeat `1h`, grouped warnings `4h`), a critical-inhibits-warning rule, and an env-expanded Slack receiver.
+- [x] Wired Prometheus `alerting.alertmanagers` to `alertmanager:9093` and added the `alertmanager` service (config mount, `--config.expand-env`, persistent `alertmanager-data` volume) to `docker-compose.monitoring.yml`.
+- [x] Documented `GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL` / `GRIDBALANCE_ALERT_SLACK_CHANNEL` in `.env.example` and the README, with the UI-only fallback when no webhook is set.
+- [x] Extended `tests/test_ops_alerting.py` with routing/receiver and Prometheus→Alertmanager wiring tests, and bumped `APP_VERSION`/asset versions to `3.49.0`.
+- [x] Verified `uv run pytest -q`, `uv run ruff check backend tests shared`, and `uv run mypy backend`.

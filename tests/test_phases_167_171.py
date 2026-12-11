@@ -29,7 +29,7 @@ def test_unlock_clear_cache_and_benchmark() -> None:
         assert any(entry["action"] == "ClearCache" for entry in logs)
 
         bench = client.get("/api/benchmark").json()
-        assert bench["version"] == "3.48.0"
+        assert bench["version"] == "3.49.0"
         assert bench["overall_status"] == "PASS"
         assert bench["checks"]["exceedance_zero"] is True
         assert bench["checks"]["latency_under_2s"] is True

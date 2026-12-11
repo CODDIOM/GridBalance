@@ -1,4 +1,4 @@
-# Optional Prometheus + Grafana observability overlay:
+# Optional Prometheus + Alertmanager + Grafana observability overlay:
 # Usage: docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up --build
 
 services:
@@ -11,6 +11,22 @@ services:
       - ./infra/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
     depends_on:
       - backend
+      - alertmanager
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    ports:
+      - "9093:9093"
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --config.expand-env
+      - --storage.path=/alertmanager
+    environment:
+      GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL: ${GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL:-}
+      GRIDBALANCE_ALERT_SLACK_CHANNEL: "${GRIDBALANCE_ALERT_SLACK_CHANNEL:-#gridbalance-alerts}"
+    volumes:
+      - ./infra/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
 
   grafana:
     image: grafana/grafana:latest
@@ -24,3 +40,6 @@ services:
       - ./infra/monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/gridbalance-overview.json:ro
     depends_on:
       - prometheus
+
+volumes:
+  alertmanager-data:

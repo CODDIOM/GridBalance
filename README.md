@@ -35,11 +35,25 @@ docker compose up --build
 ## Monitoring & Alerting
 
 ```bash
-# Prometheus (:9090, rules from infra/monitoring/alerts.yml) + Grafana (:3000, provisioned dashboard)
+# Prometheus (:9090, rules from infra/monitoring/alerts.yml) + Alertmanager (:9093)
+# + Grafana (:3000, provisioned dashboard)
 docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up --build
 ```
 
 Grafana logs in with `admin` / `gridbalance_grafana`. In production `/metrics` requires an API key, so mount a key into Prometheus and enable the `authorization` block in `infra/monitoring/prometheus.yml`.
+
+Prometheus forwards firing alerts to Alertmanager, which groups them by `alertname`/`component` and notifies Slack when a webhook is configured:
+
+```bash
+export GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..."
+export GRIDBALANCE_ALERT_SLACK_CHANNEL="#gridbalance-alerts"
+```
+
+Critical alerts (feeder `> 99 A`, stalled control loop, database/MQTT loss) repeat hourly while warnings stay grouped for four hours; a critical alert also inhibits warnings on the same component. Without a webhook URL, alerts still appear in the Alertmanager UI at `:9093` and require no notification credentials.
+
+## v3.49.0 Highlights
+- **Alert delivery (`v3.49.0`):** `infra/monitoring/alertmanager.yml` routes every Prometheus alert by severity (critical repeats hourly, warnings grouped for 4h, critical inhibits same-component warnings) and posts Slack notifications from an env-expanded webhook; the monitoring overlay now starts Alertmanager on `:9093` with a persistent silences/notifications volume, and Prometheus `alerting.alertmanagers` points at it.
+
 
 ## Production Deployment
 
@@ -125,5 +139,5 @@ uv run pytest -v
 - **Auto-BESS, 3-Phase Auto-Balance & Bulk Fleet Control** (`Plug All / Unplug All`, `L1 / L2 / L3` imbalance monitor `> 20 A`, solar capture + 24h PV yield forecast, Modbus TCP meter bridge).
 - **Full OCPP 1.6J & OCPP 2.0.1 Live Protocol Console & WebSocket** (`TriggerMessage`, `GetConfiguration`, `Reset`, `ChangeAvailability`, `UnlockConnector`, `ClearCache`, `BootNotification`, `Heartbeat`, `StatusNotification`, `SecurityEventNotification`, `TransactionEvent`, `GetVariables`, `SetVariables`, `NotifyReport`, Device Model JSON + EVSE card quick-switch & click-to-inspect modal), real EV fleet capacities (`88.5 / 60.0 / 52.0 / 60.4 kWh`), and modular SRP architecture (`<= 485` lines per source file across `backend/`, `simulators/`, `frontend/`).
 - **Production hardening (`v3.46.0`):** `GRIDBALANCE_ENV=production` **fails startup** unless RBAC keys, `GRIDBALANCE_JWT_SECRET` and explicit CORS origins are configured; unauthenticated REST/WebSocket access is refused instead of defaulting to admin. Added `GET /api/health/ready` (DB + MQTT readiness, `503` when unhealthy), a single `APP_VERSION` source, a non-root container user with a Docker `HEALTHCHECK`, and a committed `.env.example` (`.env` is now git-ignored).
-- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**190** automated tests passing, up from the **135+** milestone at `v3.25.0`; Ruff + Mypy + Playwright + Mosquitto E2E Green CI)
+- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**192** automated tests passing, up from the **135+** milestone at `v3.25.0`; Ruff + Mypy + Playwright + Mosquitto E2E Green CI)
 - **Production & Hardware Readiness (v3.34.0):** HS256 RBAC (`viewer` / `operator` / `admin` via `/api/auth/login`), persistent multi-site switching (`/api/sites/{id}/activate`), ISO 15118 Plug & Charge OCPP 2.0.1 (`SignCertificate`, `Get15118EVCertificate`, `Authorize` eMAID), sliding-window write rate limiter (`429`), tracked `schema_migrations`, ESP32 1 kHz PWM C++ firmware (`edge_hw/esp32_cp_pwm.ino` + `platformio.ini`), and **149** total passing tests.
