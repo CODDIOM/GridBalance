@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from backend.agent_copilot import answer as copilot_answer
 from backend.agent_memory import calibrate, summarise
 from backend.ai_agent import AIOpsAgent
 from backend.control_core import ControlCoreState
@@ -157,6 +158,25 @@ def test_agent_whatif_memory_and_copilot_rest_surface() -> None:
         assert catalog["version"] == "3.45.0"
     finally:
         app.state.core = prev
+
+
+def test_copilot_routes_turkish_operator_questions() -> None:
+    core = _core(base_load_a=45.0)
+    cases = {
+        "neden bu öneriliyor?": "explain",
+        "maliyet ne kadar?": "cost",
+        "evse-2 nasıl çalışıyor?": "evse",
+        "tüm şarj cihazları çevrimiçi mi?": "offline",
+        "güvenlik limitleri nedir?": "safety",
+        "beslemeyi 70 A ile sınırla": "action",
+    }
+    for question, expected in cases.items():
+        payload = copilot_answer(core, question)
+        assert payload["intent"] == expected, (question, payload["intent"])
+        assert payload["answer"]
+        assert payload["suggestions"]
+    action = copilot_answer(core, "beslemeyi 70 A ile sınırla")
+    assert action["facts"]["simulation"]["scenario"]["cap_a"] == 70.0
 
 
 def test_agent_lab_ui_parity_and_js_syntax() -> None:

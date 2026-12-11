@@ -138,9 +138,27 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert "EVSE-3" in page.locator("#ocpp-modal-title").inner_text()
             page.locator("#ocpp-modal .ocpp-close-btn").click()
 
+            # Verify Agent Lab: read-only what-if sandbox, copilot answer and outcome memory
+            page.locator("button[data-i18n='nav_chargers']").click()
+            page.locator("#agent-whatif-cap").fill("70")
+            page.locator("#agent-whatif-bess").fill("10")
+            page.locator("#agent-whatif-mode").select_option("soc_priority")
+            page.locator("button[data-i18n='agent_whatif_run']").click()
+            page.wait_for_selector("#agent-whatif-result .agent-whatif-stats", timeout=5000)
+            assert page.locator("#agent-whatif-verdict").inner_text() in ("SAFE", "TIGHT", "VIOLATION")
+            assert "70.0 A" in page.locator("#agent-whatif-cap-label").inner_text()
+
+            page.locator("#agent-copilot-input").fill("Why is this recommended?")
+            page.locator("#agent-copilot-form button[type='submit']").click()
+            page.wait_for_selector("#agent-copilot-answer .agent-answer-text", timeout=5000)
+            assert "explain" in page.locator("#agent-copilot-answer .agent-answer-meta .badge").first.inner_text()
+
+            page.locator("details.inline-advanced summary[data-i18n='agent_memory_lbl']").click()
+            page.wait_for_selector("#agent-memory-list", timeout=3000)
+
             # Verify mobile (390x844) 0 horizontal overflow across Overview & Audit
             page.set_viewport_size({"width": 390, "height": 844})
-            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            page.wait_for_function("document.documentElement.scrollWidth <= window.innerWidth", timeout=3000)
             page.locator("button[data-i18n='nav_overview']").click()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 

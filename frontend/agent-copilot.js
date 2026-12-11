@@ -4,7 +4,7 @@
  */
 (function () {
   const ACTION = ["cap", "limit", "throttle", "sınırla", "sinirla"];
-  const COST = ["cost", "tariff", "price", "saving", "kwh", "tl", "maliyet", "tarife", "tasarruf"];
+  const COST = ["cost", "tariff", "price", "saving", "kwh", "maliyet", "tarife", "tasarruf"];
   const SAFETY = ["safe", "safety", "breaker", "envelope", "margin", "güvenlik", "sigorta"];
   const FORECAST = ["forecast", "predict", "next", "soon", "tahmin", "öngörü", "ongoru", "risk"];
   const BESS = ["bess", "battery", "batarya", "storage", "solar", "güneş", "gunes"];
@@ -24,6 +24,8 @@
   ];
 
   const hit = (text, words) => words.some((w) => text.includes(w));
+  // Turkish words like 'limitleri' contain 'tl', so match the currency by word.
+  const mentionsCost = (text) => hit(text, COST) || /(?:^|\W)tl(?:$|\W)/.test(text);
   const round = (v, d = 1) => Number(Number(v).toFixed(d));
   const num = (v, d = 1) => (Number.isFinite(Number(v)) ? round(v, d) : 0);
 
@@ -181,7 +183,7 @@
     } else if (hit(text, EXPLAIN)) {
       intent = "explain";
       body = explainAnswer(state);
-    } else if (hit(text, COST)) {
+    } else if (mentionsCost(text)) {
       intent = "cost";
       body = costAnswer(state);
     } else if (hit(text, FORECAST)) {

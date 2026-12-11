@@ -31,7 +31,8 @@ SUGGESTED_QUESTIONS = [
 ]
 
 _ACTION_PATTERNS = ("cap", "limit", "throttle", "sınırla", "sinirla")
-_COST_PATTERNS = ("cost", "tariff", "price", "saving", "kwh", "tl", "maliyet", "tarife", "tasarruf")
+_COST_PATTERNS = ("cost", "tariff", "price", "saving", "kwh", "maliyet", "tarife", "tasarruf")
+_TL_CURRENCY = re.compile(r"(?<!\w)tl(?!\w)")
 _SAFETY_PATTERNS = ("safe", "safety", "breaker", "envelope", "margin", "limit", "güvenlik", "sigorta")
 _FORECAST_PATTERNS = ("forecast", "predict", "next", "soon", "tahmin", "öngörü", "ongoru", "risk")
 _BESS_PATTERNS = ("bess", "battery", "batarya", "storage", "solar", "güneş", "gunes")
@@ -57,6 +58,11 @@ def _normalise(text: str) -> str:
 
 def _match(text: str, patterns: tuple[str, ...]) -> bool:
     return any(p in text for p in patterns)
+
+
+def _mentions_cost(text: str) -> bool:
+    """Turkish words like 'limitleri' contain 'tl', so match the currency by word."""
+    return _match(text, _COST_PATTERNS) or _TL_CURRENCY.search(text) is not None
 
 
 def _evse_id(text: str) -> Optional[str]:
@@ -302,7 +308,7 @@ def answer(core: "ControlCoreState", question: str) -> dict[str, Any]:
     elif _match(text, _EXPLAIN_PATTERNS):
         intent, confidence = "explain", 0.93
         body, facts, sources = _answer_explain(core)
-    elif _match(text, _COST_PATTERNS):
+    elif _mentions_cost(text):
         intent, confidence = "cost", 0.9
         body, facts, sources = _answer_cost(core)
     elif _match(text, _FORECAST_PATTERNS):

@@ -47,5 +47,5 @@
 ## Slide 10 — Conclusion & Live Access
 - Ready for deployment via `docker compose up --build` or `uv run python scripts/run_demo.py`, with Prometheus `/metrics` & Grafana support.
 - **Live Interactive Demo (Zero-Install):** `https://coddiom.github.io/GridBalance/`
-- **GitHub Repository & Live Demo (`v3.45.0`):** `https://github.com/CODDIOM/GridBalance` · `https://coddiom.github.io/GridBalance/` (163 automated tests, Green CI)
+- **GitHub Repository & Live Demo (`v3.45.0`):** `https://github.com/CODDIOM/GridBalance` · `https://coddiom.github.io/GridBalance/` (164 automated tests, up from the 135+ milestone, Green CI)
 - **Production & Hardware Readiness (`v3.34.0`):** HS256 RBAC (`viewer` / `operator` / `admin`), SHA-256 audit hash-chaining, multi-site activation (`/api/sites/{id}/activate`), Modbus TCP meter bridge, ESP32 `1 kHz` PWM firmware (`esp32_cp_pwm.ino`), and ISO 15118 Plug & Charge (`149` passing tests).
