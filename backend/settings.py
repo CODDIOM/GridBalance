@@ -99,6 +99,73 @@ def backup_compressed() -> bool:
     return _bool_env("GRIDBALANCE_BACKUP_GZIP", True)
 
 
+def _first_env(*names: str) -> str:
+    for name in names:
+        value = os.getenv(name, "").strip()
+        if value:
+            return value
+    return ""
+
+
+def backup_s3_bucket() -> str:
+    """S3-compatible bucket receiving offsite backup copies (empty disables)."""
+    return _first_env(
+        "GRIDBALANCE_BACKUP_S3_BUCKET",
+        "GRIDBALANCE_BACKUP_OFFSITE_BUCKET",
+        "GRIDBALANCE_OFFSITE_BACKUP_BUCKET",
+    )
+
+
+def backup_s3_endpoint_url() -> str:
+    """Optional S3-compatible endpoint URL (MinIO, R2, ...)."""
+    return _first_env(
+        "GRIDBALANCE_BACKUP_S3_ENDPOINT_URL",
+        "GRIDBALANCE_BACKUP_S3_ENDPOINT",
+        "GRIDBALANCE_OFFSITE_BACKUP_ENDPOINT",
+    )
+
+
+def backup_s3_region() -> str:
+    """AWS region for the offsite backup bucket."""
+    return _first_env(
+        "GRIDBALANCE_BACKUP_S3_REGION",
+        "GRIDBALANCE_OFFSITE_BACKUP_REGION",
+    ) or "us-east-1"
+
+
+def backup_s3_access_key_id() -> str:
+    """Access key id for the offsite backup bucket."""
+    return _first_env(
+        "GRIDBALANCE_BACKUP_S3_ACCESS_KEY_ID",
+        "GRIDBALANCE_BACKUP_S3_ACCESS_KEY",
+        "GRIDBALANCE_OFFSITE_BACKUP_ACCESS_KEY_ID",
+        "GRIDBALANCE_OFFSITE_BACKUP_ACCESS_KEY",
+    )
+
+
+def backup_s3_secret_access_key() -> str:
+    """Secret access key for the offsite backup bucket."""
+    return _first_env(
+        "GRIDBALANCE_BACKUP_S3_SECRET_ACCESS_KEY",
+        "GRIDBALANCE_BACKUP_S3_SECRET_KEY",
+        "GRIDBALANCE_OFFSITE_BACKUP_SECRET_ACCESS_KEY",
+        "GRIDBALANCE_OFFSITE_BACKUP_SECRET_KEY",
+    )
+
+
+def backup_s3_prefix() -> str:
+    """Key prefix applied to uploaded backup objects."""
+    return _first_env(
+        "GRIDBALANCE_BACKUP_S3_PREFIX",
+        "GRIDBALANCE_OFFSITE_BACKUP_PREFIX",
+    ) or "gridbalance/"
+
+
+def backup_offsite_enabled() -> bool:
+    """True when an offsite S3-compatible bucket is configured."""
+    return bool(backup_s3_bucket())
+
+
 def configured_api_keys() -> dict[str, str]:
     """Configured RBAC keys, omitting empty values."""
     return {name: value.strip() for name in API_KEY_ENVS if (value := os.getenv(name, "")).strip()}

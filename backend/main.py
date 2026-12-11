@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.backup import scheduled_backup
+from backend.backup import scheduled_backup, upload_backup
 from backend.control_core import ControlCoreState
 from backend.logging_config import configure_logging
 from backend.mqtt_worker import MQTTWorker
@@ -35,6 +35,8 @@ from backend.settings import (
     backup_directory,
     backup_interval_hours,
     backup_keep,
+    backup_offsite_enabled,
+    backup_s3_bucket,
     configured_worker_count,
     cors_origins,
     docs_enabled,
@@ -100,6 +102,14 @@ async def backup_task() -> None:
                 result["bytes"],
                 len(result["removed"]),
             )
+            if backup_offsite_enabled():
+                try:
+                    up = await asyncio.to_thread(
+                        upload_backup, result["destination"], bucket=backup_s3_bucket()
+                    )
+                    logger.info("Offsite backup uploaded to %s/%s", up["bucket"], up["key"])
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("Offsite backup upload failed: %s", exc)
         except Exception as exc:  # noqa: BLE001 - maintenance must never kill the app
             logger.warning("Scheduled database backup failed: %s", exc)
         await asyncio.sleep(interval_h * 3600.0)

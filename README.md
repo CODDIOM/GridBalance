@@ -99,6 +99,8 @@ Set `GRIDBALANCE_BACKUP_DIR=/var/backups/gridbalance` to let the control core wr
 ```bash
 curl -X POST -H "X-API-Key: $GRIDBALANCE_ADMIN_KEY" https://ops.example.com/api/system/backup
 curl -H "X-API-Key: $GRIDBALANCE_ADMIN_KEY" https://ops.example.com/api/system/backups
+
+Set `GRIDBALANCE_BACKUP_S3_BUCKET` (and credentials/endpoint) to mirror every retained archive to an S3-compatible store; admins can trigger `POST /api/system/backup/offsite` (aliases `/s3`, `/sync`) or upload the newest archive via `POST /api/system/backup/upload`.
 ```
 
 ## Enable TLS 1.3 & Per-Device Auth (Optional)

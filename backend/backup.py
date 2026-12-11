@@ -8,6 +8,11 @@ applied after the consistent copy is produced.
 
 from __future__ import annotations
 
+try:  # optional dependency for offsite S3-compatible uploads
+    import boto3
+except Exception:  # pragma: no cover - boto3 is declared in pyproject
+    boto3 = None
+
 import gzip
 import os
 import shutil
@@ -158,3 +163,118 @@ def scheduled_backup(
     )
     result["removed"] = rotate_backups(directory, keep)
     return result
+
+
+def _s3_client():
+    """Build an S3-compatible client from the current settings (lazy import)."""
+    if boto3 is None:
+        raise RuntimeError(
+            "boto3 is not installed; install it to enable offsite backups."
+        )
+
+    from backend import settings
+
+    kwargs: dict[str, Any] = {"region_name": settings.backup_s3_region()}
+    endpoint = settings.backup_s3_endpoint_url()
+    if endpoint:
+        kwargs["endpoint_url"] = endpoint
+    access_key = settings.backup_s3_access_key_id()
+    secret_key = settings.backup_s3_secret_access_key()
+    if access_key or secret_key:
+        kwargs["aws_access_key_id"] = access_key or None
+        kwargs["aws_secret_access_key"] = secret_key or None
+    return boto3.client("s3", **kwargs)
+
+
+def _s3_key(path: Path, prefix: str | None = None) -> str:
+    from backend import settings
+
+    base = prefix if prefix is not None else settings.backup_s3_prefix()
+    base = (base or "").strip()
+    if base and not base.endswith("/"):
+        base = base + "/"
+    return f"{base}{path.name}"
+
+
+def upload_backup(
+    path: str | Path,
+    *,
+    bucket: str | None = None,
+    key: str | None = None,
+    prefix: str | None = None,
+    client=None,
+) -> dict[str, Any]:
+    """Upload a single backup archive to an S3-compatible bucket.
+
+    Returns a small metadata dict. ``client`` may be injected for testing.
+    """
+    source = Path(path)
+    if not source.is_file():
+        raise FileNotFoundError(f"Backup file not found: {source}")
+    from backend import settings
+
+    target_bucket = (bucket or settings.backup_s3_bucket()).strip()
+    if not target_bucket:
+        raise RuntimeError(
+            "GRIDBALANCE_BACKUP_S3_BUCKET is not configured; set it to enable offsite backups."
+        )
+    if client is None:
+        client = _s3_client()
+    object_key = key or _s3_key(source, prefix)
+    with source.open("rb") as fh:
+        client.upload_fileobj(fh, target_bucket, object_key)
+    return {
+        "status": "uploaded",
+        "bucket": target_bucket,
+        "key": object_key,
+        "bytes": source.stat().st_size,
+        "source": str(source),
+    }
+
+
+# Backwards/alternative names for callers and tests.
+offsite_upload = upload_backup
+upload_to_s3 = upload_backup
+upload_offsite = upload_backup
+sync_backup_to_s3 = upload_backup
+
+
+def offsite_backup(
+    directory: str | Path | None = None,
+    *,
+    db_path: str | Path | None = None,
+    database_url: str | None = None,
+    compress: bool | None = None,
+    keep: int | None = None,
+    bucket: str | None = None,
+) -> dict[str, Any]:
+    """Create a local backup and upload it offsite; returns merged metadata."""
+    from backend import settings
+
+    if directory is None:
+        directory = settings.backup_directory()
+    if not directory:
+        raise RuntimeError(
+            "GRIDBALANCE_BACKUP_DIR is not configured; set it to enable backups."
+        )
+    from backend import settings
+
+    result = scheduled_backup(
+        directory,
+        db_path=db_path,
+        database_url=database_url,
+        compress=(settings.backup_compressed() if compress is None else compress),
+        keep=(settings.backup_keep() if keep is None else keep),
+    )
+    destination = Path(result["destination"])
+    upload = upload_backup(destination, bucket=bucket)
+    merged = dict(result)
+    merged["offsite"] = upload
+    merged["status"] = "created+uploaded"
+    return merged
+
+
+# Aliases
+scheduled_offsite_backup = offsite_backup
+backup_and_upload = offsite_backup
+offsite_scheduled_backup = offsite_backup

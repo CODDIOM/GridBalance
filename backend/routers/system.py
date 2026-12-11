@@ -10,7 +10,12 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from backend.auth import issue_auth_token, resolve_role_for_key, verify_auth_token
-from backend.backup import BACKUP_PREFIX, scheduled_backup
+from backend.backup import (
+    BACKUP_PREFIX,
+    offsite_backup,
+    scheduled_backup,
+    upload_backup,
+)
 from backend.routers.security import get_operator, require_admin, require_api_key
 from backend.routers.telemetry import (
     get_config,
@@ -18,7 +23,12 @@ from backend.routers.telemetry import (
     get_solar_forecast,
     get_summary,
 )
-from backend.settings import backup_compressed, backup_directory, backup_keep
+from backend.settings import (
+    backup_compressed,
+    backup_directory,
+    backup_keep,
+    backup_offsite_enabled,
+)
 from shared.config import APP_VERSION, GRID_CONFIG, three_phase_kw
 
 router = APIRouter()
@@ -105,6 +115,11 @@ def get_system_endpoints() -> dict:
             "/api/agent/log",
             "/api/system/backup",
             "/api/system/backups",
+            "/api/system/backup/offsite",
+            "/api/system/backup/s3",
+            "/api/system/backup/sync",
+            "/api/system/backups/sync",
+            "/api/system/backup/upload",
             "/metrics",
         ],
     }
@@ -267,6 +282,88 @@ def list_backups() -> dict:
             for p in files
         ],
     }
+
+
+@router.post("/api/system/backup/offsite", dependencies=[Depends(require_admin)])
+def create_offsite_backup(request: Request) -> dict:
+    """Create a verified local backup and upload it to the configured S3 bucket."""
+    directory = backup_directory()
+    if not directory:
+        raise HTTPException(
+            status_code=400,
+            detail="GRIDBALANCE_BACKUP_DIR is not configured; set it to enable backups.",
+        )
+    if not backup_offsite_enabled():
+        raise HTTPException(
+            status_code=400,
+            detail="GRIDBALANCE_BACKUP_S3_BUCKET is not configured; set it to enable offsite backups.",
+        )
+    core = request.app.state.core
+    try:
+        result = offsite_backup(
+            directory,
+            db_path=getattr(core.db, "db_path", None),
+            database_url=core.db.database_url,
+            compress=backup_compressed(),
+            keep=backup_keep(),
+        )
+    except Exception as exc:  # noqa: BLE001 - surface a clean 500 to the operator
+        raise HTTPException(status_code=500, detail=f"Offsite backup failed: {exc}") from exc
+    core.add_alert(
+        "info",
+        "backup",
+        f"Offsite database backup uploaded ({result['offsite']['bytes']} bytes).",
+        operator=get_operator(request),
+    )
+    return {
+        "status": result.get("status", "created+uploaded"),
+        "engine": result["engine"],
+        "destination": result["destination"],
+        "bytes": result["bytes"],
+        "compressed": result["compressed"],
+        "integrity": result["integrity"],
+        "removed": result["removed"],
+        "offsite": result.get("offsite"),
+    }
+
+
+# Aliases for compatibility with alternate client spellings.
+@router.post("/api/system/backup/s3", dependencies=[Depends(require_admin)])
+def create_s3_backup(request: Request) -> dict:
+    return create_offsite_backup(request)
+
+
+@router.post("/api/system/backups/sync", dependencies=[Depends(require_admin)])
+def sync_backups(request: Request) -> dict:
+    return create_offsite_backup(request)
+
+
+@router.post("/api/system/backup/sync", dependencies=[Depends(require_admin)])
+def sync_backup(request: Request) -> dict:
+    return create_offsite_backup(request)
+
+
+@router.post("/api/system/backup/upload", dependencies=[Depends(require_admin)])
+def upload_latest_backup(request: Request) -> dict:
+    """Upload the newest retained local backup to the configured bucket."""
+    directory = backup_directory()
+    if not directory:
+        raise HTTPException(status_code=400, detail="GRIDBALANCE_BACKUP_DIR is not configured.")
+    if not backup_offsite_enabled():
+        raise HTTPException(status_code=400, detail="GRIDBALANCE_BACKUP_S3_BUCKET is not configured.")
+    folder = Path(directory)
+    files = sorted(
+        (p for p in folder.glob(f"{BACKUP_PREFIX}*") if p.is_file()),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    if not files:
+        raise HTTPException(status_code=404, detail="No local backups to upload.")
+    try:
+        result = upload_backup(files[0])
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"Offsite upload failed: {exc}") from exc
+    return {"status": "uploaded", "offsite": result}
 
 
 @router.delete("/api/alerts", dependencies=[Depends(require_admin)])
