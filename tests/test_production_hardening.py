@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import logging
 import sys
 import time
 import types
@@ -16,6 +18,7 @@ from backend import settings
 from backend.auth import resolve_role_for_key
 from backend.control_core import ControlCoreState
 from backend.database import TelemetryDatabase
+from backend.logging_config import JsonFormatter, json_logs_enabled
 from backend.main import app
 from backend.routers.security import _extract_identity, reset_rate_limiter, verify_ws_token
 from shared.config import APP_VERSION
@@ -260,6 +263,50 @@ def test_docs_are_opt_in_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.docs_enabled() is False
     monkeypatch.setenv("GRIDBALANCE_ENABLE_DOCS", "1")
     assert settings.docs_enabled() is True
+
+
+def test_request_ids_are_echoed_and_sanitized(monkeypatch: pytest.MonkeyPatch) -> None:
+    reset_rate_limiter()
+    monkeypatch.setenv("GRIDBALANCE_ENV", "development")
+    prev_core = app.state.core
+    app.state.core = ControlCoreState(":memory:")
+    try:
+        client = TestClient(app)
+        generated = client.get("/api/health")
+        assert generated.headers["X-Request-ID"]
+
+        echoed = client.get("/api/health", headers={"X-Request-ID": "trace-abc.123"})
+        assert echoed.headers["X-Request-ID"] == "trace-abc.123"
+
+        sanitized = client.get("/api/health", headers={"X-Request-ID": "bad id<script>"})
+        assert sanitized.headers["X-Request-ID"] == "badidscript"
+    finally:
+        app.state.core = prev_core
+
+
+def test_json_log_formatter_emits_structured_lines(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GRIDBALANCE_LOG_JSON", "1")
+    assert json_logs_enabled() is True
+    record = logging.LogRecord(
+        name="gridbalance.access",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="request",
+        args=(),
+        exc_info=None,
+    )
+    record.request_id = "abc123"
+    record.method = "GET"
+    record.path = "/api/health"
+    record.status = 200
+    record.duration_ms = 1.25
+    payload = json.loads(JsonFormatter().format(record))
+    assert payload["level"] == "INFO"
+    assert payload["message"] == "request"
+    assert payload["request_id"] == "abc123"
+    assert payload["status"] == 200
+    assert "ts" in payload
 
 
 def test_openapi_and_catalog_use_the_same_version() -> None:

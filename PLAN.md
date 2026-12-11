@@ -746,3 +746,7 @@
 - [x] Production now aborts startup when a configured `DATABASE_URL` is unreachable instead of silently falling back to local SQLite; development keeps the fallback.
 - [x] `/api/health/ready` now also verifies control-loop freshness (`<= 6 s`, `15 s` startup grace) so a stalled dispatch loop fails readiness even when DB/MQTT answer.
 - [x] `/docs`, `/redoc` and `/openapi.json` are disabled in production unless `GRIDBALANCE_ENABLE_DOCS=1`; added tests for stale-loop readiness, DB fail-fast and docs policy (**175 passed, 1 skipped**).
+
+## Phase 334 — Request IDs & Structured Logging ✅
+- [x] Added response `X-Request-ID` propagation (incoming IDs sanitized/echoed, otherwise generated) plus structured access logs with method, path, status, duration and client.
+- [x] Added `backend/logging_config.py` with an opt-in JSON-lines formatter (`GRIDBALANCE_LOG_JSON=1`) for log shippers, documented in README/ARCHITECTURE/`.env.example`, and added request-id/JSON-log tests (**177 passed, 1 skipped**).

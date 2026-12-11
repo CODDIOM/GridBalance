@@ -115,6 +115,7 @@ REST surface: `GET /api/agent/status`, `POST /api/agent/run|apply|autonomy|cap|w
 - **Container:** unprivileged `gridbalance` user, no `uv` at runtime (`.venv/bin/uvicorn`), Docker `HEALTHCHECK`; `docker-compose.yml` adds restart policy, healthcheck and env-overridable RBAC/TLS settings.
 - **Retention (`backend/retention_db.py`):** an hourly background task prunes telemetry (`GRIDBALANCE_RETENTION_TELEMETRY_DAYS=7`), completed sessions (`365`) and agent outcomes (`90`); running sessions and the SHA-256 audit chain are preserved, and `0` disables a window.
 - **Single controller:** each process runs its own 2 s control loop and MQTT client, so the deployment runs exactly one control-core replica; the app warns when `WEB_CONCURRENCY`/`UVICORN_WORKERS` exceeds 1.
+- **Observability (`backend/logging_config.py`, `backend/main.py`):** every response carries a sanitized `X-Request-ID`; access logs include request id, method, path, status, duration and client. `GRIDBALANCE_LOG_JSON=1` emits one JSON object per line for log shippers.
 - **Secrets:** `.env` is git-ignored and `.env.example` documents every production variable.
 
 ## 6. Modular Package Layout (`v3.46.0`)

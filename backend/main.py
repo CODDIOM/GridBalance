@@ -8,6 +8,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import re
+import time
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -17,6 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.control_core import ControlCoreState
+from backend.logging_config import configure_logging
 from backend.mqtt_worker import MQTTWorker
 from backend.ocpp_ws import handle_ocpp_websocket
 from backend.routers.agent import router as agent_router
@@ -36,8 +40,15 @@ from backend.settings import (
 )
 from shared.config import APP_VERSION, GRID_CONFIG
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+configure_logging()
 logger = logging.getLogger("gridbalance.core")
+access_logger = logging.getLogger("gridbalance.access")
+_REQUEST_ID_RE = re.compile(r"[^A-Za-z0-9_.-]")
+
+
+def _request_id(raw: str) -> str:
+    cleaned = _REQUEST_ID_RE.sub("", raw or "")[:64]
+    return cleaned or uuid.uuid4().hex[:16]
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -142,6 +153,44 @@ async def enforce_production_read_auth(request, call_next):
         except HTTPException as exc:
             return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
     return await call_next(request)
+
+
+@app.middleware("http")
+async def request_context(request, call_next):
+    request_id = _request_id(request.headers.get("x-request-id", ""))
+    request.state.request_id = request_id
+    client = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (
+        request.client.host if request.client else "unknown"
+    )
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        access_logger.exception(
+            "request_failed",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status": 500,
+                "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                "client": client,
+            },
+        )
+        raise
+    access_logger.info(
+        "request",
+        extra={
+            "request_id": request_id,
+            "method": request.method,
+            "path": request.url.path,
+            "status": response.status_code,
+            "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+            "client": client,
+        },
+    )
+    response.headers["X-Request-ID"] = request_id
+    return response
 
 
 app.add_middleware(
