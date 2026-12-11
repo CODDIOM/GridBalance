@@ -730,3 +730,8 @@
 - [x] Added `backend/settings.py` and `GRIDBALANCE_ENV=production` startup validation: explicit RBAC key, `GRIDBALANCE_JWT_SECRET` and non-wildcard CORS origins are mandatory; unauthenticated REST and `/ws` access is rejected instead of defaulting to admin.
 - [x] Added `GET /api/health/ready` (DB `SELECT 1` + MQTT, `503` when unhealthy), a single `shared/config.APP_VERSION` used by FastAPI/OpenAPI, health, summary, benchmark and the endpoint catalog, and graceful control-loop shutdown.
 - [x] Hardened the container (unprivileged user, no `uv` at runtime, `HEALTHCHECK`), added compose restart/healthcheck and env-overridable keys, committed `.env.example` while git-ignoring `.env`, documented production deployment, and added `tests/test_production_hardening.py` (**170 passed, 1 skipped**).
+
+## Phase 331 — Remaining Production Risks: Read Auth & Shared Rate Limits ✅
+- [x] Added a production HTTP middleware that requires an authenticated identity (bearer or `X-API-Key`, any role) on every `/api/*` route except health and login, and credentials on `/ocpp/{evse}` WebSocket streams; the frontend already forwards bearer/API-key headers and now uses the token for `/ws` too.
+- [x] Replaced the process-local rate limiter with the database-backed `rate_limit_windows` table (migration `005_rate_limit_windows`, atomic upsert, `X-Forwarded-For` support), so multiple workers share one quota; the in-memory window remains as fallback.
+- [x] Added cross-worker rate-limit and production read-auth tests, synced static-demo migrations, docs and `.env.example`, verified `uv run pytest -q` (**172 passed, 1 skipped**), `ruff`, `mypy backend`, and pushed to `origin master`.

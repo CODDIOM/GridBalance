@@ -45,6 +45,7 @@ def test_tracked_schema_migrations_and_multi_site_registry():
             "002_audit_hash_chain",
             "003_sites_registry",
             "004_agent_outcomes",
+            "005_rate_limit_windows",
         ]
 
         # Primary site seeded; register and delete a secondary site

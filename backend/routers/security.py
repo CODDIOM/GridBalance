@@ -1,4 +1,4 @@
-"""Optional operator API key guard for mutating endpoints and WebSocket streams."""
+"""RBAC guards for mutating/read endpoints, WebSocket streams and write rate limiting."""
 
 from __future__ import annotations
 
@@ -21,12 +21,35 @@ def reset_rate_limiter() -> None:
     _RATE_BUCKETS.clear()
 
 
+def _rate_limit_via_database(request: Request, client_key: str, limit_rpm: int) -> tuple[bool, int] | None:
+    """Use the shared database counter when available so every worker shares one quota."""
+    core = getattr(request.app.state, "core", None)
+    db = getattr(core, "db", None)
+    if db is None or not hasattr(db, "hit_rate_limit"):
+        return None
+    try:
+        return db.hit_rate_limit(client_key, limit_rpm)
+    except Exception:  # noqa: BLE001 - fall back to the in-process window
+        return None
+
+
 def enforce_rate_limit(request: Request) -> None:
-    """Apply sliding-window write rate limiting when GRIDBALANCE_RATE_LIMIT_RPM > 0."""
+    """Apply fixed-window write rate limiting when GRIDBALANCE_RATE_LIMIT_RPM > 0."""
     limit_rpm = int(os.getenv("GRIDBALANCE_RATE_LIMIT_RPM", "300"))
     if limit_rpm <= 0:
         return
-    client_ip = request.client.host if request.client else "unknown"
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    client_ip = forwarded or (request.client.host if request.client else "unknown")
+    shared = _rate_limit_via_database(request, client_ip, limit_rpm)
+    if shared is not None:
+        allowed, retry_after = shared
+        if not allowed:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Rate limit exceeded ({limit_rpm} req/min)",
+                headers={"Retry-After": str(retry_after)},
+            )
+        return
     now = time.monotonic()
     bucket = _RATE_BUCKETS[client_ip]
     while bucket and (now - bucket[0]) >= 60.0:
@@ -94,6 +117,24 @@ def _extract_identity(
             detail="Authentication is required but no RBAC keys are configured",
         )
     return _sanitize_operator(x_operator or "local-operator"), "admin"
+
+
+def authenticate_read_request(request: Request) -> None:
+    """Require authentication for read endpoints in production (all roles allowed).
+
+    Development and the static demo remain unauthenticated so the local dashboard works
+    without credentials. The HTTP middleware in ``backend.main`` calls this for every
+    ``/api/*`` path except the health and login probes.
+    """
+    if not is_production():
+        return
+    operator, role = _extract_identity(
+        request.headers.get("authorization"),
+        request.headers.get("x-api-key"),
+        request.headers.get("x-operator"),
+    )
+    request.state.operator = operator
+    request.state.role = role
 
 
 def require_api_key(

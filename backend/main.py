@@ -11,9 +11,9 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.control_core import ControlCoreState
@@ -22,7 +22,7 @@ from backend.ocpp_ws import handle_ocpp_websocket
 from backend.routers.agent import router as agent_router
 from backend.routers.control import router as control_router
 from backend.routers.evse import router as evse_router
-from backend.routers.security import verify_ws_token
+from backend.routers.security import authenticate_read_request, verify_ws_token
 from backend.routers.system import router as system_router
 from backend.routers.telemetry import router as telemetry_router
 from backend.settings import cors_origins, enforce_runtime_config, environment, is_production
@@ -85,6 +85,27 @@ app = FastAPI(
 )
 app.state.core = state
 
+# Health and login probes stay public for orchestrators; every other /api route requires
+# an authenticated identity in production (frontend requests already carry Bearer/X-API-Key).
+READ_PUBLIC_PATHS = {"/api/health", "/api/health/ready", "/api/auth/login"}
+
+
+@app.middleware("http")
+async def enforce_production_read_auth(request, call_next):
+    path = request.url.path
+    if (
+        is_production()
+        and path.startswith("/api/")
+        and path not in READ_PUBLIC_PATHS
+        and request.method != "OPTIONS"
+    ):
+        try:
+            authenticate_read_request(request)
+        except HTTPException as exc:
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins(),
@@ -118,6 +139,13 @@ async def websocket_endpoint(ws: WebSocket) -> None:
 
 @app.websocket("/ocpp/{evse_id}")
 async def ocpp_endpoint(ws: WebSocket, evse_id: str) -> None:
+    token = ws.query_params.get("token")
+    authorization = ws.headers.get("authorization", "")
+    if authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+    if is_production() and not verify_ws_token(token):
+        await ws.close(code=1008)
+        return
     await handle_ocpp_websocket(ws, evse_id, ws.app.state.core)
 
 

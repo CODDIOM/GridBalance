@@ -93,6 +93,56 @@ def test_readiness_probe_reports_database_and_rejects_when_down(monkeypatch: pyt
         app.state.core = prev_core
 
 
+def test_production_reads_require_authentication(monkeypatch: pytest.MonkeyPatch) -> None:
+    reset_rate_limiter()
+    monkeypatch.setenv("GRIDBALANCE_ENV", "production")
+    monkeypatch.setenv("GRIDBALANCE_ADMIN_KEY", "adm-read")
+    monkeypatch.setenv("GRIDBALANCE_VIEWER_KEY", "view-read")
+    monkeypatch.setenv("GRIDBALANCE_JWT_SECRET", "jwt-secret")
+    monkeypatch.setenv("GRIDBALANCE_CORS_ORIGINS", "https://ops.example.com")
+    prev_core = app.state.core
+    app.state.core = ControlCoreState(":memory:")
+    try:
+        client = TestClient(app)
+        assert client.get("/api/health").status_code == 200
+        assert client.get("/api/summary").status_code == 401
+        assert client.get("/api/summary", headers={"X-API-Key": "adm-read"}).status_code == 200
+        assert client.get("/api/summary", headers={"X-API-Key": "view-read"}).status_code == 200
+        viewer_write = client.post(
+            "/api/tariff/spot", json={"spot_price_tl": 3.4}, headers={"X-API-Key": "view-read"}
+        )
+        assert viewer_write.status_code == 403
+    finally:
+        app.state.core = prev_core
+        reset_rate_limiter()
+
+
+def test_rate_limit_window_is_shared_across_workers(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    reset_rate_limiter()
+    monkeypatch.setenv("GRIDBALANCE_RATE_LIMIT_RPM", "2")
+    prev_core = app.state.core
+    db_path = tmp_path / "shared-rate-limit.db"
+    first = ControlCoreState(str(db_path))
+    app.state.core = first
+    try:
+        client = TestClient(app)
+        for price in (3.1, 3.2):
+            assert client.post("/api/tariff/spot", json={"spot_price_tl": price}).status_code == 200
+        assert client.post("/api/tariff/spot", json={"spot_price_tl": 3.3}).status_code == 429
+
+        # A second process/worker opening the same database must see the same window.
+        second = ControlCoreState(str(db_path))
+        app.state.core = second
+        blocked = client.post("/api/tariff/spot", json={"spot_price_tl": 3.4})
+        assert blocked.status_code == 429
+        assert int(blocked.headers["Retry-After"]) >= 1
+    finally:
+        app.state.core = prev_core
+        reset_rate_limiter()
+
+
 def test_openapi_and_catalog_use_the_same_version() -> None:
     reset_rate_limiter()
     prev_core = app.state.core

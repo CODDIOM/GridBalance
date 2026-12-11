@@ -45,10 +45,11 @@ export GRIDBALANCE_CORS_ORIGINS="https://ops.example.com"
 uv run uvicorn backend.main:app --host 0.0.0.0 --port 8000 --proxy-headers
 ```
 
-- Unauthenticated REST mutations and `/ws` streams are rejected when no keys exist; they never fall back to admin.
+- Unauthenticated REST **reads and writes**, `/ws` and production `/ocpp/*` streams are rejected when no keys exist; they never fall back to admin. Health and login probes stay public for orchestrators.
 - `GET /api/health/ready` returns `503` when the database is unreachable (and when MQTT is down if `GRIDBALANCE_REQUIRE_MQTT=1`, the default in production).
 - The container image runs as an unprivileged `gridbalance` user and ships a `HEALTHCHECK` against `/api/health`.
-- Set `GRIDBALANCE_RATE_LIMIT_RPM` (default `300`) and terminate TLS at your ingress/reverse proxy.
+- Write rate limits (`GRIDBALANCE_RATE_LIMIT_RPM`, default `300`) are stored in the shared database, so multiple uvicorn workers enforce one quota; `X-Forwarded-For` is honored behind a proxy.
+- Terminate TLS at your ingress/reverse proxy (the container starts with `--proxy-headers`).
 
 ## Enable TLS 1.3 & Per-Device Auth (Optional)
 
@@ -79,5 +80,5 @@ uv run pytest -v
 - **Auto-BESS, 3-Phase Auto-Balance & Bulk Fleet Control** (`Plug All / Unplug All`, `L1 / L2 / L3` imbalance monitor `> 20 A`, solar capture + 24h PV yield forecast, Modbus TCP meter bridge).
 - **Full OCPP 1.6J & OCPP 2.0.1 Live Protocol Console & WebSocket** (`TriggerMessage`, `GetConfiguration`, `Reset`, `ChangeAvailability`, `UnlockConnector`, `ClearCache`, `BootNotification`, `Heartbeat`, `StatusNotification`, `SecurityEventNotification`, `TransactionEvent`, `GetVariables`, `SetVariables`, `NotifyReport`, Device Model JSON + EVSE card quick-switch & click-to-inspect modal), real EV fleet capacities (`88.5 / 60.0 / 52.0 / 60.4 kWh`), and modular SRP architecture (`<= 485` lines per source file across `backend/`, `simulators/`, `frontend/`).
 - **Production hardening (`v3.46.0`):** `GRIDBALANCE_ENV=production` **fails startup** unless RBAC keys, `GRIDBALANCE_JWT_SECRET` and explicit CORS origins are configured; unauthenticated REST/WebSocket access is refused instead of defaulting to admin. Added `GET /api/health/ready` (DB + MQTT readiness, `503` when unhealthy), a single `APP_VERSION` source, a non-root container user with a Docker `HEALTHCHECK`, and a committed `.env.example` (`.env` is now git-ignored).
-- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**170** automated tests passing, up from the **135+** milestone at `v3.25.0`; Ruff + Mypy + Playwright + Mosquitto E2E Green CI)
+- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**172** automated tests passing, up from the **135+** milestone at `v3.25.0`; Ruff + Mypy + Playwright + Mosquitto E2E Green CI)
 - **Production & Hardware Readiness (v3.34.0):** HS256 RBAC (`viewer` / `operator` / `admin` via `/api/auth/login`), persistent multi-site switching (`/api/sites/{id}/activate`), ISO 15118 Plug & Charge OCPP 2.0.1 (`SignCertificate`, `Get15118EVCertificate`, `Authorize` eMAID), sliding-window write rate limiter (`429`), tracked `schema_migrations`, ESP32 1 kHz PWM C++ firmware (`edge_hw/esp32_cp_pwm.ino` + `platformio.ini`), and **149** total passing tests.
