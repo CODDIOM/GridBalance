@@ -238,7 +238,7 @@
           <div id="agent-copilot-suggestions" class="agent-chip-row"></div>
           <div id="agent-copilot-answer" class="agent-copilot-answer" aria-live="polite"><span class="agent-lab-hint" data-i18n="agent_ask_hint">Try: “Why is this recommended?” or “Cap the feeder at 70 A”.</span></div>
         </div>
-        <details class="inline-advanced"><summary data-i18n="agent_memory_lbl">Outcome memory (self-calibrating confidence) ▾</summary><div id="agent-memory-list" class="agent-memory-list"></div></details>
+        <details class="inline-advanced"><summary data-i18n="agent_memory_lbl">Outcome memory (self-calibrating confidence) ▾</summary><div class="agent-memory-toolbar"><button type="button" id="btn-agent-memory-clear" class="badge action-btn" onclick="clearAgentMemory(event)" data-i18n="agent_memory_clear">Clear memory</button></div><div id="agent-memory-list" class="agent-memory-list"></div></details>
 
         <details class="inline-advanced"><summary data-i18n="agent_log_lbl">Agent decision log &#9662;</summary><ul id="agent-log-list" class="agent-log-list"></ul></details>
       </section>

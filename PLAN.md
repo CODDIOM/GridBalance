@@ -720,3 +720,7 @@
 ## Phase 328 — Agent Lab UI, Static-Demo Parity & `v3.45.0` ✅
 - [x] Added `#agent-whatif-lab` (cap/BESS sliders, dispatch mode, phase rebalance, per-EVSE simulation table), `#agent-copilot-form` with suggestion chips, and `#agent-memory-list` outcome history in the Chargers & Control agent card (`index.html`, `agent-lab.js`, `agent-copilot.js`, `styles.css`, `i18n.js`).
 - [x] Mirrored what-if, copilot and memory routes in `frontend/agent-demo.js` / `demo-sim.js`; added `tests/test_phases_325_328.py` including Turkish copilot routing, expanded Playwright E2E (`test_browser_e2e.py`) to the Agent Lab, verified `uv run pytest -q` (**164 passed, 1 skipped**) plus `GRIDBALANCE_BROWSER_E2E=1`, `ruff`, `mypy backend`, synced docs, bumped `?v=3.45.0`, and pushed to `origin master`.
+
+## Phase 329 — Outcome Memory History, Clear Action & Architecture Sync ✅
+- [x] Rendered the last five persisted outcomes (rule, success mark, headroom delta, action kind) in `#agent-memory-list` and added the missing **Clear memory** control for the existing `DELETE /api/agent/memory` route (`frontend/agent-lab.js`, `index.html`, `styles.css`).
+- [x] Added bilingual `agent_memory_clear` / `agent_memory_cleared` / `agent_memory_clear_fail` / `agent_memory_recent` labels, extended the parity and Playwright E2E assertions, and documented the Agent Lab, its math and module layout in `docs/ARCHITECTURE.md` (`v3.45.0`).

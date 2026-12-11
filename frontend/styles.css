@@ -2428,7 +2428,35 @@ button.badge:hover, select.badge:hover {
 }
 .agent-fact em { font-style: normal; margin-right: 0.25rem; color: var(--slate); opacity: 0.75; }
 
+.agent-memory-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.25rem 0;
+}
 .agent-memory-list { padding: 0.35rem 0; }
+.agent-memory-recent {
+  margin-top: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--border);
+}
+.agent-memory-recent-title {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+.agent-memory-recent ul { list-style: none; margin: 0; padding: 0; }
+.agent-memory-recent li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.15rem 0;
+  font-size: 0.71rem;
+  font-variant-numeric: tabular-nums;
+}
+.agent-memory-recent li code { color: var(--slate); }
+.agent-memory-recent li.ok span { color: #16a34a; }
+.agent-memory-recent li.warn span { color: #d97706; }
 .agent-memory-head {
   display: flex;
   justify-content: space-between;

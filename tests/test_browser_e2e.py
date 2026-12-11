@@ -155,6 +155,8 @@ def test_browser_ui_desktop_and_mobile_smoke():
 
             page.locator("details.inline-advanced summary[data-i18n='agent_memory_lbl']").click()
             page.wait_for_selector("#agent-memory-list", timeout=3000)
+            page.locator("#btn-agent-memory-clear").click()
+            page.wait_for_function("!document.getElementById('btn-agent-memory-clear').disabled", timeout=3000)
 
             # Verify mobile (390x844) 0 horizontal overflow across Overview & Audit
             page.set_viewport_size({"width": 390, "height": 844})

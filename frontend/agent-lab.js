@@ -14,6 +14,7 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   const amp = (v) => `${Number(v || 0).toFixed(1)} A`;
+  const signedAmp = (v) => `${Number(v || 0) >= 0 ? "+" : ""}${Number(v || 0).toFixed(1)} A`;
   const tOr = (key, fallback) => (typeof t === "function" ? t(key) : fallback);
 
   function syncAgentLabLabels() {
@@ -121,7 +122,42 @@
         </div>`;
       })
       .join("");
-    list.innerHTML = `${head}${rows}`;
+    const recentRows = (data.recent || []).slice(0, 5);
+    const recent = recentRows.length
+      ? `<div class="agent-memory-recent">
+          <span class="agent-memory-recent-title">${esc(tOr("agent_memory_recent", "Recent outcomes"))}</span>
+          <ul>${recentRows
+            .map((o) => {
+              const delta = Number(o.headroom_after_a || 0) - Number(o.headroom_before_a || 0);
+              return `<li class="${o.success ? "ok" : "warn"}"><code>${esc(o.insight_id)}</code><span>${
+                o.success ? "✓" : "✗"
+              } ${esc(signedAmp(delta))} · ${esc(o.action_kind || "")}</span></li>`;
+            })
+            .join("")}</ul>
+        </div>`
+      : "";
+    list.innerHTML = `${head}${rows}${recent}`;
+  }
+
+  async function clearAgentMemory(ev) {
+    if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+    const button = document.getElementById("btn-agent-memory-clear");
+    if (button) button.disabled = true;
+    try {
+      const res = await fetch("/api/agent/memory", { method: "DELETE" });
+      if (!res.ok) throw new Error("clear failed");
+      lastMemoryFetch = 0;
+      await refreshAgentMemory(true);
+      if (typeof showActionToast === "function") {
+        showActionToast(tOr("agent_memory_cleared", "Outcome memory cleared"));
+      }
+    } catch (err) {
+      if (typeof showActionToast === "function") {
+        showActionToast(tOr("agent_memory_clear_fail", "Could not clear outcome memory"));
+      }
+    } finally {
+      if (button) button.disabled = false;
+    }
   }
 
   async function refreshAgentMemory(force) {
@@ -207,6 +243,7 @@
   window.runAgentWhatIf = runAgentWhatIf;
   window.askAgentCopilot = askAgentCopilot;
   window.refreshAgentMemory = refreshAgentMemory;
+  window.clearAgentMemory = clearAgentMemory;
 
   document.addEventListener("DOMContentLoaded", () => {
     syncAgentLabLabels();
