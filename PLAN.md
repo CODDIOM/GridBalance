@@ -750,3 +750,7 @@
 ## Phase 334 — Request IDs & Structured Logging ✅
 - [x] Added response `X-Request-ID` propagation (incoming IDs sanitized/echoed, otherwise generated) plus structured access logs with method, path, status, duration and client.
 - [x] Added `backend/logging_config.py` with an opt-in JSON-lines formatter (`GRIDBALANCE_LOG_JSON=1`) for log shippers, documented in README/ARCHITECTURE/`.env.example`, and added request-id/JSON-log tests (**177 passed, 1 skipped**).
+
+## Phase 335 — Verified Database Backups ✅
+- [x] Added `backend/backup.py`: SQLite online backup with `PRAGMA integrity_check`, PostgreSQL `pg_dump --format=custom`, and optional gzip; added the `scripts/backup_db.py` CLI and documented restore steps in the README.
+- [x] Added backup tests (integrity, row preservation, gzip round-trip, missing source) — verified `uv run pytest -q` (**180 passed, 1 skipped**), `ruff`, and `mypy backend`.

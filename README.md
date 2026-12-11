@@ -56,6 +56,19 @@ uv run uvicorn backend.main:app --host 0.0.0.0 --port 8000 --proxy-headers
 - Run **one control-core process**: every worker/replica starts its own 2 s loop and MQTT client, which would duplicate dispatch. The app logs a warning when `WEB_CONCURRENCY`/`UVICORN_WORKERS` is above 1.
 - Terminate TLS at your ingress/reverse proxy (the container starts with `--proxy-headers`).
 
+### Backups
+
+```bash
+# SQLite (online copy, integrity-checked, safe while the loop runs)
+uv run python scripts/backup_db.py --output backups/gridbalance.db
+uv run python scripts/backup_db.py --output backups/gridbalance.db.gz --gzip
+
+# PostgreSQL (requires pg_dump; custom format, restore with pg_restore)
+DATABASE_URL=postgresql://... uv run python scripts/backup_db.py --output backups/gridbalance.dump
+```
+
+Restore SQLite by stopping the core and replacing the database file; restore PostgreSQL with `pg_restore --clean --if-exists --dbname "$DATABASE_URL" backups/gridbalance.dump`.
+
 ## Enable TLS 1.3 & Per-Device Auth (Optional)
 
 ```bash
@@ -85,5 +98,5 @@ uv run pytest -v
 - **Auto-BESS, 3-Phase Auto-Balance & Bulk Fleet Control** (`Plug All / Unplug All`, `L1 / L2 / L3` imbalance monitor `> 20 A`, solar capture + 24h PV yield forecast, Modbus TCP meter bridge).
 - **Full OCPP 1.6J & OCPP 2.0.1 Live Protocol Console & WebSocket** (`TriggerMessage`, `GetConfiguration`, `Reset`, `ChangeAvailability`, `UnlockConnector`, `ClearCache`, `BootNotification`, `Heartbeat`, `StatusNotification`, `SecurityEventNotification`, `TransactionEvent`, `GetVariables`, `SetVariables`, `NotifyReport`, Device Model JSON + EVSE card quick-switch & click-to-inspect modal), real EV fleet capacities (`88.5 / 60.0 / 52.0 / 60.4 kWh`), and modular SRP architecture (`<= 485` lines per source file across `backend/`, `simulators/`, `frontend/`).
 - **Production hardening (`v3.46.0`):** `GRIDBALANCE_ENV=production` **fails startup** unless RBAC keys, `GRIDBALANCE_JWT_SECRET` and explicit CORS origins are configured; unauthenticated REST/WebSocket access is refused instead of defaulting to admin. Added `GET /api/health/ready` (DB + MQTT readiness, `503` when unhealthy), a single `APP_VERSION` source, a non-root container user with a Docker `HEALTHCHECK`, and a committed `.env.example` (`.env` is now git-ignored).
-- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**177** automated tests passing, up from the **135+** milestone at `v3.25.0`; Ruff + Mypy + Playwright + Mosquitto E2E Green CI)
+- **Live GitHub Pages Demo:** `https://coddiom.github.io/GridBalance/` (**180** automated tests passing, up from the **135+** milestone at `v3.25.0`; Ruff + Mypy + Playwright + Mosquitto E2E Green CI)
 - **Production & Hardware Readiness (v3.34.0):** HS256 RBAC (`viewer` / `operator` / `admin` via `/api/auth/login`), persistent multi-site switching (`/api/sites/{id}/activate`), ISO 15118 Plug & Charge OCPP 2.0.1 (`SignCertificate`, `Get15118EVCertificate`, `Authorize` eMAID), sliding-window write rate limiter (`429`), tracked `schema_migrations`, ESP32 1 kHz PWM C++ firmware (`edge_hw/esp32_cp_pwm.ino` + `platformio.ini`), and **149** total passing tests.
