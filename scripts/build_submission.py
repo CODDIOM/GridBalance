@@ -1,4 +1,4 @@
-"""Evolve the COM473 Pre-Presentation PPTX into the 13-slide Final Presentation + PDF + ZIP."""
+"""Evolve the COM473 Pre-Presentation PPTX into the 14-slide Final Presentation + PDF + ZIP."""
 
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ UI_SHOTS = {
     "chargers": ROOT / "deliverables" / "evidence" / "ui_chargers.png",
     "audit": ROOT / "deliverables" / "evidence" / "ui_audit.png",
     "ai_planner": ROOT / "deliverables" / "evidence" / "ui_ai_planner.png",
+    "agent_chat": ROOT / "deliverables" / "evidence" / "ui_agent_chat.png",
 }
 OUT_DIR = ROOT / "deliverables"
 
@@ -207,7 +208,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
 
     # Slide 12 (originally index 6) -> 60-Second Stress Test & 100-EVSE Scale
     s_stress = prs.slides[6]
-    _replace_text(s_stress.shapes[0], "11 • SIMULATION & SCALE PROOF")
+    _replace_text(s_stress.shapes[0], "12 • SIMULATION & SCALE PROOF")
     _add_text(s_stress, 0.67, 6.96, 12.0, 0.3, "Verified 0.015 ms avg loop latency (4-EVSE) and < 50 ms avg cycle across 100 mixed 1P/3P EVSEs (>40× faster than 2s SLA).", size=11.5, bold=True, color=TEAL)
     s_stress.notes_slide.notes_text_frame.text = (
         "Walk through the 4-stage 60s stress curve: Idle (45 A) -> 3 EVs plugged (141 A avoided) -> "
@@ -219,7 +220,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     s_final.shapes.add_picture(str(assets["logo"]), Inches(0.67), Inches(0.55), width=Inches(0.65))
     _replace_text(
         s_final.shapes[5],
-        f"12 • VERIFIED FINAL RESULTS • {passed_tests} / {total_tests} AUTOMATED TESTS PASSING ({skipped_tests} GATED)",
+        f"13 • VERIFIED FINAL RESULTS • {passed_tests} / {total_tests} AUTOMATED TESTS PASSING ({skipped_tests} GATED)",
     )
     _replace_text(s_final.shapes[7], "0.0%")
     _replace_text(s_final.shapes[8], "Breaker Exceedance (≤ 99 A)")
@@ -237,14 +238,14 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
         "share the live GitHub Pages link, and invite jury questions."
     )
 
-    # --- Add 5 New Slides (will be ordered into Slides 7, 8, 9, 10, 11) ---
+    # --- Add 6 New Slides (ordered into Slides 7, 8, 9, 10, 11, 12) ---
     # Slide 7 (index 8 before move): 06 • APPLICATION SECURITY & INTEGRITY
     sa = prs.slides.add_slide(blank)
     _style_light_slide(
         sa,
         "06 • APPLICATION SECURITY & INTEGRITY",
         "Zero-Trust RBAC, Rate Limiting & SHA-256 Audit Chain",
-        "7 / 13",
+        "7 / 14",
         notes=(
             "Highlight defense-in-depth above MQTT: HS256 Bearer RBAC tokens (viewer/operator/admin), "
             "429 sliding-window rate limits, SHA-256 tamper-evident audit hash-chaining, and versioned SQL migrations."
@@ -270,7 +271,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
         sb,
         "07 • AUTOPILOT, DER & TARIFF ENGINE",
         "Auto-Thermal, Auto-BESS, Solar PV, V2G & EPDK 3-Time ToU",
-        "8 / 13",
+        "8 / 14",
         notes=(
             "Explain why thermal and DER controls run in closed-loop Autopilot instead of manual guesswork: "
             "transformer temperature heats/cools automatically from live load, BESS self-dispatches up to 20 A at congestion, "
@@ -309,7 +310,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
         sc,
         "08 • FIELD EDGE & PROTOCOLS",
         "Modbus TCP, ESP32 PWM, OCPP 2.0.1 & ISO 15118",
-        "9 / 13",
+        "9 / 14",
         notes=(
             "Cover physical hardware readiness: Modbus TCP FC 0x04 smart meter adapter, ESP32 1 kHz PWM hardware code, "
             "dual-protocol OCPP 1.6J/2.0.1 WebSocket adapter, and ISO 15118 Plug & Charge certificates."
@@ -336,7 +337,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
         sd,
         "09 • REAL DATA & PROFILE REPLAY",
         "Ingested Kaggle Datasets & 24h Smart-Meter Replay",
-        "10 / 13",
+        "10 / 14",
         notes=(
             "Show how validation uses real-world Kaggle datasets rather than synthetic guesses alone: "
             "UCI Electric Power (2.07M rows), Solar Power Plant 1, and Smart Home HomeC.csv (503k rows), plus custom CSV import."
@@ -366,7 +367,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
         se,
         f"10 • WEB OPERATOR CONSOLE ({version})",
         "4-View CPO Cockpit: Feeder, Chargers, Audit & AI Planner",
-        "11 / 13",
+        "11 / 14",
         notes=(
             "Walk through our upgraded Nordic-Slate 4-view UI verified live on GitHub Pages (2560p, 1080p, 390px mobile): "
             "Overview (feeder gauge, clickable topology, 3 portal cards), Chargers & Control (EVSE DLM Cap badges, Plug/Unplug reactivity, dual charts), "
@@ -390,9 +391,79 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
         pic.left = Inches(x + 0.19 + max(0.0, (3.46 - pic.width.inches) / 2))
         _add_text(se, x + 0.18, 4.62, 3.48, 2.05, desc, size=11.4, color=MUTED, font="Inter")
 
-    # Reorder: [0..5, 6(stress), 7(final), 8(sa), 9(sb), 10(sc), 11(sd), 12(se)]
-    # Move 8..12 before index 6 -> [0..5, sa, sb, sc, sd, se, stress, final]
-    for idx in (8, 9, 10, 11, 12):
+    # Slide 12: 11 • AI OPS AGENT - the chat panel, the guardrails and the learning loop.
+    sf = prs.slides.add_slide(blank)
+    _style_light_slide(
+        sf,
+        f"11 • AI OPS AGENT ({version})",
+        "Agent Chat: Explainable, Guardrailed Autopilot",
+        "12 / 14",
+        notes=(
+            "Open the agent panel and point out that it is a conversation, not a control board: the top rule "
+            "arrives as a chat bubble with its confidence, evidence and Apply/Dismiss buttons, and a typed question "
+            "gets an answer in the same thread. Then explain the three pillars on the left: 12 ranked rules, a "
+            "single guardrailed executor (6-32 A per charger, <= 99 A feeder), and Autopilot with outcome-memory learning. "
+            "Close with the fact that a 24-hour simulation held 0.0% feeder violations."
+        ),
+    )
+    agent_cards = [
+        (
+            "12 RANKED RULES",
+            "Explainable by construction",
+            "Forecast, thermal drift, voltage, imbalance, SoC fleet, tariff and the 24 h plan feed confidence-scored advice with its evidence.",
+            TEAL,
+        ),
+        (
+            "ONE SAFE EXECUTOR",
+            "Guardrails, not promises",
+            "Every action passes one executor clamped to IEC 6-32 A per charger and 99 A on the feeder, and lands in the decision log.",
+            BLUE,
+        ),
+        (
+            "AUTOPILOT + LEARNING",
+            "Applies, then measures",
+            "Autopilot applies each safe action at most once per five minutes; the outcome memory moves rule confidence by at most ±5 points.",
+            NAVY,
+        ),
+    ]
+    for i, (badge, heading, desc, col) in enumerate(agent_cards):
+        y = 1.52 + i * 1.58
+        _add_rect(sf, 0.67, y, 5.62, 1.46, WHITE, border=BORDER)
+        _add_rect(sf, 0.87, y + 0.14, 2.25, 0.28, col)
+        _add_text(sf, 0.87, y + 0.16, 2.25, 0.24, badge, size=8.8, bold=True, color=WHITE, font="Inter", align=PP_ALIGN.CENTER)
+        _add_text(sf, 0.87, y + 0.47, 5.2, 0.28, heading, size=13.0, bold=True, color=NAVY, font="Plus Jakarta Sans")
+        _add_text(sf, 0.87, y + 0.76, 5.2, 0.62, desc, size=9.6, color=MUTED, font="Inter")
+
+    _add_rect(sf, 6.55, 1.52, 6.1, 2.4, BG_LIGHT, border=BORDER)
+    sf.shapes.add_picture(str(ui_shots["agent_chat"]), Inches(6.63), Inches(1.60), width=Inches(5.94))
+    _add_text(
+        sf,
+        6.55,
+        4.04,
+        6.1,
+        0.62,
+        "Live panel: the top recommendation is a chat bubble with confidence, evidence and Apply / Dismiss; a typed question gets its answer in the same thread.",
+        size=9.6,
+        color=MUTED,
+        font="Inter",
+    )
+    _add_text(
+        sf,
+        6.55,
+        4.96,
+        6.1,
+        1.5,
+        "• 0.0% feeder violations across a simulated 24 h day (4 chargers, 12 vehicles).\n"
+        "• Autopilot and Shadow modes read the same rules; only the execution permission differs.\n"
+        "• Near-miss trace and rule quality are exported to Prometheus and Grafana (panels 13-14).",
+        size=10.6,
+        color=MUTED,
+        font="Inter",
+    )
+
+    # Reorder: [0..5, 6(stress), 7(final), 8(sa), 9(sb), 10(sc), 11(sd), 12(se), 13(sf)]
+    # Move 8..13 before index 6 -> [0..5, sa, sb, sc, sd, se, sf, stress, final]
+    for idx in (8, 9, 10, 11, 12, 13):
         _move_slide(prs, idx, idx - 2)
 
     out_pptx.parent.mkdir(parents=True, exist_ok=True)

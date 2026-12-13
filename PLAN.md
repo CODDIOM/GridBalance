@@ -952,3 +952,11 @@
 - [x] `tests/test_browser_e2e.py` now asks a question on a 390×844 viewport, asserts the question bubble, at least one answer, no horizontal overflow, that the Autopilot switch is reachable, and that clicking Autopilot then Shadow repaints the pill after the next 2 s snapshot.
 - [x] Ran the panel in the static demo (`?demo=1`, `window.IS_STATIC_PAGES === true`): "Cap the feeder at 70 A" returned `action · 94%` with the simulated cap verdict, so the GitHub Pages demo kept its copilot after the redesign. Screenshot: `/tmp/demo_chat.png`.
 - [x] Full run `230 passed, 2 skipped`; browser E2E `1 passed` (`13.3 s`); ruff clean.
+
+## Phase 369 — The Deck Finally Has an AI Ops Agent Slide ✅
+- [x] New **slide 12 / 14 — "11 • AI OPS AGENT (v3.57.0) — Agent Chat: Explainable, Guardrailed Autopilot"**: three pillars on the left (12 ranked rules, one safe executor clamped to `6–32 A` / `99 A`, Autopilot with outcome-memory learning), the live chat panel on the right with a caption and three measured bullets (`0.0%` feeder violations over a simulated day, same rules in both modes, near-miss and rule-quality metrics on Grafana).
+- [x] `scripts/capture_ui_evidence.py` now also captures `deliverables/evidence/ui_agent_chat.png`: it switches to the charger view, triggers the HVAC-surge scenario so an actionable insight exists, asks one question and screenshots the card.
+- [x] Renumbered the deck: console slide stays `10`, the agent is `11`, the stress test `12` and the final results `13`; every footer moved from `X / 13` to `X / 14` and the reorder loop now moves six new slides.
+- [x] `scripts/submission_sunum_pdf.py` gained the presenter card for the agent (40 s, three cues) and now derives the deck size (`{slides}`) and the test sentence (`{passed} of {total}`) from the live data instead of hard-coded numbers.
+- [x] Rendered slides 12, 13 and 14 through `soffice` → PDF → PNG and fixed two layout problems on the way: card text overflowed its box, and the right column had no content under the caption.
+- [x] Full run `230 passed, 2 skipped`; ruff clean; `sunum.pdf` reads "14-slide" with `SLIDE 12 / 14` for the agent.

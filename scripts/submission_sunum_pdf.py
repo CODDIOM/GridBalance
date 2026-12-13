@@ -184,7 +184,26 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
     },
     {
         "num": 12,
-        "title": "11 • Simulation & Scale Proof — 60s Stress Test & 100 EVSEs",
+        "title": "11 • AI Ops Agent (v{version}) — Chat, Guardrails & Autopilot",
+        "speaker": "Berat Erol Çelik · 40s",
+        "say": (
+            "This is the part I am proudest of: the agent panel is a conversation, not a control board. The top "
+            "recommendation arrives as a chat bubble with its confidence, its evidence and Apply or Dismiss, and a "
+            "question typed by the operator gets an answer in the same thread. Under it sit 12 ranked rules that "
+            "fuse the forecast, thermal drift, voltage, imbalance, SoC fleet, tariff and the 24-hour plan. Every "
+            "action passes one executor clamped to 6-32 A per charger and 99 A on the feeder, and in Autopilot the "
+            "agent applies its own safe actions at most once per five minutes and learns from the measured result."
+        ),
+        "cues": [
+            "Point at the bubble: confidence 84%, the evidence line, and the Apply button.",
+            "Stress that Autopilot only changes who presses Apply; the 6-32 A and 99 A limits never change.",
+            "Mention the outcome memory: expiring or dismissed advice loses confidence, measured wins gain it.",
+        ],
+        "action": "Point at the chat screenshot, then at the three pillars on the left.",
+    },
+    {
+        "num": 13,
+        "title": "12 • Simulation & Scale Proof — 60s Stress Test & 100 EVSEs",
         "speaker": "Berat Erol Çelik · 35s",
         "say": (
             "This measured 60-second stress trajectory proves fail-safe enforcement under heavy congestion. From idle "
@@ -199,11 +218,11 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
         "action": "Trace the green clamped curve beneath the red 100 A dashed breaker line.",
     },
     {
-        "num": 13,
-        "title": "12 • Verified Final Results — {total} / {total} Automated Tests",
+        "num": 14,
+        "title": "13 • Verified Final Results — {passed} / {total} Automated Tests",
         "speaker": "Berat Erol Çelik · 25s",
         "say": (
-            "To summarize, GridBalance-IoT v{version} passes all {total} unit, integration, Playwright E2E, and live Docker "
+            "To summarize, GridBalance-IoT v{version} passes {passed} of {total} unit, integration, Playwright E2E, and live Docker "
             "Mosquitto tests with 0.0% breaker exceedance, 0.015 ms loop latency, 100.0% off-peak utilization, and under "
             "0.5-second LWT recovery. Every measured SLA uses under 10% of its allowed budget. Everything is live on "
             "GitHub and GitHub Pages. Thank you—we welcome your questions."
@@ -261,6 +280,7 @@ def _fill_placeholders(html: str) -> str:
         html.replace("{total}", str(total))
         .replace("{passed}", str(passed))
         .replace("{version}", APP_VERSION)
+        .replace("{slides}", str(len(SLIDE_SCRIPTS)))
     )
 
 
@@ -370,7 +390,7 @@ def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
 <div class="banner">
   <div class="banner-tag">COM473 CAPSTONE DEFENSE · PRESENTER SCRIPT &amp; CUE GUIDE (sunum.pdf)</div>
   <h1>GridBalance-IoT (v{{version}}) — Slide-by-Slide English Speech Guide</h1>
-  <p>Matched 1-to-1 with the 13-slide Final Presentation · Total Defense Pacing: ~8–10 Minutes (Slides ~6 min + Live Demo ~2 min + Jury Q&amp;A ~2 min)</p>
+  <p>Matched 1-to-1 with the {{slides}}-slide Final Presentation · Total Defense Pacing: ~8–10 Minutes (Slides ~6 min + Live Demo ~2 min + Jury Q&amp;A ~2 min)</p>
 </div>
 
 <div class="grid-2">

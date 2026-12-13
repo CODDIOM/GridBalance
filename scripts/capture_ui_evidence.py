@@ -86,6 +86,21 @@ def capture() -> list[Path]:
                 page.screenshot(path=str(out))
                 written.append(out)
                 print(f"{label:<20} -> {out.relative_to(ROOT)}")
+
+            # The agent card is a conversation, so it needs one question in the transcript. The
+            # HVAC-surge scenario creates an actionable insight, which also shows the Apply button.
+            page.locator("button[data-i18n='nav_chargers']").click()
+            page.wait_for_timeout(800)
+            page.locator("button[onclick=\"triggerScenario('hvac_surge')\"]").click()
+            page.wait_for_timeout(3000)
+            page.locator("#agent-copilot-input").fill("Why is this recommended?")
+            page.locator("#agent-copilot-form button[type='submit']").click()
+            page.wait_for_selector("#agent-copilot-answer .agent-answer-text", timeout=8000)
+            page.wait_for_timeout(600)
+            chat_out = OUT_DIR / "ui_agent_chat.png"
+            page.locator("#ai-agent-card").screenshot(path=str(chat_out))
+            written.append(chat_out)
+            print(f"{'AI Ops Agent chat':<20} -> {chat_out.relative_to(ROOT)}")
             browser.close()
     finally:
         server.terminate()
