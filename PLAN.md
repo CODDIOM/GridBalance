@@ -834,3 +834,7 @@
 ## Phase 350 — Deliverables Rebuilt for `v3.55.0` ✅
 - [x] Added the `deliverables` optional-dependency group (`matplotlib`, `python-pptx`, `pillow`, `defusedxml`) so `scripts/build_submission.py` runs with `uv sync --all-extras` and no manual installs.
 - [x] Rebuilt `deliverables/GridBalance-IoT_Final_Report.pdf`, `GridBalance-IoT_Final_Presentation.pptx`, `GridBalance-IoT_COM473_Submission.zip` and `sunum.pdf`; the PDFs now show `v3.55.0`, `211 / 211` tests and the `AI Planner & ML forecast` group.
+
+## Phase 351 — Hand-In Folder Kept In Sync With the ZIP ✅
+- [x] `scripts/build_submission.py` now copies the fresh report and deck into `deliverables/GridBalance-IoT_COM473_Submission/` and deletes leftover `~$` lock files, so the unzipped hand-in folder always matches the ZIP.
+- [x] Refreshed the folder (both files byte-identical to the ZIP entries) and removed the stale `~$GridBalance-IoT_Final_Presentation.pptx` lock file from the repo.

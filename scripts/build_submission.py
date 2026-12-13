@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import sys
 import zipfile
 from pathlib import Path
@@ -402,6 +403,16 @@ def main() -> None:
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.write(pdf_path, arcname=pdf_path.name)
         zf.write(pptx_path, arcname=pptx_path.name)
+
+    # Keep the unzipped hand-in folder in sync with the ZIP contents.
+    bundle_dir = OUT_DIR / "GridBalance-IoT_COM473_Submission"
+    if bundle_dir.is_dir():
+        for stale in bundle_dir.iterdir():
+            if stale.name.startswith("~$"):
+                stale.unlink(missing_ok=True)
+    bundle_dir.mkdir(parents=True, exist_ok=True)
+    for artefact in (pdf_path, pptx_path):
+        shutil.copy2(artefact, bundle_dir / artefact.name)
 
     thumbs_dir = ASSETS_DIR / "slide_thumbs"
     thumbs_dir.mkdir(parents=True, exist_ok=True)
