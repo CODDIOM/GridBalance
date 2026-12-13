@@ -15,9 +15,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Optional
 
+from backend.agent_copilot_tr import detect_command, execute_command, is_turkish, localise_answer
 from backend.agent_intent import Session, SessionStore, Turn, classify, normalise
 from backend.agent_narration import polish_answer
-from backend.smart_planner import build_plan, current_hour
+from backend.smart_planner import build_plan, current_hour, window_minutes
 from backend.whatif_engine import simulate
 from shared.config import GRID_CONFIG
 
@@ -162,11 +163,15 @@ def _answer_forecast(core: "ControlCoreState") -> tuple[str, dict[str, Any], lis
     return text, forecast, ["/api/agent/status", "/api/system/kpis"]
 
 
-def _answer_plan(core: "ControlCoreState") -> tuple[str, dict[str, Any], list[str]]:
+def _answer_plan(core: "ControlCoreState", window: Optional[str] = None) -> tuple[str, dict[str, Any], list[str]]:
     hour = current_hour(core)
+    evses = [e.model_dump(mode="json") for e in core.evses.values()]
+    override = window_minutes(window, hour)
+    if override is not None:
+        evses = [{**e, "departure_minutes": override} for e in evses]
     limit = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
     plan = build_plan(
-        evses=[e.model_dump(mode="json") for e in core.evses.values()],
+        evses=evses,
         now_hour=hour,
         current_gross_a=core.base_load_a,
         feeder_limit_a=limit,
@@ -179,6 +184,7 @@ def _answer_plan(core: "ControlCoreState") -> tuple[str, dict[str, Any], list[st
     facts = {
         "summary": summary,
         "now_hour": plan["now_hour"],
+        "window": window or "asis",
         "limit_a": round(limit, 1),
         "evses": plan["evses"],
     }
@@ -410,9 +416,17 @@ def answer(
         cap = context["last_cap_a"]
     insight_id = context.get("last_insight_id")
 
-    if not normalise(question):
+    tr = is_turkish(question)
+    direct_cmd = detect_command(question)
+    q_norm = normalise(question)
+    plan_window = "overnight" if any(k in q_norm for k in ("overnight", "tonight", "gece")) else None
+
+    if not q_norm:
         intent = "help"
         body, facts, sources = _answer_help()
+    elif direct_cmd is not None:
+        intent = "apply"
+        body, facts, sources = execute_command(core, direct_cmd, allow_actions, operator, tr)
     elif intent == "apply":
         body, facts, sources = _answer_apply(core, insight_id, allow_actions, operator)
     elif intent == "dismiss":
@@ -424,7 +438,7 @@ def answer(
     elif intent == "explain":
         body, facts, sources = _answer_explain(core, insight_id)
     elif intent == "plan":
-        body, facts, sources = _answer_plan(core)
+        body, facts, sources = _answer_plan(core, window=plan_window)
     elif intent == "cost":
         body, facts, sources = _answer_cost(core)
     elif intent == "forecast":
@@ -442,6 +456,8 @@ def answer(
 
     if intent == "evse" and evse_id:
         facts = {**facts, "evse_id": evse_id}
+    if tr and direct_cmd is None:
+        body = localise_answer(intent, facts, body)
     _record_turn(session, question, intent, entities, facts)
 
     polished = polish_answer(question, body)

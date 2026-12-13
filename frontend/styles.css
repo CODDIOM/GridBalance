@@ -1960,6 +1960,7 @@ button.badge:hover, select.badge:hover {
   color: #cbd5e1;
 }
 .topbar .select-badge option { background: #0f172a; color: #f8fafc; }
+.topbar .mode-switch.autopilot-locked { display: none; }
 .topbar .btn-autopilot.active {
   background: rgba(16, 185, 129, 0.22);
   color: #34d399;

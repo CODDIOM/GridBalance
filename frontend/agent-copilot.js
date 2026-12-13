@@ -12,7 +12,7 @@
   const OFFLINE = ["offline", "online", "lwt", "disconnected", "heartbeat", "kopuk", "çevrimdışı", "cevrimdisi"];
   const EXPLAIN = ["why", "explain", "reason", "neden", "açıkla", "acikla", "gerekçe", "gerekce"];
   const HELP = ["help", "what can you", "yardım", "yardim", "komut"];
-  const APPLY = ["apply", "do it", "go ahead", "execute", "uygula", "onayla", "kabul et", "hemen yap"];
+  const APPLY = ["apply", "apply plan", "apply the plan", "autopilot", "otopilot", "do it", "go ahead", "execute", "uygula", "planı uygula", "plani uygula", "otopilotu aç", "otopilotu ac", "otopilotu kapat", "onayla", "kabul et", "hemen yap"];
   const DISMISS = ["dismiss", "ignore", "skip it", "yok say", "gerek yok", "vazgeç", "vazgec"];
   const STATUS = ["headroom", "status", "durum", "how much", "current load", "yük", "yuk", "total"];
 
@@ -126,22 +126,27 @@
     };
   }
 
-  function planAnswer(state) {
+  const isTurkish = (q) => /[çğıöşü]/.test(q) || /\b(nedir|nasıl|kadar|tüm|veya|aç|kapat|durum|gece|maliyet|plani|planı|hemen)\b/.test(q);
+
+  function planAnswer(state, question) {
     const AI = window.GridBalanceAI;
     if (!AI || !AI.buildPlan) return { answer: "The AI planner is unavailable in this bundle.", facts: {} };
     const rules = window.GridBalanceAgentRules;
     const datasetHour = state.datasetHour && state.datasetHour.includes(":")
       ? Number(state.datasetHour.split(":")[0]) + Number(state.datasetHour.split(":")[1]) / 60
       : new Date().getHours() + new Date().getMinutes() / 60;
+    const wantsOvernight = /overnight|tonight|gece/.test(String(question || "").toLowerCase());
+    const overrideMin = wantsOvernight && AI.windowMinutes ? AI.windowMinutes("overnight", datasetHour) : null;
+    const evses = overrideMin != null ? (state.evses || []).map((e) => ({ ...e, departure_minutes: overrideMin })) : (state.evses || []);
     const plan = AI.buildPlan({
-      evses: state.evses || [],
+      evses,
       nowHour: datasetHour,
       currentGrossA: Number(state.baseLoadA || 0),
       feederLimitA: rules ? rules.naturalLimit(state) : Number(state.feederLimitA || 100),
       marginA: 1.0,
     });
     const s = plan.summary;
-    const facts = { summary: s, now_hour: plan.now_hour, evses: plan.evses };
+    const facts = { summary: s, now_hour: plan.now_hour, window: wantsOvernight ? "overnight" : "asis", evses: plan.evses };
     if (!s.evs_planned) {
       return {
         answer: "No connected vehicle needs more energy right now, so there is nothing to schedule. Plug a vehicle in and I will spread its charging over the cheapest EPDK windows.",
@@ -286,22 +291,89 @@
     };
   }
 
-  function answer(state, question, session) {
+  function detectCommand(text) {
+    if ((text.includes("autopilot") || text.includes("otopilot")) && /off|disable|stop|kapat|durdur/.test(text)) return "autopilot_off";
+    if (text.includes("autopilot") || text.includes("otopilot")) return "autopilot_on";
+    if (/plan|schedule|zaman/.test(text) && /apply|uygula|onayla/.test(text)) return "apply_plan";
+    return null;
+  }
+
+  function localise(intent, facts, enBody) {
+    if (intent === "plan") {
+      const s = facts.summary || {};
+      if (!s.evs_planned) return "Şu anda şarj ihtiyacı olan bağlı araç yok (0 TL).";
+      const tail = s.all_feasible ? "Tüm araçlar hedef SoC'ye ulaşıyor." : "Bazı araçlar hedefe yetişemeyebilir; SoC-Priority erken kalkana öncelik verir.";
+      return `Maliyet odaklı plan: ${s.evs_planned} araç, ${num(s.planned_cost_tl, 2)} TL (hemen şarj ${num(s.asap_cost_tl, 2)} TL, %${num(s.savings_pct)} tasarruf, pik ${num(s.peak_planned_total_a)} A). ${tail}`;
+    }
+    if (intent === "status") return `Ana besleyici ${num(facts.feeder_limit_a)} A sınırında ${num(facts.managed_total_a)} A çekiyor; ${num(facts.headroom_a)} A boşluk var (ajan: ${facts.agent_mode}).`;
+    if (intent === "cost") return `Tarife '${facts.tariff_tier}' (${num(facts.tariff_rate_per_kwh, 2)} TL/kWh). ${num(facts.total_energy_kwh, 2)} kWh sağlandı, ${num(facts.estimated_cost_saved_tl, 2)} TL tasarruf edildi.`;
+    if (intent === "safety") return `100 A şalter, ajan tavanı <= 99 A (etkin ${num(facts.effective_limit_a)} A) ve EVSE başına 6–32 A IEC sınırı korunur.`;
+    if (intent === "bess") return `BESS SoC %${num(facts.bess_soc_pct, 0)}, deşarj ${num(facts.bess_discharge_a)} A (Oto-BESS ${facts.auto_bess_enabled ? "açık" : "kapalı"}).`;
+    if (intent === "offline") return (facts.offline_evses || []).length ? `Çevrimdışı: ${facts.offline_evses.join(", ")}.` : "Tüm şarj cihazları çevrimiçi.";
+    if (intent === "forecast") return `5 dk tahmin ${num(facts.predicted_base_5m_a)} A baz yük, risk '${facts.congestion_risk}'.`;
+    if (intent === "evse" && facts.evse_id) return `${facts.evse_id}: ${facts.status}, %${round(facts.soc_pct, 0)} SoC, ${num(facts.current_a)} A (${num(facts.power_kw)} kW).`;
+    if (intent === "action" && facts.simulation) return `${num(facts.simulation.scenario.cap_a)} A limit simülasyonu: toplam ${num(facts.simulation.after.total_a)} A, boşluk ${num(facts.simulation.after.headroom_a)} A.`;
+    if (intent === "help") return "Boşluk, maliyet, güvenlik, tahmin, BESS, gece planı veya 'planı uygula / otopilotu aç' sorabilirsiniz.";
+    return enBody;
+  }
+
+  function commandAnswer(state, cmd, allowActions, tr, hooks) {
+    const names = {
+      apply_plan: tr ? "Gece AI şarj planını uygula" : "Apply overnight AI charging plan",
+      autopilot_on: tr ? "Birleşik Otopilotu Aç" : "Enable Unified Autopilot",
+      autopilot_off: tr ? "Birleşik Otopilotu Kapat" : "Disable Unified Autopilot",
+    };
+    const label = names[cmd];
+    if (!allowActions) {
+      return {
+        answer: tr ? `Komut hazır: '${label}'. Çalıştırmak için Onayla ve Uygula'ya basın.` : `Ready to execute '${label}'. Press Confirm & Execute to proceed.`,
+        facts: { copilot_cmd: cmd, action: label, applied: false, requires_confirmation: true },
+      };
+    }
+    if (cmd === "apply_plan" && window.GridBalanceAI) {
+      const hr = state.datasetHour && state.datasetHour.includes(":") ? Number(state.datasetHour.split(":")[0]) + Number(state.datasetHour.split(":")[1]) / 60 : new Date().getHours() + new Date().getMinutes() / 60;
+      const dep = window.GridBalanceAI.windowMinutes("overnight", hr);
+      const evses = (state.evses || []).map((e) => ({ ...e, departure_minutes: dep }));
+      const plan = window.GridBalanceAI.buildPlan({ evses, nowHour: hr, currentGrossA: Number(state.baseLoadA || 0), feederLimitA: Number(state.feederLimitA || 100), marginA: 1.0 });
+      const res = window.GridBalanceAI.applyDemoPlan(state, plan, (hooks && hooks.addAlert) || (() => {}));
+      return {
+        answer: res.applied ? (tr ? `AI gece planı ${res.evses_updated.length} cihaza uygulandı (${num(plan.summary.savings_tl, 2)} TL tasarruf).` : `Applied AI overnight schedule to ${res.evses_updated.length} EVSE(s) (est. saving ${num(plan.summary.savings_tl, 2)} TL).`) : (res.reason || "No charging needed."),
+        facts: { copilot_cmd: cmd, applied: res.applied, requires_confirmation: false },
+      };
+    }
+    const enable = cmd === "autopilot_on";
+    state.mode = enable ? "soc_priority" : "equal";
+    state.autoBessEnabled = enable;
+    state.autoThermalEnabled = enable;
+    state.agentMode = enable ? "auto" : "shadow";
+    return {
+      answer: tr ? `Birleşik Otopilot ${enable ? "açıldı" : "kapatıldı"}.` : `Unified Autopilot ${enable ? "enabled" : "disabled"}.`,
+      facts: { copilot_cmd: cmd, applied: true, requires_confirmation: false, agent_mode: state.agentMode },
+    };
+  }
+
+  function answer(state, question, session, opts) {
     const text = String(question || "").toLowerCase().trim().replace(/\s+/g, " ");
     if (!defaultSession) defaultSession = newSession();
     const memory = session || defaultSession;
+    const tr = isTurkish(text);
+    const cmd = detectCommand(text);
+    const allowActions = Boolean(opts && opts.allowActions);
+    const hooks = (opts && opts.hooks) || {};
     const decision = text ? classify(text, memory) : { intent: "help", confidence: 0.9 };
-    let intent = decision.intent;
+    let intent = cmd ? "apply" : decision.intent;
     let body;
     if (!text) {
-      body = { answer: "I can explain any recommendation, simulate a fleet cap, report cost/safety/forecast state, and inspect a single charger.", facts: {} };
+      body = { answer: tr ? "Sorunuzu yazın." : "I can explain any recommendation, simulate a fleet cap, report cost/safety/forecast state, and inspect a single charger.", facts: {} };
+    } else if (cmd) {
+      body = commandAnswer(state, cmd, allowActions, tr, hooks);
     } else {
       if (intent === "apply") body = applyAnswer(state, memory);
       else if (intent === "dismiss") body = dismissAnswer(state, memory);
       else if (intent === "evse") body = evseAnswer(state, evseOf(text) || memory.lastEvse || "evse-1");
       else if (intent === "action") body = actionAnswer(state, text);
       else if (intent === "explain") body = explainAnswer(state);
-      else if (intent === "plan") body = planAnswer(state);
+      else if (intent === "plan") body = planAnswer(state, text);
       else if (intent === "cost") body = costAnswer(state);
       else if (intent === "forecast") body = forecastAnswer(state);
       else if (intent === "offline") body = offlineAnswer(state);
@@ -309,6 +381,7 @@
       else if (intent === "safety") body = safetyAnswer(state);
       else if (intent === "help") body = { answer: "Ask me about headroom, cost, safety limits, forecast, a specific EVSE, the BESS, or simulate a fleet cap.", facts: {} };
       else body = statusAnswer(state);
+      if (tr) body = { ...body, answer: localise(intent, body.facts || {}, body.answer) };
     }
     memory.turns += 1;
     memory.lastIntent = intent;

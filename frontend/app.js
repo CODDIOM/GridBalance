@@ -13,6 +13,8 @@ function updateDashboard(snap, skipChart = false) {
   window._autopilotEnabled = Boolean(
     snap.allocation_mode === "soc_priority" && snap.auto_bess_enabled && snap.auto_thermal_enabled && (snap.agent_mode || "shadow") === "auto"
   );
+  const modeSwitch = document.querySelector(".topbar .mode-switch");
+  if (modeSwitch) modeSwitch.classList.toggle("autopilot-locked", window._autopilotEnabled);
   const autoBtn = document.getElementById("btn-autopilot");
   if (autoBtn) {
     autoBtn.classList.toggle("active", window._autopilotEnabled);

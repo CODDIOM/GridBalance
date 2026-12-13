@@ -398,3 +398,90 @@ def test_agent_autopilot_syncs_ai_schedule_in_backend_and_demo() -> None:
     assert js_out["agentMode"] == "auto"
     assert js_out["first"]["applied"] is True and js_out["first"]["insight_id"] == "R12-plan-savings"
     assert js_out["second"] is None and js_out["outcomes"] >= 1
+
+
+def test_copilot_overnight_window_turkish_and_commands() -> None:
+    from backend.agent_copilot import answer as copilot_answer
+    from backend.control_core import ControlCoreState
+    from shared.models import EVSEStatus
+
+    core = ControlCoreState(":memory:")
+    try:
+        core.base_load_a = 62.0
+        for i in (1, 2):
+            ev = core.evses[f"evse-{i}"]
+            ev.connected_vehicle = True
+            ev.status = EVSEStatus.CHARGING
+            ev.soc_pct = 30.0
+            ev.target_soc_pct = 80.0
+            ev.departure_minutes = 120
+        plan_res = copilot_answer(core, "gece boyu şarj planı nedir?")
+        assert plan_res["intent"] == "plan"
+        assert plan_res["facts"]["window"] == "overnight"
+        assert "TL" in plan_res["answer"] and "tasarruf" in plan_res["answer"]
+
+        # Direct commands enforce confirmation first, then execute safely
+        preview = copilot_answer(core, "otopilotu aç", allow_actions=False)
+        assert preview["requires_confirmation"] is True and core.ai_agent.mode == "shadow"
+        executed = copilot_answer(core, "otopilotu aç", allow_actions=True)
+        assert executed["facts"]["applied"] is True and core.ai_agent.mode == "auto"
+
+        plan_exec = copilot_answer(core, "planı uygula", allow_actions=True)
+        assert plan_exec["facts"]["applied"] is True
+        assert plan_exec["facts"]["evses_updated"] >= 2
+    finally:
+        core.db.close()
+
+    script = textwrap.dedent(
+        f"""
+        global.window = {{}};
+        require('{ROOT / "frontend" / "ai-model.js"}');
+        require('{ROOT / "frontend" / "ai-planner.js"}');
+        require('{ROOT / "frontend" / "demo-state.js"}');
+        require('{ROOT / "frontend" / "agent-rules.js"}');
+        require('{ROOT / "frontend" / "agent-copilot.js"}');
+        const st = window.GridBalanceDemoHelpers.createDemoState();
+        const p = window.GridBalanceAgentCopilot.answer(st, 'gece boyu şarj planı nedir?');
+        const c1 = window.GridBalanceAgentCopilot.answer(st, 'otopilotu kapat', null, {{ allowActions: false }});
+        const c2 = window.GridBalanceAgentCopilot.answer(st, 'otopilotu kapat', null, {{ allowActions: true }});
+        console.log(JSON.stringify({{ win: p.facts.window, ans: p.answer, c1Req: c1.requires_confirmation, modeAfter: st.agentMode, c2App: c2.facts.applied }}));
+        """
+    )
+    js_out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert js_out["win"] == "overnight" and "TL" in js_out["ans"] and "tasarruf" in js_out["ans"]
+    assert js_out["c1Req"] is True and js_out["c2App"] is True and js_out["modeAfter"] == "shadow"
+
+
+def test_autonomous_v2g_peak_shave_and_release() -> None:
+    from backend.agent_actions import apply_action
+    from backend.agent_v2g import maybe_auto_v2g
+    from backend.control_core import ControlCoreState
+    from shared.models import EVSEStatus
+
+    core = ControlCoreState(":memory:")
+    try:
+        core.base_load_a = 68.0
+        ev1 = core.evses["evse-1"]
+        ev1.connected_vehicle = True
+        ev1.status = EVSEStatus.CHARGING
+        ev1.soc_pct = 75.0
+        ev1.departure_minutes = 300
+
+        core.ai_agent.set_mode("auto")
+        res = maybe_auto_v2g(core.ai_agent, core, 1000.0, 300.0)
+        assert res is not None and res["insight_id"] == "R13-v2g-peak-shave"
+        assert ev1.v2g_enabled is True and ev1.v2g_discharge_a == 10.0
+
+        # Guardrail blocks V2G if EV SoC <= 25%
+        ev2 = core.evses["evse-2"]
+        ev2.soc_pct = 20.0
+        ok, reason, _ = apply_action(core, {"kind": "set_v2g", "params": {"evse_id": "evse-2", "enabled": True, "amps": 10.0}})
+        assert ok is False and "25%" in reason
+
+        # Off-peak or low base load triggers automatic release so EV recharges before departure
+        core.base_load_a = 25.0
+        rel = maybe_auto_v2g(core.ai_agent, core, 1350.0, 300.0)
+        assert rel is not None and rel["insight_id"] == "R13-v2g-release"
+        assert ev1.v2g_enabled is False and ev1.v2g_discharge_a == 0.0
+    finally:
+        core.db.close()

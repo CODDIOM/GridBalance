@@ -305,16 +305,20 @@
       .join("");
     const insightId = (data.facts || {}).insight_id;
     const actionable = (data.facts || {}).has_action !== false;
-    const actions = insightId && actionable
-      ? `<div class="agent-copilot-actions">
+    const copilotCmd = (data.facts || {}).copilot_cmd;
+    let actions = "";
+    if (copilotCmd && data.requires_confirmation) {
+      actions = `<div class="agent-copilot-actions"><button type="button" class="badge action-btn agent-apply-btn" data-q="${esc(question || "")}" onclick="confirmCopilotCommand(this.dataset.q)">${esc(tOr("agent_confirm_cmd", "Confirm & Execute"))}</button></div>`;
+    } else if (insightId && actionable) {
+      actions = `<div class="agent-copilot-actions">
           <button type="button" class="badge action-btn agent-apply-btn" onclick="applyAgentInsight('${esc(
             insightId
           )}')">${esc(tOr("agent_apply_btn", "Apply"))}</button>
           <button type="button" class="badge action-btn agent-dismiss-btn" onclick="dismissAgentInsight('${esc(
             insightId
           )}')">${esc(tOr("agent_dismiss_btn", "Dismiss"))}</button>
-        </div>`
-      : "";
+        </div>`;
+    }
     const asked = question ? `<div class="agent-bubble agent-bubble-user">${esc(question)}</div>` : "";
     const turn = document.createElement("div");
     turn.className = "agent-turn";
@@ -332,6 +336,22 @@
     saveChat({ q: String(question || ""), a: String(data.answer || "") });
     scrollChatToBottom();
     if (data.suggestions) renderSuggestions(data.suggestions);
+  }
+
+  async function confirmCopilotCommand(question) {
+    if (!question) return;
+    const res = await fetch("/api/agent/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: String(question), allow_actions: true }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      renderCopilot(data, "");
+      if (typeof showActionToast === "function") showActionToast(data.answer || "Executed");
+      if (typeof refreshAgentLog === "function") refreshAgentLog();
+      if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+    }
   }
 
   async function askAgentCopilot(ev, preset) {
@@ -375,6 +395,7 @@
   window.refreshAgentMemory = refreshAgentMemory;
   window.clearAgentMemory = clearAgentMemory;
   window.applyWhatIfCap = applyWhatIfCap;
+  window.confirmCopilotCommand = confirmCopilotCommand;
   window.clearAgentChat = clearAgentChat;
 
   document.addEventListener("DOMContentLoaded", () => {

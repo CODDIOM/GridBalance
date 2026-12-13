@@ -242,7 +242,7 @@
     if (url === "/api/agent/ask") {
       const copilot = window.GridBalanceAgentCopilot;
       if (!copilot) return json({ detail: "Copilot unavailable." }, 500);
-      return json(copilot.answer(demoState, String((body || {}).question || "")));
+      return json(copilot.answer(demoState, String((body || {}).question || ""), null, { allowActions: Boolean((body || {}).allow_actions), hooks }));
     }
 
     if (url === "/api/agent/memory") {
@@ -277,6 +277,31 @@
       if (demoState._autoAppliedAt[key] && now - demoState._autoAppliedAt[key] < AUTO_COOLDOWN_MS) continue;
       const res = apply(demoState, ins.id, hooks);
       if (res && res.applied) { demoState._autoAppliedAt[key] = now; return res; }
+    }
+    const relV2g = (demoState.evses || []).find((e) => e.v2g_enabled && e.v2g_discharge_a > 0 && (demoState.tariffTier === "off_peak" || demoState.baseLoadA < 45 || e.soc_pct <= 35 || e.departure_minutes <= 90));
+    if (relV2g && (!demoState._autoAppliedAt[`v2g_rel:${relV2g.evse_id}`] || now - demoState._autoAppliedAt[`v2g_rel:${relV2g.evse_id}`] >= AUTO_COOLDOWN_MS)) {
+      demoState._agentBefore = feederMetrics(demoState);
+      relV2g.v2g_enabled = false; relV2g.v2g_discharge_a = 0;
+      demoState._autoAppliedAt[`v2g_rel:${relV2g.evse_id}`] = now;
+      const lbl = `Release V2G on ${relV2g.evse_id}`;
+      logDecision(demoState, "action", lbl);
+      recordOutcome(demoState, { id: "R13-v2g-release", severity: "info", confidence: 0.85, action: { kind: "set_v2g", label: lbl } }, hooks);
+      return { applied: true, insight_id: "R13-v2g-release", action: lbl };
+    }
+    const fm = feederMetrics(demoState);
+    if ((demoState.tariffTier === "peak" || (demoState.baseLoadA >= 65 && fm.headroom < 24)) && !(demoState.evses || []).some((e) => e.v2g_enabled && e.v2g_discharge_a > 0)
+        && (!demoState._autoAppliedAt["v2g_shave"] || now - demoState._autoAppliedAt["v2g_shave"] >= AUTO_COOLDOWN_MS)) {
+      const donor = (demoState.evses || []).filter((e) => e.connected_vehicle && e.status !== "offline" && !e.v2g_enabled && e.soc_pct >= 65 && e.departure_minutes >= 180).sort((a, b) => b.soc_pct - a.soc_pct)[0];
+      if (donor) {
+        demoState._agentBefore = fm;
+        donor.v2g_enabled = true; donor.v2g_discharge_a = 10.0;
+        demoState._autoAppliedAt["v2g_shave"] = now;
+        const lbl = `Peak-shave 10 A V2G via ${donor.evse_id}`;
+        if (hooks && hooks.addAlert) hooks.addAlert("info", "ai-agent", `Autonomous V2G active: ${donor.evse_id} discharging 10 A.`);
+        logDecision(demoState, "action", lbl);
+        recordOutcome(demoState, { id: "R13-v2g-peak-shave", severity: "warning", confidence: 0.85, action: { kind: "set_v2g", label: lbl } }, hooks);
+        return { applied: true, insight_id: "R13-v2g-peak-shave", action: lbl };
+      }
     }
     const lastPlan = demoState._autoAppliedAt["auto:ai_schedule"];
     const sum = aiPlan && aiPlan.summary;

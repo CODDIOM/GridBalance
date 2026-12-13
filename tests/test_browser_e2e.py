@@ -63,11 +63,14 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert "undefined" not in page.locator("#site-selector").inner_text()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
-            # Verify unified Autopilot toggle synchronizes DER + AI Ops Agent
+            # Verify unified Autopilot toggle synchronizes DER + AI Ops Agent and simplifies Topbar
+            assert not page.locator(".topbar .mode-switch").is_visible()
             page.locator("#btn-autopilot").click()
             page.wait_for_function("!window._autopilotEnabled && document.getElementById('agent-strip-mode-pill').innerText.includes('SHADOW')", timeout=4000)
+            assert page.locator(".topbar .mode-switch").is_visible()
             page.locator("#btn-autopilot").click()
             page.wait_for_function("window._autopilotEnabled && document.getElementById('agent-strip-mode-pill').innerText.includes('AUTO')", timeout=4000)
+            assert not page.locator(".topbar .mode-switch").is_visible()
 
             # Verify Operator RBAC modal sign-in replaces window.prompt cleanly
             page.locator("#btn-operator-auth").click()
@@ -175,6 +178,12 @@ def test_browser_ui_desktop_and_mobile_smoke():
             )
             assert "TL" in page.locator("#agent-copilot-answer .agent-answer-text").last.inner_text()
             assert "object Object" not in page.locator("#agent-copilot-answer").inner_text()
+
+            page.locator("#agent-copilot-input").fill("planı uygula")
+            page.locator("#agent-copilot-form button[type='submit']").click()
+            page.wait_for_selector("#agent-copilot-answer .agent-copilot-actions .agent-apply-btn", timeout=5000)
+            page.locator("#agent-copilot-answer .agent-copilot-actions .agent-apply-btn").last.click()
+            page.wait_for_function("document.getElementById('agent-copilot-answer').innerText.includes('TL')", timeout=5000)
             assert "Why is this recommended?" in page.locator("#agent-copilot-answer .agent-bubble-user").first.inner_text()
 
             page.wait_for_selector("#agent-memory-list", timeout=3000)
@@ -216,7 +225,7 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("#agent-copilot-input").fill("Why is this recommended?")
             page.locator("#agent-copilot-input").press("Enter")
             page.wait_for_function(
-                "() => { const els = document.querySelectorAll('#agent-copilot-answer .agent-bubble-user'); return els.length >= 3 && els[els.length - 1].innerText.includes('Why is this recommended?'); }",
+                "() => { const els = document.querySelectorAll('#agent-copilot-answer .agent-bubble-user'); return els.length >= 4 && els[els.length - 1].innerText.includes('Why is this recommended?'); }",
                 timeout=8000,
             )
             assert "Why is this recommended?" in page.locator("#agent-copilot-answer .agent-bubble-user").last.inner_text()

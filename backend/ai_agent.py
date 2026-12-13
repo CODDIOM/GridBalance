@@ -31,6 +31,7 @@ from backend.agent_rules import (
     collect_near_misses,
     finalise_insight,
 )
+from backend.agent_v2g import maybe_auto_v2g
 from backend.load_balancer import evse_phases
 from backend.smart_planner import build_plan, current_hour
 from shared.config import GRID_CONFIG, three_phase_kw
@@ -296,6 +297,9 @@ class AIOpsAgent:
             if result.get("applied"):
                 self._auto_applied_at[fingerprint] = now
                 return result
+        v2g_res = maybe_auto_v2g(self, core, now, AUTO_REPEAT_COOLDOWN_S)
+        if v2g_res is not None:
+            return v2g_res
         return self._auto_sync_schedule(core, now)
 
     def _auto_sync_schedule(self, core: "ControlCoreState", now: float) -> Optional[dict[str, Any]]:

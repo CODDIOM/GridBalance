@@ -150,6 +150,21 @@ def apply_action(core: "ControlCoreState", action: dict[str, Any]) -> tuple[bool
         core.log_ocpp(evse_id, "Reset", {"type": "Soft", "protocol": "OCPP 1.6J"})
         detail = {"evse_id": evse_id, "reset": "Soft"}
 
+    elif kind == "set_v2g":
+        evse_id = str(params.get("evse_id", ""))
+        if evse_id not in core.evses:
+            return False, f"Unknown EVSE '{evse_id}'.", {}
+        ev = core.evses[evse_id]
+        enabled = bool(params.get("enabled", False))
+        if enabled and ev.soc_pct <= 25.0:
+            return False, "EV SoC <= 25% — V2G discharge blocked by battery protection floor.", {}
+        amps = round(clamp(float(params.get("amps", 10.0)), 0.0, 16.0), 1) if enabled else 0.0
+        ev.v2g_enabled = enabled
+        ev.v2g_discharge_a = amps
+        core._send_sim_action({"type": "set_v2g", "evse_id": evse_id, "v2g_enabled": enabled, "v2g_discharge_a": amps})
+        core.log_ocpp(evse_id, "DataTransfer", {"vendorId": "GridBalance", "messageId": "V2GDispatch", "enabled": enabled, "amps": amps})
+        detail = {"evse_id": evse_id, "v2g_enabled": enabled, "v2g_discharge_a": amps}
+
     elif kind == "apply_ai_schedule":
         plan = params.get("plan") or {}
         res = apply_plan_to_core(core, plan, operator="ai-agent", trigger_cycle=False)
