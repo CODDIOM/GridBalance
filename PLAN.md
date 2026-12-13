@@ -899,3 +899,8 @@
 - [x] The build pipeline reported `230/230` because it counted *collected* tests. `scripts/submission_stats.run_summary()` now runs the suite once and returns collected/passed/skipped, and the PDF, the PPTX (slides 1, 4, 13) and `sunum.pdf` read `228 / 230 passing (2 gated)` instead.
 - [x] Rebuilt `GridBalance-IoT_Final_Report.pdf` (2441 KB), `GridBalance-IoT_Final_Presentation.pptx` (2156 KB), `GridBalance-IoT_COM473_Submission.zip` (4309 KB) and `sunum.pdf` (1429 KB); the extracted text confirms `v3.56.0` and `228 / 230` in the report, the deck and the speech script.
 - [x] Full run `228 passed, 2 skipped`; ruff clean.
+
+## Phase 361 — Documentation Catches Up With the Agent ✅
+- [x] `README.md` gained a **v3.56.0 Highlights** block: intent scoring and session follow-ups, the confirmation gate, Apply/Dismiss with dismissal learning, the near-miss and rule-quality metrics with their alerts and Grafana panels, the guarded LLM narration and its live verification script, and the 24-hour simulation with the two defects it found.
+- [x] `docs/FINAL_REPORT.md` gained contribution 8 with the same facts and an honest test line: **230 collected, 228 passed, 2 environment-gated** (it said 211 before).
+- [x] Full run `228 passed, 2 skipped`; ruff clean.
