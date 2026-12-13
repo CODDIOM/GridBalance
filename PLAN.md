@@ -830,3 +830,7 @@
 - [x] Removed the remaining hard-coded `152` test counts and `v3.43.3` release tags from `scripts/submission_sunum_pdf.py`, `scripts/build_submission.py` and `scripts/update_final_presentation.py`; they now take the total from `submission_stats.category_counts()` and the version from `shared.config.APP_VERSION` (`v3.55.0`, `211` collected tests).
 - [x] Updated the stale `3-View` console wording to `4-View` (Overview, Chargers & Control, AI Planner, Audit) in the report and presentation builders.
 - [x] Verified `uv run pytest -q` (**209 passed, 2 skipped**), `ruff check scripts` (only the 9 pre-existing findings), and rendered the report PDF, the presenter-script PDF and the protocol diagram from the new templates.
+
+## Phase 350 — Deliverables Rebuilt for `v3.55.0` ✅
+- [x] Added the `deliverables` optional-dependency group (`matplotlib`, `python-pptx`, `pillow`, `defusedxml`) so `scripts/build_submission.py` runs with `uv sync --all-extras` and no manual installs.
+- [x] Rebuilt `deliverables/GridBalance-IoT_Final_Report.pdf`, `GridBalance-IoT_Final_Presentation.pptx`, `GridBalance-IoT_COM473_Submission.zip` and `sunum.pdf`; the PDFs now show `v3.55.0`, `211 / 211` tests and the `AI Planner & ML forecast` group.
