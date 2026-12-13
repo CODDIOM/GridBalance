@@ -14,8 +14,8 @@ function updateDashboard(snap, skipChart = false) {
   const autoBtn = document.getElementById("btn-autopilot");
   if (autoBtn) {
     autoBtn.classList.toggle("active", window._autopilotEnabled);
-    const onLbl = typeof t === "function" ? t("btn_autopilot_on") : "⚡ Autopilot: ON";
-    const offLbl = typeof t === "function" ? t("btn_autopilot_off") : "Autopilot: OFF";
+    const onLbl = typeof t === "function" ? t("btn_autopilot_on") : "⚡ DER Autopilot: ON";
+    const offLbl = typeof t === "function" ? t("btn_autopilot_off") : "DER Autopilot: OFF";
     autoBtn.textContent = window._autopilotEnabled ? onLbl : offLbl;
   }
 

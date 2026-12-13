@@ -390,3 +390,20 @@ def test_auto_mode_does_not_repeat_the_same_action_within_the_cooldown() -> None
     assert applied <= 3, f"the cooldown must cap repeated work, saw {applied} outcomes"
     assert all(int(entry.get("samples", 0)) <= 1 for entry in stats.values()), stats
     core.db.close()
+
+
+def test_autopilot_can_be_pinned_by_environment(monkeypatch) -> None:
+    """A site restarts the core many times; Autopilot must survive a restart when configured."""
+    from backend.ai_agent import AIOpsAgent
+
+    monkeypatch.setenv("GRIDBALANCE_AGENT_MODE", "auto")
+    assert AIOpsAgent().mode == "auto"
+
+    monkeypatch.setenv("GRIDBALANCE_AGENT_MODE", "SHADOW")
+    assert AIOpsAgent().mode == "shadow"
+
+    monkeypatch.setenv("GRIDBALANCE_AGENT_MODE", "banana")
+    assert AIOpsAgent().mode == "shadow", "an unknown value must fall back to the safe default"
+
+    monkeypatch.delenv("GRIDBALANCE_AGENT_MODE")
+    assert AIOpsAgent().mode == "shadow"

@@ -101,7 +101,11 @@ The agent is a deterministic **perceive → reason → act** loop (`off / shadow
 - **NL ops copilot (`backend/agent_copilot.py`):** a bilingual (EN/TR) deterministic intent router for status, explanation, cost, safety, forecast, plan, BESS/solar, offline and per-EVSE questions, plus `cap the feeder at N A` what-if actions. The `plan` intent ("When should the EVs charge overnight?") runs the same 48-slot cost-aware planner as `/api/ai/plan` and answers with planned vs immediate cost and feasibility. The same router runs in the browser (`frontend/agent-copilot.js`) for static GitHub Pages parity; optional LLM polishing never blocks the deterministic answer.
 - **Look-ahead rules (`R11`, `R12`):** the agent's context now carries a compact form of the predictive schedule (`backend/ai_agent.py::_plan_summary`). `R11-plan-infeasible` raises a warning with a one-click SoC-Priority action when the 24 h plan cannot reach every target SoC, and `R12-plan-savings` reports the `>= 10%` saving available by waiting for a cheaper window. Both are advisory evidence, not new actuators, so the safety envelope is unchanged.
 
-REST surface: `GET /api/agent/status`, `POST /api/agent/run|apply|autonomy|cap|whatif|ask`, `GET|DELETE /api/agent/memory|log`. The Agent Lab UI (`frontend/agent-lab.js`) renders the sandbox, copilot chips and the outcome-memory history with a clear action.
+REST surface: `GET /api/agent/status`, `POST /api/agent/run|apply|autonomy|cap|whatif|ask|dismiss`, `GET|DELETE /api/agent/memory|log`.
+
+The panel is chat-first (`v3.57.0`): `frontend/agent.js` renders each recommendation as a bubble in `#agent-insight-list` with confidence, evidence and its **Apply** / **Dismiss** buttons, and `frontend/agent-lab.js` appends each question and answer as a chat turn in `#agent-copilot-answer` (last eight turns, auto-scrolled). The header holds the only autonomy switch — **Off / Shadow / Autopilot** — and everything expert-level (what-if sandbox, fleet-cap and confidence badges, run/release, outcome memory, decision log) lives in one collapsed **Advanced** drawer. A duplicate summary line is kept only as a screen-reader live region.
+
+**Autopilot safety:** `AIOpsAgent._auto_execute()` skips an action whose fingerprint was applied within `AUTO_REPEAT_COOLDOWN_S` (300 s), so the 10 s reasoning pass cannot re-apply the same cap and flood the outcome memory. Every action still passes `agent_actions` bounds (`6–32 A` per EVSE, `<= 99 A` feeder).
 
 ---
 

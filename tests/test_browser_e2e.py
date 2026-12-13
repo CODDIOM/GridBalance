@@ -188,6 +188,30 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.wait_for_selector("#view-ai:not(.hidden)", timeout=5000)
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
+            # Chat-first agent panel on a 390 px screen: one bubble per question, answer below it,
+            # the Autopilot switch stays reachable, and nothing overflows sideways.
+            page.locator("button[data-i18n='nav_chargers']").click()
+            page.wait_for_selector("#ai-agent-card", timeout=5000)
+            page.locator("#agent-copilot-input").fill("Why is this recommended?")
+            page.locator("#agent-copilot-form button[type='submit']").click()
+            page.wait_for_selector("#agent-copilot-answer .agent-bubble-user", timeout=8000)
+            assert "Why is this recommended?" in page.locator("#agent-copilot-answer .agent-bubble-user").last.inner_text()
+            assert page.locator("#agent-copilot-answer .agent-answer-text").count() >= 1
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            assert page.locator("#agent-mode-auto").is_visible()
+
+            # The switch paints on the next 2 s snapshot, so wait for it instead of sleeping.
+            page.locator("#agent-mode-auto").click()
+            page.wait_for_function(
+                "document.getElementById('agent-mode-auto').classList.contains('active')", timeout=8000
+            )
+            assert "AUTO" in page.locator("#agent-mode-pill").inner_text()
+            page.locator("#agent-mode-shadow").click()
+            page.wait_for_function(
+                "document.getElementById('agent-mode-shadow').classList.contains('active')", timeout=8000
+            )
+            assert "SHADOW" in page.locator("#agent-mode-pill").inner_text()
+
             browser.close()
     finally:
         server.should_exit = True

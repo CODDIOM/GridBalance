@@ -935,3 +935,20 @@
 - [x] Fixed the screenshot boxes on the same slide: pictures are fitted by height (1.92 in) and centred, so a 16:10 capture no longer spills over the bullet list.
 - [x] Checked the rendered slide as an image (`soffice` → PDF → PNG): title on one line, three cards clean, bullets below the images. Rebuilt the PDF (2731 KB), PPTX (2533 KB), ZIP (4962 KB) and `sunum.pdf`.
 - [x] Full run `229 passed, 2 skipped`; ruff clean.
+
+## Phase 366 — Release v3.57.0 and Documents That Match the Chat Panel ✅
+- [x] `APP_VERSION` moved to `3.57.0`; the cache-busting `?v=` tags in `frontend/index.html`, the printable report header and the static demo's version string follow.
+- [x] `README.md` gained a **v3.57.0 Highlights** block: the chat panel, the single **Advanced** drawer, Autopilot with its five-minute per-action cooldown, the fixed congestion rule and outcome score, and the generated deck screenshots.
+- [x] `docs/SLIDES.md` slide 6b now describes the chat panel, Autopilot and the learning loop instead of the retired "Agent Lab" wording; `docs/ARCHITECTURE.md` documents the bubble markup, the eight-turn history and the autopilot cooldown inside the architecture; `docs/FINAL_REPORT.md` gained contribution 9.
+- [x] Rebuilt the deliverables: report `230 / 232` at `v3.57.0`, deck, ZIP and `sunum.pdf`.
+- [x] Full run `230 passed, 2 skipped`; ruff clean.
+
+## Phase 367 — Autopilot Survives a Restart ✅
+- [x] `AIOpsAgent.__init__` now reads `GRIDBALANCE_AGENT_MODE` (`off | shadow | auto`, default `shadow`, unknown values fall back to `shadow`), so a site that wants the agent to manage itself sets one variable and keeps it after every restart. Documented in `.env.example`.
+- [x] New test pins the behaviour for `auto`, `SHADOW`, an invalid value and an unset variable.
+- [x] The top-bar DER switch now reads **DER Autopilot** in English and **DER Otopilot** in Turkish, so it can no longer be confused with the agent's Autopilot mode.
+
+## Phase 368 — Mobile Chat Covered and the Static Demo Checked ✅
+- [x] `tests/test_browser_e2e.py` now asks a question on a 390×844 viewport, asserts the question bubble, at least one answer, no horizontal overflow, that the Autopilot switch is reachable, and that clicking Autopilot then Shadow repaints the pill after the next 2 s snapshot.
+- [x] Ran the panel in the static demo (`?demo=1`, `window.IS_STATIC_PAGES === true`): "Cap the feeder at 70 A" returned `action · 94%` with the simulated cap verdict, so the GitHub Pages demo kept its copilot after the redesign. Screenshot: `/tmp/demo_chat.png`.
+- [x] Full run `230 passed, 2 skipped`; browser E2E `1 passed` (`13.3 s`); ruff clean.

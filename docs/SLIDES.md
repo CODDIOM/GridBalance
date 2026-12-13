@@ -32,7 +32,9 @@
 ## Slide 6b — AI Ops Agent (`v3.46.0`)
 - Explainable **perceive → reason → act** agent fusing forecast, thermal drift, voltage envelope, phase imbalance, SoC fleet and EPDK tariff into ranked, confidence-scored recommendations.
 - `off / shadow / auto` autonomy with guardrailed actions (fleet cap, BESS peak-shaving, phase rebalance, mode switch, OCPP reset) hard-clamped to IEC `6–32 A` and `<= 99 A`, plus a full decision audit log.
-- **Agent Lab:** read-only what-if sandbox, self-calibrating outcome memory (confidence shrinks toward measured success), and a bilingual natural-language ops copilot — 100% mirrored in the static demo.
+- **Chat panel (`v3.57.0`):** the console shows the agent as a conversation — recommendations arrive as bubbles with confidence, evidence and **Apply** / **Dismiss**, and typed questions become bubbles with answers; one header switch sets **Off / Shadow / Autopilot**, and the what-if sandbox, outcome memory and decision log sit in one collapsed **Advanced** drawer.
+- **Autopilot:** in this mode the agent applies its own safe actions at most once per five minutes per action fingerprint, so it never repeats the same fleet cap every cycle; the IEC `6–32 A` and `≤ 99 A` limits are enforced by the executor in every mode.
+- **Learning:** the outcome memory shrinks rule confidence toward measured success, a dismissal counts as a failed observation, and `/metrics` plus Grafana panels 13–14 expose rule quality and near misses. The bilingual ops copilot and the whole panel are mirrored in the static demo.
 
 ## Slide 6c — AI Planner: ML Forecast & Predictive Schedule (`v3.55.0`)
 - Ridge regression over 24 h Fourier features with a decaying live-offset correction predicts the site base load; hybrid MAE `10.94 A` vs `16.70 A` persistence at a 12 h horizon (leave-one-dataset-out over three real datasets).

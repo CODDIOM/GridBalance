@@ -63,11 +63,17 @@ NARRATION_PROMPT = (
 )
 
 
+def _default_mode() -> str:
+    """Autonomy the agent starts with; ``GRIDBALANCE_AGENT_MODE`` lets a site pin Autopilot."""
+    wanted = os.getenv("GRIDBALANCE_AGENT_MODE", "").strip().lower()
+    return wanted if wanted in AGENT_MODES else "shadow"
+
+
 class AIOpsAgent:
     """Rule-based operations agent that watches the feeder and recommends/executes actions."""
 
     def __init__(self) -> None:
-        self.mode: str = "shadow"
+        self.mode: str = _default_mode()
         self.insights: list[dict[str, Any]] = []
         self.log: list[dict[str, Any]] = []
         self.last_run_iso: Optional[str] = None
