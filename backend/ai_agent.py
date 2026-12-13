@@ -13,13 +13,12 @@ stays fully offline and uses deterministic templates.
 
 from __future__ import annotations
 
-import json
 import os
-import urllib.request
 from typing import TYPE_CHECKING, Any, Optional
 
 from backend.agent_actions import apply_action
-from backend.agent_memory import calibrate, summarise
+from backend.agent_memory import calibrate, quality_score, summarise
+from backend.agent_narration import NarrationWorker
 from backend.agent_rules import (
     AUTO_CONFIDENCE_FLOOR,
     BESS_MAX_DISCHARGE_A,
@@ -27,6 +26,7 @@ from backend.agent_rules import (
     IEC_MAX_A,
     IEC_MIN_A,
     build_insights,
+    collect_near_misses,
     finalise_insight,
 )
 from backend.load_balancer import evse_phases
@@ -39,6 +39,10 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 AGENT_MODES = ("off", "shadow", "auto")
 DEFAULT_ASSESS_EVERY_N_CYCLES = 5
+NARRATION_PROMPT = (
+    "You are the GridBalance EV charging operations agent. "
+    "Summarise the situation in one sentence (max 30 words) for an operator."
+)
 
 
 class AIOpsAgent:
@@ -53,7 +57,10 @@ class AIOpsAgent:
         self.cycles_since_assess: int = DEFAULT_ASSESS_EVERY_N_CYCLES
         self.assess_every_n_cycles: int = DEFAULT_ASSESS_EVERY_N_CYCLES
         self.narrative: str = "Agent idle — awaiting first control cycle."
+        self.near_misses: list[dict[str, Any]] = []
         self._last_memory_stats: dict[str, dict[str, Any]] = {}
+        # LLM narration runs in a worker so the 2 s control loop never waits on the network.
+        self.narration = NarrationWorker(NARRATION_PROMPT)
 
     # ------------------------------------------------------------------ state
     def set_mode(self, mode: str) -> str:
@@ -85,7 +92,9 @@ class AIOpsAgent:
             "insights": self.insights[:6],
             "log": self.log[:10],
             "memory": summarise(self._last_memory_stats),
+            "near_misses": self.near_misses[:3],
             "llm_narration": bool(os.getenv("GRIDBALANCE_LLM_BASE_URL")),
+            "narration": self.narration.info(),
         }
 
     def _log_event(self, kind: str, message: str, **extra: Any) -> None:
@@ -179,6 +188,7 @@ class AIOpsAgent:
         """Run every rule against live telemetry and cache the ranked recommendations."""
         ctx = self._context(core)
         insights = build_insights(ctx)
+        self.near_misses = collect_near_misses(ctx, insights)
         stats = self._outcome_stats(core)
         self._last_memory_stats = stats
         for insight in insights:
@@ -210,44 +220,19 @@ class AIOpsAgent:
             f"risk {ctx['forecast'].get('congestion_risk', 'low')}."
         )
         lead = f"{top['title']}. {local}" if top else local
-        remote = self._llm_narration(ctx)
+        remote = self._narration(ctx)
         return f"{remote} {lead}".strip() if remote else lead
 
-    def _llm_narration(self, ctx: dict[str, Any]) -> Optional[str]:
-        """Best-effort OpenAI-compatible narration; silently skipped when unconfigured/offline."""
-        base_url = os.getenv("GRIDBALANCE_LLM_BASE_URL")
-        if not base_url:
-            return None
+    def _narration(self, ctx: dict[str, Any]) -> Optional[str]:
+        """Ask the background worker for a cached sentence (never blocks the control loop)."""
         payload = {
-            "model": os.getenv("GRIDBALANCE_LLM_MODEL", "gpt-4o-mini"),
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "You are the GridBalance EV charging operations agent. "
-                        "Summarise the situation in one sentence (max 30 words) for an operator."
-                    ),
-                },
-                {"role": "user", "content": json.dumps({"telemetry": ctx, "insights": self.insights[:3]})},
+            "telemetry": ctx,
+            "insights": [
+                {"id": i["id"], "title": i["title"], "severity": i["severity"], "confidence": i["confidence"]}
+                for i in self.insights[:3]
             ],
-            "temperature": 0.2,
-            "max_tokens": 80,
         }
-        request = urllib.request.Request(
-            f"{base_url.rstrip('/')}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {os.getenv('GRIDBALANCE_LLM_API_KEY', 'local')}",
-            },
-            method="POST",
-        )
-        try:  # pragma: no cover - network path, exercised only with a live endpoint
-            with urllib.request.urlopen(request, timeout=2.5) as response:
-                body = json.loads(response.read().decode("utf-8"))
-            return str(body["choices"][0]["message"]["content"]).strip()
-        except Exception:  # noqa: BLE001 - narration must never break the control loop
-            return None
+        return self.narration.sentence(payload)
 
     # ---------------------------------------------------------------- acting
     def tick(self, core: "ControlCoreState") -> list[dict[str, Any]]:
@@ -318,6 +303,10 @@ class AIOpsAgent:
             after["headroom_a"] + max(0.0, before["effective_limit_a"] - after["effective_limit_a"])
             >= before["headroom_a"] - 0.1
         )
+        quality = quality_score(
+            after["headroom_a"] - before["headroom_a"],
+            after["cost_tl_per_hour"] - before["cost_tl_per_hour"],
+        )
         try:
             db.log_agent_outcome(
                 {
@@ -343,8 +332,9 @@ class AIOpsAgent:
         self._log_event(
             "outcome",
             f"{insight['id']} {'improved' if success else 'underperformed'} "
-            f"(headroom {before['headroom_a']:.1f} → {after['headroom_a']:.1f} A).",
+            f"(headroom {before['headroom_a']:.1f} → {after['headroom_a']:.1f} A, quality {quality:+.2f}).",
             success=success,
+            quality=quality,
         )
         self._last_memory_stats = self._outcome_stats(core)
 
@@ -390,5 +380,57 @@ class AIOpsAgent:
                 "headroom_before_a": before["headroom_a"],
                 "headroom_after_a": after["headroom_a"],
                 "managed_total_after_a": after["managed_total_a"],
+                "quality": quality_score(
+                    after["headroom_a"] - before["headroom_a"],
+                    after["cost_tl_per_hour"] - before["cost_tl_per_hour"],
+                ),
             },
+        }
+
+    def dismiss(
+        self,
+        core: "ControlCoreState",
+        insight_id: str,
+        operator: str = "operator",
+    ) -> dict[str, Any]:
+        """Record an operator dismissal so a noisy rule slowly loses confidence.
+
+        A dismissal is stored as a failed observation with no feeder change, which keeps the
+        outcome memory honest: the agent learns from the recommendations people ignore, not only
+        from the ones they apply.
+        """
+        insight = next((i for i in self.insights if i["id"] == insight_id), None)
+        if insight is None:
+            return {"dismissed": False, "reason": f"Unknown insight '{insight_id}'."}
+        metrics = self._feeder_metrics(core)
+        db = getattr(core, "db", None)
+        if db is not None and hasattr(db, "log_agent_outcome"):
+            try:
+                db.log_agent_outcome(
+                    {
+                        "timestamp": utc_now_iso(),
+                        "insight_id": insight_id,
+                        "action_kind": str((insight.get("action") or {}).get("kind", "none")),
+                        "severity": insight["severity"],
+                        "confidence": float(insight["confidence"]),
+                        "headroom_before_a": metrics["headroom_a"],
+                        "headroom_after_a": metrics["headroom_a"],
+                        "managed_total_before_a": metrics["managed_total_a"],
+                        "managed_total_after_a": metrics["managed_total_a"],
+                        "cost_before_tl_per_hour": metrics["cost_tl_per_hour"],
+                        "cost_after_tl_per_hour": metrics["cost_tl_per_hour"],
+                        "exceeded": metrics["exceeded"],
+                        "success": False,
+                        "operator": operator,
+                        "note": "operator-dismissed",
+                    }
+                )
+            except Exception:  # noqa: BLE001 - memory is best-effort telemetry
+                return {"dismissed": False, "reason": "Could not persist the dismissal."}
+        self._last_memory_stats = self._outcome_stats(core)
+        self._log_event("dismiss", f"{insight_id} dismissed by {operator}.", success=False)
+        return {
+            "dismissed": True,
+            "insight_id": insight_id,
+            "memory": self._last_memory_stats.get(insight_id, {}),
         }

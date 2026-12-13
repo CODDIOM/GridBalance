@@ -1,13 +1,18 @@
 """Outcome memory: the AI Ops Agent learns how reliable each of its rules has been.
 
-Every applied action is stored with the feeder state before and after it ran. The next time
-the same rule fires, its confidence is re-estimated with a Beta-style posterior:
+Every applied action is stored with the feeder state before and after it ran, and every operator
+dismissal is stored as a failed observation. The next time the same rule fires, its confidence is
+re-estimated with a Beta-style posterior:
 
     posterior = (successes + PRIOR_STRENGTH * base_confidence) / (samples + PRIOR_STRENGTH)
+    adjusted  = posterior + QUALITY_WEIGHT * quality
 
 That is a deliberately conservative shrinkage estimator: a single lucky win cannot inflate a
-rule to 100%, and a rule that keeps failing slowly loses authority. The prior mean is the
-rule's static confidence, so with no history the agent behaves exactly as before.
+rule to 100%, and a rule that keeps failing slowly loses authority. ``quality`` is the
+multi-objective term: it rewards recovered headroom and saved TL/h, so a rule that "succeeds"
+only because the feeder stayed inside the envelope still has to earn its confidence back.
+The prior mean is the rule's static confidence, so with no history the agent behaves exactly
+as before.
 """
 
 from __future__ import annotations
@@ -16,10 +21,24 @@ from typing import Any
 
 PRIOR_STRENGTH = 4.0
 MIN_SAMPLES_FOR_TRUST = 3
+QUALITY_WEIGHT = 0.05
+HEADROOM_SATURATION_A = 5.0
+COST_SATURATION_TL_PER_H = 5.0
+
+
+def quality_score(headroom_gain_a: float, cost_delta_tl_per_h: float) -> float:
+    """Map measured feeder improvements to ``[-1, 1]`` so confidence moves by at most 5 points.
+
+    ``headroom_gain_a`` is positive when the action freed capacity. ``cost_delta_tl_per_h`` is
+    negative when the action saved money, so it is negated before normalisation.
+    """
+    gain = max(-1.0, min(1.0, headroom_gain_a / HEADROOM_SATURATION_A))
+    saving = max(-1.0, min(1.0, -cost_delta_tl_per_h / COST_SATURATION_TL_PER_H))
+    return round(0.5 * gain + 0.5 * saving, 4)
 
 
 def calibrate(rule_id: str, base_confidence: float, stats: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Blend the rule's static confidence with its measured success rate."""
+    """Blend the rule's static confidence with its measured success rate and quality."""
     bucket = stats.get(rule_id) or {}
     samples = int(bucket.get("samples", 0) or 0)
     successes = int(bucket.get("successes", 0) or 0)
@@ -30,16 +49,22 @@ def calibrate(rule_id: str, base_confidence: float, stats: dict[str, dict[str, A
             "memory": {"samples": 0, "success_rate": None, "trusted": False},
         }
 
+    gain = float(bucket.get("avg_headroom_gain_a", 0.0) or 0.0)
+    cost_delta = float(bucket.get("avg_cost_delta_tl", 0.0) or 0.0)
+    quality = quality_score(gain, cost_delta)
     rate = successes / samples
     posterior = (successes + PRIOR_STRENGTH * base_confidence) / (samples + PRIOR_STRENGTH)
+    adjusted = posterior + QUALITY_WEIGHT * quality
     return {
-        "confidence": round(max(0.0, min(1.0, posterior)), 2),
+        "confidence": round(max(0.0, min(1.0, adjusted)), 2),
         "base_confidence": round(base_confidence, 2),
         "memory": {
             "samples": samples,
             "success_rate": round(rate, 3),
             "trusted": samples >= MIN_SAMPLES_FOR_TRUST,
-            "avg_headroom_gain_a": round(float(bucket.get("avg_headroom_gain_a", 0.0) or 0.0), 2),
+            "avg_headroom_gain_a": round(gain, 2),
+            "avg_cost_delta_tl_per_h": round(cost_delta, 3),
+            "quality": quality,
         },
     }
 

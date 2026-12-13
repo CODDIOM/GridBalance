@@ -114,6 +114,7 @@ def get_system_endpoints() -> dict:
             "/api/agent/cap",
             "/api/agent/whatif",
             "/api/agent/ask",
+            "/api/agent/dismiss",
             "/api/agent/memory",
             "/api/agent/log",
             "/api/system/backup",

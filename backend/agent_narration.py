@@ -1,0 +1,159 @@
+"""Optional LLM narration for the AI Ops Agent, kept off the control loop.
+
+Two rules make the language model safe to use here:
+
+* **Never block.** The reasoning pass runs on the 2 s control loop, so model calls run in a single
+  worker thread with a TTL cache; the deterministic template is always the fallback.
+* **Never invent a number.** A rewrite is accepted only if every number in it already exists in
+  the telemetry payload it was given. Otherwise the rewrite is dropped and counted as rejected.
+
+Without ``GRIDBALANCE_LLM_BASE_URL`` everything degrades to the deterministic templates.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+import urllib.request
+from concurrent.futures import Future, ThreadPoolExecutor
+from typing import Any, Optional
+
+NUMBER_TOKEN = re.compile(r"\d+(?:\.\d+)?")
+DEFAULT_TTL_S = 30.0
+REQUEST_TIMEOUT_S = 2.5
+RESUBMIT_COOLDOWN_S = 1.0
+
+
+def collect_numbers(value: Any, out: set[float]) -> None:
+    """Walk a nested payload and record every numeric value rounded to one decimal."""
+    if isinstance(value, bool):
+        return
+    if isinstance(value, (int, float)):
+        out.add(round(float(value), 1))
+    elif isinstance(value, dict):
+        for item in value.values():
+            collect_numbers(item, out)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            collect_numbers(item, out)
+
+
+def numbers_supported(sentence: str, payload: Any) -> bool:
+    """True when every number in ``sentence`` already exists in ``payload``."""
+    known: set[float] = set()
+    collect_numbers(payload, known)
+    return all(round(float(token), 1) in known for token in NUMBER_TOKEN.findall(sentence))
+
+
+def _chat(system_prompt: str, user_content: str, max_tokens: int, temperature: float) -> Optional[str]:
+    """One OpenAI-compatible call. Returns ``None`` when unconfigured or unreachable."""
+    base_url = os.getenv("GRIDBALANCE_LLM_BASE_URL")
+    if not base_url:
+        return None
+    payload = {
+        "model": os.getenv("GRIDBALANCE_LLM_MODEL", "gpt-4o-mini"),
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_content},
+        ],
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    request = urllib.request.Request(
+        f"{base_url.rstrip('/')}/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {os.getenv('GRIDBALANCE_LLM_API_KEY', 'local')}",
+        },
+        method="POST",
+    )
+    try:  # pragma: no cover - network path, exercised with a fake transport in tests
+        with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_S) as response:
+            body = json.loads(response.read().decode("utf-8"))
+        return str(body["choices"][0]["message"]["content"]).strip()
+    except Exception:  # noqa: BLE001 - narration must never break the control loop
+        return None
+
+
+def polish_answer(question: str, answer: str) -> Optional[str]:
+    """Rewrite a copilot answer in one sentence, but only if it keeps the same numbers."""
+    polished = _chat(
+        "Rewrite the operator answer in one clear sentence. Keep every number.",
+        json.dumps({"question": question, "answer": answer}),
+        max_tokens=120,
+        temperature=0.1,
+    )
+    if polished and numbers_supported(polished, answer):
+        return polished
+    return None
+
+
+class NarrationWorker:
+    """TTL-cached, non-blocking narration for the agent's one-line situation summary."""
+
+    def __init__(self, system_prompt: str, ttl_s: float = DEFAULT_TTL_S) -> None:
+        self.system_prompt = system_prompt
+        self.ttl_s = ttl_s
+        self.text: Optional[str] = None
+        self.status: str = "disabled"
+        self.rejected: int = 0
+        self.latency_ms: Optional[float] = None
+        self._done_at: float = 0.0
+        self._started_at: float = 0.0
+        self._future: Optional[Future[Optional[str]]] = None
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ai-agent-narration")
+
+    def sentence(self, payload: dict[str, Any]) -> Optional[str]:
+        """Return the cached sentence and refresh it in the background when stale."""
+        if not os.getenv("GRIDBALANCE_LLM_BASE_URL"):
+            self.status = "disabled"
+            return None
+        now = time.monotonic()
+        self._collect(now, payload)
+        stale = self.text is None or (now - self._done_at) > self.ttl_s
+        cooling = (now - self._started_at) > RESUBMIT_COOLDOWN_S
+        if self._future is None and stale and cooling:
+            self._started_at = now
+            if self.text is None:
+                self.status = "running"
+            self._future = self._executor.submit(self._run, dict(payload))
+        return self.text
+
+    def _collect(self, now: float, payload: dict[str, Any]) -> None:
+        future = self._future
+        if future is None or not future.done():
+            return
+        self._future = None
+        self.latency_ms = round((time.monotonic() - self._started_at) * 1000.0, 1)
+        try:
+            candidate = future.result()
+        except Exception:  # noqa: BLE001 - narration is best effort
+            candidate = None
+        if candidate and numbers_supported(candidate, payload):
+            self.text = candidate
+            self._done_at = now
+            self.status = "ok"
+        elif candidate:
+            self.rejected += 1
+            self.status = "rejected"
+        else:
+            self.status = "unavailable"
+
+    def _run(self, payload: dict[str, Any]) -> Optional[str]:
+        return _chat(
+            self.system_prompt,
+            json.dumps(payload),
+            max_tokens=80,
+            temperature=0.2,
+        )
+
+    def info(self) -> dict[str, Any]:
+        return {
+            "status": self.status,
+            "cached": bool(self.text),
+            "latency_ms": self.latency_ms,
+            "rejected": self.rejected,
+        }

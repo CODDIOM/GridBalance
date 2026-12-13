@@ -1,24 +1,30 @@
 """Natural-language operations copilot for the GridBalance AI Ops Agent.
 
-The copilot is a *deterministic intent router*: it pattern-matches the operator's question,
-pulls the authoritative numbers straight out of the control core, and answers with the exact
-evidence it used. When ``GRIDBALANCE_LLM_BASE_URL`` is configured the deterministic answer is
-still returned (so the UI never depends on the network), but an LLM-polished phrasing is added
-alongside it.
+The copilot is a *deterministic intent router*: it scores the operator's question against a
+documented keyword model, keeps a short per-session memory so follow-up questions work, pulls the
+authoritative numbers straight out of the control core, and answers with the exact evidence it
+used. When ``GRIDBALANCE_LLM_BASE_URL`` is configured the deterministic answer is still returned
+(so the UI never depends on the network), but an LLM-polished phrasing is added alongside it.
+
+Chat can also *act*, but only when the caller passes ``allow_actions=True``: ``apply`` and
+``dismiss`` then go through the same guardrailed executor as the insight cards, so the copilot can
+never exceed the IEC 61851-1 ``6 A - 32 A`` / ``<= 99 A`` envelope.
 """
 
 from __future__ import annotations
 
-import os
-import re
 from typing import TYPE_CHECKING, Any, Optional
 
+from backend.agent_intent import Session, SessionStore, Turn, classify, normalise
+from backend.agent_narration import polish_answer
 from backend.smart_planner import build_plan, current_hour
 from backend.whatif_engine import simulate
 from shared.config import GRID_CONFIG
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from backend.control_core import ControlCoreState
+
+SESSIONS = SessionStore()
 
 SUGGESTED_QUESTIONS = [
     "How much headroom do we have right now?",
@@ -30,73 +36,21 @@ SUGGESTED_QUESTIONS = [
     "When should the EVs charge overnight?",
     "Are all chargers online?",
     "Show me the safety limits.",
+    "Apply the top recommendation.",
 ]
-
-_ACTION_PATTERNS = ("cap", "limit", "throttle", "sınırla", "sinirla")
-_COST_PATTERNS = ("cost", "tariff", "price", "saving", "kwh", "maliyet", "tarife", "tasarruf")
-_TL_CURRENCY = re.compile(r"(?<!\w)tl(?!\w)")
-_SAFETY_PATTERNS = ("safe", "safety", "breaker", "envelope", "margin", "limit", "güvenlik", "sigorta")
-_FORECAST_PATTERNS = ("forecast", "predict", "next", "soon", "tahmin", "öngörü", "ongoru", "risk")
-_PLAN_PATTERNS = (
-    "plan",
-    "schedule",
-    "when should",
-    "overnight",
-    "tonight",
-    "program",
-    "zamanla",
-    "planı",
-    "plani",
-    "gece boyu",
-    "ne zaman şarj",
-    "ne zaman sarj",
-)
-_BESS_PATTERNS = ("bess", "battery", "batarya", "storage", "solar", "güneş", "gunes")
-_OFFLINE_PATTERNS = (
-    "offline",
-    "online",
-    "lwt",
-    "disconnected",
-    "heartbeat",
-    "kopuk",
-    "çevrimdışı",
-    "cevrimdisi",
-    "çevrimiçi",
-    "cevrimici",
-)
-_EXPLAIN_PATTERNS = ("why", "explain", "reason", "neden", "açıkla", "acikla", "gerekçe", "gerekce")
-_HELP_PATTERNS = ("help", "what can you", "yardım", "yardim", "komut")
-
-
-def _normalise(text: str) -> str:
-    return re.sub(r"\s+", " ", text.strip().lower())
-
-
-def _match(text: str, patterns: tuple[str, ...]) -> bool:
-    return any(p in text for p in patterns)
-
-
-def _mentions_cost(text: str) -> bool:
-    """Turkish words like 'limitleri' contain 'tl', so match the currency by word."""
-    return _match(text, _COST_PATTERNS) or _TL_CURRENCY.search(text) is not None
-
-
-def _evse_id(text: str) -> Optional[str]:
-    match = re.search(r"evse[\s-]?(\d+)", text)
-    if match:
-        return f"evse-{int(match.group(1))}"
-    match = re.search(r"(?:charger|şarj|sarj)\s*#?\s*(\d+)", text)
-    return f"evse-{int(match.group(1))}" if match else None
-
-
-def _amps(text: str) -> Optional[float]:
-    match = re.search(r"(\d+(?:\.\d+)?)\s*(?:a\b|amp|amper)", text)
-    return float(match.group(1)) if match else None
-
 
 def _top_insight(core: "ControlCoreState") -> Optional[dict[str, Any]]:
     insights = core.ai_agent.insights or []
     return insights[0] if insights else None
+
+
+def _find_insight(core: "ControlCoreState", insight_id: Optional[str]) -> Optional[dict[str, Any]]:
+    insights = core.ai_agent.insights or []
+    if insight_id:
+        match = next((i for i in insights if i["id"] == insight_id), None)
+        if match is not None:
+            return match
+    return next((i for i in insights if i.get("action")), None)
 
 
 def _answer_status(core: "ControlCoreState") -> tuple[str, dict[str, Any], list[str]]:
@@ -109,6 +63,9 @@ def _answer_status(core: "ControlCoreState") -> tuple[str, dict[str, Any], list[
     top = _top_insight(core)
     connected = sum(1 for e in core.evses.values() if e.connected_vehicle)
     verdict = f"Agent: {top['title']}." if top else "Agent has not assessed the feeder yet."
+    missing = getattr(core.ai_agent, "near_misses", []) or []
+    if missing:
+        verdict += f" Closest inactive rule: {missing[0]['rule_id']} ({missing[0]['detail']})."
     text = (
         f"Feeder is drawing {load:.1f} A of a {eff:.1f} A envelope with {headroom:.1f} A headroom "
         f"({connected}/{GRID_CONFIG.evse_count} EVs connected, tariff {core._tou_tariff()[0]}). {verdict}"
@@ -120,12 +77,13 @@ def _answer_status(core: "ControlCoreState") -> tuple[str, dict[str, Any], list[
         "connected_evses": connected,
         "agent_mode": core.ai_agent.mode,
         "agent_cap_a": core.agent_cap_a,
+        "near_misses": missing[:3],
     }
     return text, facts, ["/api/agent/status", "/api/health"]
 
 
-def _answer_explain(core: "ControlCoreState") -> tuple[str, dict[str, Any], list[str]]:
-    top = _top_insight(core)
+def _answer_explain(core: "ControlCoreState", insight_id: Optional[str] = None) -> tuple[str, dict[str, Any], list[str]]:
+    top = _find_insight(core, insight_id) if insight_id else _top_insight(core)
     if not top:
         return (
             "The agent has not produced a recommendation yet — run `/api/agent/run` or wait for the next 2 s cycle.",
@@ -287,8 +245,7 @@ def _answer_offline(core: "ControlCoreState") -> tuple[str, dict[str, Any], list
     return text, {"offline_evses": offline}, ["/api/summary", "/api/agent/status"]
 
 
-def _answer_action(core: "ControlCoreState", text_in: str) -> tuple[str, dict[str, Any], list[str]]:
-    cap = _amps(text_in)
+def _answer_action(core: "ControlCoreState", cap: Optional[float]) -> tuple[str, dict[str, Any], list[str]]:
     if cap is None:
         return (
             "Tell me the amperage, e.g. 'cap the feeder at 70 A'. I will simulate it inside the "
@@ -307,91 +264,182 @@ def _answer_action(core: "ControlCoreState", text_in: str) -> tuple[str, dict[st
     if not result["feasible"]:
         text += " That exceeds the envelope, so the guardrail would reject it."
     else:
-        text += " Say 'apply' on the insight card, or POST /api/agent/cap to enforce it."
+        text += " Say 'apply' to enforce it, or POST /api/agent/cap."
     return text, {"simulation": result}, ["/api/agent/whatif", "/api/agent/cap"]
 
 
+def _answer_apply(
+    core: "ControlCoreState",
+    insight_id: Optional[str],
+    allow_actions: bool,
+    operator: str,
+) -> tuple[str, dict[str, Any], list[str]]:
+    insight = _find_insight(core, insight_id)
+    if insight is None or not insight.get("action"):
+        return (
+            "There is no executable recommendation right now, so nothing can be applied. "
+            "Run a reasoning cycle first and I will queue the safest action it proposes.",
+            {"applied": False, "requires_confirmation": False},
+            ["/api/agent/run", "/api/agent/status"],
+        )
+    action = insight["action"]
+    facts: dict[str, Any] = {
+        "insight_id": insight["id"],
+        "action": action["label"],
+        "action_kind": action["kind"],
+        "confidence": insight["confidence"],
+        "applied": False,
+        "requires_confirmation": not allow_actions,
+    }
+    if not allow_actions:
+        return (
+            f"Ready to apply '{action['label']}' for insight {insight['id']} "
+            f"(confidence {round(insight['confidence'] * 100)}%). Chat cannot change the grid on its own: "
+            "send the question again with `allow_actions=true` or press Apply on the insight card.",
+            facts,
+            [f"/api/agent/apply:{insight['id']}", "/api/agent/ask"],
+        )
+    result = core.ai_agent.apply(core, insight["id"], operator=operator)
+    if not result.get("applied"):
+        facts["reason"] = result.get("reason")
+        return (
+            f"The guardrail rejected '{action['label']}': {result.get('reason')}. "
+            "Nothing changed on the feeder and the 6–32 A / 99 A bounds still hold.",
+            facts,
+            ["/api/agent/status"],
+        )
+    facts.update({"applied": True, "outcome": result.get("outcome"), "requires_confirmation": False})
+    headroom = (result.get("outcome") or {}).get("headroom_after_a")
+    text = f"Applied '{action['label']}' through the safety executor."
+    if headroom is not None:
+        text += f" Headroom is now {float(headroom):.1f} A."
+    if (result.get("outcome") or {}).get("success") is False:
+        text += " The measured outcome did not improve headroom, so the rule will lose confidence."
+    return text, facts, ["/api/agent/status", "/api/agent/memory"]
+
+
+def _answer_dismiss(
+    core: "ControlCoreState",
+    insight_id: Optional[str],
+    allow_actions: bool,
+    operator: str,
+) -> tuple[str, dict[str, Any], list[str]]:
+    insight = _find_insight(core, insight_id)
+    if insight is None:
+        return (
+            "There is no active recommendation to dismiss.",
+            {"dismissed": False},
+            ["/api/agent/status"],
+        )
+    facts: dict[str, Any] = {
+        "insight_id": insight["id"],
+        "dismissed": False,
+        "requires_confirmation": not allow_actions,
+    }
+    if not allow_actions:
+        return (
+            f"Dismissing {insight['id']} teaches me to trust that rule less. "
+            "Send the question again with `allow_actions=true` to record the dismissal.",
+            facts,
+            ["/api/agent/ask", "/api/agent/memory"],
+        )
+    core.ai_agent.dismiss(core, insight["id"], operator=operator)
+    facts["dismissed"] = True
+    facts["requires_confirmation"] = False
+    return (
+        f"Recorded the dismissal of {insight['id']}. Its confidence now shrinks with every ignored "
+        "recommendation, so a noisy rule fades out of the ranking.",
+        facts,
+        ["/api/agent/memory", "/api/agent/status"],
+    )
+
+
 def _answer_help() -> tuple[str, dict[str, Any], list[str]]:
-    text = "I can explain any recommendation, simulate a fleet cap, report cost/safety/forecast state, and inspect a single charger. Try one of the suggested questions."
-    return text, {"intents": ["status", "explain", "cost", "safety", "forecast", "evse", "bess", "offline", "action"]}, [
+    text = (
+        "I can explain any recommendation, simulate or apply a fleet cap, report cost/safety/forecast "
+        "state, inspect a single charger, and remember the last few turns so you can ask follow-ups. "
+        "Try one of the suggested questions."
+    )
+    return text, {"intents": ["status", "explain", "cost", "safety", "forecast", "evse", "bess", "offline", "action", "apply", "dismiss"]}, [
         "/api/agent/ask"
     ]
 
 
-def _llm_polish(question: str, answer: str) -> Optional[str]:
-    base_url = os.getenv("GRIDBALANCE_LLM_BASE_URL")
-    if not base_url:
-        return None
-    import json
-    import urllib.request
-
-    payload = {
-        "model": os.getenv("GRIDBALANCE_LLM_MODEL", "gpt-4o-mini"),
-        "messages": [
-            {"role": "system", "content": "Rewrite the operator answer in one clear sentence. Keep every number."},
-            {"role": "user", "content": json.dumps({"question": question, "answer": answer})},
-        ],
-        "temperature": 0.1,
-        "max_tokens": 120,
-    }
-    request = urllib.request.Request(
-        f"{base_url.rstrip('/')}/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {os.getenv('GRIDBALANCE_LLM_API_KEY', 'local')}",
-        },
-        method="POST",
+def _record_turn(
+    session: Session,
+    question: str,
+    intent: str,
+    entities: dict[str, Any],
+    facts: dict[str, Any],
+) -> None:
+    session.record(
+        Turn(
+            question=question,
+            intent=intent,
+            entities=entities,
+            insight_id=facts.get("insight_id"),
+            cap_a=(facts.get("simulation") or {}).get("scenario", {}).get("cap_a"),
+            evse_id=facts.get("evse_id"),
+        )
     )
-    try:  # pragma: no cover - network path
-        with urllib.request.urlopen(request, timeout=2.5) as response:
-            body = json.loads(response.read().decode("utf-8"))
-        return str(body["choices"][0]["message"]["content"]).strip()
-    except Exception:  # noqa: BLE001
-        return None
 
 
-def answer(core: "ControlCoreState", question: str) -> dict[str, Any]:
-    """Route a natural-language question to the right deterministic handler."""
-    text = _normalise(question)
-    if not text:
+def answer(
+    core: "ControlCoreState",
+    question: str,
+    session_id: str = "default",
+    allow_actions: bool = False,
+    operator: str = "copilot",
+) -> dict[str, Any]:
+    """Score the question, answer it deterministically, and remember the turn."""
+    session = SESSIONS.get(session_id)
+    context = session.context()
+    decision = classify(question, context)
+    intent = decision["intent"]
+    entities = dict(decision["entities"])
+
+    # Follow-ups inherit the subject of the previous turn.
+    evse_id = entities.get("evse_id") or context.get("last_evse_id")
+    cap = entities.get("amps")
+    if cap is None and intent == "action" and context.get("last_cap_a") is not None:
+        cap = context["last_cap_a"]
+    insight_id = context.get("last_insight_id")
+
+    if not normalise(question):
+        intent = "help"
         body, facts, sources = _answer_help()
-        intent, confidence = "help", 0.9
-    elif _evse_id(text) and not _match(text, _ACTION_PATTERNS):
-        intent, confidence = "evse", 0.92
-        body, facts, sources = _answer_evse(core, _evse_id(text) or "")
-    elif _match(text, _ACTION_PATTERNS) and _amps(text) is not None:
-        intent, confidence = "action", 0.9
-        body, facts, sources = _answer_action(core, text)
-    elif _match(text, _EXPLAIN_PATTERNS):
-        intent, confidence = "explain", 0.93
-        body, facts, sources = _answer_explain(core)
-    elif _match(text, _PLAN_PATTERNS):
-        intent, confidence = "plan", 0.89
+    elif intent == "apply":
+        body, facts, sources = _answer_apply(core, insight_id, allow_actions, operator)
+    elif intent == "dismiss":
+        body, facts, sources = _answer_dismiss(core, insight_id, allow_actions, operator)
+    elif intent == "evse":
+        body, facts, sources = _answer_evse(core, evse_id or "")
+    elif intent == "action":
+        body, facts, sources = _answer_action(core, cap)
+    elif intent == "explain":
+        body, facts, sources = _answer_explain(core, insight_id)
+    elif intent == "plan":
         body, facts, sources = _answer_plan(core)
-    elif _mentions_cost(text):
-        intent, confidence = "cost", 0.9
+    elif intent == "cost":
         body, facts, sources = _answer_cost(core)
-    elif _match(text, _FORECAST_PATTERNS):
-        intent, confidence = "forecast", 0.88
+    elif intent == "forecast":
         body, facts, sources = _answer_forecast(core)
-    elif _match(text, _OFFLINE_PATTERNS):
-        intent, confidence = "offline", 0.9
+    elif intent == "offline":
         body, facts, sources = _answer_offline(core)
-    elif _match(text, _BESS_PATTERNS):
-        intent, confidence = "bess", 0.88
+    elif intent == "bess":
         body, facts, sources = _answer_bess(core)
-    elif _match(text, _SAFETY_PATTERNS):
-        intent, confidence = "safety", 0.9
+    elif intent == "safety":
         body, facts, sources = _answer_safety(core)
-    elif _match(text, _HELP_PATTERNS):
-        intent, confidence = "help", 0.9
+    elif intent == "help":
         body, facts, sources = _answer_help()
     else:
-        intent, confidence = "status", 0.82
         body, facts, sources = _answer_status(core)
 
-    polished = _llm_polish(question, body)
+    if intent == "evse" and evse_id:
+        facts = {**facts, "evse_id": evse_id}
+    _record_turn(session, question, intent, entities, facts)
+
+    polished = polish_answer(question, body)
     return {
         "question": question,
         "intent": intent,
@@ -399,7 +447,11 @@ def answer(core: "ControlCoreState", question: str) -> dict[str, Any]:
         "polished": polished,
         "facts": facts,
         "sources": sources,
-        "confidence": confidence,
+        "confidence": decision["confidence"],
+        "scores": decision["scores"],
+        "entities": entities,
+        "session": session.summary(),
+        "requires_confirmation": bool(facts.get("requires_confirmation")),
         "suggestions": SUGGESTED_QUESTIONS,
         "llm": polished is not None,
     }

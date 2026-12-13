@@ -12,6 +12,13 @@
   const OFFLINE = ["offline", "online", "lwt", "disconnected", "heartbeat", "kopuk", "çevrimdışı", "cevrimdisi"];
   const EXPLAIN = ["why", "explain", "reason", "neden", "açıkla", "acikla", "gerekçe", "gerekce"];
   const HELP = ["help", "what can you", "yardım", "yardim", "komut"];
+  const APPLY = ["apply", "do it", "go ahead", "execute", "uygula", "onayla", "kabul et", "hemen yap"];
+  const DISMISS = ["dismiss", "ignore", "skip it", "yok say", "gerek yok", "vazgeç", "vazgec"];
+  const STATUS = ["headroom", "status", "durum", "how much", "current load", "yük", "yuk", "total"];
+
+  // Mirrors INTENT_PRIORS in backend/agent_intent.py: the prior only breaks ties.
+  const PRIORS = { apply: 0.6, dismiss: 0.55, evse: 0.5, action: 0.45, explain: 0.4, plan: 0.35, cost: 0.3, forecast: 0.25, offline: 0.22, bess: 0.2, safety: 0.18, help: 0.15, status: 0.1 };
+  const KEYWORDS = { apply: APPLY, dismiss: DISMISS, action: ACTION, evse: ["evse", "charger", "şarj cihaz"], explain: EXPLAIN, plan: PLAN, cost: COST, forecast: FORECAST, offline: OFFLINE, bess: BESS, safety: SAFETY, help: HELP, status: STATUS };
 
   const SUGGESTED = [
     "How much headroom do we have right now?",
@@ -203,46 +210,104 @@
     };
   }
 
-  function answer(state, question) {
-    const text = String(question || "").toLowerCase().trim();
-    let intent = "status";
+  function newSession() {
+    return { turns: 0, lastIntent: null, lastCap: null, lastEvse: null };
+  }
+
+  function scoreIntents(text, session) {
+    const amps = ampsOf(text);
+    const evse = evseOf(text);
+    const scores = {};
+    Object.entries(KEYWORDS).forEach(([intent, words]) => {
+      scores[intent] = words.reduce((sum, w) => sum + (hit(text, [w]) ? 0.6 + Math.min(1, w.length / 20) : 0), 0);
+    });
+    if (amps != null) {
+      scores.action += 1.6;
+      scores.apply += 0.2;
+    }
+    if (evse) {
+      scores.evse += 1.6;
+      scores.action += 0.3;
+    }
+    if (mentionsCost(text)) scores.cost += 0.4;
+
+    const followUp = text.split(/\s+/).filter(Boolean).length <= 5;
+    const previous = (session && session.lastIntent) || null;
+    if (followUp && previous) {
+      if (scores[previous] != null) scores[previous] += 1.0;
+      if (previous === "action" && amps != null) scores.action += 1.5;
+      if (previous === "evse" && !evse) scores.evse += 0.8;
+      if (previous === "apply" || previous === "dismiss") scores[previous] += 0.5;
+    }
+    return scores;
+  }
+
+  function classify(text, session) {
+    const scores = scoreIntents(text, session);
+    let best = "status";
+    Object.keys(scores).forEach((intent) => {
+      const better = scores[intent] > scores[best] || (scores[intent] === scores[best] && (PRIORS[intent] || 0) > (PRIORS[best] || 0));
+      if (better) best = intent;
+    });
+    if (scores[best] <= 0) best = "status";
+    const sorted = Object.values(scores).sort((a, b) => b - a);
+    const margin = sorted[1] ? (sorted[0] - sorted[1]) / Math.max(1, sorted[0]) : 1;
+    return { intent: best, confidence: Math.min(0.97, 0.78 + 0.18 * Math.max(0, margin)) };
+  }
+
+  function applyAnswer(state, session) {
+    const t = top(state);
+    if (!t || !t.action) {
+      return { answer: "There is no executable recommendation right now, so nothing can be applied.", facts: { applied: false } };
+    }
+    return {
+      answer:
+        `Ready to apply '${t.action.label}' for insight ${t.id} (confidence ${Math.round((t.confidence || 0) * 100)}%). ` +
+        "This static demo is read-only: use the insight card's Apply button to enforce it.",
+      facts: { insight_id: t.id, action: t.action.label, action_kind: t.action.kind, applied: false, requires_confirmation: true },
+    };
+  }
+
+  function dismissAnswer(state, session) {
+    const t = top(state);
+    if (!t) return { answer: "There is no active recommendation to dismiss.", facts: { dismissed: false } };
+    return {
+      answer:
+        `Dismissing ${t.id} teaches the agent to trust that rule less. ` +
+        "This static demo is read-only, so the dismissal is not recorded.",
+      facts: { insight_id: t.id, dismissed: false, requires_confirmation: true },
+    };
+  }
+
+  function answer(state, question, session) {
+    const text = String(question || "").toLowerCase().trim().replace(/\s+/g, " ");
+    const memory = session || newSession();
+    const decision = text ? classify(text, memory) : { intent: "help", confidence: 0.9 };
+    let intent = decision.intent;
     let body;
     if (!text) {
-      intent = "help";
       body = { answer: "I can explain any recommendation, simulate a fleet cap, report cost/safety/forecast state, and inspect a single charger.", facts: {} };
-    } else if (evseOf(text) && !hit(text, ACTION)) {
-      intent = "evse";
-      body = evseAnswer(state, evseOf(text));
-    } else if (hit(text, ACTION) && ampsOf(text) != null) {
-      intent = "action";
-      body = actionAnswer(state, text);
-    } else if (hit(text, EXPLAIN)) {
-      intent = "explain";
-      body = explainAnswer(state);
-    } else if (hit(text, PLAN)) {
-      intent = "plan";
-      body = planAnswer(state);
-    } else if (mentionsCost(text)) {
-      intent = "cost";
-      body = costAnswer(state);
-    } else if (hit(text, FORECAST)) {
-      intent = "forecast";
-      body = forecastAnswer(state);
-    } else if (hit(text, OFFLINE)) {
-      intent = "offline";
-      body = offlineAnswer(state);
-    } else if (hit(text, BESS)) {
-      intent = "bess";
-      body = bessAnswer(state);
-    } else if (hit(text, SAFETY)) {
-      intent = "safety";
-      body = safetyAnswer(state);
-    } else if (hit(text, HELP)) {
-      intent = "help";
-      body = { answer: "Ask me about headroom, cost, safety limits, forecast, a specific EVSE, the BESS, or simulate a fleet cap.", facts: {} };
     } else {
-      body = statusAnswer(state);
+      if (intent === "apply") body = applyAnswer(state, memory);
+      else if (intent === "dismiss") body = dismissAnswer(state, memory);
+      else if (intent === "evse") body = evseAnswer(state, evseOf(text) || memory.lastEvse || "evse-1");
+      else if (intent === "action") body = actionAnswer(state, text);
+      else if (intent === "explain") body = explainAnswer(state);
+      else if (intent === "plan") body = planAnswer(state);
+      else if (intent === "cost") body = costAnswer(state);
+      else if (intent === "forecast") body = forecastAnswer(state);
+      else if (intent === "offline") body = offlineAnswer(state);
+      else if (intent === "bess") body = bessAnswer(state);
+      else if (intent === "safety") body = safetyAnswer(state);
+      else if (intent === "help") body = { answer: "Ask me about headroom, cost, safety limits, forecast, a specific EVSE, the BESS, or simulate a fleet cap.", facts: {} };
+      else body = statusAnswer(state);
     }
+    memory.turns += 1;
+    memory.lastIntent = intent;
+    const amps = ampsOf(text);
+    if (amps != null) memory.lastCap = amps;
+    const evse = evseOf(text);
+    if (evse) memory.lastEvse = evse;
     return {
       question,
       intent,
@@ -250,11 +315,13 @@
       polished: null,
       facts: body.facts || {},
       sources: ["/api/agent/status"],
-      confidence: 0.9,
+      confidence: decision.confidence,
+      requires_confirmation: Boolean((body.facts || {}).requires_confirmation),
+      session: { turns: memory.turns, last_intent: memory.lastIntent, last_cap_a: memory.lastCap, last_evse_id: memory.lastEvse },
       suggestions: SUGGESTED,
       llm: false,
     };
   }
 
-  window.GridBalanceAgentCopilot = { answer, SUGGESTED_QUESTIONS: SUGGESTED };
+  window.GridBalanceAgentCopilot = { answer, newSession, SUGGESTED_QUESTIONS: SUGGESTED };
 })();

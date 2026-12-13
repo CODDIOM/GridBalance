@@ -7,6 +7,7 @@ Every rule returns the evidence it used plus a confidence score, and never mutat
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Optional
 
 from shared.models import utc_now_iso
@@ -30,6 +31,35 @@ AUTO_SAFE_ACTIONS = frozenset(
 )
 
 SEVERITY_RANK = {"critical": 0, "warning": 1, "info": 2, "ok": 3}
+
+
+@dataclass(frozen=True)
+class AgentThresholds:
+    """Tunable rule thresholds.
+
+    Defaults reproduce the original hard-coded values one-for-one, so the static browser demo and
+    the existing behaviour are unchanged. Tests and demos can inject a variant instead of editing
+    the rule bodies.
+    """
+
+    voltage_sag_v: float = 380.0
+    voltage_critical_v: float = 372.0
+    voltage_swell_v: float = 415.0
+    thermal_knee_c: float = 65.0
+    thermal_critical_c: float = 80.0
+    headroom_warn_a: float = 12.0
+    headroom_crit_a: float = 6.0
+    imbalance_a: float = 20.0
+    bess_peak_load_a: float = 50.0
+    bess_min_soc_pct: float = 25.0
+    bess_idle_a: float = 10.0
+    release_headroom_a: float = 25.0
+    offpeak_headroom_a: float = 20.0
+    savings_pct: float = 10.0
+    near_miss_margin: float = 0.15
+
+
+THRESHOLDS = AgentThresholds()
 
 
 def clamp(value: float, low: float, high: float) -> float:
@@ -78,8 +108,11 @@ def finalise_insight(insight: dict[str, Any]) -> dict[str, Any]:
     return insight
 
 
-def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
+def build_insights(
+    ctx: dict[str, Any], thresholds: Optional[AgentThresholds] = None
+) -> list[dict[str, Any]]:
     """Rank every applicable rule by severity and confidence."""
+    th = thresholds or THRESHOLDS
     insights: list[dict[str, Any]] = []
     eff_limit = float(ctx["eff_limit_a"])
     headroom = float(ctx["headroom_a"])
@@ -90,15 +123,15 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
     base_load = float(ctx["base_load_a"])
 
     # R1 / R2 — Voltage envelope protection.
-    if voltage < 380.0:
+    if voltage < th.voltage_sag_v:
         target_cap = round(min(eff_limit, FEEDER_HARD_CAP_A), 1)
         insights.append(
             make_insight(
                 "R1-voltage-sag",
-                "critical" if voltage < 372.0 else "warning",
+                "critical" if voltage < th.voltage_critical_v else "warning",
                 f"Grid voltage sag at {voltage:.1f} V",
                 (
-                    f"Measured {voltage:.1f} V is below the 380 V statutory floor. Holding the feeder at "
+                    f"Measured {voltage:.1f} V is below the {th.voltage_sag_v:.0f} V statutory floor. Holding the feeder at "
                     f"{target_cap:.1f} A protects EVSE rectifiers from over-current damage until voltage recovers."
                 ),
                 confidence=0.96,
@@ -111,7 +144,7 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
                 impact_a=max(0.0, FEEDER_HARD_CAP_A - target_cap),
             )
         )
-    elif voltage > 415.0:
+    elif voltage > th.voltage_swell_v:
         target_cap = round(min(eff_limit, float(ctx["net_base_a"]) + 30.0), 1)
         insights.append(
             make_insight(
@@ -119,7 +152,7 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
                 "warning",
                 f"Grid voltage swell at {voltage:.1f} V",
                 (
-                    f"Voltage above 415 V raises apparent power on every EVSE. Capping the feeder at "
+                    f"Voltage above {th.voltage_swell_v:.0f} V raises apparent power on every EVSE. Capping the feeder at "
                     f"{target_cap:.1f} A keeps the transformer inside its insulation envelope."
                 ),
                 confidence=0.82,
@@ -133,14 +166,14 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
         )
 
     # R3 — Transformer thermal guard automation.
-    if float(ctx["temp_c"]) > 65.0 and not ctx["auto_thermal"]:
+    if float(ctx["temp_c"]) > th.thermal_knee_c and not ctx["auto_thermal"]:
         insights.append(
             make_insight(
                 "R3-thermal-guard",
-                "critical" if float(ctx["temp_c"]) > 80.0 else "warning",
+                "critical" if float(ctx["temp_c"]) > th.thermal_critical_c else "warning",
                 f"Transformer at {float(ctx['temp_c']):.1f} °C — derating not automated",
                 (
-                    "Top-oil temperature crossed the 65 °C derating knee but the thermal drift model is off. "
+                    f"Top-oil temperature crossed the {th.thermal_knee_c:.0f} °C derating knee but the thermal drift model is off. "
                     "Enabling it lets the feeder limit follow the IEC 60076 load curve automatically instead "
                     "of relying on an operator."
                 ),
@@ -150,17 +183,17 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
                     "label": "Enable Auto Thermal Guard",
                     "params": {"enabled": True},
                 },
-                evidence={"transformer_temp_c": float(ctx["temp_c"]), "knee_c": 65.0},
+                evidence={"transformer_temp_c": float(ctx["temp_c"]), "knee_c": th.thermal_knee_c},
             )
         )
 
     # R4 — Five-minute congestion look-ahead.
-    if headroom < 12.0 or risk == "high":
+    if headroom < th.headroom_warn_a or risk == "high":
         target_cap = round(clamp(predicted_5m + max(8.0, 0.25 * headroom), IEC_MIN_A, FEEDER_HARD_CAP_A), 1)
         insights.append(
             make_insight(
                 "R4-congestion",
-                "critical" if headroom < 6.0 else "warning",
+                "critical" if headroom < th.headroom_crit_a else "warning",
                 f"Feeder congestion predicted in 5 min ({predicted_5m:.1f} A base)",
                 (
                     f"Live headroom is {headroom:.1f} A and the moving-average forecaster projects "
@@ -181,12 +214,12 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
         )
 
     # R5 — Three-phase imbalance.
-    if float(ctx["imbalance_a"]) > 20.0:
+    if float(ctx["imbalance_a"]) > th.imbalance_a:
         insights.append(
             make_insight(
                 "R5-phase-imbalance",
                 "warning",
-                f"3-phase imbalance {float(ctx['imbalance_a']):.1f} A (> 20 A)",
+                f"3-phase imbalance {float(ctx['imbalance_a']):.1f} A (> {th.imbalance_a:.0f} A)",
                 (
                     "Single-phase vehicles are stacked on the same phase. Round-robin re-assignment across "
                     "L1/L2/L3 cuts neutral current without touching the total energy budget."
@@ -200,9 +233,9 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
     # R6 — Tariff-aware BESS peak shaving.
     if (
         ctx["tariff_tier"] == "peak"
-        and base_load > 50.0
-        and float(ctx["bess_soc_pct"]) > 25.0
-        and float(ctx["bess_a"]) < 10.0
+        and base_load > th.bess_peak_load_a
+        and float(ctx["bess_soc_pct"]) > th.bess_min_soc_pct
+        and float(ctx["bess_a"]) < th.bess_idle_a
         and not ctx["auto_bess"]
     ):
         insights.append(
@@ -248,7 +281,12 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
         )
 
     # R8 — Release a temporary agent cap once risk clears.
-    if ctx["fleet_cap_a"] is not None and headroom > 25.0 and risk == "low" and float(ctx["temp_c"]) <= 65.0:
+    if (
+        ctx["fleet_cap_a"] is not None
+        and headroom > th.release_headroom_a
+        and risk == "low"
+        and float(ctx["temp_c"]) <= th.thermal_knee_c
+    ):
         insights.append(
             make_insight(
                 "R8-release-cap",
@@ -267,7 +305,7 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
     # R9 — Off-peak cost-optimal dispatch.
     if (
         ctx["tariff_tier"] == "off_peak"
-        and headroom > 20.0
+        and headroom > th.offpeak_headroom_a
         and int(ctx["active_count"]) > 0
         and ctx["allocation_mode"] != "soc_priority"
     ):
@@ -337,7 +375,7 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
         )
 
     # R12 — The forecast says charging can simply wait for a cheaper window.
-    elif float(plan.get("savings_pct") or 0.0) >= 10.0 and ctx["tariff_tier"] != "off_peak":
+    elif float(plan.get("savings_pct") or 0.0) >= th.savings_pct and ctx["tariff_tier"] != "off_peak":
         peak_hour = plan.get("peak_slot_hour")
         when = f"{int(peak_hour):02d}:{int(round((float(peak_hour) % 1) * 60)):02d}" if peak_hour is not None else "later"
         insights.append(
@@ -381,3 +419,67 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
 
     insights.sort(key=lambda i: (SEVERITY_RANK.get(i["severity"], 9), -i["confidence"]))
     return insights
+
+
+def collect_near_misses(
+    ctx: dict[str, Any],
+    insights: list[dict[str, Any]],
+    thresholds: Optional[AgentThresholds] = None,
+) -> list[dict[str, Any]]:
+    """List rules that stayed silent but came close to firing.
+
+    Operators trust an agent more when it explains the decision it *did not* take, so each near
+    miss reports the metric, the threshold, and how far away it was.
+    """
+    th = thresholds or THRESHOLDS
+    fired = {i["id"] for i in insights}
+    margin = th.near_miss_margin
+    headroom = float(ctx["headroom_a"])
+    voltage = float(ctx["voltage_v"])
+    temp = float(ctx["temp_c"])
+    imbalance = float(ctx["imbalance_a"])
+    base_load = float(ctx["base_load_a"])
+    checks: list[dict[str, Any]] = []
+
+    if "R1-voltage-sag" not in fired and th.voltage_sag_v <= voltage < th.voltage_sag_v * (1.0 + margin):
+        checks.append(_near_miss("R1-voltage-sag", "voltage_v", voltage, th.voltage_sag_v, "headroom"))
+
+    if "R2-voltage-swell" not in fired and voltage > th.voltage_swell_v * (1.0 - margin):
+        checks.append(_near_miss("R2-voltage-swell", "voltage_v", voltage, th.voltage_swell_v, "above"))
+
+    if "R3-thermal-guard" not in fired and not ctx["auto_thermal"] and th.thermal_knee_c * (1.0 - margin) < temp <= th.thermal_knee_c:
+        checks.append(_near_miss("R3-thermal-guard", "transformer_temp_c", temp, th.thermal_knee_c, "headroom"))
+
+    if "R4-congestion" not in fired and headroom < th.headroom_warn_a * (1.0 + margin):
+        checks.append(_near_miss("R4-congestion", "headroom_a", headroom, th.headroom_warn_a, "headroom"))
+
+    if "R5-phase-imbalance" not in fired and imbalance > th.imbalance_a * (1.0 - margin):
+        checks.append(_near_miss("R5-phase-imbalance", "imbalance_a", imbalance, th.imbalance_a, "above"))
+
+    if (
+        "R6-bess-peak-shave" not in fired
+        and ctx["tariff_tier"] == "peak"
+        and not ctx["auto_bess"]
+        and base_load > th.bess_peak_load_a * (1.0 - margin)
+    ):
+        checks.append(_near_miss("R6-bess-peak-shave", "base_load_a", base_load, th.bess_peak_load_a, "above"))
+
+    return checks
+
+
+def _near_miss(rule_id: str, metric: str, value: float, threshold: float, direction: str) -> dict[str, Any]:
+    # "headroom" rules fire when the metric drops below the threshold; "above" rules fire when it
+    # climbs over it. The gap is always the positive distance that is still left to cover.
+    if direction == "headroom":
+        gap = max(0.0, value - threshold)
+    else:
+        gap = max(0.0, threshold - value)
+    text = f"{metric}={value:.1f} vs threshold {threshold:.1f}"
+    return {
+        "rule_id": rule_id,
+        "metric": metric,
+        "value": round(value, 2),
+        "threshold": round(threshold, 2),
+        "gap": round(gap, 2),
+        "detail": text,
+    }

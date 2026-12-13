@@ -38,6 +38,13 @@ class WhatIfRequest(BaseModel):
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=400)
+    session_id: str = Field(default="default", max_length=64)
+    # Chat may not mutate the grid unless the caller opts in explicitly.
+    allow_actions: bool = False
+
+
+class DismissRequest(BaseModel):
+    insight_id: Optional[str] = None
 
 
 @router.get("/api/agent/status")
@@ -111,7 +118,26 @@ def agent_whatif(request: Request, req: WhatIfRequest) -> dict:
 def agent_ask(request: Request, req: AskRequest) -> dict:
     """Deterministic natural-language copilot over live telemetry and agent insights."""
     core = request.app.state.core
-    return copilot_answer(core, req.question)
+    return copilot_answer(
+        core,
+        req.question,
+        session_id=req.session_id,
+        allow_actions=req.allow_actions,
+        operator=get_operator(request),
+    )
+
+
+@router.post("/api/agent/dismiss")
+def agent_dismiss(request: Request, req: DismissRequest) -> dict:
+    """Record an operator dismissal so an ignored recommendation loses confidence."""
+    core = request.app.state.core
+    operator = get_operator(request)
+    insight_id = req.insight_id or (core.ai_agent.insights[0]["id"] if core.ai_agent.insights else "")
+    result = core.ai_agent.dismiss(core, insight_id, operator=operator)
+    if not result.get("dismissed"):
+        raise HTTPException(status_code=400, detail=result.get("reason", "Unknown insight id."))
+    result["operator"] = operator
+    return result
 
 
 @router.get("/api/agent/memory")
