@@ -22,29 +22,59 @@ from typing import Any, Optional
 
 NUMBER_TOKEN = re.compile(r"\d+(?:\.\d+)?")
 DEFAULT_TTL_S = 30.0
-REQUEST_TIMEOUT_S = 2.5
+DEFAULT_REQUEST_TIMEOUT_S = 2.5
 RESUBMIT_COOLDOWN_S = 1.0
 
 
-def collect_numbers(value: Any, out: set[float]) -> None:
-    """Walk a nested payload and record every numeric value rounded to one decimal."""
+def request_timeout_s() -> float:
+    """Per-call timeout, tunable for slow public or self-hosted endpoints."""
+    raw = os.getenv("GRIDBALANCE_LLM_TIMEOUT_S", "").strip()
+    try:
+        value = float(raw)
+    except ValueError:
+        return DEFAULT_REQUEST_TIMEOUT_S
+    return value if value > 0 else DEFAULT_REQUEST_TIMEOUT_S
+
+
+def collect_numbers(value: Any, out: set[float], include_strings: bool = False) -> None:
+    """Walk a nested payload and record every numeric value rounded to one decimal.
+
+    Numbers that sit inside strings are read only for plain-text comparisons; scanning the
+    identifiers of a telemetry payload would let an invented figure slip through.
+    """
     if isinstance(value, bool):
         return
     if isinstance(value, (int, float)):
         out.add(round(float(value), 1))
     elif isinstance(value, dict):
         for item in value.values():
-            collect_numbers(item, out)
+            collect_numbers(item, out, include_strings)
     elif isinstance(value, (list, tuple)):
         for item in value:
-            collect_numbers(item, out)
+            collect_numbers(item, out, include_strings)
+    elif isinstance(value, str) and include_strings:
+        for token in NUMBER_TOKEN.findall(value):
+            out.add(round(float(token), 1))
 
 
-def numbers_supported(sentence: str, payload: Any) -> bool:
+def numbers_supported(sentence: str, payload: Any, include_strings: bool = False) -> bool:
     """True when every number in ``sentence`` already exists in ``payload``."""
     known: set[float] = set()
-    collect_numbers(payload, known)
+    collect_numbers(payload, known, include_strings)
     return all(round(float(token), 1) in known for token in NUMBER_TOKEN.findall(sentence))
+
+
+def allowed_numbers(payload: Any) -> list[float]:
+    """Every number the model is allowed to quote, so it does not invent one."""
+    known: set[float] = set()
+    collect_numbers(payload, known)
+    return sorted(known)
+
+
+def _prompt_content(payload: dict[str, Any]) -> str:
+    """Payload plus the closed list of numbers the sentence may contain."""
+    allowed = ", ".join(f"{value:g}" for value in allowed_numbers(payload))
+    return f"{json.dumps(payload)}\n\nOnly these numbers may appear: {allowed or 'none'}."
 
 
 def _chat(system_prompt: str, user_content: str, max_tokens: int, temperature: float) -> Optional[str]:
@@ -61,19 +91,22 @@ def _chat(system_prompt: str, user_content: str, max_tokens: int, temperature: f
         "temperature": temperature,
         "max_tokens": max_tokens,
     }
+    headers = {"Content-Type": "application/json"}
+    api_key = os.getenv("GRIDBALANCE_LLM_API_KEY", "").strip()
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
     request = urllib.request.Request(
         f"{base_url.rstrip('/')}/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {os.getenv('GRIDBALANCE_LLM_API_KEY', 'local')}",
-        },
+        headers=headers,
         method="POST",
     )
     try:  # pragma: no cover - network path, exercised with a fake transport in tests
-        with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_S) as response:
+        with urllib.request.urlopen(request, timeout=request_timeout_s()) as response:
             body = json.loads(response.read().decode("utf-8"))
-        return str(body["choices"][0]["message"]["content"]).strip()
+        answer = body["choices"][0]["message"].get("content")
+        # Reasoning-only models leave ``content`` empty when the token budget runs out.
+        return str(answer).strip() if answer else None
     except Exception:  # noqa: BLE001 - narration must never break the control loop
         return None
 
@@ -86,7 +119,7 @@ def polish_answer(question: str, answer: str) -> Optional[str]:
         max_tokens=120,
         temperature=0.1,
     )
-    if polished and numbers_supported(polished, answer):
+    if polished and numbers_supported(polished, answer, include_strings=True):
         return polished
     return None
 
@@ -145,7 +178,7 @@ class NarrationWorker:
     def _run(self, payload: dict[str, Any]) -> Optional[str]:
         return _chat(
             self.system_prompt,
-            json.dumps(payload),
+            _prompt_content(payload),
             max_tokens=80,
             temperature=0.2,
         )

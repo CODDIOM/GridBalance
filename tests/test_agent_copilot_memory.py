@@ -232,6 +232,16 @@ def test_llm_narration_rejects_invented_numbers(monkeypatch) -> None:
     assert "777.7" not in core.ai_agent.narrative
 
 
+def test_number_guard_reads_plain_text_but_ignores_identifiers() -> None:
+    from backend.agent_narration import numbers_supported
+
+    answer = "Feeder is drawing 74.0 A of a 95.0 A envelope with 18.5 A headroom (tariff peak)."
+    assert numbers_supported(answer, answer, include_strings=True), "a rewrite may quote the answer's numbers"
+    assert not numbers_supported("Feeder at 4.9 TL/kWh.", answer, include_strings=True)
+    # Identifiers such as "evse-1" must not whitelist an invented figure for the narration guard.
+    assert not numbers_supported("BESS at 80% SoC.", {"insights": [{"id": "R80-x"}]})
+
+
 def test_dismiss_endpoint_and_copilot_ask_gate_over_rest() -> None:
     from fastapi.testclient import TestClient
 

@@ -9,6 +9,8 @@ real call and checks that:
 * a fabricated sentence is rejected by the same guard,
 * the copilot rewriter keeps the deterministic numbers.
 
+Anonymous endpoints usually allow one reply every 45 s per IP address, so the script retries.
+
 Usage::
 
     set -a; source .env; set +a
@@ -34,6 +36,8 @@ from backend.control_core import ControlCoreState  # noqa: E402
 from shared.models import EVSEStatus  # noqa: E402
 
 WAIT_TICKS = 100
+ATTEMPTS = 4
+RATE_LIMIT_WAIT_S = 46.0
 
 
 def _payload(agent: object) -> dict[str, object]:
@@ -66,6 +70,54 @@ def _live_core() -> ControlCoreState:
     return core
 
 
+def _collect(worker: NarrationWorker, payload: dict[str, object]) -> str | None:
+    """Drive the worker until it settles, then return the accepted sentence."""
+    text = None
+    settled = False
+    for _ in range(WAIT_TICKS):
+        text = worker.sentence(payload)
+        settled = settled or worker.status != "running"
+        if settled:
+            break
+        time.sleep(0.1)
+    return text
+
+
+def _wait_window(attempt: int) -> None:
+    if attempt > 1:
+        print(f"          the endpoint is rate limited — waiting {RATE_LIMIT_WAIT_S:.0f} s")
+        time.sleep(RATE_LIMIT_WAIT_S)
+
+
+def _verify_narration(worker: NarrationWorker, payload: dict[str, object]) -> str | None:
+    for attempt in range(1, ATTEMPTS + 1):
+        _wait_window(attempt)
+        started = time.monotonic()
+        text = _collect(worker, payload)
+        elapsed_ms = round((time.monotonic() - started) * 1000.0, 1)
+        print(
+            f"status   : {worker.status} on attempt {attempt} "
+            f"(caller returned in {elapsed_ms} ms, worker latency {worker.latency_ms} ms)"
+        )
+        if text or worker.status in ("rejected", "disabled"):
+            return text
+    return None
+
+
+def _verify_polish() -> None:
+    answer = "Feeder is drawing 74.0 A of a 95.0 A envelope with 18.5 A headroom (tariff peak)."
+    question = "How much headroom do we have right now?"
+    for attempt in range(1, ATTEMPTS + 1):
+        _wait_window(attempt)
+        polished = polish_answer(question, answer)
+        if polished:
+            print(f"polished : {polished}")
+            kept = numbers_supported(polished, answer, include_strings=True)
+            print(f"polish # : {'kept the numbers' if kept else 'MISMATCH'}")
+            return
+    print("polished : unavailable (copilot keeps the deterministic answer)")
+
+
 def main() -> int:
     base_url = os.getenv("GRIDBALANCE_LLM_BASE_URL", "").strip()
     if not base_url:
@@ -77,17 +129,12 @@ def main() -> int:
     core = _live_core()
     payload = _payload(core.ai_agent)
     worker = NarrationWorker(NARRATION_PROMPT)
-    started = time.monotonic()
-    text = None
-    for _ in range(WAIT_TICKS):
-        text = worker.sentence(payload)
-        if worker.status != "running":
-            break
-        time.sleep(0.1)
-    elapsed_ms = round((time.monotonic() - started) * 1000.0, 1)
-    print(f"status   : {worker.status} (caller returned in {elapsed_ms} ms, worker latency {worker.latency_ms} ms)")
+    text = _verify_narration(worker, payload)
 
     if not text:
+        if worker.status == "rejected":
+            print("The endpoint answered, but the number guard rejected the sentence.")
+            return 1
         print("No sentence was collected — check the key, model id and network path.")
         return 2
     print(f"narration: {text}")
@@ -97,13 +144,7 @@ def main() -> int:
     poisoned = "Feeder is drawing 1234.5 A at 999 V."
     print(f"guard    : {'rejects fabricated numbers' if not numbers_supported(poisoned, payload) else 'FAILED'}")
 
-    answer = "Feeder is drawing 74.0 A of a 95.0 A envelope with 18.5 A headroom (tariff peak)."
-    polished = polish_answer("How much headroom do we have right now?", answer)
-    if polished:
-        print(f"polished : {polished}")
-        print(f"polish # : {'kept the numbers' if numbers_supported(polished, answer) else 'MISMATCH'}")
-    else:
-        print("polished : unavailable (copilot keeps the deterministic answer)")
+    _verify_polish()
 
     core.db.close()
     return 0 if guard_ok and worker.status == "ok" else 1

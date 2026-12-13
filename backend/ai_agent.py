@@ -41,7 +41,9 @@ AGENT_MODES = ("off", "shadow", "auto")
 DEFAULT_ASSESS_EVERY_N_CYCLES = 5
 NARRATION_PROMPT = (
     "You are the GridBalance EV charging operations agent. "
-    "Summarise the situation in one sentence (max 30 words) for an operator."
+    "Summarise the situation in one sentence (max 30 words) for an operator. "
+    "Use only numbers from the allowed list you are given, copied exactly as written; "
+    "never invent, convert, or round a number, and leave a number out if you are unsure."
 )
 
 

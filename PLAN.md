@@ -872,3 +872,11 @@
 - [x] `infra/monitoring/alerts.yml` gained `GridBalanceAgentRuleDegraded` (worst rule quality `< -0.25` after 3 outcomes) and `GridBalanceAgentNearMissCluster` (`>= 2` rules near a threshold); both reference only always-exported series, so the existing "every alert metric is exported" test still holds.
 - [x] `infra/monitoring/grafana-dashboard.json` gained panel 13 (rule-quality bar gauge, red below -0.25) and panel 14 (near-miss stat), 14 panels total with unique ids.
 - [x] New tests cover the exported series and the monitoring assets; full run `224 passed, 2 skipped`, ruff clean.
+
+## Phase 357 — Live LLM Narration Verified & Number Guard Hardened ✅
+- [x] Ran `scripts/verify_llm_narration.py` against a real, keyless OpenAI-compatible endpoint and got exit `0`: `status: ok`, `numbers: all supported by telemetry`, `guard: rejects fabricated numbers`, `polish #: kept the numbers`.
+- [x] The agent now tells the model which numbers it may use (`_prompt_content` / `allowed_numbers` in `backend/agent_narration.py`) and `NARRATION_PROMPT` forbids inventing, converting or rounding a number, so a correct sentence is no longer dropped for a missing hint.
+- [x] Fixed a real defect in the guard: `numbers_supported()` ignored numbers inside plain text, so `polish_answer()` always returned `None`. Text payloads are now scanned with `include_strings=True`, while identifiers in a telemetry payload stay excluded, so `BESS at 80% SoC` is still rejected.
+- [x] `_chat()` treats an empty `content` as a failure (reasoning-only models spend the token budget before writing), and sends `Authorization` only when `GRIDBALANCE_LLM_API_KEY` is set, so anonymous endpoints work.
+- [x] The request timeout is tunable (`GRIDBALANCE_LLM_TIMEOUT_S`, default `2.5`) for slow public endpoints; the verification script waits out the usual one-reply-per-45 s anonymous limit instead of failing.
+- [x] New test covers the text/identifier split of the number guard. Full run: `225 passed, 2 skipped`; `ruff` and `mypy` clean.
