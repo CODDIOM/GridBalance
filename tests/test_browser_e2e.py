@@ -192,8 +192,10 @@ def test_browser_ui_desktop_and_mobile_smoke():
             # the Autopilot switch stays reachable, and nothing overflows sideways.
             page.locator("button[data-i18n='nav_chargers']").click()
             page.wait_for_selector("#ai-agent-card", timeout=5000)
+            # Keyboard path: type in the composer and press Enter, with no mouse click.
+            assert page.locator("#ai-agent-card .agent-chat").get_attribute("tabindex") == "0"
             page.locator("#agent-copilot-input").fill("Why is this recommended?")
-            page.locator("#agent-copilot-form button[type='submit']").click()
+            page.locator("#agent-copilot-input").press("Enter")
             page.wait_for_selector("#agent-copilot-answer .agent-bubble-user", timeout=8000)
             assert "Why is this recommended?" in page.locator("#agent-copilot-answer .agent-bubble-user").last.inner_text()
             assert page.locator("#agent-copilot-answer .agent-answer-text").count() >= 1

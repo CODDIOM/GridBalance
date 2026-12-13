@@ -973,3 +973,10 @@
 - [x] New i18n strings `agent_chat_clear` / `agent_chat_cleared` (EN + TR); `index.html` stays at 499 lines.
 - [x] Verified in headless Chromium: one turn produced, page reloaded, the turn came back with the same answer text, and **Clear chat** left zero turns and a null localStorage key.
 - [x] Full run `231 passed, 2 skipped`; browser E2E `1 passed`; ruff clean.
+
+## Phase 372 — Keyboard and Screen-Reader Pass on the Chat ✅
+- [x] Measured the panel in headless Chromium with `?demo=1`: the composer and the Autopilot button are both reachable with **Tab**, pressing **Enter** in the composer sends the question, the input carries `aria-label="Ask the agent"`, and the card exposes four live regions.
+- [x] Contrast ratios on the light theme: hint `7.58:1`, answer text `4.76:1`, metadata badge `15.42:1` — all pass WCAG AA for body text, so no colour change was needed.
+- [x] The conversation container is now focusable and named (`tabindex="0" role="region" aria-label="Agent conversation"`) so a keyboard user can scroll old turns, and the transcript is a `role="log"`.
+- [x] The browser E2E sends its mobile question with **Enter** instead of a mouse click and asserts the focusable container, so the keyboard path cannot regress silently.
+- [x] Full run `231 passed, 2 skipped`; browser E2E `1 passed`; `index.html` stays at 499 lines.

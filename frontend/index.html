@@ -213,8 +213,8 @@
         </div>
         <p class="agent-autopilot-hint" data-i18n="agent_autopilot_hint">Autopilot lets the agent apply its own safe actions; the 6–32 A and ≤ 99 A limits always hold.</p>
         <p id="agent-narrative" class="agent-narrative agent-sr-only" aria-live="polite">--</p>
-        <div class="agent-chat"><ul id="agent-insight-list" class="agent-chat-stream" aria-live="polite"></ul>
-          <div id="agent-copilot-answer" class="agent-chat-turns" aria-live="polite"><span class="agent-lab-hint" data-i18n="agent_ask_hint">Try: “Why is this recommended?” or “Cap the feeder at 70 A”.</span></div>
+        <div class="agent-chat" tabindex="0" role="region" aria-label="Agent conversation"><ul id="agent-insight-list" class="agent-chat-stream" aria-live="polite"></ul>
+          <div id="agent-copilot-answer" class="agent-chat-turns" aria-live="polite" role="log"><span class="agent-lab-hint" data-i18n="agent_ask_hint">Try: “Why is this recommended?” or “Cap the feeder at 70 A”.</span></div>
         </div>
         <form id="agent-copilot-form" class="agent-chat-form" onsubmit="askAgentCopilot(event)"><input id="agent-copilot-input" type="text" autocomplete="off" maxlength="400" placeholder="Ask the agent…" aria-label="Ask the agent" /><button type="submit" class="badge action-btn" data-i18n="agent_ask_btn">Ask</button></form>
         <div id="agent-copilot-suggestions" class="agent-chip-row"></div>
