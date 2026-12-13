@@ -1,5 +1,6 @@
 const I18N = {
   en: {
+    lang_code: "en",
     nav_overview: "Overview",
     nav_chargers: "Chargers & Control",
     nav_audit: "Audit & Sessions",
@@ -194,6 +195,7 @@ const I18N = {
     agent_outcome_success: "success rate",
   },
   tr: {
+    lang_code: "tr",
     nav_overview: "Genel Özet",
     nav_chargers: "Şarj & Kontrol",
     nav_audit: "Denetim & Oturumlar",
@@ -404,6 +406,8 @@ function applyLang(lang) {
     const key = el.getAttribute("data-i18n");
     if (dict[key]) el.textContent = dict[key];
   });
+  const askInput = document.getElementById("agent-copilot-input");
+  if (askInput && dict.agent_ask_placeholder) askInput.placeholder = dict.agent_ask_placeholder;
   const btn = document.getElementById("btn-lang");
   if (btn) btn.textContent = lang === "tr" ? "EN" : "TR";
 }
@@ -412,13 +416,12 @@ function toggleLang() {
   const next = currentLang() === "en" ? "tr" : "en";
   localStorage.setItem("gridbalance-lang", next);
   applyLang(next);
+  window._agentSig = null;
+  if (typeof window.renderAgentSuggestions === "function") window.renderAgentSuggestions();
   if (typeof evseBarChart !== "undefined" && evseBarChart) {
     evseBarChart.data.datasets[0].label = t("bar_actual");
     evseBarChart.data.datasets[1].label = t("bar_cap");
     evseBarChart.update("none");
-  }
-  if (window._lastSnapshot && typeof updateDashboard === "function") {
-    updateDashboard(window._lastSnapshot, true);
   }
   if (window._lastSnapshot && typeof updateDashboard === "function") {
     updateDashboard(window._lastSnapshot, true);

@@ -213,10 +213,20 @@
     }
   }
 
+  let lastSuggestions = [];
+  const TR_SUGGESTIONS = [
+    "Şu anda ne kadar boşluk var?",
+    "Bu öneri neden yapılıyor?",
+    "Gece boyu şarj planı nedir?",
+    "Planı uygula",
+  ];
+
   function renderSuggestions(list) {
+    if (Array.isArray(list) && list.length) lastSuggestions = list;
     const box = document.getElementById("agent-copilot-suggestions");
-    if (!box || !Array.isArray(list)) return;
-    box.innerHTML = list
+    const items = tOr("lang_code", "en") === "tr" ? TR_SUGGESTIONS : lastSuggestions;
+    if (!box || !Array.isArray(items) || !items.length) return;
+    box.innerHTML = items
       .slice(0, 4)
       .map(
         (q) =>
@@ -396,6 +406,7 @@
   window.clearAgentMemory = clearAgentMemory;
   window.applyWhatIfCap = applyWhatIfCap;
   window.confirmCopilotCommand = confirmCopilotCommand;
+  window.renderAgentSuggestions = renderSuggestions;
   window.clearAgentChat = clearAgentChat;
 
   document.addEventListener("DOMContentLoaded", () => {

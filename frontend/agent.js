@@ -3,8 +3,13 @@
  * Insights arrive inside the 2 s WebSocket snapshot (`agent_insights`); the agent log is polled.
  */
 (function () {
-  const SEV_LABEL = { critical: "CRITICAL", warning: "WARNING", info: "INFO", ok: "HEALTHY" };
-  const MODE_LABEL = { off: "OFF", shadow: "SHADOW", auto: "AUTO" };
+  const isTr = () => typeof t === "function" && t("lang_code") === "tr";
+  const sevMap = () => (isTr()
+    ? { critical: "KRİTİK", warning: "UYARI", info: "BİLGİ", ok: "SAĞLIKLI" }
+    : { critical: "CRITICAL", warning: "WARNING", info: "INFO", ok: "HEALTHY" });
+  const modeMap = () => (isTr()
+    ? { off: "KAPALI", shadow: "GÖLGE", auto: "OTOPİLOT" }
+    : { off: "OFF", shadow: "SHADOW", auto: "AUTO" });
 
   function escapeHtml(value) {
     return String(value == null ? "" : value)
@@ -27,14 +32,15 @@
         if (el) el.classList.toggle("active", m === mode);
       });
     });
+    const modeLabel = modeMap()[mode] || String(mode).toUpperCase();
     const pill = document.getElementById("agent-mode-pill");
     if (pill) {
-      pill.textContent = MODE_LABEL[mode] || String(mode).toUpperCase();
+      pill.textContent = modeLabel;
       pill.className = `status-pill ${mode === "auto" ? "online" : mode === "off" ? "offline" : "online"}`;
     }
     const stripPill = document.getElementById("agent-strip-mode-pill");
     if (stripPill) {
-      stripPill.textContent = MODE_LABEL[mode] || String(mode).toUpperCase();
+      stripPill.textContent = modeLabel;
       stripPill.className = `badge agent-strip-mode-pill${mode === "auto" ? " active" : ""}`;
     }
   }
@@ -68,7 +74,7 @@
               <span class="agent-sev-dot" aria-hidden="true"></span>
               <strong>${escapeHtml(ins.title)}</strong>
               <span class="agent-conf" title="Confidence">${Math.round((ins.confidence || 0) * 100)}%</span>
-              <span class="badge agent-sev-badge">${SEV_LABEL[ins.severity] || ins.severity}</span>
+              <span class="badge agent-sev-badge">${sevMap()[ins.severity] || ins.severity}</span>
             </div>
             <p class="agent-rationale">${escapeHtml(ins.rationale)}</p>
             ${evidence ? `<p class="agent-evidence">${evidence}</p>` : ""}
@@ -88,16 +94,17 @@
 
     const capPill = document.getElementById("agent-cap-pill");
     if (capPill) {
+      const capLbl = isTr() ? "Filo limiti" : "Fleet cap";
       capPill.textContent =
-        snap.agent_cap_a != null ? `Fleet cap: ${Number(snap.agent_cap_a).toFixed(1)} A` : "Fleet cap: —";
+        snap.agent_cap_a != null ? `${capLbl}: ${Number(snap.agent_cap_a).toFixed(1)} A` : `${capLbl}: —`;
       capPill.style.color = snap.agent_cap_a != null ? "var(--amber)" : "";
     }
     const confPill = document.getElementById("agent-confidence-pill");
-    if (confPill) confPill.textContent = top ? `Confidence ${Math.round((top.confidence || 0) * 100)}%` : "—";
+    if (confPill) confPill.textContent = top ? `${isTr() ? "Güven" : "Confidence"} ${Math.round((top.confidence || 0) * 100)}%` : "—";
 
     const verdict = document.getElementById("agent-strip-verdict");
     if (verdict) {
-      verdict.textContent = top ? `${SEV_LABEL[top.severity] || ""} · ${top.title}` : "—";
+      verdict.textContent = top ? `${sevMap()[top.severity] || ""} · ${top.title}` : "—";
       verdict.className = `agent-strip-verdict sev-${top ? top.severity : "ok"}`;
     }
 

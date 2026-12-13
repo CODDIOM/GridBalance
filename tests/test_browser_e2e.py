@@ -183,7 +183,14 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("#agent-copilot-form button[type='submit']").click()
             page.wait_for_selector("#agent-copilot-answer .agent-copilot-actions .agent-apply-btn", timeout=5000)
             page.locator("#agent-copilot-answer .agent-copilot-actions .agent-apply-btn").last.click()
-            page.wait_for_function("document.getElementById('agent-copilot-answer').innerText.includes('TL')", timeout=5000)
+            page.wait_for_function("document.getElementById('agent-copilot-answer').innerText.includes('uygulandı')", timeout=5000)
+
+            # Toggle TR language and verify Agent UI pill, chips & placeholder switch to Turkish, then restore EN
+            page.locator("#btn-lang").click()
+            page.wait_for_function("document.getElementById('agent-mode-pill').innerText.includes('OTOP')", timeout=4000)
+            assert "boşluk" in page.locator("#agent-copilot-suggestions").inner_text()
+            page.locator("#btn-lang").click()
+            page.wait_for_function("document.getElementById('agent-mode-pill').innerText.includes('AUTO')", timeout=4000)
             assert "Why is this recommended?" in page.locator("#agent-copilot-answer .agent-bubble-user").first.inner_text()
 
             page.wait_for_selector("#agent-memory-list", timeout=3000)

@@ -278,8 +278,10 @@ function updateDashboard(snap, skipChart = false) {
   const pDerBadge = document.getElementById("portal-der-badge");
   const pDerBody = document.getElementById("portal-der-body");
   if (pDerBadge && pDerBody) {
-    pDerBadge.textContent = tempVal >= 85 ? "THERMAL GUARD" : tempVal > 65 ? "DERATING >65°C" : (isTr ? "OTOMATİK KORUMA" : "AUTO NOMINAL");
-    pDerBody.innerHTML = `<span>${isTr ? "Trafo" : "Trafo"}: <strong>${tempVal.toFixed(1)}°C</strong></span><span>${isTr ? "Gerilim" : "Grid"}: <strong>${v.toFixed(0)}V</strong></span><span>Solar: <strong>${solarA.toFixed(1)}A</strong></span><span>BESS: <strong>${bessA.toFixed(1)}A</strong></span>`;
+    const v2gA = Number(snap.v2g_total_a || 0);
+    pDerBadge.textContent = tempVal >= 85 ? "THERMAL GUARD" : tempVal > 65 ? "DERATING >65°C" : v2gA > 0 ? (isTr ? "V2G + OTO" : "V2G ACTIVE") : (isTr ? "OTOMATİK KORUMA" : "AUTO NOMINAL");
+    const v2gChip = v2gA > 0 ? `<span>V2G: <strong>${v2gA.toFixed(1)}A</strong></span>` : "";
+    pDerBody.innerHTML = `<span>Trafo: <strong>${tempVal.toFixed(1)}°C</strong></span><span>${isTr ? "Gerilim" : "Grid"}: <strong>${v.toFixed(0)}V</strong></span><span>Solar: <strong>${solarA.toFixed(1)}A</strong></span><span>BESS: <strong>${bessA.toFixed(1)}A</strong></span>${v2gChip}`;
   }
   const pAuditBody = document.getElementById("portal-audit-body");
   if (pAuditBody) {

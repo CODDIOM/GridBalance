@@ -51,10 +51,10 @@ Source of truth: `scripts/build_submission.py`. The presenter speech for each sl
 - Audit cockpit with savings charts, SHA-256 alerts, live OCPP console and 100% SLA pass bars.
 - Verified by Playwright at `2560×1440`, `1920×1080` and `390×844`.
 
-## Slide 12 — `11` AI Ops Agent (`v3.57.0`)
-- The console shows the agent as a **conversation**: the top recommendation is a bubble with confidence, evidence and **Apply** / **Dismiss**; a typed question answers in the same thread. The last eight turns survive a reload (`localStorage`), and **Clear chat** wipes them.
-- **12 ranked rules** fuse forecast, thermal drift, voltage, imbalance, SoC fleet, tariff and the 24 h plan; every action passes one executor clamped to `6–32 A` per charger and `99 A` on the feeder and lands in the decision log.
-- **Autopilot** applies each safe action at most once per five minutes; the outcome memory moves rule confidence by at most `±5` points, a dismissal counts as a failure, and panels 13–14 of Grafana show rule quality and near misses.
+## Slide 12 — `11` AI Ops Agent (`v3.60.0`)
+- The console shows the agent as a **conversation**: the top recommendation is a bubble with confidence, evidence and **Apply** / **Dismiss**; a typed question answers in the same thread (in English or Turkish, with overnight tariff windows). The last eight turns survive a reload (`localStorage`), and **Clear chat** wipes them.
+- **13 ranked rules + autonomous V2G & scheduler** fuse forecast, thermal drift, voltage, imbalance, SoC fleet, tariff and the 24 h plan; every action passes one executor clamped to `6–32 A` per charger, `SoC > 25%` V2G floor, and `<= 99 A` on the feeder.
+- **Unified Autopilot** pairs DER controls (`SoC-Priority`, `Auto-BESS`, `Thermal Guard`) with agent `auto` execution (max once per 5 min cooldown), outcome-memory calibration, and Grafana panels 13–14.
 - The mode chosen in the UI is stored in `agent_settings`, so a restart keeps Autopilot; `GRIDBALANCE_AGENT_MODE` only sets the default of a fresh database.
 
 ## Slide 13 — `12` Simulation & Scale Proof
@@ -62,5 +62,5 @@ Source of truth: `scripts/build_submission.py`. The presenter speech for each sl
 - `0.015 ms` average loop latency for 4 EVSEs and `< 50 ms` across 100 mixed EVSEs.
 
 ## Slide 14 — `13` Verified Final Results (dark)
-- `237 / 237` automated tests passing (including 2 env-gated E2E/Docker tests), `0.0%` breaker exceedance, `0.015 ms` control latency, `100.0%` off-peak utilisation, `< 0.5 s` MQTT LWT recovery.
+- `240 / 240` automated tests passing (including 2 env-gated E2E/Docker tests), `0.0%` breaker exceedance, `0.015 ms` control latency, `100.0%` off-peak utilisation, `< 0.5 s` MQTT LWT recovery.
 - Live demo: `https://coddiom.github.io/GridBalance/` · Repo: `https://github.com/CODDIOM/GridBalance`
