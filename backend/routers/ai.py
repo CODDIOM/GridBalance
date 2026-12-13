@@ -2,26 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any, Optional
 
 from fastapi import APIRouter, Query, Request
 
 from backend.ml_forecaster import load_model
-from backend.smart_planner import build_plan, window_minutes
+from backend.smart_planner import build_plan, current_hour, window_minutes
 
 router = APIRouter()
 
 
 def _now_hour(core: Any, hour: Optional[float]) -> float:
-    if hour is not None:
-        return float(hour) % 24.0
-    ds = getattr(core, "dataset_hour", None)
-    if ds and ":" in ds:
-        hh, mm = ds.split(":")[:2]
-        return int(hh) + int(mm) / 60.0
-    now = datetime.now()
-    return now.hour + now.minute / 60.0
+    return float(hour) % 24.0 if hour is not None else current_hour(core)
 
 
 def _plan(

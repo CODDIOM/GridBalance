@@ -30,6 +30,7 @@ from backend.agent_rules import (
     finalise_insight,
 )
 from backend.load_balancer import evse_phases
+from backend.smart_planner import build_plan, current_hour
 from shared.config import GRID_CONFIG, three_phase_kw
 from shared.models import EVSEStatus, utc_now_iso
 
@@ -123,6 +124,7 @@ class AIOpsAgent:
             "fleet_cap_a": core.agent_cap_a,
             "headroom_a": round(max(0.0, eff_limit - core.safety_margin_a - net_base), 2),
             "forecast": core.get_forecast(),
+            "plan": self._plan_summary(core),
             "active_evses": [e.evse_id for e in active],
             "active_count": len(active),
             "offline_evses": offline,
@@ -130,6 +132,49 @@ class AIOpsAgent:
         }
 
     # -------------------------------------------------------------- reasoning
+    @staticmethod
+    def _plan_summary(core: "ControlCoreState") -> dict[str, Any]:
+        """Compact form of the predictive schedule (``/api/ai/plan``) used by the look-ahead rule.
+
+        The planner is advisory, so a failure here must never disturb the control loop: any problem
+        simply yields an empty plan and the rules fall back to their real-time evidence.
+        """
+        try:
+            evses = [e.model_dump(mode="json") for e in core.evses.values()]
+            if not any(e.get("connected_vehicle") and e.get("status") != "offline" for e in evses):
+                return {}
+            limit = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
+            plan = build_plan(
+                evses=evses,
+                now_hour=current_hour(core),
+                current_gross_a=core.base_load_a,
+                feeder_limit_a=limit,
+                margin_a=core.safety_margin_a,
+                tariffs=core.tariff_rates,
+                spot_price=core.spot_price_override_tl,
+                voltage_v=core.voltage_v,
+            )
+        except Exception:  # noqa: BLE001 - advisory path, never break the agent
+            return {}
+        summary = plan.get("summary") or {}
+        vehicles = plan.get("evses") or []
+        infeasible = [v["evse_id"] for v in vehicles if not v.get("feasible", True)]
+        slots = plan.get("slots") or []
+        peak_slot = max(slots, key=lambda s: s.get("planned_total_a", 0.0)) if slots else None
+        return {
+            "all_feasible": bool(summary.get("all_feasible", True)),
+            "evs_planned": int(summary.get("evs_planned", 0)),
+            "savings_tl": round(float(summary.get("savings_tl", 0.0)), 2),
+            "savings_pct": round(float(summary.get("savings_pct", 0.0)), 2),
+            "planned_cost_tl": round(float(summary.get("planned_cost_tl", 0.0)), 2),
+            "asap_cost_tl": round(float(summary.get("asap_cost_tl", 0.0)), 2),
+            "peak_planned_total_a": round(float(summary.get("peak_planned_total_a", 0.0)), 1),
+            "peak_slot_hour": round(float(peak_slot["hour"]), 2) if peak_slot else None,
+            "limit_a": round(float(limit), 1),
+            "infeasible": infeasible,
+            "shortfall_kwh": round(sum(float(v.get("shortfall_kwh", 0.0)) for v in vehicles), 2),
+        }
+
     def assess(self, core: "ControlCoreState") -> list[dict[str, Any]]:
         """Run every rule against live telemetry and cache the ranked recommendations."""
         ctx = self._context(core)

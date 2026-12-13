@@ -8,7 +8,9 @@ from typing import TYPE_CHECKING
 
 from backend.backup import BACKUP_PREFIX
 from backend.load_balancer import evse_phases
+from backend.ml_forecaster import load_model
 from backend.settings import backup_directory, backup_interval_hours
+from backend.smart_planner import build_plan, current_hour
 from shared.config import GRID_CONFIG, three_phase_kw
 from shared.models import EVSEStatus, utc_now_iso
 
@@ -111,6 +113,36 @@ def _backup_snapshot() -> tuple[int, float, int]:
         return 1, -1.0, 0
 
 
+def _ai_plan_snapshot(core: ControlCoreState) -> dict[str, float] | None:
+    """Compact form of the 24 h predictive schedule for the AI gauges (``None`` when unplannable)."""
+    try:
+        evses = [e.model_dump(mode="json") for e in core.evses.values()]
+        limit = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
+        plan = build_plan(
+            evses=evses,
+            now_hour=current_hour(core),
+            current_gross_a=core.base_load_a,
+            feeder_limit_a=limit,
+            margin_a=core.safety_margin_a,
+            tariffs=core.tariff_rates,
+            spot_price=core.spot_price_override_tl,
+            voltage_v=core.voltage_v,
+        )
+    except Exception:  # noqa: BLE001 - advisory path, never break scraping
+        return None
+    summary = plan["summary"]
+    return {
+        "evs_planned": float(summary["evs_planned"]),
+        "planned_cost_tl": float(summary["planned_cost_tl"]),
+        "asap_cost_tl": float(summary["asap_cost_tl"]),
+        "savings_tl": float(summary["savings_tl"]),
+        "savings_pct": float(summary["savings_pct"]),
+        "peak_planned_total_a": float(summary["peak_planned_total_a"]),
+        "feasible": 1.0 if summary["all_feasible"] else 0.0,
+        "shortfall_kwh": round(sum(float(v.get("shortfall_kwh", 0.0)) for v in plan["evses"]), 2),
+    }
+
+
 def format_prometheus_metrics(core: ControlCoreState) -> str:
     evse_list = [core.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
     net_base = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a)
@@ -188,4 +220,42 @@ def format_prometheus_metrics(core: ControlCoreState) -> str:
         "# TYPE gridbalance_backup_interval_seconds gauge",
         f"gridbalance_backup_interval_seconds {round(backup_interval_hours() * 3600)}",
     ]
+
+    # AI Planner gauges: the 24 h cost-aware schedule and the trained model's honest validation error.
+    plan = _ai_plan_snapshot(core)
+    if plan is not None:
+        lines += [
+            "# HELP gridbalance_ai_plan_evs_planned Vehicles the predictive schedule is charging",
+            "# TYPE gridbalance_ai_plan_evs_planned gauge",
+            f"gridbalance_ai_plan_evs_planned {plan['evs_planned']:.0f}",
+            "# HELP gridbalance_ai_plan_cost_tl Scheduled energy cost in TRY",
+            "# TYPE gridbalance_ai_plan_cost_tl gauge",
+            f'gridbalance_ai_plan_cost_tl{{plan="smart"}} {plan["planned_cost_tl"]:.2f}',
+            f'gridbalance_ai_plan_cost_tl{{plan="asap"}} {plan["asap_cost_tl"]:.2f}',
+            "# HELP gridbalance_ai_plan_savings_tl Cost avoided versus charging immediately in TRY",
+            "# TYPE gridbalance_ai_plan_savings_tl gauge",
+            f"gridbalance_ai_plan_savings_tl {plan['savings_tl']:.2f}",
+            "# HELP gridbalance_ai_plan_savings_pct Relative saving versus charging immediately",
+            "# TYPE gridbalance_ai_plan_savings_pct gauge",
+            f"gridbalance_ai_plan_savings_pct {plan['savings_pct']:.2f}",
+            "# HELP gridbalance_ai_plan_peak_planned_a Peak scheduled EV current in Amperes",
+            "# TYPE gridbalance_ai_plan_peak_planned_a gauge",
+            f"gridbalance_ai_plan_peak_planned_a {plan['peak_planned_total_a']:.2f}",
+            "# HELP gridbalance_ai_plan_feasible Every vehicle reaches its target SoC before departure (1 yes, 0 no)",
+            "# TYPE gridbalance_ai_plan_feasible gauge",
+            f"gridbalance_ai_plan_feasible {plan['feasible']:.0f}",
+            "# HELP gridbalance_ai_plan_shortfall_kwh Energy the schedule cannot deliver before departure",
+            "# TYPE gridbalance_ai_plan_shortfall_kwh gauge",
+            f"gridbalance_ai_plan_shortfall_kwh {plan['shortfall_kwh']:.2f}",
+        ]
+    try:
+        validation = load_model()["validation"]["mae_overall_a"]
+        lines += [
+            "# HELP gridbalance_ai_model_mae_a Leave-one-dataset-out base-load MAE by predictor",
+            "# TYPE gridbalance_ai_model_mae_a gauge",
+            f'gridbalance_ai_model_mae_a{{predictor="hybrid"}} {float(validation["hybrid"]):.2f}',
+            f'gridbalance_ai_model_mae_a{{predictor="persistence"}} {float(validation["persistence"]):.2f}',
+        ]
+    except Exception:  # noqa: BLE001 - a missing model card must not break scraping
+        pass
     return "\n".join(lines) + "\n"

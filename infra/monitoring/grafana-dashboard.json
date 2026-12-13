@@ -1,65 +1,139 @@
 {
-  "title": "GridBalance-IoT · Smart EV Load Balancer",
+  "title": "GridBalance-IoT \u00b7 Smart EV Load Balancer",
   "uid": "gridbalance-overview",
   "schemaVersion": 39,
   "version": 2,
   "refresh": "5s",
-  "time": { "from": "now-15m", "to": "now" },
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "gauge",
       "title": "Feeder Managed Load (A)",
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 },
-      "targets": [{ "expr": "gridbalance_feeder_managed_a" }],
-      "fieldConfig": { "defaults": { "min": 0, "max": 100, "unit": "amp" } }
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "gridbalance_feeder_managed_a"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "unit": "amp"
+        }
+      }
     },
     {
       "id": 2,
       "type": "stat",
       "title": "Available EV Headroom (A)",
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 },
-      "targets": [{ "expr": "gridbalance_feeder_headroom_a" }]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "gridbalance_feeder_headroom_a"
+        }
+      ]
     },
     {
       "id": 3,
       "type": "timeseries",
       "title": "DER Offsets (Solar PV & BESS)",
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
       "targets": [
-        { "expr": "gridbalance_solar_generation_a", "legendFormat": "Solar PV (A)" },
-        { "expr": "gridbalance_bess_discharge_a", "legendFormat": "BESS (A)" }
+        {
+          "expr": "gridbalance_solar_generation_a",
+          "legendFormat": "Solar PV (A)"
+        },
+        {
+          "expr": "gridbalance_bess_discharge_a",
+          "legendFormat": "BESS (A)"
+        }
       ]
     },
     {
       "id": 4,
       "type": "stat",
       "title": "Breaker Exceedance (%)",
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 8 },
-      "targets": [{ "expr": "gridbalance_exceedance_pct" }]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "expr": "gridbalance_exceedance_pct"
+        }
+      ]
     },
     {
       "id": 5,
       "type": "stat",
       "title": "Total EV Energy Delivered (kWh)",
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 8 },
-      "targets": [{ "expr": "gridbalance_total_energy_kwh" }]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 8
+      },
+      "targets": [
+        {
+          "expr": "gridbalance_total_energy_kwh"
+        }
+      ]
     },
     {
       "id": 6,
       "type": "stat",
       "title": "Control Loop Age (s)",
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
-      "targets": [{ "expr": "gridbalance_control_loop_age_seconds" }],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 8
+      },
+      "targets": [
+        {
+          "expr": "gridbalance_control_loop_age_seconds"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "unit": "s",
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "orange", "value": 6 },
-              { "color": "red", "value": 20 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 6
+              },
+              {
+                "color": "red",
+                "value": 20
+              }
             ]
           }
         }
@@ -69,13 +143,38 @@
       "id": 7,
       "type": "stat",
       "title": "MQTT Broker Link",
-      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 16 },
-      "targets": [{ "expr": "gridbalance_mqtt_connected" }],
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "expr": "gridbalance_mqtt_connected"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "mappings": [
-            { "type": "value", "options": { "0": { "text": "DISCONNECTED", "color": "red" } } },
-            { "type": "value", "options": { "1": { "text": "CONNECTED", "color": "green" } } }
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DISCONNECTED",
+                  "color": "red"
+                }
+              }
+            },
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "CONNECTED",
+                  "color": "green"
+                }
+              }
+            }
           ]
         }
       }
@@ -84,13 +183,38 @@
       "id": 8,
       "type": "stat",
       "title": "Database Reachability",
-      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 16 },
-      "targets": [{ "expr": "gridbalance_database_up" }],
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 16
+      },
+      "targets": [
+        {
+          "expr": "gridbalance_database_up"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "mappings": [
-            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" } } },
-            { "type": "value", "options": { "1": { "text": "OK", "color": "green" } } }
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                }
+              }
+            },
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "OK",
+                  "color": "green"
+                }
+              }
+            }
           ]
         }
       }
@@ -99,17 +223,145 @@
       "id": 9,
       "type": "stat",
       "title": "Newest Backup Age (h)",
-      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 16 },
-      "targets": [{ "expr": "gridbalance_backup_age_seconds / 3600" }],
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 16
+      },
+      "targets": [
+        {
+          "expr": "gridbalance_backup_age_seconds / 3600"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "unit": "h",
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "orange", "value": 36 },
-              { "color": "red", "value": 72 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 36
+              },
+              {
+                "color": "red",
+                "value": 72
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "AI Plan Savings (TL)",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 22
+      },
+      "targets": [
+        {
+          "expr": "gridbalance_ai_plan_savings_tl"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currency",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "blue",
+                "value": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "AI Plan Peak EV Load (A)",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 22
+      },
+      "targets": [
+        {
+          "expr": "gridbalance_ai_plan_peak_planned_a"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "amp",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 90
+              },
+              {
+                "color": "red",
+                "value": 99
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Base-Load Model MAE (A)",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 22
+      },
+      "targets": [
+        {
+          "expr": "gridbalance_ai_model_mae_a{predictor=\"hybrid\"}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "amp",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 15
+              },
+              {
+                "color": "red",
+                "value": 20
+              }
             ]
           }
         }

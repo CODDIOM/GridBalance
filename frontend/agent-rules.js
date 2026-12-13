@@ -191,6 +191,47 @@
       );
     }
 
+    const plan = ctx.plan || {};
+    if (Number(plan.evsPlanned || 0) > 0 && plan.allFeasible === false) {
+      const infeasible = plan.infeasible || [];
+      insights.push(
+        insight(
+          "R11-plan-infeasible",
+          "warning",
+          `${infeasible.length} vehicle(s) cannot reach target SoC before departure`,
+          `The 24 h cost-aware plan leaves ${round(plan.shortfallKwh, 1)} kWh unmet for ${infeasible.join(", ") || "the fleet"} inside the current headroom. SoC-Priority water-filling serves the earliest departures first instead of splitting the deficit evenly across every charger.`,
+          0.84,
+          { kind: "set_mode", label: "Prioritise earliest departures (SoC-Priority)", params: { mode: "soc_priority" } },
+          {
+            infeasible_evses: infeasible,
+            shortfall_kwh: round(plan.shortfallKwh, 2),
+            planned_peak_a: round(plan.peakPlannedTotalA),
+            headroom_a: round(headroom, 1),
+          }
+        )
+      );
+    } else if (Number(plan.savingsPct || 0) >= 10 && ctx.tariffTier !== "off_peak") {
+      const peakHour = plan.peakSlotHour;
+      const when = peakHour != null ? `${String(Math.floor(peakHour)).padStart(2, "0")}:${String(Math.round((peakHour % 1) * 60)).padStart(2, "0")}` : "later";
+      insights.push(
+        insight(
+          "R12-plan-savings",
+          "info",
+          `Shifting EV load saves ${round(plan.savingsTl, 2)} TL (${round(plan.savingsPct)}%)`,
+          `Charging immediately (peak ${when}, ${round(plan.peakPlannedTotalA)} A) costs ${round(plan.asapCostTl, 2)} TL against ${round(plan.plannedCostTl, 2)} TL when the ML forecast is followed. This is advisory: the 2 s balancer still owns the PWM duty cycle.`,
+          0.8,
+          null,
+          {
+            savings_tl: round(plan.savingsTl, 2),
+            savings_pct: round(plan.savingsPct),
+            planned_peak_a: round(plan.peakPlannedTotalA),
+            peak_slot_hour: peakHour != null ? peakHour : null,
+            tariff_tier: ctx.tariffTier,
+          }
+        )
+      );
+    }
+
     if (!insights.length) {
       insights.push(
         insight(

@@ -7,6 +7,7 @@
   const COST = ["cost", "tariff", "price", "saving", "kwh", "maliyet", "tarife", "tasarruf"];
   const SAFETY = ["safe", "safety", "breaker", "envelope", "margin", "güvenlik", "sigorta"];
   const FORECAST = ["forecast", "predict", "next", "soon", "tahmin", "öngörü", "ongoru", "risk"];
+  const PLAN = ["plan", "schedule", "when should", "overnight", "tonight", "program", "zamanla", "planı", "plani", "gece boyu"];
   const BESS = ["bess", "battery", "batarya", "storage", "solar", "güneş", "gunes"];
   const OFFLINE = ["offline", "online", "lwt", "disconnected", "heartbeat", "kopuk", "çevrimdışı", "cevrimdisi"];
   const EXPLAIN = ["why", "explain", "reason", "neden", "açıkla", "acikla", "gerekçe", "gerekce"];
@@ -19,6 +20,7 @@
     "What happens if I cap the feeder at 70 A?",
     "How is evse-2 doing?",
     "When is the next congestion risk?",
+    "When should the EVs charge overnight?",
     "Are all chargers online?",
     "Show me the safety limits.",
   ];
@@ -117,6 +119,40 @@
     };
   }
 
+  function planAnswer(state) {
+    const AI = window.GridBalanceAI;
+    if (!AI || !AI.buildPlan) return { answer: "The AI planner is unavailable in this bundle.", facts: {} };
+    const rules = window.GridBalanceAgentRules;
+    const datasetHour = state.datasetHour && state.datasetHour.includes(":")
+      ? Number(state.datasetHour.split(":")[0]) + Number(state.datasetHour.split(":")[1]) / 60
+      : new Date().getHours() + new Date().getMinutes() / 60;
+    const plan = AI.buildPlan({
+      evses: state.evses || [],
+      nowHour: datasetHour,
+      currentGrossA: Number(state.baseLoadA || 0),
+      feederLimitA: rules ? rules.naturalLimit(state) : Number(state.feederLimitA || 100),
+      marginA: 1.0,
+    });
+    const s = plan.summary;
+    const facts = { summary: s, now_hour: plan.now_hour, evses: plan.evses };
+    if (!s.evs_planned) {
+      return {
+        answer: "No connected vehicle needs more energy right now, so there is nothing to schedule. Plug a vehicle in and I will spread its charging over the cheapest EPDK windows.",
+        facts,
+      };
+    }
+    return {
+      answer:
+        `Cost-aware plan: ${s.evs_planned} vehicle(s), ${num(s.planned_cost_tl, 2)} TL planned against ` +
+        `${num(s.asap_cost_tl, 2)} TL if they charge immediately (${num(s.savings_pct)}% saving, planned peak ` +
+        `${num(s.peak_planned_total_a)} A). ` +
+        (s.all_feasible
+          ? "Every vehicle reaches its target SoC before departure inside the forecast headroom."
+          : "Some vehicles cannot reach target SoC before departure at the current headroom; SoC-Priority serves the earliest departures first."),
+      facts,
+    };
+  }
+
   function evseAnswer(state, id) {
     const evse = (state.evses || []).find((e) => e.evse_id === id);
     if (!evse) {
@@ -183,6 +219,9 @@
     } else if (hit(text, EXPLAIN)) {
       intent = "explain";
       body = explainAnswer(state);
+    } else if (hit(text, PLAN)) {
+      intent = "plan";
+      body = planAnswer(state);
     } else if (mentionsCost(text)) {
       intent = "cost";
       body = costAnswer(state);

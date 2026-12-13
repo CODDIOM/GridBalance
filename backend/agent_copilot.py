@@ -13,6 +13,7 @@ import os
 import re
 from typing import TYPE_CHECKING, Any, Optional
 
+from backend.smart_planner import build_plan, current_hour
 from backend.whatif_engine import simulate
 from shared.config import GRID_CONFIG
 
@@ -26,6 +27,7 @@ SUGGESTED_QUESTIONS = [
     "What happens if I cap the feeder at 70 A?",
     "How is evse-2 doing?",
     "When is the next congestion risk?",
+    "When should the EVs charge overnight?",
     "Are all chargers online?",
     "Show me the safety limits.",
 ]
@@ -35,6 +37,20 @@ _COST_PATTERNS = ("cost", "tariff", "price", "saving", "kwh", "maliyet", "tarife
 _TL_CURRENCY = re.compile(r"(?<!\w)tl(?!\w)")
 _SAFETY_PATTERNS = ("safe", "safety", "breaker", "envelope", "margin", "limit", "güvenlik", "sigorta")
 _FORECAST_PATTERNS = ("forecast", "predict", "next", "soon", "tahmin", "öngörü", "ongoru", "risk")
+_PLAN_PATTERNS = (
+    "plan",
+    "schedule",
+    "when should",
+    "overnight",
+    "tonight",
+    "program",
+    "zamanla",
+    "planı",
+    "plani",
+    "gece boyu",
+    "ne zaman şarj",
+    "ne zaman sarj",
+)
 _BESS_PATTERNS = ("bess", "battery", "batarya", "storage", "solar", "güneş", "gunes")
 _OFFLINE_PATTERNS = (
     "offline",
@@ -183,6 +199,48 @@ def _answer_forecast(core: "ControlCoreState") -> tuple[str, dict[str, Any], lis
     return text, forecast, ["/api/agent/status", "/api/system/kpis"]
 
 
+def _answer_plan(core: "ControlCoreState") -> tuple[str, dict[str, Any], list[str]]:
+    hour = current_hour(core)
+    limit = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
+    plan = build_plan(
+        evses=[e.model_dump(mode="json") for e in core.evses.values()],
+        now_hour=hour,
+        current_gross_a=core.base_load_a,
+        feeder_limit_a=limit,
+        margin_a=core.safety_margin_a,
+        tariffs=core.tariff_rates,
+        spot_price=core.spot_price_override_tl,
+        voltage_v=core.voltage_v,
+    )
+    summary = plan["summary"]
+    facts = {
+        "summary": summary,
+        "now_hour": plan["now_hour"],
+        "limit_a": round(limit, 1),
+        "evses": plan["evses"],
+    }
+    if not summary["evs_planned"]:
+        return (
+            "No connected vehicle needs more energy right now, so there is nothing to schedule. "
+            "Plug a vehicle in and I will spread its charging over the cheapest EPDK windows.",
+            facts,
+            ["/api/ai/plan", "/api/agent/status"],
+        )
+    text = (
+        f"Cost-aware plan: {summary['evs_planned']} vehicle(s), {summary['planned_cost_tl']:.2f} TL planned "
+        f"against {summary['asap_cost_tl']:.2f} TL if they charge immediately "
+        f"({summary['savings_pct']:.1f}% saving, planned peak {summary['peak_planned_total_a']:.1f} A). "
+    )
+    if summary["all_feasible"]:
+        text += "Every vehicle reaches its target SoC before departure inside the forecast headroom."
+    else:
+        text += (
+            "Some vehicles cannot reach target SoC before departure at the current headroom; "
+            "SoC-Priority serves the earliest departures first."
+        )
+    return text, facts, ["/api/ai/plan", "/api/agent/status", "/api/system/kpis"]
+
+
 def _answer_evse(core: "ControlCoreState", evse_id: str) -> tuple[str, dict[str, Any], list[str]]:
     evse = core.evses.get(evse_id)
     if evse is None:
@@ -308,6 +366,9 @@ def answer(core: "ControlCoreState", question: str) -> dict[str, Any]:
     elif _match(text, _EXPLAIN_PATTERNS):
         intent, confidence = "explain", 0.93
         body, facts, sources = _answer_explain(core)
+    elif _match(text, _PLAN_PATTERNS):
+        intent, confidence = "plan", 0.89
+        body, facts, sources = _answer_plan(core)
     elif _mentions_cost(text):
         intent, confidence = "cost", 0.9
         body, facts, sources = _answer_cost(core)

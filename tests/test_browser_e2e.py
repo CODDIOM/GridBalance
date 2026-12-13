@@ -160,10 +160,28 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("#btn-agent-memory-clear").click()
             page.wait_for_function("!document.getElementById('btn-agent-memory-clear').disabled", timeout=3000)
 
+            # Verify AI Planner tab: ML forecast + cost-aware plan, model card and demo parity
+            page.locator("#nav-ai-tab").click()
+            page.wait_for_selector("#view-ai:not(.hidden)", timeout=5000)
+            page.wait_for_selector("#ai-evs .ai-ev", timeout=8000)
+            assert "TL" in page.locator("#ai-stats").inner_text()
+            assert page.locator("#aiPlanChart").is_visible()
+            assert page.locator("#ai-model table.ai-table tbody tr").count() == 3
+            assert page.locator("#ai-evs .ai-ev .ai-badge").count() >= 1
+            page.locator("#ai-window").select_option("asis")
+            page.wait_for_function(
+                "document.querySelectorAll('#ai-evs .ai-ev').length > 0 && "
+                "document.getElementById('ai-stats').innerText.includes('TL')",
+                timeout=8000,
+            )
+
             # Verify mobile (390x844) 0 horizontal overflow across Overview & Audit
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_function("document.documentElement.scrollWidth <= window.innerWidth", timeout=3000)
             page.locator("button[data-i18n='nav_overview']").click()
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            page.locator("#nav-ai-tab").click()
+            page.wait_for_selector("#view-ai:not(.hidden)", timeout=5000)
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
             browser.close()

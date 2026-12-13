@@ -12,6 +12,7 @@ Safety conventions (mirrors the real-time balancer):
 from __future__ import annotations
 
 import math
+from datetime import datetime
 from typing import Any
 
 from backend.ml_forecaster import forecast_curve, load_model
@@ -21,6 +22,17 @@ N_SLOTS = 48
 MIN_A = 6.0
 MAX_A = 32.0
 DEFAULT_TARIFFS = {"off_peak": 1.85, "standard": 3.20, "peak": 4.90}
+
+
+def current_hour(core: Any) -> float:
+    """Wall-clock hour: the replayed dataset hour when the demo/scenario sets one, else the system clock."""
+    dataset_hour = getattr(core, "dataset_hour", None)
+    if dataset_hour and ":" in str(dataset_hour):
+        hh, mm = str(dataset_hour).split(":")[:2]
+        return (int(hh) + int(mm) / 60.0) % 24.0
+    now = datetime.now()
+    return now.hour + now.minute / 60.0
+
 
 
 def tariff_tier(hour: float) -> str:

@@ -100,3 +100,33 @@ groups:
         annotations:
           summary: "Scheduled database backups are stale"
           description: "The newest backup is {{ $value }}s old, beyond 1.5x the configured interval. Run POST /api/system/backup and inspect the archive volume."
+
+      - alert: GridBalanceAIPlanInfeasible
+        expr: gridbalance_ai_plan_evs_planned > 0 and gridbalance_ai_plan_feasible == 0
+        for: 15m
+        labels:
+          severity: warning
+          component: ai-planner
+        annotations:
+          summary: "Predictive schedule cannot reach every target SoC"
+          description: "{{ $value }} vehicle(s) are planned but the 24 h schedule leaves energy undelivered before departure. Add headroom, extend the departure window or switch to SoC-Priority."
+
+      - alert: GridBalanceAIPlanOverFeeder
+        expr: gridbalance_ai_plan_peak_planned_a > 99
+        for: 10s
+        labels:
+          severity: critical
+          component: safety
+        annotations:
+          summary: "Predictive plan scheduled above the 99 A safety bound"
+          description: "The planner scheduled {{ $value }}A of EV load on the 100A breaker. This is a constraint regression - the real-time balancer still caps the feeder, but the plan must be fixed."
+
+      - alert: GridBalanceAIModelDegraded
+        expr: gridbalance_ai_model_mae_a{predictor="hybrid"} > gridbalance_ai_model_mae_a{predictor="persistence"}
+        for: 1h
+        labels:
+          severity: warning
+          component: ai-model
+        annotations:
+          summary: "Base-load model is worse than the persistence baseline"
+          description: "Leave-one-dataset-out hybrid MAE {{ $value }}A exceeds persistence. Retrain with scripts/train_baseload_model.py and review the dataset before trusting the schedule."

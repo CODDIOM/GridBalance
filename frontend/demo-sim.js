@@ -175,10 +175,36 @@ if (window.IS_STATIC_PAGES) {
       demoState.telemetryHistory.push(row);
       if (demoState.telemetryHistory.length > 300) demoState.telemetryHistory.shift();
 
+      const AI = window.GridBalanceAI;
+      const aiPlan = AI && AI.buildPlan
+        ? AI.buildPlan({
+            evses: demoState.evses,
+            nowHour: hr !== null ? hr : new Date().getHours() + new Date().getMinutes() / 60,
+            currentGrossA: liveBase,
+            feederLimitA: siteLimit,
+            marginA: 1.0,
+            voltageV: vGrid,
+          })
+        : null;
+      const planCtx = aiPlan
+        ? {
+            allFeasible: aiPlan.summary.all_feasible,
+            evsPlanned: aiPlan.summary.evs_planned,
+            savingsTl: aiPlan.summary.savings_tl,
+            savingsPct: aiPlan.summary.savings_pct,
+            plannedCostTl: aiPlan.summary.planned_cost_tl,
+            asapCostTl: aiPlan.summary.asap_cost_tl,
+            peakPlannedTotalA: aiPlan.summary.peak_planned_total_a,
+            peakSlotHour: aiPlan.slots && aiPlan.slots.length ? aiPlan.slots.reduce((a, b) => (b.planned_total_a > a.planned_total_a ? b : a), aiPlan.slots[0]).hour : null,
+            infeasible: (aiPlan.evses || []).filter((e) => e.feasible === false).map((e) => e.evse_id),
+            shortfallKwh: (aiPlan.evses || []).reduce((s, e) => s + Number(e.shortfall_kwh || 0), 0),
+          }
+        : {};
       const agentCtx = {
         netBase,
         headroom,
         effLimit,
+        plan: planCtx,
         tempC: demoState.tempC,
         voltageV: vGrid,
         imbalanceA: phaseImbalance,

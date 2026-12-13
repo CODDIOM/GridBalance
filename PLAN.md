@@ -812,5 +812,15 @@
 ## Phase 346 — Version/Docs Sync, Release Prep & `v3.55.0` ✅
 - [x] Bumped `APP_VERSION`, the frontend asset query strings and the print-report header to `v3.55.0`, and replaced every hard-coded version assertion in the test suite with `shared.config.APP_VERSION`.
 - [x] Synced `PLAN.md` with Phases 339–346 (the operations wave had shipped as `v3.50.0`–`v3.54.0` without plan entries).
-- [x] Documented the AI Planner and the `backend/ml_forecaster.py` + `backend/smart_planner.py` + `backend/routers/ai.py` module map in `README.md`, `docs/ARCHITECTURE.md` and `docs/FINAL_REPORT.md`, and refreshed `docs/SLIDES.md` (new Slide 6c, `203` tests).
-- [x] Verified `uv run pytest -q` (**203 passed, 2 skipped**), `ruff`, `mypy backend`, `node --check` and the Playwright Chromium E2E run.
+- [x] Documented the AI Planner and the `backend/ml_forecaster.py` + `backend/smart_planner.py` + `backend/routers/ai.py` module map in `README.md`, `docs/ARCHITECTURE.md` and `docs/FINAL_REPORT.md`, and refreshed `docs/SLIDES.md` (new Slide 6c, `209` tests).
+- [x] Verified `uv run pytest -q` (**209 passed, 2 skipped**), `ruff`, `mypy backend`, `node --check` and the Playwright Chromium E2E run.
+
+## Phase 347 — Agent Look-Ahead Rules, Copilot `plan` Intent & Model Governance (`v3.55.0`) ✅
+- [x] `backend/ai_agent.py` now builds a compact predictive-schedule summary (`_plan_summary`) into the reasoning context, and `backend/agent_rules.py` gained `R11-plan-infeasible` (warning + one-click SoC-Priority action when a departure cannot be met) and `R12-plan-savings` (`>= 10%` waiting saving at a non-off-peak tariff). Both are advisory evidence, so the `6–32 A` / `<= 99 A` guardrails are unchanged.
+- [x] `backend/agent_copilot.py` routes a bilingual `plan` intent ("When should the EVs charge overnight?", "gece boyu şarj planı") through `smart_planner.build_plan`, answering with planned vs immediate cost, peak and feasibility; `frontend/agent-copilot.js` mirrors the intent, and `frontend/agent-rules.js` / `frontend/demo-sim.js` mirror the rules for the static demo.
+- [x] Model governance: `scripts/train_baseload_model.py` exposes `build_model()` (deterministic, no timestamps) and records a SHA-256 digest of the training samples; `tests/test_ai_planner.py` regenerates the artefact and fails if the committed JSON/JS drifts from the script.
+
+## Phase 348 — AI Plan Metrics, Prometheus Alerts & AI-Tab E2E (`v3.55.0`) ✅
+- [x] `backend/telemetry_reporter.py` exports `gridbalance_ai_plan_*` (vehicles planned, planned/asap cost, savings TL/%, peak scheduled amps, feasibility, shortfall) and `gridbalance_ai_model_mae_a{predictor}` from the model card, guarded so a planner or model failure never breaks scraping.
+- [x] `infra/monitoring/alerts.yml` gained `GridBalanceAIPlanInfeasible`, `GridBalanceAIPlanOverFeeder` and `GridBalanceAIModelDegraded`; `infra/monitoring/grafana-dashboard.json` gained AI savings, planned-peak and model-MAE panels (unique ids, 12 panels total).
+- [x] `tests/test_ops_alerting.py` checks the AI gauges against a loaded and an idle fleet and normalises label sets when verifying that every rule references an exported metric; `tests/test_browser_e2e.py` exercises the AI Planner tab (stats, chart, 3-row model card, per-vehicle badges, `asis` what-if) and asserts zero horizontal overflow on `390x844`.

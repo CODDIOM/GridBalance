@@ -46,7 +46,8 @@
       "uci_kaggle_24h",
       "smart_home_24h"
     ],
-    "samples": 60
+    "samples": 60,
+    "datasets_sha256": "c65027947ecea266e5392d8f8e2de9e1e5864278fc2bf5f3da344c3ea606f656"
   },
   "validation": {
     "method": "leave-one-dataset-out",

@@ -31,6 +31,9 @@ EXPECTED_ALERTS = {
     "GridBalanceBreakerExceedance",
     "GridBalanceBackupMissing",
     "GridBalanceBackupStale",
+    "GridBalanceAIPlanInfeasible",
+    "GridBalanceAIPlanOverFeeder",
+    "GridBalanceAIModelDegraded",
 }
 
 
@@ -108,7 +111,9 @@ def test_alert_rules_cover_core_safety_and_backup() -> None:
     core = ControlCoreState(":memory:")
     app.state.core = core
     try:
-        exported = set(_series(TestClient(app).get("/metrics").text))
+        exported = {
+            re.sub(r"\{[^}]*\}", "", name) for name in _series(TestClient(app).get("/metrics").text)
+        }
     finally:
         core.db.close()
         app.state.core = prev_core
@@ -120,6 +125,37 @@ def test_alert_rules_cover_core_safety_and_backup() -> None:
         )
     }
     assert referenced <= exported, f"alert rules reference unexported metrics: {sorted(referenced - exported)}"
+
+
+def test_metrics_export_ai_plan_and_model_gauges() -> None:
+    """The AI gauges must follow the live fleet and never break scraping."""
+    prev_core = app.state.core
+    core = ControlCoreState(":memory:")
+    core.dataset_hour = "11:00"
+    for i in range(1, 5):
+        evse = core.evses[f"evse-{i}"]
+        evse.connected_vehicle = True
+        evse.soc_pct = 20.0 + i * 5
+        evse.target_soc_pct = 80.0
+        evse.departure_minutes = 720
+    app.state.core = core
+    try:
+        series = _series(TestClient(app).get("/metrics").text)
+        assert float(series["gridbalance_ai_plan_evs_planned"]) == 4
+        assert float(series["gridbalance_ai_plan_savings_tl"].strip()) >= 0
+        assert float(series["gridbalance_ai_plan_peak_planned_a"]) <= 99.0
+        assert series["gridbalance_ai_plan_feasible"] in {"0", "1"}
+        assert float(series["gridbalance_ai_plan_shortfall_kwh"]) >= 0
+        assert float(series['gridbalance_ai_model_mae_a{predictor="hybrid"}']) > 0
+        # An idle fleet plans nothing, so the series must stay exportable with zeroed values.
+        for evse in core.evses.values():
+            evse.connected_vehicle = False
+        idle = _series(TestClient(app).get("/metrics").text)
+        assert float(idle["gridbalance_ai_plan_evs_planned"]) == 0
+        assert float(idle["gridbalance_ai_plan_savings_tl"].strip()) == 0
+    finally:
+        core.db.close()
+        app.state.core = prev_core
 
 
 def test_prometheus_compose_and_grafana_are_wired_together() -> None:

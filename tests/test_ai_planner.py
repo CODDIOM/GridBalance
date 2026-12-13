@@ -138,3 +138,156 @@ def test_window_query_param_is_validated() -> None:
     assert client.get("/api/ai/plan", params={"window": "overnight"}).status_code == 200
     assert client.get("/api/ai/plan", params={"window": "12"}).status_code == 200
     assert client.get("/api/ai/plan", params={"window": "../etc"}).status_code == 422
+
+
+# --------------------------------------------------------------------------- agent / copilot wiring
+def _loaded_core(base_load_a: float = 55.0, soc: float = 25.0, departure_minutes: int = 960):
+    from backend.control_core import ControlCoreState
+    from shared.models import EVSEStatus
+
+    core = ControlCoreState(db_path=":memory:")
+    core.base_load_a = base_load_a
+    core.dataset_hour = "11:00"
+    for i in range(1, 5):
+        evse = core.evses[f"evse-{i}"]
+        evse.connected_vehicle = True
+        evse.status = EVSEStatus.CHARGING
+        evse.soc_pct = soc + i * 4
+        evse.target_soc_pct = 80.0
+        evse.departure_minutes = departure_minutes
+    return core
+
+
+def test_agent_context_carries_the_predictive_schedule() -> None:
+    from backend.ai_agent import AIOpsAgent
+
+    agent = AIOpsAgent()
+    ctx = agent._context(_loaded_core())
+    plan = ctx["plan"]
+    assert plan["evs_planned"] >= 1
+    assert plan["limit_a"] > 0 and len(plan["infeasible"]) <= 4
+    assert plan["peak_planned_total_a"] <= 99.0
+    assert "shortfall_kwh" in plan and "peak_slot_hour" in plan
+
+
+def test_plan_rule_flags_infeasible_schedule_and_savings() -> None:
+    from backend.agent_rules import build_insights
+
+    base = {
+        "eff_limit_a": 99.0,
+        "safety_margin_a": 1.0,
+        "base_load_a": 55.0,
+        "net_base_a": 50.0,
+        "solar_a": 5.0,
+        "bess_a": 0.0,
+        "bess_soc_pct": 80.0,
+        "temp_c": 42.0,
+        "voltage_v": 400.0,
+        "imbalance_a": 2.0,
+        "tariff_tier": "peak",
+        "tariff_rate": 4.9,
+        "auto_bess": True,
+        "auto_thermal": True,
+        "fleet_cap_a": None,
+        "headroom_a": 48.0,
+        "forecast": {"predicted_base_5m_a": 51.0, "congestion_risk": "low"},
+        "active_evses": ["evse-1", "evse-2"],
+        "active_count": 2,
+        "offline_evses": [],
+        "allocation_mode": "equal",
+        "plan": {
+            "all_feasible": False,
+            "evs_planned": 2,
+            "savings_tl": 12.5,
+            "savings_pct": 22.0,
+            "planned_cost_tl": 44.0,
+            "asap_cost_tl": 56.5,
+            "peak_planned_total_a": 62.0,
+            "peak_slot_hour": 19.0,
+            "limit_a": 99.0,
+            "infeasible": ["evse-3"],
+            "shortfall_kwh": 5.5,
+        },
+    }
+    infeasible = {i["id"]: i for i in build_insights(base)}
+    insight = infeasible["R11-plan-infeasible"]
+    assert insight["severity"] == "warning" and insight["auto_ok"] is True
+    assert insight["action"]["kind"] == "set_mode" and insight["action"]["params"]["mode"] == "soc_priority"
+    assert insight["evidence"]["shortfall_kwh"] == 5.5
+
+    feasible = {i["id"]: i for i in build_insights({**base, "plan": {**base["plan"], "all_feasible": True}})}
+    assert "R11-plan-infeasible" not in feasible
+    saving = feasible["R12-plan-savings"]
+    assert saving["severity"] == "info" and saving["action"] is None
+    assert saving["confidence"] >= 0.5
+
+    # Off-peak already is the cheapest window, so there is nothing to shift.
+    offpeak = {i["id"] for i in build_insights({**base, "tariff_tier": "off_peak", "plan": {**base["plan"], "all_feasible": True}})}
+    assert "R12-plan-savings" not in offpeak
+
+
+def test_copilot_answers_plan_questions_in_both_languages() -> None:
+    from backend.agent_copilot import answer as copilot_answer
+
+    core = _loaded_core()
+    for question in ("When should the EVs charge overnight?", "gece boyu şarj planı nedir?"):
+        payload = copilot_answer(core, question)
+        assert payload["intent"] == "plan", question
+        summary = payload["facts"]["summary"]
+        assert summary["evs_planned"] >= 1
+        assert "/api/ai/plan" in payload["sources"]
+        assert "TL" in payload["answer"]
+
+
+def test_static_demo_mirrors_the_plan_rule_and_copilot_intent() -> None:
+    rules_js = (ROOT / "frontend" / "agent-rules.js").read_text(encoding="utf-8")
+    copilot_js = (ROOT / "frontend" / "agent-copilot.js").read_text(encoding="utf-8")
+    demo_sim = (ROOT / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
+    for needle in ("R11-plan-infeasible", "R12-plan-savings", "plan.savingsPct"):
+        assert needle in rules_js, needle
+    assert "PLAN" in copilot_js and "planAnswer" in copilot_js
+    assert "plan: planCtx" in demo_sim
+    script = textwrap.dedent(
+        """
+        const fs = require("fs");
+        const vm = require("vm");
+        const ctx = { window: {}, console, fetch: async () => ({ json: async () => ({}) }) };
+        vm.createContext(ctx);
+        vm.runInContext(fs.readFileSync("frontend/ai-model.js", "utf8"), ctx);
+        vm.runInContext(fs.readFileSync("frontend/ai-planner.js", "utf8"), ctx);
+        vm.runInContext(fs.readFileSync("frontend/agent-rules.js", "utf8"), ctx);
+        const plan = ctx.window.GridBalanceAI.buildPlan({ evses: [], nowHour: 17, currentGrossA: 60, feederLimitA: 99 });
+        const base = { netBase: 60, headroom: 30, effLimit: 99, tempC: 40, voltageV: 400, imbalanceA: 2,
+          tariffTier: "peak", tariffRate: 4.9, bessA: 0, bessSoc: 80, solarA: 2, baseLoadA: 60, fleetCap: null,
+          activeCount: 1, allocationMode: "equal", offline: [], bessEnabled: true, thermalEnabled: true,
+          congestionRisk: "low", predictedBase5m: 61,
+          plan: { allFeasible: false, evsPlanned: 1, savingsTl: 9, savingsPct: 18, plannedCostTl: 41,
+            asapCostTl: 50, peakPlannedTotalA: 58, peakSlotHour: 19, infeasible: ["evse-2"], shortfallKwh: 3 } };
+        const ids = ctx.window.GridBalanceAgentRules.computeAgentInsights(base).map((i) => i.id);
+        console.log(JSON.stringify({ ids, planned: plan.summary.evs_planned }));
+        """
+    )
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
+    payload = json.loads(out)
+    assert "R11-plan-infeasible" in payload["ids"]
+    assert payload["planned"] == 0
+
+
+def test_committed_model_is_reproducible_from_the_training_script() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "train_baseload_model", ROOT / "scripts" / "train_baseload_model.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    generated = module.build_model()
+    committed = json.loads((ROOT / "data" / "ml_baseload_model.json").read_text(encoding="utf-8"))
+    assert generated == committed, "retrain with scripts/train_baseload_model.py and commit the artifact"
+    assert len(generated["training"]["datasets_sha256"]) == 64
+
+    ai_model_js = (ROOT / "frontend" / "ai-model.js").read_text(encoding="utf-8")
+    assert "do not edit by hand" in ai_model_js
+    assert json.dumps(committed) in ai_model_js

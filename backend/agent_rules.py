@@ -305,6 +305,64 @@ def build_insights(ctx: dict[str, Any]) -> list[dict[str, Any]]:
             )
         )
 
+    # R11 — Predictive schedule cannot reach every target SoC before departure.
+    plan = ctx.get("plan") or {}
+    if int(plan.get("evs_planned") or 0) > 0 and not bool(plan.get("all_feasible", True)):
+        infeasible = plan.get("infeasible") or []
+        shortfall = float(plan.get("shortfall_kwh") or 0.0)
+        insights.append(
+            make_insight(
+                "R11-plan-infeasible",
+                "warning",
+                f"{len(infeasible)} vehicle(s) cannot reach target SoC before departure",
+                (
+                    f"The 24 h cost-aware plan leaves {shortfall:.1f} kWh unmet for "
+                    f"{', '.join(infeasible) or 'the fleet'} inside the current headroom. SoC-Priority "
+                    "water-filling serves the earliest departures first instead of splitting the deficit "
+                    "evenly across every charger."
+                ),
+                confidence=0.84,
+                action={
+                    "kind": "set_mode",
+                    "label": "Prioritise earliest departures (SoC-Priority)",
+                    "params": {"mode": "soc_priority"},
+                },
+                evidence={
+                    "infeasible_evses": infeasible,
+                    "shortfall_kwh": round(shortfall, 2),
+                    "planned_peak_a": float(plan.get("peak_planned_total_a") or 0.0),
+                    "headroom_a": headroom,
+                },
+            )
+        )
+
+    # R12 — The forecast says charging can simply wait for a cheaper window.
+    elif float(plan.get("savings_pct") or 0.0) >= 10.0 and ctx["tariff_tier"] != "off_peak":
+        peak_hour = plan.get("peak_slot_hour")
+        when = f"{int(peak_hour):02d}:{int(round((float(peak_hour) % 1) * 60)):02d}" if peak_hour is not None else "later"
+        insights.append(
+            make_insight(
+                "R12-plan-savings",
+                "info",
+                f"Shifting EV load saves {float(plan.get('savings_tl') or 0.0):.2f} TL "
+                f"({float(plan.get('savings_pct') or 0.0):.1f}%)",
+                (
+                    f"Charging immediately (peak {when}, {float(plan.get('peak_planned_total_a') or 0.0):.1f} A) "
+                    f"costs {float(plan.get('asap_cost_tl') or 0.0):.2f} TL against "
+                    f"{float(plan.get('planned_cost_tl') or 0.0):.2f} TL when the ML forecast is followed. "
+                    "This is advisory: the 2 s balancer still owns the PWM duty cycle."
+                ),
+                confidence=0.8,
+                evidence={
+                    "savings_tl": float(plan.get("savings_tl") or 0.0),
+                    "savings_pct": float(plan.get("savings_pct") or 0.0),
+                    "planned_peak_a": float(plan.get("peak_planned_total_a") or 0.0),
+                    "peak_slot_hour": peak_hour,
+                    "tariff_tier": ctx["tariff_tier"],
+                },
+            )
+        )
+
     if not insights:
         insights.append(
             make_insight(
