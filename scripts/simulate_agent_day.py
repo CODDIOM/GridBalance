@@ -98,7 +98,10 @@ def main() -> int:
 
     rng = random.Random(args.seed)
     core = ControlCoreState(db_path=":memory:")
-    core.ai_agent.set_mode("auto")
+    # The loop below plays the operator: it presses Apply on the top recommendation. Auto mode is
+    # not used because its repeat cooldown is wall-clock (5 min of real time), and this script
+    # compresses 24 h into a few seconds.
+    core.ai_agent.set_mode("shadow")
     evse_ids = [f"evse-{i}" for i in range(1, GRID_CONFIG.evse_count + 1)]
     arrivals = arrival_hours(rng, 12)
 

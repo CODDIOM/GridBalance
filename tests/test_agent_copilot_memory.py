@@ -376,3 +376,17 @@ def test_outcome_quality_does_not_punish_a_tighter_envelope() -> None:
 
     freed = {"headroom_a": 23.0, "effective_limit_a": 99.0, "cost_tl_per_hour": 6.0, "managed_total_a": 75.0}
     assert _outcome_quality(before, freed) > 0.0
+
+
+def test_auto_mode_does_not_repeat_the_same_action_within_the_cooldown() -> None:
+    """One pass every 10 s would otherwise re-apply the same cap and flood the outcome memory."""
+    core = _core(base_load_a=92.0)
+    core.ai_agent.set_mode("auto")
+    for _ in range(12):
+        core.ai_agent.run_once(core)
+
+    stats = core.db.agent_outcome_stats()
+    applied = sum(int(entry.get("samples", 0)) for entry in stats.values())
+    assert applied <= 3, f"the cooldown must cap repeated work, saw {applied} outcomes"
+    assert all(int(entry.get("samples", 0)) <= 1 for entry in stats.values()), stats
+    core.db.close()

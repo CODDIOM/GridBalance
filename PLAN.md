@@ -911,3 +911,10 @@
 - [x] Every panel showed "No data" because the container had no Prometheus behind it — expected. Checked the queries instead: panel 13 reads `gridbalance_agent_rule_quality`, panel 14 reads `gridbalance_agent_near_misses`, and a live `format_prometheus_metrics()` run exports `gridbalance_agent_near_misses 2`, two `_near_miss_gap{rule,metric}` series and the aggregate series.
 - [x] Panel 13 stays empty until an action has been recorded (there is no per-rule quality before the first outcome); the alert `GridBalanceAgentRuleDegraded` guards this with `_rule_quality_min < -0.25 and _rule_samples_max >= 3`.
 - [x] Container removed afterwards; no runtime artefact was committed.
+
+## Phase 363 — Auto Mode Stops Repeating the Same Action ✅
+- [x] Browser E2E passed after the frontend edits: `GRIDBALANCE_BROWSER_E2E=1 uv run pytest -q tests/test_browser_e2e.py` → **1 passed** (desktop and mobile views in headless Chromium).
+- [x] Found defect 3 in live auto mode: `tick()` runs every 5 cycles (10 s) and `_auto_execute()` had no memory, so the same `set_fleet_cap` was re-applied on every pass. A 30-cycle run wrote **12 identical outcomes** and kept R4 at the top of the loop, so the BESS and plan rules never got their turn.
+- [x] `AIOpsAgent._auto_execute()` now fingerprints the action (`json.dumps(action, sort_keys=True)`) and skips it for `AUTO_REPEAT_COOLDOWN_S = 300` s. The same run now records **one outcome per rule** (R4, R6 and R11) instead of 12 duplicates, and each of them gets applied once.
+- [x] `scripts/simulate_agent_day.py` now runs the day in `shadow` mode: it played the operator and pressed Apply itself, but `auto` mode made the core's own tick apply actions in parallel, so the two paths were competing. The day now reports 3 applied actions, `R4` n=2 with 50% success (confidence **-0.160**) and `R6` **+15.0 A**, still **0 violations** at a `99.0 A` peak.
+- [x] New test asserts one outcome per action inside the cooldown. Full run `229 passed, 2 skipped`; ruff and mypy clean.

@@ -13,7 +13,9 @@ stays fully offline and uses deterministic templates.
 
 from __future__ import annotations
 
+import json
 import os
+import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from backend.agent_actions import apply_action
@@ -39,6 +41,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 AGENT_MODES = ("off", "shadow", "auto")
 DEFAULT_ASSESS_EVERY_N_CYCLES = 5
+AUTO_REPEAT_COOLDOWN_S = 300.0
 
 
 def _outcome_quality(before: dict[str, float], after: dict[str, float]) -> float:
@@ -69,6 +72,7 @@ class AIOpsAgent:
         self.log: list[dict[str, Any]] = []
         self.last_run_iso: Optional[str] = None
         self.apply_count: int = 0
+        self._auto_applied_at: dict[str, float] = {}
         self.cycles_since_assess: int = DEFAULT_ASSESS_EVERY_N_CYCLES
         self.assess_every_n_cycles: int = DEFAULT_ASSESS_EVERY_N_CYCLES
         self.narrative: str = "Agent idle — awaiting first control cycle."
@@ -272,11 +276,19 @@ class AIOpsAgent:
     def _auto_execute(
         self, core: "ControlCoreState", insights: list[dict[str, Any]]
     ) -> Optional[dict[str, Any]]:
+        now = time.monotonic()
         for insight in insights:
             if not insight["auto_ok"] or not insight["action"]:
                 continue
+            # The same action is checked on every pass; applying it again every 10 s would only
+            # fill the audit log and skew the outcome memory with duplicate samples.
+            fingerprint = json.dumps(insight["action"], sort_keys=True, default=str)
+            last = self._auto_applied_at.get(fingerprint)
+            if last is not None and now - last < AUTO_REPEAT_COOLDOWN_S:
+                continue
             result = self.apply(core, insight["id"], trigger_cycle=False)
             if result.get("applied"):
+                self._auto_applied_at[fingerprint] = now
                 return result
         return None
 
