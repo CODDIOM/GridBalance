@@ -22,6 +22,11 @@ from shared.models import AlertEvent, SystemSnapshot, utc_now_iso
 logger = logging.getLogger("gridbalance.db")
 
 
+def _rounded(value: Any, digits: int) -> float | None:
+    """Round a stored number, keeping ``None`` when the column was never written."""
+    return None if value is None else round(float(value), digits)
+
+
 class TelemetryDatabase(AgentOutcomeStore, RateLimitStore, RetentionStore, LeaderStore, MigrationStore):
     """Stores time-series feeder snapshots, alerts, and charging sessions."""
 
@@ -319,9 +324,9 @@ class TelemetryDatabase(AgentOutcomeStore, RateLimitStore, RetentionStore, Leade
                 "evse_id": r[1],
                 "started_at": r[2],
                 "ended_at": r[3],
-                "energy_kwh": round(r[4], 3),
-                "cost_tl": round(r[5], 2),
-                "peak_current_a": round(r[6], 1),
+                "energy_kwh": _rounded(r[4], 3),
+                "cost_tl": _rounded(r[5], 2),
+                "peak_current_a": _rounded(r[6], 1),
                 "throttle_events": r[7],
                 "status": r[8],
             }

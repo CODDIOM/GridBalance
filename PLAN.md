@@ -880,3 +880,8 @@
 - [x] `_chat()` treats an empty `content` as a failure (reasoning-only models spend the token budget before writing), and sends `Authorization` only when `GRIDBALANCE_LLM_API_KEY` is set, so anonymous endpoints work.
 - [x] The request timeout is tunable (`GRIDBALANCE_LLM_TIMEOUT_S`, default `2.5`) for slow public endpoints; the verification script waits out the usual one-reply-per-45 s anonymous limit instead of failing.
 - [x] New test covers the text/identifier split of the number guard. Full run: `225 passed, 2 skipped`; `ruff` and `mypy` clean.
+
+## Phase 358 — Legacy Session Rows No Longer Crash the Session List ✅
+- [x] `TelemetryDatabase.list_sessions()` called `round()` directly on `energy_kwh`, `cost_tl` and `peak_current_a`, so a legacy row with `NULL` in one of those columns raised `TypeError: type NoneType doesn't define __round__ method` and took the whole list (and the sessions API) down.
+- [x] New `_rounded(value, digits)` helper keeps `None` as `None` and rounds real numbers; the three fields now go through it.
+- [x] New test builds an old-style table without `NOT NULL` and asserts the listing returns `None` values; the same input reproduces the reported `TypeError` with the old `round()` call. Full run `226 passed, 2 skipped`; ruff and mypy clean.

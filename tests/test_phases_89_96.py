@@ -82,3 +82,39 @@ def test_codebase_modularity_under_500_lines():
             if path.suffix in {".py", ".js", ".html"} and path.is_file():
                 line_count = len(path.read_text(encoding="utf-8").splitlines())
                 assert line_count <= 500, f"{path.relative_to(ROOT)} has {line_count} lines (> 500)"
+
+
+def test_list_sessions_survives_legacy_rows_with_missing_numbers(tmp_path):
+    """An older database can hold NULL metrics; listing it must not raise TypeError."""
+    import sqlite3
+
+    db_path = tmp_path / "legacy.db"
+    raw = sqlite3.connect(db_path)
+    raw.execute(
+        """
+        CREATE TABLE charging_sessions (
+            session_id TEXT PRIMARY KEY,
+            evse_id TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            ended_at TEXT,
+            energy_kwh REAL,
+            cost_tl REAL,
+            peak_current_a REAL,
+            throttle_events INTEGER NOT NULL,
+            status TEXT NOT NULL
+        )
+        """
+    )
+    raw.execute(
+        "INSERT INTO charging_sessions VALUES ('legacy', 'evse-1', '2026-01-01T00:00:00Z', NULL, NULL, NULL, NULL, 0, 'active')"
+    )
+    raw.commit()
+    raw.close()
+
+    db = TelemetryDatabase(str(db_path))
+    rows = db.list_sessions(limit=5)
+    assert len(rows) == 1
+    assert rows[0]["energy_kwh"] is None
+    assert rows[0]["cost_tl"] is None
+    assert rows[0]["peak_current_a"] is None
+    db.close()
