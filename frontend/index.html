@@ -173,7 +173,7 @@
         <div class="agent-strip-head">
           <span class="agent-strip-title">&#129302; <strong data-i18n="agent_title">AI Ops Agent</strong></span><span id="agent-strip-verdict" class="agent-strip-verdict" aria-live="polite">--</span>
           <div class="agent-mode-group" role="group" aria-label="Agent autonomy mode">
-            <button type="button" id="agent-strip-mode-off" class="badge action-btn" onclick="setAgentMode('off')">Off</button><button type="button" id="agent-strip-mode-shadow" class="badge action-btn" onclick="setAgentMode('shadow')">Shadow</button><button type="button" id="agent-strip-mode-auto" class="badge action-btn" onclick="setAgentMode('auto')">Auto</button>
+            <button type="button" id="agent-strip-mode-off" class="badge action-btn" onclick="setAgentMode('off')">Off</button><button type="button" id="agent-strip-mode-shadow" class="badge action-btn" onclick="setAgentMode('shadow')">Shadow</button><button type="button" id="agent-strip-mode-auto" class="badge action-btn" onclick="setAgentMode('auto')">Autopilot</button>
           </div>
           <button type="button" class="badge action-btn" onclick="switchPage('chargers', document.querySelectorAll('.nav-tab')[1]); document.getElementById('ai-agent-card')?.scrollIntoView({behavior:'smooth',block:'center'});" data-i18n="agent_open">Open agent &#8594;</button>
         </div>
@@ -206,20 +206,22 @@
     <!-- VIEW 2: CHARGERS & CONTROL -->
     <div id="view-chargers" class="view-section hidden">
       <section class="card ai-agent-card" id="ai-agent-card" aria-label="AI Operations Agent">
-        <div class="card-header">
+        <div class="agent-chat-head">
           <h2>&#129302; <span data-i18n="agent_title">AI Ops Agent</span></h2>
-          <div class="toolbar-actions">
-            <span id="agent-mode-pill" class="status-pill online">SHADOW</span>
-            <span id="agent-cap-pill" class="badge">Fleet cap: —</span><span id="agent-confidence-pill" class="badge">—</span>
-          </div>
+          <span id="agent-mode-pill" class="status-pill online">SHADOW</span>
+          <div class="agent-mode-group agent-autonomy" role="group" aria-label="Agent autonomy mode"><button type="button" id="agent-mode-off" class="badge action-btn" onclick="setAgentMode('off')" data-i18n="agent_mode_off">Off</button><button type="button" id="agent-mode-shadow" class="badge action-btn" onclick="setAgentMode('shadow')" data-i18n="agent_mode_shadow">Shadow</button><button type="button" id="agent-mode-auto" class="badge action-btn agent-autopilot-btn" onclick="setAgentMode('auto')" data-i18n="agent_mode_auto">Autopilot</button></div>
         </div>
-        <p id="agent-narrative" class="agent-narrative" aria-live="polite">--</p>
-        <div class="agent-mode-group" role="group" aria-label="Agent autonomy mode">
-          <button type="button" id="agent-mode-off" class="badge action-btn" onclick="setAgentMode('off')" data-i18n="agent_mode_off">Off</button><button type="button" id="agent-mode-shadow" class="badge action-btn" onclick="setAgentMode('shadow')" data-i18n="agent_mode_shadow">Shadow</button><button type="button" id="agent-mode-auto" class="badge action-btn" onclick="setAgentMode('auto')" data-i18n="agent_mode_auto">Auto</button>
-          <button type="button" id="btn-agent-run" class="badge action-btn" onclick="runAgentAnalysis()" data-i18n="agent_run">Run analysis</button><button type="button" class="badge action-btn" onclick="releaseAgentCap()" data-i18n="agent_release_cap">Release fleet cap</button>
+        <p class="agent-autopilot-hint" data-i18n="agent_autopilot_hint">Autopilot lets the agent apply its own safe actions; the 6–32 A and ≤ 99 A limits always hold.</p>
+        <p id="agent-narrative" class="agent-narrative agent-sr-only" aria-live="polite">--</p>
+        <div class="agent-chat"><ul id="agent-insight-list" class="agent-chat-stream" aria-live="polite"></ul>
+          <div id="agent-copilot-answer" class="agent-chat-turns" aria-live="polite"><span class="agent-lab-hint" data-i18n="agent_ask_hint">Try: “Why is this recommended?” or “Cap the feeder at 70 A”.</span></div>
         </div>
-        <ul id="agent-insight-list" class="agent-insight-list" aria-live="polite"></ul>
-
+        <form id="agent-copilot-form" class="agent-chat-form" onsubmit="askAgentCopilot(event)"><input id="agent-copilot-input" type="text" autocomplete="off" maxlength="400" placeholder="Ask the agent…" aria-label="Ask the agent" /><button type="submit" class="badge action-btn" data-i18n="agent_ask_btn">Ask</button></form>
+        <div id="agent-copilot-suggestions" class="agent-chip-row"></div>
+        <details class="inline-advanced agent-more">
+          <summary data-i18n="agent_more_lbl">Advanced: what-if, memory &amp; log ▾</summary>
+          <div class="agent-toolbar"><span id="agent-cap-pill" class="badge">Fleet cap: —</span><span id="agent-confidence-pill" class="badge">—</span>
+            <button type="button" id="btn-agent-run" class="badge action-btn" onclick="runAgentAnalysis()" data-i18n="agent_run">Run analysis</button><button type="button" class="badge action-btn" onclick="releaseAgentCap()" data-i18n="agent_release_cap">Release fleet cap</button></div>
         <div class="agent-lab" id="agent-whatif-lab">
           <div class="agent-lab-head"><strong data-i18n="agent_whatif_title">What-if sandbox</strong><span class="badge" id="agent-whatif-verdict">—</span></div>
           <div class="agent-lab-grid">
@@ -231,14 +233,11 @@
           </div>
           <div id="agent-whatif-result" class="agent-whatif-result" aria-live="polite"><span class="agent-lab-hint" data-i18n="agent_whatif_idle">Pick a scenario and simulate — live state is never touched.</span></div>
         </div>
-        <div class="agent-copilot">
-          <form id="agent-copilot-form" onsubmit="askAgentCopilot(event)"><input id="agent-copilot-input" type="text" autocomplete="off" maxlength="400" placeholder="Ask the agent…" aria-label="Ask the agent" /><button type="submit" class="badge action-btn" data-i18n="agent_ask_btn">Ask</button></form>
-          <div id="agent-copilot-suggestions" class="agent-chip-row"></div>
-          <div id="agent-copilot-answer" class="agent-copilot-answer" aria-live="polite"><span class="agent-lab-hint" data-i18n="agent_ask_hint">Try: “Why is this recommended?” or “Cap the feeder at 70 A”.</span></div>
-        </div>
-        <details class="inline-advanced"><summary data-i18n="agent_memory_lbl">Outcome memory (self-calibrating confidence) ▾</summary><div class="agent-memory-toolbar"><button type="button" id="btn-agent-memory-clear" class="badge action-btn" onclick="clearAgentMemory(event)" data-i18n="agent_memory_clear">Clear memory</button></div><div id="agent-memory-list" class="agent-memory-list"></div></details>
-
-        <details class="inline-advanced"><summary data-i18n="agent_log_lbl">Agent decision log &#9662;</summary><ul id="agent-log-list" class="agent-log-list"></ul></details>
+          <div class="agent-memory-toolbar"><strong data-i18n="agent_memory_lbl">Outcome memory</strong><button type="button" id="btn-agent-memory-clear" class="badge action-btn" onclick="clearAgentMemory(event)" data-i18n="agent_memory_clear">Clear memory</button></div>
+          <div id="agent-memory-list" class="agent-memory-list"></div>
+          <div class="agent-log-head" data-i18n="agent_log_lbl">Agent decision log</div>
+          <ul id="agent-log-list" class="agent-log-list"></ul>
+        </details>
       </section>
 
       <section class="card control-deck">

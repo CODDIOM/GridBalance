@@ -221,9 +221,19 @@
       .join("");
   }
 
-  function renderCopilot(data) {
+  function scrollChatToBottom() {
+    const chat = document.querySelector("#ai-agent-card .agent-chat");
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  }
+
+  function renderCopilot(data, question) {
     const box = document.getElementById("agent-copilot-answer");
     if (!box) return;
+    // The first answer replaces the idle hint; later answers are appended as chat turns.
+    if (box.dataset.turns !== "1") {
+      box.innerHTML = "";
+      box.dataset.turns = "1";
+    }
     const facts = Object.entries(data.facts || {})
       .filter(([, v]) => typeof v !== "object" || Array.isArray(v))
       .slice(0, 4)
@@ -241,13 +251,21 @@
           )}')">${esc(tOr("agent_dismiss_btn", "Dismiss"))}</button>
         </div>`
       : "";
-    box.innerHTML = `
-      <p class="agent-answer-text">${esc(data.answer)}</p>
-      <div class="agent-answer-meta">
-        <span class="badge">${esc(data.intent)} · ${Math.round((data.confidence || 0) * 100)}%</span>
-        ${facts}
-      </div>
-      ${actions}`;
+    const asked = question ? `<div class="agent-bubble agent-bubble-user">${esc(question)}</div>` : "";
+    const turn = document.createElement("div");
+    turn.className = "agent-turn";
+    turn.innerHTML = `${asked}
+      <div class="agent-bubble agent-bubble-agent">
+        <p class="agent-answer-text">${esc(data.answer)}</p>
+        <div class="agent-answer-meta">
+          <span class="badge">${esc(data.intent)} · ${Math.round((data.confidence || 0) * 100)}%</span>
+          ${facts}
+        </div>
+        ${actions}
+      </div>`;
+    box.appendChild(turn);
+    while (box.children.length > 8) box.removeChild(box.firstElementChild);
+    scrollChatToBottom();
     if (data.suggestions) renderSuggestions(data.suggestions);
   }
 
@@ -264,7 +282,7 @@
         body: JSON.stringify({ question: String(question) }),
       });
       if (!res.ok) throw new Error("ask failed");
-      renderCopilot(await res.json());
+      renderCopilot(await res.json(), String(question));
     } catch (err) {
       const box = document.getElementById("agent-copilot-answer");
       if (box) box.innerHTML = `<p class="agent-lab-hint">Copilot unavailable — check the API connection.</p>`;

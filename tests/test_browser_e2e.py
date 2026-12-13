@@ -138,8 +138,12 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert "EVSE-3" in page.locator("#ocpp-modal-title").inner_text()
             page.locator("#ocpp-modal .ocpp-close-btn").click()
 
-            # Verify Agent Lab: read-only what-if sandbox, copilot answer and outcome memory
+            # Verify the chat-first agent card: one advanced drawer holds the what-if sandbox,
+            # the copilot answer arrives as a chat turn, and the outcome memory can be cleared.
             page.locator("button[data-i18n='nav_chargers']").click()
+            agent_more = page.locator("#ai-agent-card details.agent-more")
+            agent_more.locator("summary").click()
+            assert agent_more.get_attribute("open") is not None
             page.locator("#agent-whatif-cap").fill("70")
             page.locator("#agent-whatif-bess").fill("10")
             page.locator("#agent-whatif-mode").select_option("soc_priority")
@@ -154,8 +158,8 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("#agent-copilot-form button[type='submit']").click()
             page.wait_for_selector("#agent-copilot-answer .agent-answer-text", timeout=5000)
             assert "explain" in page.locator("#agent-copilot-answer .agent-answer-meta .badge").first.inner_text()
+            assert "Why is this recommended?" in page.locator("#agent-copilot-answer .agent-bubble-user").first.inner_text()
 
-            page.locator("details.inline-advanced summary[data-i18n='agent_memory_lbl']").click()
             page.wait_for_selector("#agent-memory-list", timeout=3000)
             page.locator("#btn-agent-memory-clear").click()
             page.wait_for_function("!document.getElementById('btn-agent-memory-clear').disabled", timeout=3000)

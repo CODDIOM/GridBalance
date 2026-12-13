@@ -918,3 +918,12 @@
 - [x] `AIOpsAgent._auto_execute()` now fingerprints the action (`json.dumps(action, sort_keys=True)`) and skips it for `AUTO_REPEAT_COOLDOWN_S = 300` s. The same run now records **one outcome per rule** (R4, R6 and R11) instead of 12 duplicates, and each of them gets applied once.
 - [x] `scripts/simulate_agent_day.py` now runs the day in `shadow` mode: it played the operator and pressed Apply itself, but `auto` mode made the core's own tick apply actions in parallel, so the two paths were competing. The day now reports 3 applied actions, `R4` n=2 with 50% success (confidence **-0.160**) and `R6` **+15.0 A**, still **0 violations** at a `99.0 A` peak.
 - [x] New test asserts one outcome per action inside the cooldown. Full run `229 passed, 2 skipped`; ruff and mypy clean.
+
+## Phase 364 — The Agent Panel Becomes a Chat ✅
+- [x] `#ai-agent-card` opens as a conversation instead of a control board: one header line with the autonomy switch (**Off / Shadow / Autopilot**) and a status pill, a one-line hint that names the `6–32 A` and `≤ 99 A` limits, then the chat area.
+- [x] Every recommendation is a chat bubble (`ul.agent-chat-stream > li.agent-insight`) with confidence, severity, evidence and its **Apply** / **Dismiss** buttons; the old duplicate summary line is now a screen-reader-only live region, so the same sentence is no longer printed twice.
+- [x] Copilot answers arrive as chat turns: `renderCopilot()` appends a right-aligned question bubble and a left-aligned answer bubble to `#agent-copilot-answer`, keeps the last eight turns and scrolls the chat to the newest one.
+- [x] The what-if sandbox, the fleet-cap/confidence badges, **Run analysis**, **Release fleet cap**, the outcome memory and the decision log all moved behind one collapsed drawer: **Advanced: what-if, memory & decision log**.
+- [x] **Autopilot** replaces the ambiguous **Auto** label (EN) and **Otopilot** (TR); the hint explains that the agent then applies its own safe actions while the IEC limits still hold.
+- [x] Verified in a real browser: 1440×1000 and 390×844, a question typed and answered, two bubbles rendered (1 question, 1 answer), no horizontal overflow, the Autopilot button visible at 68×21 px on mobile. Screenshots: `/tmp/agent2_desktop.png`, `/tmp/agent_mobile_head.png`.
+- [x] The Playwright E2E now opens the Advanced drawer before touching the what-if controls and asserts the question bubble. Full run `229 passed, 2 skipped`; browser E2E `1 passed`; `index.html` stays at 499 lines.
