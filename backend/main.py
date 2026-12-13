@@ -26,6 +26,7 @@ from backend.logging_config import configure_logging
 from backend.mqtt_worker import MQTTWorker
 from backend.ocpp_ws import handle_ocpp_websocket
 from backend.routers.agent import router as agent_router
+from backend.routers.ai import router as ai_router
 from backend.routers.control import router as control_router
 from backend.routers.evse import router as evse_router
 from backend.routers.leader import router as leader_router
@@ -309,6 +310,7 @@ app.include_router(system_router)
 app.include_router(control_router)
 app.include_router(evse_router)
 app.include_router(agent_router)
+app.include_router(ai_router)
 app.include_router(leader_router)
 app.include_router(migrations_router)
 app.include_router(restore_router)

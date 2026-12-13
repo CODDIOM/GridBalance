@@ -1,0 +1,140 @@
+"""Tests for the ML base-load model, the predictive charging planner, and Python/JS parity."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import textwrap
+from pathlib import Path
+
+import pytest
+
+from backend.ml_forecaster import forecast_curve, load_model, predict_gross_a, solar_a
+from backend.smart_planner import MAX_A, MIN_A, N_SLOTS, build_plan, tariff_tier, window_minutes
+
+ROOT = Path(__file__).resolve().parent.parent
+
+FLEET = [
+    dict(evse_id="evse-1", status="idle", soc_pct=32, target_soc_pct=80, departure_minutes=840, priority=1, phases=3, connected_vehicle=True),
+    dict(evse_id="evse-2", status="idle", soc_pct=46, target_soc_pct=80, departure_minutes=600, priority=1, phases=3, connected_vehicle=True),
+    dict(evse_id="evse-3", status="idle", soc_pct=20, target_soc_pct=90, departure_minutes=120, priority=2, phases=1, connected_vehicle=True),
+    dict(evse_id="evse-4", status="idle", soc_pct=50, target_soc_pct=80, departure_minutes=120, priority=1, phases=3, connected_vehicle=False),
+]
+
+
+def test_model_card_and_honest_validation() -> None:
+    m = load_model()
+    assert m["model"] == "ridge_fourier_v1" and len(m["weights"]) == 1 + 2 * m["harmonics"]
+    v = m["validation"]
+    assert v["method"] == "leave-one-dataset-out"
+    # The hybrid model must beat the persistence baseline overall on held-out datasets.
+    assert v["mae_overall_a"]["hybrid"] < v["mae_overall_a"]["persistence"]
+    assert len(m["solar_profile_a"]) == 24 and max(m["solar_profile_a"]) > 15.0
+    assert solar_a(0.0) < 1.0 < solar_a(12.0)
+    assert 10.0 < predict_gross_a(19.0) < 90.0
+
+
+def test_forecast_curve_blends_live_offset_and_decays() -> None:
+    now_gross = predict_gross_a(10.0) + 20.0
+    curve = forecast_curve(10.0, now_gross)
+    assert len(curve) == N_SLOTS
+    assert abs(curve[0]["gross_a"] - now_gross) < 0.01
+    far = curve[-1]
+    assert abs(far["gross_a"] - predict_gross_a(far["hour"])) < 0.5
+
+
+def test_plan_respects_safety_limits_and_saves_money() -> None:
+    plan = build_plan(FLEET, now_hour=17.0, current_gross_a=65.0)
+    assert plan["summary"]["evs_planned"] == 3  # unplugged EVSE-4 is excluded
+    for slot in plan["slots"]:
+        assert slot["planned_total_a"] <= slot["limit_for_ev_a"] + 0.01
+        assert slot["planned_total_a"] + slot["net_base_a"] <= 99.0 + 0.01  # feeder cap (<= 99 A)
+    for arr in plan["series_a"].values():
+        assert all(a == 0.0 or MIN_A <= a <= MAX_A for a in arr)
+    assert plan["summary"]["savings_tl"] > 0 and plan["summary"]["planned_cost_tl"] < plan["summary"]["asap_cost_tl"]
+    by_id = {e["evse_id"]: e for e in plan["evses"]}
+    assert by_id["evse-1"]["feasible"] and by_id["evse-1"]["final_soc_pct"] >= 79.9
+    # 42 kWh in 2 h on a single-phase 230 V charger is physically impossible -> must be flagged, not hidden.
+    assert by_id["evse-3"]["feasible"] is False and by_id["evse-3"]["shortfall_kwh"] > 0
+    assert plan["summary"]["all_feasible"] is False
+
+
+def test_plan_prefers_cheapest_tariff_slots() -> None:
+    plan = build_plan([FLEET[0]], now_hour=17.0, current_gross_a=50.0)
+    amps = plan["series_a"]["evse-1"]
+    tiers = {s["slot"]: s["tier"] for s in plan["slots"]}
+    charged = {tiers[i] for i, a in enumerate(amps) if a > 0}
+    assert charged == {"off_peak"}  # 14 h window contains plenty of off-peak capacity
+    assert tariff_tier(23.0) == "off_peak" and tariff_tier(18.0) == "peak" and tariff_tier(9.0) == "standard"
+
+
+def test_spot_price_override_flattens_savings() -> None:
+    plan = build_plan([FLEET[0]], now_hour=17.0, current_gross_a=50.0, spot_price=2.0)
+    assert {s["tier"] for s in plan["slots"]} == {"spot"}
+    assert plan["summary"]["savings_tl"] == 0.0
+
+
+def test_ai_endpoints_and_ui_wiring() -> None:
+    from fastapi.testclient import TestClient
+
+    from backend.main import app
+
+    client = TestClient(app)
+    card = client.get("/api/ai/model").json()
+    assert card["model"] == "ridge_fourier_v1" and "weights" not in card
+    fc = client.get("/api/ai/forecast", params={"hour": 8}).json()
+    assert len(fc["slots"]) == N_SLOTS and fc["now_hour"] == 8.0
+    plan = client.get("/api/ai/plan", params={"hour": 17}).json()
+    assert plan["summary"]["peak_planned_total_a"] <= 99.0
+    assert "/api/ai/plan" in client.get("/api/system/endpoints").json()["endpoints"]
+
+    html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    demo = (ROOT / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
+    for needle in ("ai-model.js", "ai-planner.js", "ai-view.js"):
+        assert needle in html
+    assert '"/api/ai/plan"' in demo and "GridBalanceAI.buildPlan" in demo
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_python_and_javascript_planners_match() -> None:
+    script = textwrap.dedent(
+        f"""
+        global.window = {{}};
+        require('{ROOT / "frontend" / "ai-model.js"}');
+        require('{ROOT / "frontend" / "ai-planner.js"}');
+        const evses = {json.dumps(FLEET)};
+        const p = window.GridBalanceAI.buildPlan({{ evses, nowHour: 17.0, currentGrossA: 65.0 }});
+        console.log(JSON.stringify(p));
+        """
+    )
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
+    js = json.loads(out)
+    py = build_plan(FLEET, now_hour=17.0, current_gross_a=65.0)
+    assert js["summary"]["evs_planned"] == py["summary"]["evs_planned"]
+    for key in ("planned_cost_tl", "asap_cost_tl", "savings_tl", "peak_planned_total_a"):
+        assert abs(js["summary"][key] - py["summary"][key]) < 0.05, key
+    for a, b in zip(js["slots"], py["slots"]):
+        assert abs(a["net_base_a"] - b["net_base_a"]) < 0.02 and abs(a["price_tl"] - b["price_tl"]) < 1e-9
+    for ev_id, arr in py["series_a"].items():
+        assert all(abs(x - y) < 0.02 for x, y in zip(js["series_a"][ev_id], arr)), ev_id
+
+
+def test_whatif_parking_window_unlocks_offpeak_savings() -> None:
+    assert window_minutes("asis", 11.0) is None and window_minutes("12", 11.0) == 720
+    assert window_minutes("overnight", 11.0) == 20 * 60 and window_minutes("overnight", 6.9) == 60
+    short = [{**e, "departure_minutes": 120} for e in FLEET[:2]]
+    long = [{**e, "departure_minutes": window_minutes("overnight", 11.0)} for e in FLEET[:2]]
+    assert build_plan(short, 11.0, 50.0)["summary"]["savings_tl"] == 0.0  # 2 h window: only standard tariff reachable
+    assert build_plan(long, 11.0, 50.0)["summary"]["savings_tl"] > 0.0
+
+
+def test_window_query_param_is_validated() -> None:
+    from fastapi.testclient import TestClient
+
+    from backend.main import app
+
+    client = TestClient(app)
+    assert client.get("/api/ai/plan", params={"window": "overnight"}).status_code == 200
+    assert client.get("/api/ai/plan", params={"window": "12"}).status_code == 200
+    assert client.get("/api/ai/plan", params={"window": "../etc"}).status_code == 422

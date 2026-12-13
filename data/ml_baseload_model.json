@@ -1,0 +1,91 @@
+{
+  "model": "ridge_fourier_v1",
+  "description": "Ridge regression on 24h Fourier features (3 harmonics) + decaying live-offset correction",
+  "period_h": 24,
+  "harmonics": 3,
+  "lambda": 0.5,
+  "tau_h": 3.0,
+  "weights": [
+    42.003333,
+    -13.239028,
+    -7.545213,
+    -4.725932,
+    -6.125874,
+    -0.336745,
+    -0.327158
+  ],
+  "solar_profile_a": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.32,
+    1.47,
+    5.85,
+    12.27,
+    18.62,
+    23.2,
+    25.47,
+    26.17,
+    24.23,
+    20.9,
+    15.47,
+    9.33,
+    4.2,
+    0.57,
+    0.12,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "training": {
+    "datasets": [
+      "istanbul_campus_dataset",
+      "uci_kaggle_24h",
+      "smart_home_24h"
+    ],
+    "samples": 60
+  },
+  "validation": {
+    "method": "leave-one-dataset-out",
+    "horizons_h": [
+      2,
+      4,
+      6,
+      12
+    ],
+    "mae_a": {
+      "persistence": {
+        "2": 8.69,
+        "4": 15.28,
+        "6": 19.94,
+        "12": 22.9
+      },
+      "ridge": {
+        "2": 11.88,
+        "4": 11.88,
+        "6": 11.88,
+        "12": 11.88
+      },
+      "hybrid": {
+        "2": 8.15,
+        "4": 11.46,
+        "6": 12.2,
+        "12": 11.96
+      }
+    },
+    "mae_overall_a": {
+      "persistence": 16.7,
+      "ridge": 11.88,
+      "hybrid": 10.94
+    },
+    "n_pairs": {
+      "2": 60,
+      "4": 60,
+      "6": 60,
+      "12": 60
+    }
+  }
+}
