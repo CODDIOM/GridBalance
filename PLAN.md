@@ -893,3 +893,9 @@
 - [x] Fixed defect 2: the outcome score punished a fleet cap. A cap lowers the envelope, so raw headroom fell even when the action was correct. `_outcome_quality()` now adds the lost envelope back (the same basis the success test already used), so a neutral action scores `0.00` instead of a negative number.
 - [x] Learning is visible after the day: `R4-congestion` n=4, 75% success, confidence shifts **-0.090**; `R6-bess-peak-shave` n=1, 100% success, **+15.0 A** headroom gain.
 - [x] Two new tests cover the no-op cap gate and the envelope-aware score. Full run `228 passed, 2 skipped`; ruff and mypy clean.
+
+## Phase 360 — Release v3.56.0 and Honest Test Counts in the Deliverables ✅
+- [x] `APP_VERSION` moved to `3.56.0`; every cache-busting `?v=` in `frontend/index.html`, the printable report header and the static demo's `/api/system/endpoints` answer now carry the same tag, so the version test still passes.
+- [x] The build pipeline reported `230/230` because it counted *collected* tests. `scripts/submission_stats.run_summary()` now runs the suite once and returns collected/passed/skipped, and the PDF, the PPTX (slides 1, 4, 13) and `sunum.pdf` read `228 / 230 passing (2 gated)` instead.
+- [x] Rebuilt `GridBalance-IoT_Final_Report.pdf` (2441 KB), `GridBalance-IoT_Final_Presentation.pptx` (2156 KB), `GridBalance-IoT_COM473_Submission.zip` (4309 KB) and `sunum.pdf` (1429 KB); the extracted text confirms `v3.56.0` and `228 / 230` in the report, the deck and the speech script.
+- [x] Full run `228 passed, 2 skipped`; ruff clean.

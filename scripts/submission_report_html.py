@@ -33,11 +33,13 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
         else "linear-gradient(155deg, #0f172a 0%, #0f2942 55%, #0d4b5e 100%)"
     )
 
-    from scripts.submission_stats import CATEGORIES, category_counts
+    from scripts.submission_stats import CATEGORIES, category_counts, run_summary
     from shared.config import APP_VERSION
 
     app_version = APP_VERSION
     total_tests, per_group = category_counts()
+    run = run_summary()
+    passed_tests, skipped_tests = run["passed"], run["skipped"]
     group_desc = {
         CATEGORIES[0]: "Web console, GitHub Pages demo & docs sync; JS syntax; 500-line guard",
         CATEGORIES[1]: "OCPP 1.6J / 2.0.1 REST endpoints & dual WebSocket adapter",
@@ -180,7 +182,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
       <div class="cm-card"><span class="cm-val">0.0%</span><span class="cm-lbl">Breaker Exceedance (&le; 99 A)</span></div>
       <div class="cm-card"><span class="cm-val">0.015 ms</span><span class="cm-lbl">Avg Control Loop Latency</span></div>
       <div class="cm-card"><span class="cm-val">100.0%</span><span class="cm-lbl">Off-Peak Capacity Utilization</span></div>
-      <div class="cm-card"><span class="cm-val">{total_tests} / {total_tests}</span><span class="cm-lbl">Automated CI + E2E Tests</span></div>
+      <div class="cm-card"><span class="cm-val">{passed_tests} / {total_tests}</span><span class="cm-lbl">Automated CI + E2E Tests</span></div>
     </div>
   </div>
 
@@ -196,7 +198,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
       <p><strong>Submission Date:</strong> December 2026</p>
       <p><strong>Repository:</strong> github.com/CODDIOM/GridBalance</p>
       <p><strong>Live Web Demo:</strong> coddiom.github.io/GridBalance/</p>
-      <p><strong>Release Tag:</strong> v{app_version} ({total_tests}/{total_tests} CI + E2E Verified)</p>
+      <p><strong>Release Tag:</strong> v{app_version} ({passed_tests}/{total_tests} CI + E2E verified, {skipped_tests} gated)</p>
     </div>
   </div>
 </section>
@@ -398,7 +400,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 {test_fig_html}
 
 <ul class="bullets">
-  <li><strong>Verification Pipeline:</strong> <code>ruff</code>, <code>mypy</code>, and <code>GRIDBALANCE_BROWSER_E2E=1 pytest</code> confirm <code>{total_tests} / {total_tests}</code> passing tests.
+  <li><strong>Verification Pipeline:</strong> <code>ruff</code>, <code>mypy</code>, and <code>GRIDBALANCE_BROWSER_E2E=1 pytest</code> confirm <code>{passed_tests} / {total_tests}</code> passing tests ({skipped_tests} need the env flags above).
     <ul>
       <li><em>Scale SLA:</em> 50 consecutive cycles across 100 mixed 1P/3P EVSEs complete in <code>&lt; 50 ms</code> per cycle (vs. 2,000 ms limit).</li>
       <li><em>Browser E2E:</em> Verifies 1920&times;1080 desktop, 390&times;844 mobile, <code>site2</code> (160 A) switching, and persistent <code>Advanced Controls</code>.</li>

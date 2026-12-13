@@ -116,11 +116,13 @@ def _move_slide(prs: Presentation, old_idx: int, new_idx: int) -> None:
 
 
 def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path], out_pptx: Path) -> Path:
-    from scripts.submission_stats import category_counts
+    from scripts.submission_stats import category_counts, run_summary
     from shared.config import APP_VERSION
 
     version = f"v{APP_VERSION}"
     total_tests, _ = category_counts()
+    run = run_summary()
+    passed_tests, skipped_tests = run["passed"], run["skipped"]
     prs = Presentation(str(PRE_PPTX))
     blank = prs.slide_layouts[6]
 
@@ -134,7 +136,8 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     s1.shapes[12].width = Inches(2.65)
     s1.notes_slide.notes_text_frame.text = (
         f"Welcome the committee. Introduce GridBalance-IoT {version} — a closed-loop EV charging load balancer "
-        f"with autonomous Autopilot (Auto-Thermal & Auto-BESS), {total_tests}/{total_tests} passing tests, and a 4-view live CPO console."
+        f"with autonomous Autopilot (Auto-Thermal & Auto-BESS), {passed_tests} passing tests "
+        f"({skipped_tests} environment-gated), and a 4-view live CPO console."
     )
 
     # Slide 2 -> Problem Statement
@@ -168,7 +171,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     _replace_text(s4.shapes[13], "MQTT v5, OCPP 2.0.1 & ISO 15118")
     _replace_text(s4.shapes[14], "2s Autopilot loop & Plug & Charge")
     _replace_text(s4.shapes[15], "4-View CPO Console & TimescaleDB")
-    _replace_text(s4.shapes[16], f"{total_tests} CI tests & live GitHub Pages demo")
+    _replace_text(s4.shapes[16], f"{total_tests} collected CI tests & live GitHub Pages demo")
     for idx in (11, 12, 13, 14, 15, 16):
         s4.shapes[idx].width = Inches(4.25)
         s4.shapes[idx].text_frame.word_wrap = True
@@ -209,7 +212,10 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     # Slide 13 (originally index 7) -> Final Validated Results
     s_final = prs.slides[7]
     s_final.shapes.add_picture(str(assets["logo"]), Inches(0.67), Inches(0.55), width=Inches(0.65))
-    _replace_text(s_final.shapes[5], f"12 • VERIFIED FINAL RESULTS • {total_tests} / {total_tests} AUTOMATED TESTS PASSING")
+    _replace_text(
+        s_final.shapes[5],
+        f"12 • VERIFIED FINAL RESULTS • {passed_tests} / {total_tests} AUTOMATED TESTS PASSING ({skipped_tests} GATED)",
+    )
     _replace_text(s_final.shapes[7], "0.0%")
     _replace_text(s_final.shapes[8], "Breaker Exceedance (≤ 99 A)")
     _replace_text(s_final.shapes[9], "0.015 ms")
@@ -221,7 +227,8 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     _add_text(s_final, 0.94, 5.75, 11.45, 0.4, "Live Demo: https://coddiom.github.io/GridBalance/     |     Repo: https://github.com/CODDIOM/GridBalance", size=14, bold=True, color=TEAL_SOFT, font="Inter", align=PP_ALIGN.CENTER)
     _add_text(s_final, 0.94, 6.22, 11.45, 0.35, f"Berat Erol Çelik  •  Umut Odabaş  •  Elif Yaren Evin     |     {version}  •  Thank You — Questions?", size=12.5, color=RGBColor(203, 213, 225), font="Inter", align=PP_ALIGN.CENTER)
     s_final.notes_slide.notes_text_frame.text = (
-        f"Conclude with the 4 verified KPIs, {total_tests}/{total_tests} passing CI + Playwright + Docker Mosquitto tests, "
+        f"Conclude with the 4 verified KPIs, {passed_tests} passing of {total_tests} collected tests "
+        f"({skipped_tests} are gated behind env flags), "
         "share the live GitHub Pages link, and invite jury questions."
     )
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -53,6 +54,21 @@ def category_counts() -> tuple[int, dict[str, int]]:
     return len(ids), {c: counts.get(c, 0) for c in CATEGORIES}
 
 
+def run_summary() -> dict[str, int]:
+    """Collected, passed and skipped counts from one real run, so the report cannot overclaim."""
+    proc = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    tail = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else ""
+    passed = int(re.search(r"(\d+) passed", tail).group(1)) if re.search(r"(\d+) passed", tail) else 0
+    skipped = int(re.search(r"(\d+) skipped", tail).group(1)) if re.search(r"(\d+) skipped", tail) else 0
+    return {"collected": len(collect_test_ids()), "passed": passed, "skipped": skipped}
+
+
 if __name__ == "__main__":
     total, per = category_counts()
     print(total, per)
+    print(run_summary())

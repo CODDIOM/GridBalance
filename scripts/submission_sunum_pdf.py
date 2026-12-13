@@ -14,7 +14,7 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
         "say": (
             "Good afternoon Dr. Wasim and everyone. We are presenting GridBalance-IoT, our COM473 capstone "
             "project—a closed-loop, software-defined Smart EV Charging Load Balancing System running on a 2-second "
-            "control cadence with autonomous Autopilot, OCPP 2.0.1, ISO 15118, and {total} passing automated tests."
+            "control cadence with autonomous Autopilot, OCPP 2.0.1, ISO 15118, and {passed} passing automated tests."
         ),
         "cues": [
             "Introduce team roles briefly: Berat (Control Core), Umut (Edge/MQTT/OCPP), Elif Yaren (4-View CPO UI).",
@@ -252,11 +252,16 @@ QA_ITEMS: list[tuple[str, str]] = [
 
 def _fill_placeholders(html: str) -> str:
     """Replace the {total} / {version} placeholders with the live suite statistics."""
-    from scripts.submission_stats import category_counts
+    from scripts.submission_stats import category_counts, run_summary
     from shared.config import APP_VERSION
 
     total, _ = category_counts()
-    return html.replace("{total}", str(total)).replace("{version}", APP_VERSION)
+    passed = run_summary()["passed"]
+    return (
+        html.replace("{total}", str(total))
+        .replace("{passed}", str(passed))
+        .replace("{version}", APP_VERSION)
+    )
 
 
 def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
@@ -398,7 +403,7 @@ def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
   <ul>
     <li>Verify tab open at <code>https://coddiom.github.io/GridBalance/</code> (Light Mode, EN language, <code>Autopilot: ON</code>).</li>
     <li>Keep <code>deliverables/GridBalance-IoT_Final_Presentation.pptx</code> open in full-screen presenter mode &amp; keep this <code>sunum.pdf</code> on tablet/phone.</li>
-    <li>Stay calm, speak slowly at technical formulas/metrics (<strong>0.0% exceedance</strong>, <strong>0.015 ms</strong>, <strong>{{total}}/{{total}} passing tests</strong>), and always keep timer within ~8–10 minutes.</li>
+    <li>Stay calm, speak slowly at technical formulas/metrics (<strong>0.0% exceedance</strong>, <strong>0.015 ms</strong>, <strong>{{passed}}/{{total}} passing tests</strong>), and always keep timer within ~8–10 minutes.</li>
   </ul>
 </div>
 
