@@ -293,6 +293,40 @@ def test_agent_lab_wires_apply_and_dismiss_buttons() -> None:
     assert 'id="agent-copilot-answer"' in html and 'id="agent-insight-list"' in html
 
 
+def test_agent_learning_and_near_misses_reach_prometheus() -> None:
+    core = _core(base_load_a=86.0)
+    core.ai_agent.run_once(core)
+    actionable = next(i for i in core.ai_agent.insights if i["action"])
+    core.ai_agent.dismiss(core, actionable["id"], operator="tester")
+    core.ai_agent.run_once(core)
+
+    text = core.format_prometheus_metrics()
+    assert "gridbalance_agent_near_misses " in text
+    assert "gridbalance_agent_outcomes_total 1" in text
+    assert "gridbalance_agent_rule_quality_min " in text
+    assert f'gridbalance_agent_rule_quality{{rule="{actionable["id"]}"}}' in text
+    assert f'gridbalance_agent_rule_samples{{rule="{actionable["id"]}"}} 1' in text
+    assert f'gridbalance_agent_rule_success_rate{{rule="{actionable["id"]}"}} 0.000' in text
+
+
+def test_monitoring_assets_chart_agent_learning() -> None:
+    from pathlib import Path
+
+    import yaml
+
+    root = Path(__file__).resolve().parent.parent
+    dashboard = json.loads((root / "infra" / "monitoring" / "grafana-dashboard.json").read_text(encoding="utf-8"))
+    panels = dashboard["panels"]
+    expressions = {target["expr"] for panel in panels for target in panel["targets"]}
+    assert "gridbalance_agent_rule_quality" in expressions
+    assert "gridbalance_agent_near_misses" in expressions
+    assert len({panel["id"] for panel in panels}) == len(panels)
+
+    alerts = yaml.safe_load((root / "infra" / "monitoring" / "alerts.yml").read_text(encoding="utf-8"))
+    names = {rule["alert"] for group in alerts["groups"] for rule in group["rules"] if "alert" in rule}
+    assert {"GridBalanceAgentRuleDegraded", "GridBalanceAgentNearMissCluster"} <= names
+
+
 def test_number_guard_accepts_numbers_that_exist_in_the_context() -> None:
     ctx = {"base_load_a": 45.2, "voltage_v": 400.0, "nested": {"temp_c": 42.6}}
     assert numbers_supported("Base load is 45.2 A at 400.0 V and 42.6 °C.", ctx)

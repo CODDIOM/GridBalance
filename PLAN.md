@@ -865,3 +865,10 @@
 - [x] The static demo keeps parity: `frontend/agent-demo.js` answers `/api/agent/dismiss` with the same failed-outcome record, and `frontend/agent-copilot.js` keeps one default session so follow-up questions work on GitHub Pages too.
 - [x] New strings `agent_apply_btn`, `agent_dismiss_btn`, `agent_dismissed`, `agent_dismiss_fail` exist in English and Turkish; `.agent-insight-actions`, `.agent-copilot-actions`, `.agent-dismiss-btn` styles wrap to two columns on `<= 640 px`.
 - [x] Verified in a real browser (1600×1000): the copilot answer showed `Apply` / `Dismiss`, and the insight card showed `Soft reset evse-1` / `Dismiss`.
+
+## Phase 356 — Agent Learning on the Monitoring Stack ✅
+- [x] `GET /metrics` now exports the agent's near-miss trace (`gridbalance_agent_near_misses`, `gridbalance_agent_near_miss_gap{rule,metric}`) and its learning score (`gridbalance_agent_rule_quality{rule}`, `_samples`, `_success_rate`) plus always-present aggregates (`_quality_min`, `_samples_max`, `gridbalance_agent_outcomes_total`), so a fresh control core still answers every scrape.
+- [x] `agent_memory.summarise()` reports the multi-objective `quality` per rule, so the REST memory payload, the UI and Prometheus all read the same number.
+- [x] `infra/monitoring/alerts.yml` gained `GridBalanceAgentRuleDegraded` (worst rule quality `< -0.25` after 3 outcomes) and `GridBalanceAgentNearMissCluster` (`>= 2` rules near a threshold); both reference only always-exported series, so the existing "every alert metric is exported" test still holds.
+- [x] `infra/monitoring/grafana-dashboard.json` gained panel 13 (rule-quality bar gauge, red below -0.25) and panel 14 (near-miss stat), 14 panels total with unique ids.
+- [x] New tests cover the exported series and the monitoring assets; full run `224 passed, 2 skipped`, ruff clean.

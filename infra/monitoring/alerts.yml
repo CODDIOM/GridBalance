@@ -130,3 +130,23 @@ groups:
         annotations:
           summary: "Base-load model is worse than the persistence baseline"
           description: "Leave-one-dataset-out hybrid MAE {{ $value }}A exceeds persistence. Retrain with scripts/train_baseload_model.py and review the dataset before trusting the schedule."
+
+      - alert: GridBalanceAgentRuleDegraded
+        expr: gridbalance_agent_rule_quality_min < -0.25 and gridbalance_agent_rule_samples_max >= 3
+        for: 15m
+        labels:
+          severity: warning
+          component: ai-agent
+        annotations:
+          summary: "An AI Ops Agent rule is losing confidence"
+          description: "The worst rule has a multi-objective learning score of {{ $value }} over its last outcomes: applied actions did not free headroom or save money, or operators keep dismissing it. Open /api/agent/memory to find the rule and review its evidence."
+
+      - alert: GridBalanceAgentNearMissCluster
+        expr: gridbalance_agent_near_misses >= 2
+        for: 10m
+        labels:
+          severity: info
+          component: ai-agent
+        annotations:
+          summary: "AI Ops Agent is close to several safety thresholds"
+          description: "{{ $value }} rules are within 1 unit of firing. The agent is still silent, but headroom, voltage or temperature are trending toward the guardrails."

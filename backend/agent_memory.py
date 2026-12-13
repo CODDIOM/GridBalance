@@ -75,14 +75,17 @@ def summarise(stats: dict[str, dict[str, Any]]) -> dict[str, Any]:
     for rule_id, bucket in stats.items():
         samples = int(bucket.get("samples", 0) or 0)
         successes = int(bucket.get("successes", 0) or 0)
+        gain = float(bucket.get("avg_headroom_gain_a", 0.0) or 0.0)
+        cost_delta = float(bucket.get("avg_cost_delta_tl", 0.0) or 0.0)
         rules.append(
             {
                 "rule_id": rule_id,
                 "samples": samples,
                 "successes": successes,
                 "success_rate": round(successes / samples, 3) if samples else None,
-                "avg_headroom_gain_a": round(float(bucket.get("avg_headroom_gain_a", 0.0) or 0.0), 2),
-                "avg_cost_delta_tl": round(float(bucket.get("avg_cost_delta_tl", 0.0) or 0.0), 3),
+                "avg_headroom_gain_a": round(gain, 2),
+                "avg_cost_delta_tl": round(cost_delta, 3),
+                "quality": quality_score(gain, cost_delta) if samples else 0.0,
                 "trusted": samples >= MIN_SAMPLES_FOR_TRUST,
             }
         )

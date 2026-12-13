@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from backend.agent_memory import summarise
 from backend.backup import BACKUP_PREFIX
 from backend.load_balancer import evse_phases
 from backend.ml_forecaster import load_model
@@ -258,4 +259,47 @@ def format_prometheus_metrics(core: ControlCoreState) -> str:
         ]
     except Exception:  # noqa: BLE001 - a missing model card must not break scraping
         pass
+
+    # Agent gauges: the near-miss trace and the multi-objective learning score from outcome memory.
+    agent = getattr(core, "ai_agent", None)
+    if agent is not None:
+        near = list(getattr(agent, "near_misses", []) or [])
+        memory = summarise(getattr(agent, "_last_memory_stats", {}) or {})
+        lines += [
+            "# HELP gridbalance_agent_near_misses Rules that stayed silent but were close to firing",
+            "# TYPE gridbalance_agent_near_misses gauge",
+            f"gridbalance_agent_near_misses {len(near)}",
+            "# HELP gridbalance_agent_near_miss_gap Metric distance left to the rule threshold",
+            "# TYPE gridbalance_agent_near_miss_gap gauge",
+        ]
+        for miss in near:
+            lines.append(
+                f'gridbalance_agent_near_miss_gap{{rule="{miss["rule_id"]}",metric="{miss["metric"]}"}} '
+                f'{float(miss["gap"]):.2f}'
+            )
+        rule_qualities = [float(rule.get("quality", 0.0)) for rule in memory["rules"]]
+        rule_samples = [int(rule["samples"]) for rule in memory["rules"]]
+        lines += [
+            "# HELP gridbalance_agent_rule_quality_min Worst learning score across tracked rules (1 when none)",
+            "# TYPE gridbalance_agent_rule_quality_min gauge",
+            f"gridbalance_agent_rule_quality_min {min(rule_qualities) if rule_qualities else 1.0:.3f}",
+            "# HELP gridbalance_agent_rule_samples_max Largest outcome count across tracked rules",
+            "# TYPE gridbalance_agent_rule_samples_max gauge",
+            f"gridbalance_agent_rule_samples_max {max(rule_samples) if rule_samples else 0}",
+            "# HELP gridbalance_agent_outcomes_total Recorded agent outcomes (applied + dismissed)",
+            "# TYPE gridbalance_agent_outcomes_total counter",
+            f"gridbalance_agent_outcomes_total {int(memory['total_outcomes'])}",
+            "# HELP gridbalance_agent_rule_quality Multi-objective learning score per rule (-1 bad, 1 good)",
+            "# TYPE gridbalance_agent_rule_quality gauge",
+            "# HELP gridbalance_agent_rule_samples Recorded outcomes per rule",
+            "# TYPE gridbalance_agent_rule_samples gauge",
+            "# HELP gridbalance_agent_rule_success_rate Measured success rate per rule",
+            "# TYPE gridbalance_agent_rule_success_rate gauge",
+        ]
+        for rule in memory["rules"]:
+            labels = f'rule="{rule["rule_id"]}"'
+            lines.append(f"gridbalance_agent_rule_quality{{{labels}}} {float(rule.get('quality', 0.0)):.3f}")
+            lines.append(f"gridbalance_agent_rule_samples{{{labels}}} {int(rule['samples'])}")
+            if rule["success_rate"] is not None:
+                lines.append(f"gridbalance_agent_rule_success_rate{{{labels}}} {float(rule['success_rate']):.3f}")
     return "\n".join(lines) + "\n"
