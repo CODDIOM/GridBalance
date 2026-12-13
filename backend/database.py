@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.agent_outcomes_db import AgentOutcomeStore
+from backend.agent_settings_db import AgentSettingsStore
 from backend.leader_store import LeaderStore
 from backend.migration_store import MigrationStore
 from backend.rate_limit_store import RateLimitStore
@@ -27,7 +28,9 @@ def _rounded(value: Any, digits: int) -> float | None:
     return None if value is None else round(float(value), digits)
 
 
-class TelemetryDatabase(AgentOutcomeStore, RateLimitStore, RetentionStore, LeaderStore, MigrationStore):
+class TelemetryDatabase(
+    AgentOutcomeStore, AgentSettingsStore, RateLimitStore, RetentionStore, LeaderStore, MigrationStore
+):
     """Stores time-series feeder snapshots, alerts, and charging sessions."""
 
     def __init__(self, db_path: str = "gridbalance.db", database_url: str | None = None) -> None:
@@ -172,6 +175,7 @@ class TelemetryDatabase(AgentOutcomeStore, RateLimitStore, RetentionStore, Leade
             ),
         )
         self._init_agent_outcomes(cur)
+        self._init_agent_settings(cur)
         self._init_rate_limits(cur)
         for _table in ("leader_leases", "leader_election", "leader_locks"):
             cur.execute(

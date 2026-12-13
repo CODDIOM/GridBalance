@@ -58,6 +58,13 @@ class ControlCoreState:
         self.auto_thermal_enabled: bool = False
         self.agent_cap_a: Optional[float] = None
         self.ai_agent = AIOpsAgent()
+        # An operator choice made in the UI outranks the environment default after a restart.
+        _stored_mode = self.db.get_agent_setting("mode") if hasattr(self.db, "get_agent_setting") else None
+        if _stored_mode:
+            try:
+                self.ai_agent.set_mode(_stored_mode)
+            except ValueError:
+                pass
         self.ocpp_log: list[dict] = []
         self.voltage_v: float = GRID_CONFIG.voltage_v
         self.transformer_temp_c: float = 45.0

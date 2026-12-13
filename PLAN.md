@@ -960,3 +960,10 @@
 - [x] `scripts/submission_sunum_pdf.py` gained the presenter card for the agent (40 s, three cues) and now derives the deck size (`{slides}`) and the test sentence (`{passed} of {total}`) from the live data instead of hard-coded numbers.
 - [x] Rendered slides 12, 13 and 14 through `soffice` → PDF → PNG and fixed two layout problems on the way: card text overflowed its box, and the right column had no content under the caption.
 - [x] Full run `230 passed, 2 skipped`; ruff clean; `sunum.pdf` reads "14-slide" with `SLIDE 12 / 14` for the agent.
+
+## Phase 370 — The Mode You Pick in the UI Survives a Restart ✅
+- [x] New `backend/agent_settings_db.py` (`AgentSettingsStore`) adds a tiny `agent_settings` key/value table to `TelemetryDatabase`; kept in its own mixin so `database.py` stays at 481 lines.
+- [x] `POST /api/agent/autonomy` now stores the mode, and `ControlCoreState.__init__` restores it before the first control cycle, so pressing **Autopilot** outlasts a restart. `GRIDBALANCE_AGENT_MODE` only sets the default for a fresh database.
+- [x] New test posts `auto` through the REST API, closes the database, opens a second core on the same file and asserts the mode came back as `auto`.
+- [x] README and `docs/ARCHITECTURE.md` describe the new table and the precedence order.
+- [x] Full run `231 passed, 2 skipped`; ruff and mypy clean.

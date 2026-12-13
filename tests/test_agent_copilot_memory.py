@@ -407,3 +407,28 @@ def test_autopilot_can_be_pinned_by_environment(monkeypatch) -> None:
 
     monkeypatch.delenv("GRIDBALANCE_AGENT_MODE")
     assert AIOpsAgent().mode == "shadow"
+
+
+def test_autopilot_chosen_in_the_ui_survives_a_restart(tmp_path) -> None:
+    """Pressing Autopilot must outlast a restart, not only the process memory."""
+    from fastapi.testclient import TestClient
+
+    from backend.control_core import ControlCoreState
+    from backend.main import app
+
+    db_path = str(tmp_path / "restart.db")
+    prev_core = app.state.core
+    app.state.core = ControlCoreState(db_path)
+    try:
+        client = TestClient(app)
+        assert client.post("/api/agent/autonomy", json={"mode": "auto"}).status_code == 200
+    finally:
+        app.state.core.db.close()
+        app.state.core = prev_core
+
+    restarted = ControlCoreState(db_path)
+    try:
+        assert restarted.ai_agent.mode == "auto"
+        assert restarted.db.get_agent_setting("mode") == "auto"
+    finally:
+        restarted.db.close()

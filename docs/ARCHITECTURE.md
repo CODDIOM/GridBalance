@@ -107,6 +107,8 @@ The panel is chat-first (`v3.57.0`): `frontend/agent.js` renders each recommenda
 
 **Autopilot safety:** `AIOpsAgent._auto_execute()` skips an action whose fingerprint was applied within `AUTO_REPEAT_COOLDOWN_S` (300 s), so the 10 s reasoning pass cannot re-apply the same cap and flood the outcome memory. Every action still passes `agent_actions` bounds (`6–32 A` per EVSE, `<= 99 A` feeder).
 
+**Autonomy persistence:** `POST /api/agent/autonomy` writes the chosen mode into `agent_settings` (`backend/agent_settings_db.py`), and `ControlCoreState.__init__` restores it before the first control cycle. `GRIDBALANCE_AGENT_MODE` therefore only decides the starting mode of a fresh database.
+
 ---
 
 ## 4b. AI Planner — ML Base-Load Forecast & Predictive Charging Plan (`v3.55.0`)

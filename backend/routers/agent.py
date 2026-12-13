@@ -87,6 +87,9 @@ def agent_autonomy(request: Request, req: AutonomyRequest) -> dict:
     if mode not in AGENT_MODES:
         raise HTTPException(status_code=400, detail=f"mode must be one of {list(AGENT_MODES)}")
     core.ai_agent.set_mode(mode)
+    # Remember the operator's choice so a restart keeps the same autonomy.
+    if hasattr(core.db, "set_agent_setting"):
+        core.db.set_agent_setting("mode", mode)
     core.add_alert("info", "ai-agent", f"Autonomy mode set to '{mode}' by operator.")
     core.run_control_cycle()
     return {"mode": core.ai_agent.mode, "status": "ok"}
