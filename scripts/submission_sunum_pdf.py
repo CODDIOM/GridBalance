@@ -9,16 +9,16 @@ from pathlib import Path
 SLIDE_SCRIPTS: list[dict[str, object]] = [
     {
         "num": 1,
-        "title": "Hero Cover — GridBalance-IoT (v3.43.3)",
+        "title": "Hero Cover — GridBalance-IoT (v{version})",
         "speaker": "Berat Erol Çelik · 20s",
         "say": (
             "Good afternoon Dr. Wasim and everyone. We are presenting GridBalance-IoT, our COM473 capstone "
             "project—a closed-loop, software-defined Smart EV Charging Load Balancing System running on a 2-second "
-            "control cadence with autonomous Autopilot, OCPP 2.0.1, ISO 15118, and 152 passing automated tests."
+            "control cadence with autonomous Autopilot, OCPP 2.0.1, ISO 15118, and {total} passing automated tests."
         ),
         "cues": [
-            "Introduce team roles briefly: Berat (Control Core), Umut (Edge/MQTT/OCPP), Elif Yaren (3-View CPO UI).",
-            "Point out Release v3.43.3 badge and the live GitHub Pages zero-install console.",
+            "Introduce team roles briefly: Berat (Control Core), Umut (Edge/MQTT/OCPP), Elif Yaren (4-View CPO UI).",
+            "Point out Release v{version} badge and the live GitHub Pages zero-install console.",
         ],
         "action": "Gesture to the project title and EV charging schematic on the right.",
     },
@@ -59,9 +59,9 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
         "title": "03 • Production Scope — Full-Stack Control + HIL",
         "speaker": "Umut Odabaş · 30s",
         "say": (
-            "While our early prototype focused on simulation, the final v3.43.3 release delivers full-stack production "
+            "While our early prototype focused on simulation, the final v{version} release delivers full-stack production "
             "engineering: async virtual edge agents alongside real Modbus TCP smart meter polling and ESP32 1 kHz PWM "
-            "firmware, MQTT v5 + OCPP 2.0.1 + ISO 15118 protocols, TimescaleDB persistence, and 152 green CI tests."
+            "firmware, MQTT v5 + OCPP 2.0.1 + ISO 15118 protocols, TimescaleDB persistence, and {total} green CI tests."
         ),
         "cues": [
             "Stress Hardware-in-the-Loop readiness (edge_hw/modbus_meter.py & esp32_cp_pwm.ino).",
@@ -77,7 +77,7 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
             "Our architecture isolates responsibilities into four tiers. Tier 1 comprises EVSE simulators and hardware "
             "nodes; Tier 2 is our Mosquitto MQTT v5 TLS broker; Tier 3 is the FastAPI Control Core executing the "
             "2-second Autopilot formula shown at the bottom—computing thermal-derated effective capacity minus net base "
-            "load after Solar, BESS, and V2G, plus a strict 1 A safety margin; and Tier 4 is our 3-view CPO UI and Grafana."
+            "load after Solar, BESS, and V2G, plus a strict 1 A safety margin; and Tier 4 is our 4-view CPO UI and Grafana."
         ),
         "cues": [
             "Read the headroom formula clearly: I_avail = max(0, I_eff(T_tx, V) - (I_base - I_solar - I_bess - I_v2g) - 1 A).",
@@ -167,7 +167,7 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
     },
     {
         "num": 11,
-        "title": "10 • 3-View CPO Web Operator Console (v3.43.3) + Live Demo",
+        "title": "10 • 4-View CPO Web Operator Console (v{version}) + Live Demo",
         "speaker": "Elif Yaren Evin · 60s–90s",
         "say": (
             "Our Nordic-Slate Web Console separates workflows into three full-viewport views. Overview shows the 100 A "
@@ -200,10 +200,10 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
     },
     {
         "num": 13,
-        "title": "12 • Test Results — 152 / 152 Suite & SLA Comparison",
+        "title": "12 • Test Results — {total} / {total} Suite & SLA Comparison",
         "speaker": "Berat Erol Çelik · 25s",
         "say": (
-            "Here is the full verification breakdown: all 152 automated tests pass across UI/demo parity, OCPP 2.0.1, "
+            "Here is the full verification breakdown: all {total} automated tests pass across UI/demo parity, OCPP 2.0.1, "
             "security/RBAC/scale, control core, and Playwright browser E2E. Every measured SLA uses under 10% of its "
             "allowed budget, with 0.0% breaker exceedance."
         ),
@@ -215,10 +215,10 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
     },
     {
         "num": 14,
-        "title": "13 • Verified Final Results — 152 / 152 Automated Tests",
+        "title": "13 • Verified Final Results — {total} / {total} Automated Tests",
         "speaker": "Berat Erol Çelik · 25s",
         "say": (
-            "To summarize, GridBalance-IoT v3.43.3 passes all 152 unit, integration, Playwright E2E, and live Docker "
+            "To summarize, GridBalance-IoT v{version} passes all {total} unit, integration, Playwright E2E, and live Docker "
             "Mosquitto tests with 0.0% breaker exceedance, 0.015 ms loop latency, 100.0% off-peak utilization, and under "
             "0.5-second LWT recovery. Everything is live on GitHub and GitHub Pages. Thank you—we welcome your questions."
         ),
@@ -261,6 +261,15 @@ QA_ITEMS: list[tuple[str, str]] = [
         "and every alert/override row is SHA-256 hash-chained (prev_hash -> entry_hash) with live verification via /api/audit/verify.",
     ),
 ]
+
+
+def _fill_placeholders(html: str) -> str:
+    """Replace the {total} / {version} placeholders with the live suite statistics."""
+    from scripts.submission_stats import category_counts
+    from shared.config import APP_VERSION
+
+    total, _ = category_counts()
+    return html.replace("{total}", str(total)).replace("{version}", APP_VERSION)
 
 
 def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
@@ -320,7 +329,7 @@ def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
   @page {{
     size: A4;
     margin: 13mm 14mm 15mm 14mm;
-    @bottom-left {{ content: "GridBalance-IoT v3.43.3 · COM473 English Defense Script"; font-size: 8pt; color: #64748b; font-family: "Plus Jakarta Sans", Arial, sans-serif; }}
+    @bottom-left {{ content: "GridBalance-IoT v{{version}} · COM473 English Defense Script"; font-size: 8pt; color: #64748b; font-family: "Plus Jakarta Sans", Arial, sans-serif; }}
     @bottom-right {{ content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #64748b; font-family: "Plus Jakarta Sans", Arial, sans-serif; }}
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
@@ -368,7 +377,7 @@ def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
 
 <div class="banner">
   <div class="banner-tag">COM473 CAPSTONE DEFENSE · PRESENTER SCRIPT &amp; CUE GUIDE (sunum.pdf)</div>
-  <h1>GridBalance-IoT (v3.43.3) — Slide-by-Slide English Speech Guide</h1>
+  <h1>GridBalance-IoT (v{{version}}) — Slide-by-Slide English Speech Guide</h1>
   <p>Matched 1-to-1 with the 14-slide Final Presentation · Total Defense Pacing: ~8–10 Minutes (Slides ~6 min + Live Demo ~2 min + Jury Q&amp;A ~2 min)</p>
 </div>
 
@@ -378,7 +387,7 @@ def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
     <ul>
       <li><strong>Slides 1–3, 7, 12–14:</strong> Berat Erol Çelik (Problem, Core Engine, RBAC/Audit, Stress/KPIs)</li>
       <li><strong>Slides 4–6, 8–9:</strong> Umut Odabaş (Scope, 4-Tier Arch, MQTT ACL/LWT, Autopilot DER, Edge/OCPP)</li>
-      <li><strong>Slides 10–11 &amp; Live Demo:</strong> Elif Yaren Evin (Kaggle Replay, 3-View CPO UI Walkthrough)</li>
+      <li><strong>Slides 10–11 &amp; Live Demo:</strong> Elif Yaren Evin (Kaggle Replay, 4-View CPO UI Walkthrough)</li>
     </ul>
   </div>
   <div class="info-box">
@@ -402,14 +411,14 @@ def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
   <ul>
     <li>Verify tab open at <code>https://coddiom.github.io/GridBalance/</code> (Light Mode, EN language, <code>Autopilot: ON</code>).</li>
     <li>Keep <code>deliverables/GridBalance-IoT_Final_Presentation.pptx</code> open in full-screen presenter mode &amp; keep this <code>sunum.pdf</code> on tablet/phone.</li>
-    <li>Stay calm, speak slowly at technical formulas/metrics (<strong>0.0% exceedance</strong>, <strong>0.015 ms</strong>, <strong>152/152 passing tests</strong>), and always keep timer within ~8–10 minutes.</li>
+    <li>Stay calm, speak slowly at technical formulas/metrics (<strong>0.0% exceedance</strong>, <strong>0.015 ms</strong>, <strong>{{total}}/{{total}} passing tests</strong>), and always keep timer within ~8–10 minutes.</li>
   </ul>
 </div>
 
 </body>
 </html>"""
 
-    html_path.write_text(html, encoding="utf-8")
+    html_path.write_text(_fill_placeholders(html), encoding="utf-8")
     chrome = shutil.which("google-chrome") or shutil.which("chromium") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
     if not Path(chrome).exists():
         raise RuntimeError("Google Chrome / Chromium is required for HTML->PDF rendering")

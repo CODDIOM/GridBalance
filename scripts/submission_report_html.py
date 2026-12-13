@@ -34,14 +34,17 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
     )
 
     from scripts.submission_stats import CATEGORIES, category_counts
+    from shared.config import APP_VERSION
 
+    app_version = APP_VERSION
     total_tests, per_group = category_counts()
     group_desc = {
         CATEGORIES[0]: "Web console, GitHub Pages demo & docs sync; JS syntax; 500-line guard",
         CATEGORIES[1]: "OCPP 1.6J / 2.0.1 REST endpoints & dual WebSocket adapter",
         CATEGORIES[2]: "RBAC, 429 limiter, SHA-256 audit, Mosquitto ACL, ESP32 PWM, Kaggle, 100-EVSE scale",
         CATEGORIES[3]: "Load balancer, Solar/BESS/V2G, thermal derating, billing, forecasts & telemetry APIs",
-        CATEGORIES[4]: "Headless Chromium (1920x1080 & 390x844): site1/site2, Advanced Controls, OCPP UI",
+        CATEGORIES[4]: "ML base-load forecaster, 48-slot cost-aware planner, /api/ai surface, agent look-ahead & AI metrics",
+        CATEGORIES[5]: "Headless Chromium (1920x1080 & 390x844): site1/site2, Advanced Controls, OCPP UI, AI Planner tab",
     }
     suite_rows_html = "\n".join(
         f'    <tr><td>{name.replace("&", "&amp;")}</td><td>{group_desc[name]}</td><td><strong>{count}</strong></td><td class="pass">PASS</td></tr>'
@@ -168,7 +171,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
   </div>
 
   <div class="cover-hero">
-    <span class="cover-tag">FINAL PROJECT REPORT · RELEASE v3.43.3</span>
+    <span class="cover-tag">FINAL PROJECT REPORT · RELEASE v{app_version}</span>
     <h1>GridBalance-IoT:<br/>Closed-Loop Smart EV Charging Load Balancing System</h1>
     <p class="cover-sub">
       2s Closed-Loop EV Load Management &middot; Modbus TCP &middot; MQTT v5 &middot; OCPP 1.6J / 2.0.1 &middot; ISO 15118
@@ -186,14 +189,14 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
       <h4>Project Team</h4>
       <p><strong>Berat Erol Çelik</strong> (@BerattCelikk) — Team Lead &amp; Control Core</p>
       <p><strong>Umut Odabaş</strong> (@Umutodabass) — Edge Simulators, MQTT &amp; OCPP</p>
-      <p><strong>Elif Yaren Evin</strong> (@yarenn-code) — 3-View Web Console &amp; UX</p>
+      <p><strong>Elif Yaren Evin</strong> (@yarenn-code) — 4-View Web Console &amp; UX</p>
     </div>
     <div>
       <h4>Deliverable &amp; Repository Metadata</h4>
       <p><strong>Submission Date:</strong> December 2026</p>
       <p><strong>Repository:</strong> github.com/CODDIOM/GridBalance</p>
       <p><strong>Live Web Demo:</strong> coddiom.github.io/GridBalance/</p>
-      <p><strong>Release Tag:</strong> v3.43.3 ({total_tests}/{total_tests} CI + E2E Verified)</p>
+      <p><strong>Release Tag:</strong> v{app_version} ({total_tests}/{total_tests} CI + E2E Verified)</p>
     </div>
   </div>
 </section>
@@ -283,7 +286,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
   <li><strong>Hardware Pilot &amp; Live UI:</strong>
     <ul>
       <li><code>edge_hw/esp32_cp_pwm.ino</code> converts allocated Amps to a <code>1 kHz</code> IEC 61851-1 PWM signal on GPIO 18.</li>
-      <li>The 3-view Web Console receives live updates over <code>/ws</code> (or runs standalone via <code>demo-sim.js</code> on GitHub Pages).</li>
+      <li>The 4-view Web Console receives live updates over <code>/ws</code> (or runs standalone via <code>demo-sim.js</code> on GitHub Pages).</li>
     </ul>
   </li>
 </ul>
@@ -294,7 +297,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
     <tr><td><strong>Tier 1 · Edge &amp; HIL</strong></td><td><code>simulators/</code>, <code>edge_hw/</code></td><td>Modbus TCP meter, 4 EVSE agents (6–32 A, BMS CC/CV taper, V2G), ESP32 1 kHz PWM</td></tr>
     <tr><td><strong>Tier 2 · Broker</strong></td><td><code>infra/mosquitto/</code></td><td>Mosquitto MQTT v5 with TLS 1.3, per-device ACLs, QoS 1, and 4s LWT fault detection</td></tr>
     <tr><td><strong>Tier 3 · Core &amp; DB</strong></td><td><code>backend/</code></td><td>2s Autopilot, 5m/15m forecaster, SQLite/TimescaleDB + SHA-256 chain, OCPP / ISO 15118</td></tr>
-    <tr><td><strong>Tier 4 · Console</strong></td><td><code>frontend/</code>, <code>infra/</code></td><td>3-view UI, site1/site2 switch, 13-EV catalog, GitHub Pages demo, Prometheus &amp; Grafana</td></tr>
+    <tr><td><strong>Tier 4 · Console</strong></td><td><code>frontend/</code>, <code>infra/</code></td><td>4-view UI (Overview, Chargers, AI Planner, Audit), site1/site2 switch, 13-EV catalog, GitHub Pages demo, Prometheus &amp; Grafana</td></tr>
   </tbody>
 </table>
 
@@ -454,11 +457,12 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 <div class="page-break"></div>
 
 <!-- PAGE 8: WEB CONSOLE & STANDARDS -->
-<div class="sec-head"><span class="sec-num">07</span><h2>3-View CPO Web Console &amp; Standards</h2></div>
+<div class="sec-head"><span class="sec-num">07</span><h2>4-View CPO Web Console &amp; Standards</h2></div>
 <p class="lead">The Nordic-Slate Light SCADA cockpit runs identically against the live FastAPI backend and in zero-install GitHub Pages demo mode.</p>
 
 <ul class="bullets">
   <li><strong>Overview &amp; Topology:</strong> Displays the 100 A / 160 A radial gauge, 0–95 A Base Load slider, 24h Time Scrubber, and 3 quick-navigate portal cards.</li>
+  <li><strong>AI Planner:</strong> Shows the ML base-load forecast, the 48-slot cost-aware 24 h charging plan, and the per-vehicle schedule with feasibility verdict.</li>
   <li><strong>Chargers &amp; Audit:</strong>
     <ul>
       <li><em>Chargers &amp; Control:</em> Live <code>site1</code> / <code>site2</code> switch, 13-EV catalog + custom kWh modal, persistent <code>Advanced Controls</code>, and 3-phase split charts.</li>

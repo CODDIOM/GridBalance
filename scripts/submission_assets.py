@@ -98,7 +98,7 @@ def _plot_architecture(out_dir: Path) -> Path:
         (2, 22, "#0d9488", "TIER 1 · EDGE & HIL", "Simulators + edge_hw/\n• EVSE-1..4 (IEC 6A–32A)\n• ESP32 1 kHz PWM (.ino)\n• Modbus TCP Meter (FC04)\n• MQTT LWT Heartbeat (4s)"),
         (27, 22, "#0284c7", "TIER 2 · BROKER", "Mosquitto MQTT v5\n• TLS 1.3 + Per-Device ACL\n• QoS 1 Telemetry & Cmd\n• Offline LWT (<0.5s)\n• Command Spoof Blocking"),
         (52, 22, "#0f172a", "TIER 3 · CONTROL CORE", "FastAPI (2s Autopilot)\n• Phase-Aware + Auto-DER\n• Auto-Thermal (>65°C)\n• OCPP 2.0.1 + ISO15118\n• HS256 + SHA-256 Chain"),
-        (77, 21, "#0369a1", "TIER 4 · CONSOLE", "3-View CPO Cockpit\n• Overview + Portals\n• Chargers & DLM Caps\n• Audit Charts & SLA\n• Prometheus + Grafana"),
+        (77, 21, "#0369a1", "TIER 4 · CONSOLE", "4-View CPO Cockpit\n• Overview + Portals\n• Chargers & DLM Caps\n• AI Planner (ML)\n• Audit & Prometheus"),
     ]
     for x, w, col, title, body in tiers:
         box = mpatches.FancyBboxPatch((x, 4), w, 33, boxstyle="round,pad=0.6,rounding_size=1.8", linewidth=1.6, edgecolor=col, facecolor="#f8fafc")
@@ -148,7 +148,7 @@ def _plot_test_results(out_dir: Path) -> Path:
     ax1.set_facecolor("#f8fafc")
     cats = list(per.keys())[::-1]
     counts = [per[c] for c in cats]
-    colors = ["#0284c7", "#0f172a", "#0369a1", "#14b8a6", "#0d9488"]
+    colors = ["#0284c7", "#0f172a", "#0369a1", "#14b8a6", "#7c6cf0", "#0d9488"]
     bars1 = ax1.barh(cats, counts, color=colors, height=0.58)
     for bar, c in zip(bars1, counts):
         ax1.text(c + 1.5, bar.get_y() + bar.get_height() / 2, str(c), va="center", fontsize=8.4, fontweight="bold", color="#0f172a")

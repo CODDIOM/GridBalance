@@ -115,6 +115,11 @@ def _move_slide(prs: Presentation, old_idx: int, new_idx: int) -> None:
 
 
 def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path], out_pptx: Path) -> Path:
+    from scripts.submission_stats import category_counts
+    from shared.config import APP_VERSION
+
+    version = f"v{APP_VERSION}"
+    total_tests, _ = category_counts()
     prs = Presentation(str(PRE_PPTX))
     blank = prs.slide_layouts[6]
 
@@ -122,13 +127,13 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     # Slide 1 -> Hero Title
     s1 = prs.slides[0]
     s1.shapes.add_picture(str(assets["logo"]), Inches(0.75), Inches(1.25), width=Inches(0.72))
-    _replace_text(s1.shapes[9], "COM473 Final Defense · Release v3.42.2 (Dec 2026)")
+    _replace_text(s1.shapes[9], f"COM473 Final Defense · Release {version} (Dec 2026)")
     _replace_text(s1.shapes[12], "Autopilot • OCPP 2.0.1")
     s1.shapes[12].left = Inches(9.75)
     s1.shapes[12].width = Inches(2.65)
     s1.notes_slide.notes_text_frame.text = (
-        "Welcome the committee. Introduce GridBalance-IoT v3.42.2 — a closed-loop EV charging load balancer "
-        "with autonomous Autopilot (Auto-Thermal & Auto-BESS), 150/150 passing tests, and a 3-view live CPO console."
+        f"Welcome the committee. Introduce GridBalance-IoT {version} — a closed-loop EV charging load balancer "
+        f"with autonomous Autopilot (Auto-Thermal & Auto-BESS), {total_tests}/{total_tests} passing tests, and a 4-view live CPO console."
     )
 
     # Slide 2 -> Problem Statement
@@ -161,14 +166,14 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     _replace_text(s4.shapes[12], "Async agents, Modbus TCP & ESP32 1 kHz PWM")
     _replace_text(s4.shapes[13], "MQTT v5, OCPP 2.0.1 & ISO 15118")
     _replace_text(s4.shapes[14], "2s Autopilot loop & Plug & Charge")
-    _replace_text(s4.shapes[15], "3-View CPO Console & TimescaleDB")
-    _replace_text(s4.shapes[16], "150 CI tests & live GitHub Pages demo")
+    _replace_text(s4.shapes[15], "4-View CPO Console & TimescaleDB")
+    _replace_text(s4.shapes[16], f"{total_tests} CI tests & live GitHub Pages demo")
     for idx in (11, 12, 13, 14, 15, 16):
         s4.shapes[idx].width = Inches(4.25)
         s4.shapes[idx].text_frame.word_wrap = True
     s4.notes_slide.notes_text_frame.text = (
         "Show that GridBalance-IoT went far beyond simulation: real Modbus TCP meter parsing, ESP32 1 kHz PWM firmware, "
-        "OCPP 1.6J/2.0.1 WebSocket, ISO 15118, TimescaleDB, and a 3-view live console."
+        "OCPP 1.6J/2.0.1 WebSocket, ISO 15118, TimescaleDB, and a 4-view live console."
     )
 
     # Slide 5 -> 4-Tier Architecture
@@ -178,7 +183,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     _replace_text(s5.shapes[17], "Simulators + Modbus TCP + ESP32")
     _replace_text(s5.shapes[22], "Control Core")
     _replace_text(s5.shapes[23], "FastAPI + Autopilot + OCPP 2.0.1")
-    _replace_text(s5.shapes[25], "3-View CPO UI")
+    _replace_text(s5.shapes[25], "4-View CPO UI")
     _replace_text(s5.shapes[26], "Console + Prometheus + Grafana")
     s5.notes_slide.notes_text_frame.text = (
         "Walk left-to-right across the 4 decoupled tiers and explain the real-time closed-loop formula "
@@ -203,7 +208,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     # Slide 13 (originally index 7) -> Final Validated Results
     s_final = prs.slides[7]
     s_final.shapes.add_picture(str(assets["logo"]), Inches(0.67), Inches(0.55), width=Inches(0.65))
-    _replace_text(s_final.shapes[5], "12 • VERIFIED FINAL RESULTS • 150 / 150 AUTOMATED TESTS PASSING")
+    _replace_text(s_final.shapes[5], f"12 • VERIFIED FINAL RESULTS • {total_tests} / {total_tests} AUTOMATED TESTS PASSING")
     _replace_text(s_final.shapes[7], "0.0%")
     _replace_text(s_final.shapes[8], "Breaker Exceedance (≤ 99 A)")
     _replace_text(s_final.shapes[9], "0.015 ms")
@@ -213,9 +218,9 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     _replace_text(s_final.shapes[13], "< 0.5 s")
     _replace_text(s_final.shapes[14], "Live MQTT LWT Recovery")
     _add_text(s_final, 0.94, 5.75, 11.45, 0.4, "Live Demo: https://coddiom.github.io/GridBalance/     |     Repo: https://github.com/CODDIOM/GridBalance", size=14, bold=True, color=TEAL_SOFT, font="Inter", align=PP_ALIGN.CENTER)
-    _add_text(s_final, 0.94, 6.22, 11.45, 0.35, "Berat Erol Çelik  •  Umut Odabaş  •  Elif Yaren Evin     |     v3.42.2  •  Thank You — Questions?", size=12.5, color=RGBColor(203, 213, 225), font="Inter", align=PP_ALIGN.CENTER)
+    _add_text(s_final, 0.94, 6.22, 11.45, 0.35, f"Berat Erol Çelik  •  Umut Odabaş  •  Elif Yaren Evin     |     {version}  •  Thank You — Questions?", size=12.5, color=RGBColor(203, 213, 225), font="Inter", align=PP_ALIGN.CENTER)
     s_final.notes_slide.notes_text_frame.text = (
-        "Conclude with the 4 verified KPIs, 150/150 passing CI + Playwright + Docker Mosquitto tests, "
+        f"Conclude with the 4 verified KPIs, {total_tests}/{total_tests} passing CI + Playwright + Docker Mosquitto tests, "
         "share the live GitHub Pages link, and invite jury questions."
     )
 
@@ -342,15 +347,15 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
         _add_text(sd, 8.75, y + 0.18, 2.25, 0.24, t, size=9.5, bold=True, color=WHITE, font="Inter", align=PP_ALIGN.CENTER)
         _add_text(sd, 8.75, y + 0.52, 3.72, 0.62, d, size=11.0, color=MUTED, font="Inter")
 
-    # Slide 11 (index 12 before move): 10 • 3-VIEW CPO OPERATOR CONSOLE (v3.42.2)
+    # Slide 11 (index 12 before move): 10 • 4-VIEW CPO OPERATOR CONSOLE
     se = prs.slides.add_slide(blank)
     _style_light_slide(
         se,
-        "10 • WEB OPERATOR CONSOLE (v3.42.2)",
-        "3-View CPO Cockpit: Interactive Telemetry, DLM Caps & Audit",
+        f"10 • WEB OPERATOR CONSOLE ({version})",
+        "4-View CPO Cockpit: Overview, Chargers & DLM Caps, AI Planner, Audit",
         "11 / 13",
         notes=(
-            "Walk through our upgraded Nordic-Slate 3-view UI verified live on GitHub Pages (2560p, 1080p, 390px mobile): "
+            "Walk through our upgraded Nordic-Slate 4-view UI verified live on GitHub Pages (2560p, 1080p, 390px mobile): "
             "Overview (feeder gauge, clickable topology, 3 portal cards), Chargers & Control (EVSE DLM Cap badges, Plug/Unplug reactivity, dual charts), "
             "and Audit & Sessions (2-column cockpit, Savings & EVSE Power charts, SHA-256 log, OCPP Console, and COM473 SLA 100% PASS)."
         ),

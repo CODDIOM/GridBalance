@@ -14,6 +14,7 @@ CATEGORIES = [
     "OCPP & ISO 15118 protocol",
     "Security, audit & scale",
     "Control core, DER & telemetry API",
+    "AI Planner & ML forecast",
     "Browser E2E (Playwright)",
 ]
 
@@ -23,6 +24,8 @@ def classify(test_id: str) -> str:
     path, _, name = test_id.partition("::")
     fname = path.split("/")[-1]
     if "browser_e2e" in fname:
+        return CATEGORIES[5]
+    if "ai_planner" in fname:
         return CATEGORIES[4]
     if any(k in fname for k in ("security_acl", "scale_and_integrity", "production_readiness")):
         return CATEGORIES[2]

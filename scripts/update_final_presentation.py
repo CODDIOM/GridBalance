@@ -27,13 +27,23 @@ BORDER = RGBColor(203, 213, 225)
 MUTED = RGBColor(71, 85, 105)
 TEAL = RGBColor(13, 148, 136)
 
-TEXT_REPLACEMENTS = [
-    ("v3.42.2", "v3.43.3"),
-    ("150 / 150", "152 / 152"),
-    ("150/150", "152/152"),
-    ("150 CI tests", "152 CI tests"),
-    ("12 • VERIFIED FINAL RESULTS", "13 • VERIFIED FINAL RESULTS"),
-]
+def _text_replacements() -> list[tuple[str, str]]:
+    """Build the version/test-count rewrites from the live project statistics."""
+    from scripts.submission_stats import category_counts
+    from shared.config import APP_VERSION
+
+    total, _ = category_counts()
+    return [
+        ("v3.42.2", f"v{APP_VERSION}"),
+        ("v3.43.3", f"v{APP_VERSION}"),
+        ("150 / 150", f"{total} / {total}"),
+        ("150/150", f"{total}/{total}"),
+        ("152 / 152", f"{total} / {total}"),
+        ("152/152", f"{total}/{total}"),
+        ("150 CI tests", f"{total} CI tests"),
+        ("152 CI tests", f"{total} CI tests"),
+        ("12 • VERIFIED FINAL RESULTS", "13 • VERIFIED FINAL RESULTS"),
+    ]
 FOOTER_RE = re.compile(r"^(\d+) / 13$")
 
 
@@ -52,7 +62,7 @@ def _update_text(prs: Presentation) -> int:
             for para in tf.paragraphs:
                 for run in para.runs:
                     new = run.text
-                    for old, repl in TEXT_REPLACEMENTS:
+                    for old, repl in _text_replacements():
                         new = new.replace(old, repl)
                     m = FOOTER_RE.match(new.strip())
                     if m:
@@ -108,8 +118,11 @@ def _add_results_slide(prs: Presentation, chart: Path) -> None:
     pic_w = 10.6
     pic_h = pic_w * 3.7 / 9.6
     slide.shapes.add_picture(str(chart), Inches((13.333 - pic_w) / 2), Inches(1.5), Inches(pic_w), Inches(pic_h))
+    from scripts.submission_stats import category_counts
+
+    total_tests, _ = category_counts()
     cards = [
-        ("152 / 152", "automated tests passed"),
+        (f"{total_tests} / {total_tests}", "automated tests passed"),
         ("0.0 %", "breaker exceedance (≤ 99 A)"),
         ("0.015 ms", "4-EVSE allocation time"),
         ("< 50 ms", "100-EVSE cycle (limit 2 s)"),
@@ -120,7 +133,7 @@ def _add_results_slide(prs: Presentation, chart: Path) -> None:
     _text(slide, 0.67, 7.05, 9.5, 0.25, "GridBalance-IoT · COM473 Final Presentation", 9.5, False, MUTED)
     _text(slide, 11.5, 7.05, 1.15, 0.25, "13 / 14", 9.5, True, MUTED, align=PP_ALIGN.RIGHT)
     slide.notes_slide.notes_text_frame.text = (
-        "Left chart: how our 152 automated tests split across areas (UI/docs/demo parity, OCPP, security and scale, "
+        f"Left chart: how our {total_tests} automated tests split across areas (UI/docs/demo parity, OCPP, security and scale, "
         "control core and APIs, one browser test). Right chart: each measured value as a share of the limit we promised. "
         "For the 100-EVSE run and the LWT recovery the tests only assert a ceiling (under 50 ms, under 0.5 s), "
         "so those bars show the ceiling, not an exact measurement. Breaker exceedance was 0.0 %."

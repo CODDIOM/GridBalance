@@ -302,12 +302,13 @@ DIAGRAM_HTML = """<!DOCTYPE html>
         <rect x="17" y="28" width="10" height="4" fill="#64748b"/>
         <rect x="12" y="32" width="20" height="2.5" rx="1" fill="#334155"/>
       </svg>
-      <h4 style="font-size:12.5px; font-weight:800;">3-View CPO Web UI</h4>
+      <h4 style="font-size:12.5px; font-weight:800;">4-View CPO Web UI</h4>
     </div>
     <div class="node-body">
       <p style="line-height:1.45;">
         • <strong>Overview:</strong> 100A/160A gauge, flow topology, 24h scrubber<br/>
         • <strong>Chargers:</strong> 13-EV catalog, persistent Adv. Controls<br/>
+        • <strong>AI Planner:</strong> ML forecast + 24h cost plan<br/>
         • <strong>Audit:</strong> LEDGER, OCPP inspector<br/>
         • Static Pages parity (<code>demo-sim.js</code>)
       </p>
@@ -352,7 +353,7 @@ DIAGRAM_HTML = """<!DOCTYPE html>
   <!-- BOTTOM LOOP BANNER -->
   <div class="footer-bar">
     <span><span class="hl">2s CLOSED-LOOP:</span> &nbsp;① Modbus Meter + EVSE Telemetry &rarr; ② Mosquitto MQTT v5 (TLS 1.3 + ACL) &rarr; ③ FastAPI Autopilot (&le; 99 A) &rarr; ④ MQTT / OCPP / ESP32 PWM &rarr; ⑤ Live WebSocket UI</span>
-    <span class="hl">152 / 152 TESTS PASS</span>
+    <span class="hl">{total} / {total} TESTS PASS</span>
   </div>
 </div>
 </body>
@@ -371,7 +372,10 @@ def render_protocol_diagram(out_path: Path) -> Path:
     with sync_playwright() as p:
         browser = p.chromium.launch(**launch_kwargs)
         page = browser.new_page(viewport={"width": 1400, "height": 660}, device_scale_factor=2)
-        page.set_content(DIAGRAM_HTML, wait_until="load")
+        from scripts.submission_stats import category_counts
+
+        total, _ = category_counts()
+        page.set_content(DIAGRAM_HTML.replace("{total}", str(total)), wait_until="load")
         page.screenshot(path=str(out_path))
         browser.close()
     return out_path
