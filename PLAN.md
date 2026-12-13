@@ -838,3 +838,9 @@
 ## Phase 351 — Hand-In Folder Kept In Sync With the ZIP ✅
 - [x] `scripts/build_submission.py` now copies the fresh report and deck into `deliverables/GridBalance-IoT_COM473_Submission/` and deletes leftover `~$` lock files, so the unzipped hand-in folder always matches the ZIP.
 - [x] Refreshed the folder (both files byte-identical to the ZIP entries) and removed the stale `~$GridBalance-IoT_Final_Presentation.pptx` lock file from the repo.
+
+## Phase 352 — Presenter Script Matches the 13-Slide Deck & Honest Test Wording ✅
+- [x] Removed the duplicate final entry from `scripts/submission_sunum_pdf.py`: the presenter script now has one card per deck slide (`SLIDE 13 / 13`), the missing 14th thumbnail is gone, and the split/header text says `13-slide`.
+- [x] Fixed the console slide script to say four views (was three) and dropped the inaccurate "zero skipped cases" claim from the report and `docs/FINAL_REPORT.md`; the text now names the two environment-gated checks (`GRIDBALANCE_DOCKER_E2E=1`, `GRIDBALANCE_BROWSER_E2E=1`).
+- [x] Changed the Figure 3 x-axis label from "211 collected, 211 passed" to "211 collected" (actual run: `209 passed, 2 skipped`).
+- [x] Reviewed all 8 report pages and all 5 `sunum.pdf` pages as images; rebuilt the deliverables and pushed.

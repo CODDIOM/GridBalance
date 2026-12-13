@@ -393,7 +393,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 
 <!-- PAGE 6: TEST RESULTS & STRESS TABLE -->
 <div class="sec-head"><span class="sec-num">05</span><h2>Automated Verification &amp; Stress Benchmark</h2></div>
-<p class="lead">All {total_tests} automated tests, static type/lint checks, and Playwright browser E2E checks pass after final edits with zero skipped cases.</p>
+<p class="lead">The suite collects {total_tests} automated tests. Two of them need extra services: the Docker Mosquitto stress test sets <code>GRIDBALANCE_DOCKER_E2E=1</code> and the headless Chromium E2E test sets <code>GRIDBALANCE_BROWSER_E2E=1</code>. CI sets both flags.</p>
 
 {test_fig_html}
 

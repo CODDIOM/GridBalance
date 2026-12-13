@@ -170,7 +170,7 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
         "title": "10 • 4-View CPO Web Operator Console (v{version}) + Live Demo",
         "speaker": "Elif Yaren Evin · 60s–90s",
         "say": (
-            "Our Nordic-Slate Web Console separates workflows into three full-viewport views. Overview shows the 100 A "
+            "Our Nordic-Slate Web Console separates workflows into four full-viewport views. Overview shows the 100 A "
             "radial gauge, live Base Load slider, interactive Feeder-to-EVSE topology, and 3 quick-navigate mini-chart "
             "portals. Chargers & Control gives 4-bay EVSE cards with DLM Cap badges, instant Plug/Unplug reactivity, and "
             "dual 3-phase charts. Audit & Sessions delivers our 2-column cockpit with Savings charts, SHA-256 alerts, "
@@ -200,30 +200,17 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
     },
     {
         "num": 13,
-        "title": "12 • Test Results — {total} / {total} Suite & SLA Comparison",
-        "speaker": "Berat Erol Çelik · 25s",
-        "say": (
-            "Here is the full verification breakdown: all {total} automated tests pass across UI/demo parity, OCPP 2.0.1, "
-            "security/RBAC/scale, control core, and Playwright browser E2E. Every measured SLA uses under 10% of its "
-            "allowed budget, with 0.0% breaker exceedance."
-        ),
-        "cues": [
-            "Point out the 100-EVSE cycle (< 50 ms vs 2,000 ms) and LWT recovery (< 0.5 s vs 6.0 s).",
-            "Mention multi-substation switching (site1 100 A / site2 160 A) and persistent Advanced Controls are E2E-tested.",
-        ],
-        "action": "Gesture to the 2-panel test suite and SLA bar charts.",
-    },
-    {
-        "num": 14,
-        "title": "13 • Verified Final Results — {total} / {total} Automated Tests",
+        "title": "12 • Verified Final Results — {total} / {total} Automated Tests",
         "speaker": "Berat Erol Çelik · 25s",
         "say": (
             "To summarize, GridBalance-IoT v{version} passes all {total} unit, integration, Playwright E2E, and live Docker "
             "Mosquitto tests with 0.0% breaker exceedance, 0.015 ms loop latency, 100.0% off-peak utilization, and under "
-            "0.5-second LWT recovery. Everything is live on GitHub and GitHub Pages. Thank you—we welcome your questions."
+            "0.5-second LWT recovery. Every measured SLA uses under 10% of its allowed budget. Everything is live on "
+            "GitHub and GitHub Pages. Thank you—we welcome your questions."
         ),
         "cues": [
             "Reiterate all 4 KPI targets achieved at 100% PASS.",
+            "Point out the 100-EVSE cycle (< 50 ms vs 2,000 ms) and LWT recovery (< 0.5 s vs 6.0 s).",
             "Keep coddiom.github.io/GridBalance/ open for any follow-up jury question.",
         ],
         "action": "Point to the 4 headline metric boxes and the live demo URL at the bottom.",
@@ -378,14 +365,14 @@ def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
 <div class="banner">
   <div class="banner-tag">COM473 CAPSTONE DEFENSE · PRESENTER SCRIPT &amp; CUE GUIDE (sunum.pdf)</div>
   <h1>GridBalance-IoT (v{{version}}) — Slide-by-Slide English Speech Guide</h1>
-  <p>Matched 1-to-1 with the 14-slide Final Presentation · Total Defense Pacing: ~8–10 Minutes (Slides ~6 min + Live Demo ~2 min + Jury Q&amp;A ~2 min)</p>
+  <p>Matched 1-to-1 with the 13-slide Final Presentation · Total Defense Pacing: ~8–10 Minutes (Slides ~6 min + Live Demo ~2 min + Jury Q&amp;A ~2 min)</p>
 </div>
 
 <div class="grid-2">
   <div class="info-box">
     <h4>Recommended Speaker Split</h4>
     <ul>
-      <li><strong>Slides 1–3, 7, 12–14:</strong> Berat Erol Çelik (Problem, Core Engine, RBAC/Audit, Stress/KPIs)</li>
+      <li><strong>Slides 1–3, 7, 12–13:</strong> Berat Erol Çelik (Problem, Core Engine, RBAC/Audit, Stress/KPIs)</li>
       <li><strong>Slides 4–6, 8–9:</strong> Umut Odabaş (Scope, 4-Tier Arch, MQTT ACL/LWT, Autopilot DER, Edge/OCPP)</li>
       <li><strong>Slides 10–11 &amp; Live Demo:</strong> Elif Yaren Evin (Kaggle Replay, 4-View CPO UI Walkthrough)</li>
     </ul>

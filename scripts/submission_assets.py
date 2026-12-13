@@ -153,7 +153,7 @@ def _plot_test_results(out_dir: Path) -> Path:
     for bar, c in zip(bars1, counts):
         ax1.text(c + 1.5, bar.get_y() + bar.get_height() / 2, str(c), va="center", fontsize=8.4, fontweight="bold", color="#0f172a")
     ax1.set_xlim(0, max(counts) * 1.18)
-    ax1.set_xlabel(f"Test cases ({total} collected, {total} passed)", fontsize=8.6, fontweight="bold", color="#1e293b")
+    ax1.set_xlabel(f"Test cases ({total} collected)", fontsize=8.6, fontweight="bold", color="#1e293b")
     ax1.set_title("Automated test suite", fontsize=9.8, fontweight="bold", color="#0f172a")
     ax1.tick_params(axis="both", labelsize=7.8)
     ax1.grid(True, axis="x", linestyle="--", alpha=0.35, color="#cbd5e1")
