@@ -46,7 +46,11 @@
 4. **Audit & Sessions Tab:** *"Finally, in **Audit & Sessions**, we track per-session energy (`kWh`), real-time cost (`TL`), peak savings, and export compliance reports via **CSV** or **Audit JSON**."*
 
 ### Slide 9 — Benchmark & Test Results *(Berat · 30s)*
-> *"Across our automated test suite — **39 unit, API, ACL security, and live Mosquitto v5 E2E tests** — we achieved **0.0% exceedance**, **sub-millisecond** computation latency, **100% off-peak utilization**, and **green GitHub Actions CI** on every commit."*
+> *"Across our automated test suite — **237 unit, API, ACL security, AI Planner, Ops Agent memory, Playwright UI, and live Mosquitto v5 E2E tests** — we achieved **0.0% exceedance**, **sub-millisecond** computation latency, **100% off-peak utilization**, and **green GitHub Actions CI** on every commit."*
+
+### Slide 10–12 (14-Slide Deck Extensions: AI Planner, AI Ops Agent & Apply Schedule)
+> *"Beyond reactive load sharing, **AI Planner** forecasts 24h net base load using Ridge/Fourier regression on 3 Kaggle datasets, plans 48 cheap-tariff slots, and lets operators click **Apply Plan** (`POST /api/ai/apply`) to sync departure schedules and OCPP caps. Alongside it, our **AI Ops Agent** provides conversational diagnostics and guardrailed **Off / Shadow / Autopilot** autonomy inside `<= 99 A`."*
+*(Güncel 14 slaytlık birebir İngilizce sunum metni için bkz. `deliverables/sunum.pdf`.)*
 
 ### Slide 10 — Conclusion *(Berat · 20s)*
 > *"GridBalance-IoT is ready to run locally with one command or via Docker Compose with TimescaleDB, Prometheus, and Grafana. Thank you — we are ready for your questions."*

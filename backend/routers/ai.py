@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from backend.ml_forecaster import load_model
-from backend.smart_planner import build_plan, current_hour, window_minutes
+from backend.routers.security import get_operator, require_api_key
+from backend.smart_planner import MAX_A, MIN_A, build_plan, current_hour, window_minutes
 
 router = APIRouter()
 
@@ -60,3 +61,74 @@ def get_ai_plan(
 ) -> dict:
     """window = what-if parking time: 'asis' (default), 'overnight' (until 07:00) or hours such as '12'."""
     return _plan(request, hour, window=window)
+
+
+@router.post("/api/ai/apply", dependencies=[Depends(require_api_key)])
+def apply_ai_plan(
+    request: Request,
+    hour: Optional[float] = Query(default=None, ge=0.0, le=24.0),
+    window: Optional[str] = Query(default=None, pattern=r"^(asis|overnight|\d{1,2}(\.\d)?)$"),
+) -> dict:
+    """Apply the AI forecast schedule's departure windows, priorities, and OCPP profile caps safely."""
+    core = request.app.state.core
+    operator = get_operator(request)
+    plan = _plan(request, hour, window=window)
+    planned_evs = plan.get("evses", [])
+    if not planned_evs:
+        return {
+            "applied": False,
+            "reason": "No plugged EVs require charging.",
+            "evses_updated": [],
+            "summary": plan["summary"],
+        }
+
+    updated: list[dict[str, Any]] = []
+    for item in planned_evs:
+        ev_id = item["evse_id"]
+        if ev_id not in core.evses:
+            continue
+        ev = core.evses[ev_id]
+        dep_min = max(5, min(1440, int(item["departure_minutes"])))
+        now_a = float(item["now_current_a"])
+        prio = 3 if now_a >= 16.0 else (2 if now_a >= MIN_A else 1)
+        safe_cap_a = round(max(MIN_A, min(MAX_A, now_a if now_a >= MIN_A else MIN_A)), 1)
+
+        ev.departure_minutes = dep_min
+        ev.priority = prio
+        core._send_sim_action(
+            {"type": "set_schedule", "evse_id": ev_id, "departure_minutes": dep_min, "target_soc_pct": ev.target_soc_pct}
+        )
+        core._send_sim_action({"type": "set_priority", "evse_id": ev_id, "priority": prio})
+        ocpp_cmd = {
+            "action": "SetChargingProfile",
+            "stackLevel": 2,
+            "chargingRateUnit": "A",
+            "limit": safe_cap_a,
+            "source": "ai-planner",
+        }
+        core.last_commands[ev_id] = ocpp_cmd
+        core.log_ocpp(ev_id, "SetChargingProfile", ocpp_cmd)
+        updated.append(
+            {
+                "evse_id": ev_id,
+                "departure_minutes": dep_min,
+                "priority": prio,
+                "slot0_cap_a": safe_cap_a,
+                "deferred": now_a < MIN_A,
+            }
+        )
+
+    core.run_control_cycle()
+    savings = float(plan["summary"].get("savings_tl", 0.0))
+    core.add_alert(
+        "info",
+        "ai-planner",
+        f"AI schedule applied to {len(updated)} EVSE(s) by {operator} (est. savings {savings:.2f} TL).",
+        operator=operator,
+    )
+    return {
+        "applied": True,
+        "operator": operator,
+        "evses_updated": updated,
+        "summary": plan["summary"],
+    }

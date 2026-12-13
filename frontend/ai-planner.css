@@ -41,3 +41,7 @@
 .ai-whatif { font-size: 0.72rem; color: var(--muted); display: inline-flex; align-items: center; gap: 0.4rem; }
 .ai-whatif select { font-size: 0.74rem; padding: 0.2rem 0.4rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
 .ai-chart-card .card-header { flex-wrap: wrap; gap: 0.4rem; }
+.ai-apply-btn { background: var(--teal); color: #ffffff; border-color: var(--teal); font-weight: 700; cursor: pointer; }
+.ai-apply-btn:hover { opacity: 0.92; }
+.ai-apply-btn:disabled { opacity: 0.55; cursor: wait; }
+.badge.applied { background: #d1fae5; color: #047857; border-color: #6ee7b7; }

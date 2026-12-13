@@ -37,7 +37,7 @@ Source of truth: `scripts/build_submission.py`. The presenter speech for each sl
 ## Slide 8 — `07` Autopilot, DER & Tariff Engine
 - Auto-thermal and auto-BESS control, rooftop solar PV, V2G discharge and EPDK three-time ToU.
 - Hybrid forecast: ridge regression over 24 h Fourier features, `10.94 A` MAE vs `16.70 A` persistence at 12 h.
-- The 48-slot planner moves energy into cheap windows: one EV at `66.6 TL` instead of `176.4 TL` (`62.2%` saving); advisory only.
+- The 48-slot planner moves energy into cheap windows: one EV at `66.6 TL` instead of `176.4 TL` (`62.2%` saving); advisory with one-click **Apply Plan** (`POST /api/ai/apply`) syncing EVSE schedules & OCPP caps.
 
 ## Slide 9 — `08` Field Edge & Protocols
 - Modbus TCP (FC `0x04`) meter bridge, ESP32 `1 kHz` IEC 61851-1 PWM pilot, OCPP 1.6J and 2.0.1, ISO 15118 Plug & Charge.
@@ -62,5 +62,5 @@ Source of truth: `scripts/build_submission.py`. The presenter speech for each sl
 - `0.015 ms` average loop latency for 4 EVSEs and `< 50 ms` across 100 mixed EVSEs.
 
 ## Slide 14 — `13` Verified Final Results (dark)
-- `231 / 233` automated tests passing (2 gated on live Docker), `0.0%` breaker exceedance, `0.015 ms` control latency, `100.0%` off-peak utilisation, `< 0.5 s` MQTT LWT recovery.
+- `237 / 237` automated tests passing (including 2 env-gated E2E/Docker tests), `0.0%` breaker exceedance, `0.015 ms` control latency, `100.0%` off-peak utilisation, `< 0.5 s` MQTT LWT recovery.
 - Live demo: `https://coddiom.github.io/GridBalance/` · Repo: `https://github.com/CODDIOM/GridBalance`

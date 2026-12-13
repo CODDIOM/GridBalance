@@ -117,5 +117,30 @@
       },
     };
   }
-  window.GridBalanceAI = { buildPlan, windowMinutes, forecastCurve, predictGross, solarA, model: M };
+  function applyDemoPlan(demoState, plan, addAlert) {
+    const list = plan.evses || [];
+    if (!list.length) return { applied: false, reason: "No plugged EVs require charging.", evses_updated: [], summary: plan.summary };
+    const updated = [];
+    list.forEach((item) => {
+      const ev = demoState.evses.find((x) => x.evse_id === item.evse_id);
+      if (!ev) return;
+      const dep = Math.max(5, Math.min(1440, Math.round(Number(item.departure_minutes || 120))));
+      const nowA = Number(item.now_current_a || 0);
+      const prio = nowA >= 16.0 ? 3 : (nowA >= MIN_A ? 2 : 1);
+      const safeCap = Number(Math.max(MIN_A, Math.min(MAX_A, nowA >= MIN_A ? nowA : MIN_A)).toFixed(1));
+      ev.departure_minutes = dep;
+      ev.priority = prio;
+      demoState.ocppLog.unshift({
+        timestamp: new Date().toISOString(),
+        evse_id: ev.evse_id,
+        action: "SetChargingProfile",
+        payload: { stackLevel: 2, chargingRateUnit: "A", limit: safeCap, source: "ai-planner" },
+      });
+      demoState.ocppLog = demoState.ocppLog.slice(0, 25);
+      updated.push({ evse_id: ev.evse_id, departure_minutes: dep, priority: prio, slot0_cap_a: safeCap, deferred: nowA < MIN_A });
+    });
+    addAlert("info", "ai-planner", `AI schedule applied to ${updated.length} EVSE(s) (est. savings ${plan.summary.savings_tl.toFixed(2)} TL).`);
+    return { applied: true, operator: "demo-admin", evses_updated: updated, summary: plan.summary };
+  }
+  window.GridBalanceAI = { buildPlan, applyDemoPlan, windowMinutes, forecastCurve, predictGross, solarA, model: M };
 })();

@@ -31,7 +31,8 @@
           <div class="card-header"><h2>${L("24 h Predictive Charging Plan", "24 Saatlik Öngörülü Şarj Planı")}</h2>
             <label class="ai-whatif">${L("What-if: vehicles stay parked", "Ya olursa: araçlar park halinde kalır")}
               <select id="ai-window"><option value="asis">${L("as configured on chargers", "şarj cihazındaki süre kadar")}</option><option value="overnight" selected>${L("overnight (until 07:00)", "gece boyu (07:00'a kadar)")}</option><option value="12">12 h</option><option value="24">24 h</option></select></label>
-            <span class="badge" id="ai-advisory">${L("Advisory · real-time balancer keeps final authority", "Danışman · son söz gerçek zamanlı dengeleyicide")}</span></div>
+            <span class="badge" id="ai-advisory">${L("Advisory · real-time balancer keeps final authority", "Danışman · son söz gerçek zamanlı dengeleyicide")}</span>
+            <button type="button" class="badge action-btn ai-apply-btn" id="btn-ai-apply">${L("Apply Plan", "Planı Uygula")}</button></div>
           <div class="ai-chart-wrap"><canvas id="aiPlanChart"></canvas></div>
           <p class="ai-note">${L("Bars = planned amps per EVSE. Lines = ML-forecast net base load, the headroom left for EVs, and the tariff (right axis).", "Çubuklar = EVSE başına planlanan amper. Çizgiler = ML tahmini net baz yük, EV'lere kalan boşluk ve tarife (sağ eksen).")}</p>
         </div>
@@ -49,6 +50,7 @@
       </section>`;
     container.appendChild(view);
     document.getElementById("ai-window").addEventListener("change", (ev) => { parkWindow = ev.target.value; refresh(); });
+    document.getElementById("btn-ai-apply").addEventListener("click", applyPlan);
     const orig = window.switchPage;
     window.switchPage = function (page, b) {
       orig(page, b);
@@ -117,6 +119,26 @@
         plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } },
       },
     });
+  }
+
+  async function applyPlan() {
+    const btn = document.getElementById("btn-ai-apply");
+    const badge = document.getElementById("ai-advisory");
+    if (btn) btn.disabled = true;
+    try {
+      const headers = typeof authHeaders === "function" ? authHeaders() : {};
+      const res = await fetch(`/api/ai/apply?window=${encodeURIComponent(parkWindow)}`, { method: "POST", headers });
+      const data = await res.json();
+      if (data.applied) {
+        const msg = L(`Applied AI plan to ${data.evses_updated.length} EVSE(s)`, `Yapay zekâ planı ${data.evses_updated.length} EVSE'ye uygulandı`);
+        if (badge) { badge.textContent = L("Applied · schedules & OCPP caps synced", "Uygulandı · çizelge & OCPP sınırları eşitlendi"); badge.classList.add("applied"); }
+        if (typeof showActionToast === "function") showActionToast(msg);
+        await refresh();
+      } else if (typeof showActionToast === "function") {
+        showActionToast(data.reason || L("No active EVSEs to schedule", "Planlanacak aktif EVSE yok"));
+      }
+    } catch (err) { console.warn("AI apply failed", err); }
+    finally { if (btn) btn.disabled = false; }
   }
 
   async function refresh() {

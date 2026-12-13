@@ -174,6 +174,36 @@
     a.remove();
   }
 
+  function handleDemoExportClick(ev, demoState, buildSessionsList, downloadBlob) {
+    const link = ev.target.closest("a");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    const menu = link.closest("details.api-export-menu");
+    if (menu) menu.open = false;
+    if (href === "/api/export/csv") {
+      ev.preventDefault();
+      const header = "timestamp,allocation_mode,base_load_a,managed_ev_load_a,managed_total_a,unmanaged_total_a,headroom_a";
+      const lines = demoState.telemetryHistory.map((r) => [r.timestamp, r.allocation_mode, r.base_load_a, r.managed_ev_load_a, r.managed_total_a, r.unmanaged_total_a, r.headroom_a].join(","));
+      downloadBlob("gridbalance_telemetry.csv", [header, ...lines].join("\n"), "text/csv");
+    } else if (href === "/api/export/audit") {
+      ev.preventDefault();
+      downloadBlob("gridbalance_audit.json", JSON.stringify({ generated_at: new Date().toISOString(), mode: demoState.mode, alerts: demoState.alerts, sessions: buildSessionsList("/api/sessions") }, null, 2), "application/json");
+    } else if (href === "/api/sessions/export") {
+      ev.preventDefault();
+      const csvRows = buildSessionsList("/api/sessions").map((r) => [r.session_id, r.evse_id, r.energy_kwh, r.cost_tl || 0, r.peak_current_a, r.throttle_events, r.status].join(","));
+      downloadBlob("gridbalance_sessions.csv", ["session_id,evse_id,energy_kwh,cost_tl,peak_current_a,throttle_events,status", ...csvRows].join("\n"), "text/csv");
+    } else if (href.startsWith("/api/")) {
+      ev.preventDefault();
+      window.fetch(href).then((r) => r.json()).then((data) => {
+        const modal = document.getElementById("ocpp-modal");
+        if (!modal) return;
+        document.getElementById("ocpp-modal-title").textContent = `${link.textContent.trim()} · ${href}`;
+        document.getElementById("ocpp-modal-body").textContent = JSON.stringify(data, null, 2);
+        modal.showModal();
+      });
+    }
+  }
+
   window.GridBalanceDemoHelpers = {
     PHASES,
     createDemoState,
@@ -184,5 +214,6 @@
     advanceDemoScenario,
     buildDemoSessionsList,
     downloadDemoBlob,
+    handleDemoExportClick,
   };
 })();

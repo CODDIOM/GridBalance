@@ -9,13 +9,27 @@ from pathlib import Path
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import PP_ALIGN
-from pptx.util import Inches, Pt
+from pptx.util import Inches
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from scripts.pptx_helpers import (  # noqa: E402
+    AMBER,
+    BG_LIGHT,
+    BORDER,
+    MUTED,
+    NAVY,
+    TEAL,
+    TEAL_SOFT,
+    WHITE,
+    _add_rect,
+    _add_text,
+    _move_slide,
+    _replace_text,
+    _style_light_slide,
+)
 from scripts.submission_assets import generate_all_assets  # noqa: E402
 from scripts.submission_report_html import render_final_report_pdf  # noqa: E402
 from scripts.submission_sunum_pdf import render_sunum_pdf  # noqa: E402
@@ -34,91 +48,7 @@ UI_SHOTS = {
 }
 OUT_DIR = ROOT / "deliverables"
 
-NAVY = RGBColor(15, 23, 42)
-BG_LIGHT = RGBColor(244, 247, 251)
-WHITE = RGBColor(255, 255, 255)
-BORDER = RGBColor(203, 213, 225)
-TEXT = RGBColor(15, 23, 42)
-MUTED = RGBColor(71, 85, 105)
-TEAL = RGBColor(13, 148, 136)
-TEAL_SOFT = RGBColor(94, 234, 212)
 BLUE = RGBColor(2, 132, 199)
-AMBER = RGBColor(217, 119, 6)
-
-
-def _replace_text(shape, new_text: str) -> None:
-    if not shape.has_text_frame or not shape.text_frame.paragraphs:
-        return
-    p0 = shape.text_frame.paragraphs[0]
-    if p0.runs:
-        p0.runs[0].text = new_text
-        for r in p0.runs[1:]:
-            r.text = ""
-    else:
-        p0.text = new_text
-
-
-def _add_rect(slide, x: float, y: float, w: float, h: float, fill: RGBColor, border: RGBColor | None = None, rounded: bool = True):
-    shape_type = MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE
-    shp = slide.shapes.add_shape(shape_type, Inches(x), Inches(y), Inches(w), Inches(h))
-    if rounded and len(shp.adjustments) > 0:
-        shp.adjustments[0] = 0.05
-    shp.shadow.inherit = False
-    shp.fill.solid()
-    shp.fill.fore_color.rgb = fill
-    if border:
-        shp.line.color.rgb = border
-        shp.line.width = Pt(1.2)
-    else:
-        shp.line.fill.background()
-    return shp
-
-
-def _add_text(
-    slide,
-    x: float,
-    y: float,
-    w: float,
-    h: float,
-    text: str,
-    size: float = 14.0,
-    bold: bool = False,
-    color: RGBColor = TEXT,
-    font: str = "Inter",
-    align: PP_ALIGN = PP_ALIGN.LEFT,
-) -> None:
-    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
-    tf = tb.text_frame
-    tf.word_wrap = True
-    p = tf.paragraphs[0]
-    p.alignment = align
-    r = p.add_run()
-    r.text = text
-    r.font.name = font
-    r.font.size = Pt(size)
-    r.font.bold = bold
-    r.font.color.rgb = color
-
-
-def _style_light_slide(slide, eyebrow: str, title: str, footer_num: str, notes: str = "") -> None:
-    fill = slide.background.fill
-    fill.solid()
-    fill.fore_color.rgb = BG_LIGHT
-    _add_text(slide, 0.67, 0.50, 11.8, 0.22, eyebrow, size=10.5, bold=True, color=TEAL, font="Inter")
-    # Long headings shrink instead of wrapping into the cards below them.
-    title_size = 27.0 if len(title) <= 52 else 23.0
-    _add_text(slide, 0.67, 0.76, 12.0, 0.48, title, size=title_size, bold=True, color=NAVY, font="Plus Jakarta Sans")
-    _add_text(slide, 0.67, 7.05, 9.5, 0.25, "GridBalance-IoT · COM473 Final Presentation", size=9.5, color=MUTED, font="Inter")
-    _add_text(slide, 11.5, 7.05, 1.15, 0.25, footer_num, size=9.5, bold=True, color=MUTED, font="Inter", align=PP_ALIGN.RIGHT)
-    if notes:
-        slide.notes_slide.notes_text_frame.text = notes
-
-
-def _move_slide(prs: Presentation, old_idx: int, new_idx: int) -> None:
-    sld_id_lst = prs.slides._sldIdLst
-    el = sld_id_lst[old_idx]
-    sld_id_lst.remove(el)
-    sld_id_lst.insert(new_idx, el)
 
 
 def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path], out_pptx: Path) -> Path:

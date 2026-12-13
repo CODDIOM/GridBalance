@@ -178,6 +178,8 @@ def test_browser_ui_desktop_and_mobile_smoke():
                 "document.getElementById('ai-stats').innerText.includes('TL')",
                 timeout=8000,
             )
+            page.locator("#btn-ai-apply").click()
+            page.wait_for_selector("#ai-advisory.applied", timeout=5000)
 
             # Verify mobile (390x844) 0 horizontal overflow across Overview & Audit
             page.set_viewport_size({"width": 390, "height": 844})

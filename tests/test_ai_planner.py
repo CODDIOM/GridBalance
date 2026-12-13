@@ -291,3 +291,60 @@ def test_committed_model_is_reproducible_from_the_training_script() -> None:
     ai_model_js = (ROOT / "frontend" / "ai-model.js").read_text(encoding="utf-8")
     assert "do not edit by hand" in ai_model_js
     assert json.dumps(committed) in ai_model_js
+
+
+def test_apply_ai_plan_updates_schedules_ocpp_and_demo_parity() -> None:
+    from fastapi.testclient import TestClient
+
+    from backend.control_core import ControlCoreState
+    from backend.main import app
+
+    prev_core = app.state.core
+    app.state.core = ControlCoreState(":memory:")
+    try:
+        client = TestClient(app)
+        # Empty fleet (all IDLE / unplugged) -> applied=False cleanly
+        empty_res = client.post("/api/ai/apply", params={"window": "overnight"}).json()
+        assert empty_res["applied"] is False
+
+        # Plug two EVs cleanly and apply overnight schedule
+        app.state.core.evses["evse-1"].connected_vehicle = True
+        app.state.core.evses["evse-1"].soc_pct = 30.0
+        app.state.core.evses["evse-1"].target_soc_pct = 80.0
+        app.state.core.evses["evse-2"].connected_vehicle = True
+        app.state.core.evses["evse-2"].soc_pct = 55.0
+        app.state.core.evses["evse-2"].target_soc_pct = 80.0
+
+        res = client.post("/api/ai/apply", params={"window": "12", "hour": 17.0}).json()
+        assert res["applied"] is True
+        assert len(res["evses_updated"]) >= 2
+        for item in res["evses_updated"]:
+            assert item["departure_minutes"] == 720
+            assert 6.0 <= item["slot0_cap_a"] <= 32.0
+            assert 1 <= item["priority"] <= 3
+        assert app.state.core.evses["evse-1"].departure_minutes == 720
+        assert any(log["action"] == "SetChargingProfile" and log["payload"].get("source") == "ai-planner" for log in app.state.core.ocpp_log)
+        assert "/api/ai/apply" in client.get("/api/system/endpoints").json()["endpoints"]
+    finally:
+        app.state.core.db.close()
+        app.state.core = prev_core
+
+    demo = (ROOT / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
+    ai_view = (ROOT / "frontend" / "ai-view.js").read_text(encoding="utf-8")
+    assert "/api/ai/apply" in demo and "applyDemoPlan" in demo
+    assert "btn-ai-apply" in ai_view and "/api/ai/apply" in ai_view
+
+    script = textwrap.dedent(
+        f"""
+        global.window = {{}};
+        require('{ROOT / "frontend" / "ai-model.js"}');
+        require('{ROOT / "frontend" / "ai-planner.js"}');
+        require('{ROOT / "frontend" / "demo-state.js"}');
+        const st = window.GridBalanceDemoHelpers.createDemoState();
+        const plan = window.GridBalanceAI.buildPlan({{ evses: st.evses, nowHour: 17.0, currentGrossA: 65.0 }});
+        const out = window.GridBalanceAI.applyDemoPlan(st, plan, (sev, src, msg) => st.alerts.unshift({{ severity: sev, source: src, message: msg }}));
+        console.log(JSON.stringify({{ applied: out.applied, updated: out.evses_updated.length, ocppSource: st.ocppLog[0].payload.source }}));
+        """
+    )
+    js_out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert js_out["applied"] is True and js_out["updated"] == 3 and js_out["ocppSource"] == "ai-planner"

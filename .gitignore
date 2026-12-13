@@ -13,3 +13,4 @@ infra/mosquitto/passwd
 .DS_Store
 .pytest_cache/
 .gridbalance-leader.lock
+~$*

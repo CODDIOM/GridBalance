@@ -33,6 +33,7 @@ from backend.routers.leader import router as leader_router
 from backend.routers.migrations import router as migrations_router
 from backend.routers.restore import router as restore_router
 from backend.routers.security import authenticate_read_request, verify_ws_token
+from backend.routers.sites_auth import router as sites_auth_router
 from backend.routers.system import router as system_router
 from backend.routers.telemetry import router as telemetry_router
 from backend.settings import (
@@ -307,6 +308,7 @@ app.add_middleware(
 
 app.include_router(telemetry_router)
 app.include_router(system_router)
+app.include_router(sites_auth_router)
 app.include_router(control_router)
 app.include_router(evse_router)
 app.include_router(agent_router)
