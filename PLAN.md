@@ -775,3 +775,42 @@
 - [x] Documented `GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL` / `GRIDBALANCE_ALERT_SLACK_CHANNEL` in `.env.example` and the README, with the UI-only fallback when no webhook is set.
 - [x] Extended `tests/test_ops_alerting.py` with routing/receiver and Prometheus→Alertmanager wiring tests, and bumped `APP_VERSION`/asset versions to `3.49.0`.
 - [x] Verified `uv run pytest -q`, `uv run ruff check backend tests shared`, and `uv run mypy backend`.
+
+## Phase 339 — Offsite (S3-Compatible) Backup Mirror & `v3.50.0` ✅
+- [x] Added `GRIDBALANCE_BACKUP_S3_BUCKET|ENDPOINT_URL|REGION|ACCESS_KEY_ID|SECRET_ACCESS_KEY|PREFIX` settings and `upload_backup` / `offsite_backup` in `backend/backup.py`.
+- [x] Exposed admin-only `POST /api/system/backup/offsite` (aliases `/s3`, `/sync`) and `POST /api/system/backup/upload`, and mirrored every retained archive after the scheduled backup task.
+- [x] Documented the S3 variables in `.env.example` and the README, and bumped `APP_VERSION` to `3.50.0`.
+
+## Phase 340 — CI/CD Pipelines: Docker Smoke, Security Scan, Release & Dependency Review ✅
+- [x] Extended `.github/workflows/ci.yml` with a Docker build + production smoke job (unprivileged image, `/api/health` answers, production refuses to start without secrets) and the monitoring overlay smoke test.
+- [x] Added `.github/workflows/dependency-review.yml` (fails PRs that introduce vulnerable dependencies) and `.github/workflows/release.yml` (builds and publishes tagged releases from `v*` tags).
+
+## Phase 341 — Database-Backed Leader Election (`v3.51.0`) ✅
+- [x] Added `backend/leader_election.py` + `backend/leader_store.py`: a shared-database lease with a single-host `flock` fallback that decides which replica owns the 2 s control loop, MQTT client, retention and backup tasks.
+- [x] Added `backend/routers/leader.py` (`GET /api/leader`, `POST /api/leader/acquire|release`) and wired the lifespan to acquire on startup and release on shutdown, so followers serve the read-only API.
+- [x] Added `GRIDBALANCE_LEADER_ELECTION` / `GRIDBALANCE_LEADER_LEASE_SECONDS` settings, leader tests in `tests/test_production_hardening.py`, and README/`.env.example` documentation.
+
+## Phase 342 — Verified Restore Drill (`v3.52.0`) ✅
+- [x] Added `restore_sqlite_backup` / `restore_postgres_backup` / `restore_database` in `backend/backup.py` (integrity check before swapping, gzip aware).
+- [x] Added the `scripts/restore_db.py` CLI and admin-only `POST /api/system/restore` (`backend/routers/restore.py`), plus restore-drill coverage in `tests/test_backup.py`.
+
+## Phase 343 — Versioned Migration Rollback (`v3.53.0`) ✅
+- [x] Added `backend/migration_store.py` with `list_migrations`, `rollback_to_version`, `rollback_migration`, `migrate_down` and `reset_migrations` over the tracked schema history.
+- [x] Exposed admin-only `POST /api/schema/rollback` (`backend/routers/migrations.py`) and documented the rollback procedure in the README and `docs/ARCHITECTURE.md`.
+
+## Phase 344 — SHA-256 Backup Checksums (`v3.54.0`) ✅
+- [x] Added `backup_checksum` / `sha256_file` / `verify_backup_checksum` and recorded a SHA-256 digest in every scheduled, on-demand and offsite archive's metadata.
+- [x] Restore paths verify the digest before touching the live database; checksum round-trip and tamper detection covered by tests.
+
+## Phase 345 — ML Base-Load Forecaster & Cost-Aware Predictive Plan (`v3.55.0`) ✅
+- [x] Added `backend/ml_forecaster.py`: ridge regression over 24 h Fourier features (3 harmonics, `λ = 0.5`) plus a decaying live-offset correction (`τ = 3 h`), served from `data/ml_baseload_model.json`; leave-one-dataset-out validation beats persistence at every horizon (hybrid MAE `10.94 A` vs `16.70 A` at 12 h).
+- [x] Added `backend/smart_planner.py`: a 48-slot planner that places each vehicle's remaining kWh in the cheapest EPDK ToU windows while respecting IEC 61851-1 `6–32 A`, the `<= 99 A` feeder headroom, PV/BESS contributions and departure windows; returns planned vs `asap` cost, per-EVSE schedule and feasibility.
+- [x] Added `backend/routers/ai.py` (`GET /api/ai/model|forecast|plan`, `window = asis | overnight | <hours>`) registered in `backend/main.py` and the `/api/system/endpoints` catalog.
+- [x] Added the **AI Planner** tab (`frontend/ai-view.js`, `ai-planner.js`, `ai-model.js`, `ai-planner.css`) with the 24 h plan chart, per-vehicle table, model card and bilingual labels, plus static GitHub Pages parity in `frontend/demo-sim.js`.
+- [x] Added `tests/test_ai_planner.py` (forecaster accuracy, planner feasibility, spot-price override, window validation, endpoint surface, UI wiring) and `scripts/train_baseload_model.py` for reproducible retraining.
+
+## Phase 346 — Version/Docs Sync, Release Prep & `v3.55.0` ✅
+- [x] Bumped `APP_VERSION`, the frontend asset query strings and the print-report header to `v3.55.0`, and replaced every hard-coded version assertion in the test suite with `shared.config.APP_VERSION`.
+- [x] Synced `PLAN.md` with Phases 339–346 (the operations wave had shipped as `v3.50.0`–`v3.54.0` without plan entries).
+- [x] Documented the AI Planner and the `backend/ml_forecaster.py` + `backend/smart_planner.py` + `backend/routers/ai.py` module map in `README.md`, `docs/ARCHITECTURE.md` and `docs/FINAL_REPORT.md`, and refreshed `docs/SLIDES.md` (new Slide 6c, `203` tests).
+- [x] Verified `uv run pytest -q` (**203 passed, 2 skipped**), `ruff`, `mypy backend`, `node --check` and the Playwright Chromium E2E run.

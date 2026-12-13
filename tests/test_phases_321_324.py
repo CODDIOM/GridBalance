@@ -12,6 +12,7 @@ from backend.agent_actions import apply_action
 from backend.agent_rules import AUTO_SAFE_ACTIONS, FEEDER_HARD_CAP_A, build_insights
 from backend.control_core import ControlCoreState
 from backend.main import app
+from shared.config import APP_VERSION
 from shared.models import EVSEStatus
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -140,7 +141,7 @@ def test_agent_rest_surface_and_snapshot_fields() -> None:
 
         catalog = client.get("/api/system/endpoints").json()
         assert "/api/agent/status" in catalog["endpoints"]
-        assert catalog["version"] == "3.54.0"
+        assert catalog["version"] == APP_VERSION
 
         snapshot = client.get("/api/system/kpis")  # triggers a control cycle via REST
         assert snapshot.status_code == 200
@@ -169,7 +170,7 @@ def test_agent_ui_demo_parity_and_js_syntax() -> None:
     assert "agent_insights" in demo_sim and "agent_cap_a" in demo_sim
     assert "agent_mode_auto" in i18n and "AI Operasyon Ajanı" in i18n
     assert ".agent-insight" in css and ".ai-agent-strip" in css
-    assert "?v=3.54.0" in html
+    assert f"?v={APP_VERSION}" in html
 
     node = shutil.which("node")
     if node:

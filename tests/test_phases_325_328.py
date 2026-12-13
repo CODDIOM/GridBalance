@@ -14,6 +14,7 @@ from backend.ai_agent import AIOpsAgent
 from backend.control_core import ControlCoreState
 from backend.main import app
 from backend.whatif_engine import simulate
+from shared.config import APP_VERSION
 from shared.models import EVSEStatus
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -155,7 +156,7 @@ def test_agent_whatif_memory_and_copilot_rest_surface() -> None:
         catalog = client.get("/api/system/endpoints").json()
         for endpoint in ("/api/agent/whatif", "/api/agent/ask", "/api/agent/memory"):
             assert endpoint in catalog["endpoints"]
-        assert catalog["version"] == "3.54.0"
+        assert catalog["version"] == APP_VERSION
     finally:
         app.state.core = prev
 
@@ -191,7 +192,7 @@ def test_agent_lab_ui_parity_and_js_syntax() -> None:
 
     for element in ("agent-whatif-cap", "agent-whatif-bess", "agent-whatif-result", "agent-copilot-input"):
         assert f'id="{element}"' in html
-    assert "agent-lab.js" in html and "agent-copilot.js" in html and "?v=3.54.0" in html
+    assert "agent-lab.js" in html and "agent-copilot.js" in html and f"?v={APP_VERSION}" in html
 
     for fn in (
         "runAgentWhatIf",

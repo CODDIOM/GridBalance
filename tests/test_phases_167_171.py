@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from backend.control_core import ControlCoreState
 from backend.main import app
+from shared.config import APP_VERSION
 
 
 def test_unlock_clear_cache_and_benchmark() -> None:
@@ -29,7 +30,7 @@ def test_unlock_clear_cache_and_benchmark() -> None:
         assert any(entry["action"] == "ClearCache" for entry in logs)
 
         bench = client.get("/api/benchmark").json()
-        assert bench["version"] == "3.54.0"
+        assert bench["version"] == APP_VERSION
         assert bench["overall_status"] == "PASS"
         assert bench["checks"]["exceedance_zero"] is True
         assert bench["checks"]["latency_under_2s"] is True

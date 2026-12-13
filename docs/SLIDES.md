@@ -1,4 +1,4 @@
-# GridBalance-IoT — COM473 Capstone Presentation Deck (10 Slides)
+# GridBalance-IoT — COM473 Capstone Presentation Deck (11 Slides)
 
 ## Slide 1 — Title & Team
 - **Title:** GridBalance-IoT: Smart EV Charging Load Balancing System
@@ -19,7 +19,7 @@
 - **Tier 1 (Edge):** Virtual & Physical (`edge_hw/`) EVSEs (IEC 61851-1 `6 A–32 A`) + 400 V 3-Phase Feeder Meter.
 - **Tier 2 (Broker):** Mosquitto MQTT v5 with QoS 1, TLS 1.3, Per-Device ACL, and LWT.
 - **Tier 3 (Control Core):** FastAPI 2 s closed-loop engine, OCPP 1.6J mapper & WS adapter, SQLite/TimescaleDB.
-- **Tier 4 (Operator Console):** 3-view Navbar Dashboard (`Overview`, `Chargers & Control`, `Audit & Sessions`).
+- **Tier 4 (Operator Console):** 4-view Navbar Dashboard (`Overview`, `Chargers & Control`, `AI Planner`, `Audit & Sessions`).
 
 ## Slide 5 — Dynamic Load-Balancing & Phase-Aware Math
 - $I_{\text{avail}} = \max(0, I_{\text{eff}}(T_{\text{tx}}) - I_{\text{net\_base}} - 1.0\text{ A})$.
@@ -34,6 +34,11 @@
 - `off / shadow / auto` autonomy with guardrailed actions (fleet cap, BESS peak-shaving, phase rebalance, mode switch, OCPP reset) hard-clamped to IEC `6–32 A` and `<= 99 A`, plus a full decision audit log.
 - **Agent Lab:** read-only what-if sandbox, self-calibrating outcome memory (confidence shrinks toward measured success), and a bilingual natural-language ops copilot — 100% mirrored in the static demo.
 
+## Slide 6c — AI Planner: ML Forecast & Predictive Schedule (`v3.55.0`)
+- Ridge regression over 24 h Fourier features with a decaying live-offset correction predicts the site base load; hybrid MAE `10.94 A` vs `16.70 A` persistence at a 12 h horizon (leave-one-dataset-out over three real datasets).
+- A 48-slot planner moves each vehicle's remaining kWh into the cheapest EPDK ToU windows while respecting IEC `6–32 A`, the `<= 99 A` feeder cap and departure times — one EV overnight: `66.6 TL` instead of `176.4 TL` (`62.2%` saving).
+- Advisory by design: the 2 s balancer keeps final authority, and the same `/api/ai/plan` math runs in the static demo tab.
+
 ## Slide 7 — Industrial Protocols: MQTT v5 & OCPP 1.6J / 2.0.1
 - Per-device ACLs prevent current-limit spoofing; LWT releases `32 A` reservations in `< 0.5 s`.
 - OCPP 1.6J (`SetChargingProfile`, `RemoteStartTransaction`, `RemoteStopTransaction`) & OCPP 2.0.1 (`SecurityEventNotification`, `TransactionEvent`, `GetVariables`) via live WS Charge Point adapter.
@@ -47,7 +52,7 @@
 ## Slide 10 — Conclusion & Live Access
 - Ready for deployment via `docker compose up --build` or `uv run python scripts/run_demo.py`, with Prometheus `/metrics` & Grafana support.
 - **Live Interactive Demo (Zero-Install):** `https://coddiom.github.io/GridBalance/`
-- **Observability & alerting (`v3.48.0` → `v3.49.0`):** production `/metrics` gauges for database/MQTT/control-loop/backup health, Prometheus alert rules for outages, loop stalls, the `99 A` ceiling and stale backups, Alertmanager severity routing with Slack delivery (critical repeats hourly, critical inhibits same-component warnings), and a provisioned Grafana datasource + dashboard in the monitoring overlay; **192** automated tests.
+- **Observability & alerting (`v3.48.0` → `v3.49.0`):** production `/metrics` gauges for database/MQTT/control-loop/backup health, Prometheus alert rules for outages, loop stalls, the `99 A` ceiling and stale backups, Alertmanager severity routing with Slack delivery (critical repeats hourly, critical inhibits same-component warnings), and a provisioned Grafana datasource + dashboard in the monitoring overlay; **203** automated tests.
 - **Production hardening (`v3.47.0`):** scheduled, gzip-compressed backups with retention (`GRIDBALANCE_BACKUP_DIR`) plus admin `POST /api/system/backup` and `GET /api/system/backups`, hardened response headers (nosniff / frame-deny / referrer / permissions, HSTS in production) and authenticated `/metrics`; **186** automated tests. fail-closed production auth for reads, writes and WebSocket/OCPP streams (no RBAC keys ⇒ startup refuses), required `GRIDBALANCE_JWT_SECRET`, explicit CORS origins, `GET /api/health/ready` DB/MQTT probe, database-backed rate limits shared across workers, hourly history retention, a single-controller deployment guard, control-loop freshness in readiness, DB fail-fast instead of silent SQLite fallback, production docs opt-in, request IDs + JSON access logs, verified SQLite/PostgreSQL backups, non-root Docker image with `HEALTHCHECK`, and `180` automated tests.
-- **GitHub Repository & Live Demo (`v3.47.0`):** `https://github.com/CODDIOM/GridBalance` · `https://coddiom.github.io/GridBalance/` (192 automated tests, up from the 135+ milestone, Green CI)
+- **GitHub Repository & Live Demo (`v3.55.0`):** `https://github.com/CODDIOM/GridBalance` · `https://coddiom.github.io/GridBalance/` (203 automated tests, up from the 135+ milestone, Green CI)
 - **Production & Hardware Readiness (`v3.34.0`):** HS256 RBAC (`viewer` / `operator` / `admin`), SHA-256 audit hash-chaining, multi-site activation (`/api/sites/{id}/activate`), Modbus TCP meter bridge, ESP32 `1 kHz` PWM firmware (`esp32_cp_pwm.ino`), and ISO 15118 Plug & Charge (`149` passing tests).
