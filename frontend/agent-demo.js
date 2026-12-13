@@ -265,5 +265,35 @@
     return null;
   }
 
-  window.GridBalanceAgentDemo = { handle, apply, logDecision, calibrate, memoryPayload, feederMetrics };
+  const AUTO_COOLDOWN_MS = 300000;
+
+  function tickAuto(demoState, aiPlan, hooks) {
+    if ((demoState.agentMode || "shadow") !== "auto") return null;
+    if (!demoState._autoAppliedAt) demoState._autoAppliedAt = {};
+    const now = Date.now();
+    for (const ins of demoState.agentInsights || []) {
+      if (!ins.auto_ok || !ins.action) continue;
+      const key = JSON.stringify(ins.action);
+      if (demoState._autoAppliedAt[key] && now - demoState._autoAppliedAt[key] < AUTO_COOLDOWN_MS) continue;
+      const res = apply(demoState, ins.id, hooks);
+      if (res && res.applied) { demoState._autoAppliedAt[key] = now; return res; }
+    }
+    const lastPlan = demoState._autoAppliedAt["auto:ai_schedule"];
+    const sum = aiPlan && aiPlan.summary;
+    if (sum && sum.evs_planned > 0 && sum.all_feasible && sum.savings_pct >= 15 && demoState.tariffTier !== "off_peak"
+        && (!lastPlan || now - lastPlan >= AUTO_COOLDOWN_MS) && window.GridBalanceAI) {
+      const res = window.GridBalanceAI.applyDemoPlan(demoState, aiPlan, (hooks && hooks.addAlert) || (() => {}));
+      if (res && res.applied) {
+        demoState._agentBefore = feederMetrics(demoState);
+        demoState._autoAppliedAt["auto:ai_schedule"] = now;
+        const lbl = `Sync AI schedule (${Number(sum.savings_pct).toFixed(1)}% save)`;
+        logDecision(demoState, "action", lbl);
+        recordOutcome(demoState, { id: "R12-plan-savings", severity: "info", confidence: 0.8, action: { kind: "apply_ai_schedule", label: lbl } }, hooks);
+        return { applied: true, insight_id: "R12-plan-savings", action: lbl };
+      }
+    }
+    return null;
+  }
+
+  window.GridBalanceAgentDemo = { handle, apply, tickAuto, logDecision, calibrate, memoryPayload, feederMetrics };
 })();

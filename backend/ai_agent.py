@@ -296,7 +296,38 @@ class AIOpsAgent:
             if result.get("applied"):
                 self._auto_applied_at[fingerprint] = now
                 return result
-        return None
+        return self._auto_sync_schedule(core, now)
+
+    def _auto_sync_schedule(self, core: "ControlCoreState", now: float) -> Optional[dict[str, Any]]:
+        """Autonomously sync AI Planner priorities & OCPP caps when ToU savings >= 15%."""
+        last = self._auto_applied_at.get("auto:ai_schedule")
+        if (last is not None and now - last < AUTO_REPEAT_COOLDOWN_S) or core._tou_tariff()[0] == "off_peak":
+            return None
+        evses = [e.model_dump(mode="json") for e in core.evses.values()]
+        if not any(e.get("connected_vehicle") and e.get("status") != "offline" for e in evses):
+            return None
+        limit = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
+        plan = build_plan(
+            evses=evses, now_hour=current_hour(core), current_gross_a=core.base_load_a,
+            feeder_limit_a=limit, margin_a=core.safety_margin_a, tariffs=core.tariff_rates,
+            spot_price=core.spot_price_override_tl, voltage_v=core.voltage_v,
+        )
+        summary = plan.get("summary") or {}
+        if not summary.get("all_feasible") or float(summary.get("savings_pct") or 0.0) < 15.0:
+            return None
+        lbl = f"Sync AI schedule ({float(summary.get('savings_pct') or 0.0):.1f}% save)"
+        action: dict[str, Any] = {"kind": "apply_ai_schedule", "label": lbl, "params": {"plan": plan}}
+        before = self._feeder_metrics(core)
+        applied, _, detail = apply_action(core, action)
+        if not applied:
+            return None
+        self._auto_applied_at["auto:ai_schedule"] = now
+        self.apply_count += 1
+        self._log_event("action", lbl, insight_id="R12-plan-savings", detail=detail)
+        after = self._feeder_metrics(core)
+        synth = {"id": "R12-plan-savings", "severity": "info", "confidence": 0.8, "action": action}
+        self._record_outcome(core, synth, before, after, "ai-agent")
+        return {"applied": True, "insight_id": "R12-plan-savings", "action": lbl, "detail": detail}
 
     @staticmethod
     def _feeder_metrics(core: "ControlCoreState") -> dict[str, float]:

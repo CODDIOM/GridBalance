@@ -2201,6 +2201,8 @@ button.badge:hover, select.badge:hover {
 .agent-strip-verdict.sev-warning { color: var(--amber); }
 .agent-strip-verdict.sev-info { color: var(--blue); }
 .agent-strip-verdict.sev-ok { color: var(--teal); }
+.agent-strip-mode-pill { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em; }
+.agent-strip-mode-pill.active { background: var(--teal); border-color: var(--teal); color: #fff; }
 
 .agent-mode-group {
   display: flex;

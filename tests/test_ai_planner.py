@@ -348,3 +348,53 @@ def test_apply_ai_plan_updates_schedules_ocpp_and_demo_parity() -> None:
     )
     js_out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
     assert js_out["applied"] is True and js_out["updated"] == 3 and js_out["ocppSource"] == "ai-planner"
+
+
+def test_agent_autopilot_syncs_ai_schedule_in_backend_and_demo() -> None:
+    from backend.control_core import ControlCoreState
+
+    core = ControlCoreState(":memory:")
+    try:
+        core.base_load_a = 62.0  # Peak tariff tier (> 55 A), moderate headroom
+        for i in range(1, 3):
+            ev = core.evses[f"evse-{i}"]
+            ev.connected_vehicle = True
+            ev.soc_pct = 30.0
+            ev.target_soc_pct = 80.0
+            ev.departure_minutes = 720  # Overnight horizon boosts off-peak shift savings (>= 15%)
+        core.auto_bess_enabled = True
+        core.auto_thermal_enabled = True
+        core.ai_agent.set_mode("auto")
+        core.ai_agent.run_once(core)  # Ensure clean initial insights
+        # Clear any non-plan auto action that may have run first, then trigger second cycle at peak
+        core.allocation_mode = core.allocation_mode.__class__("soc_priority")
+        core.ai_agent._auto_applied_at.pop("auto:ai_schedule", None)
+        plan_res = core.ai_agent._auto_sync_schedule(core, 999999.0)
+        assert plan_res is not None and plan_res["applied"] is True
+        assert plan_res["insight_id"] == "R12-plan-savings"
+        assert core.ai_agent._auto_sync_schedule(core, 1000010.0) is None  # Cooldown enforced
+        assert any(o["action_kind"] == "apply_ai_schedule" for o in core.db.list_agent_outcomes(10))
+    finally:
+        core.db.close()
+
+    script = textwrap.dedent(
+        f"""
+        global.window = {{}};
+        require('{ROOT / "frontend" / "ai-model.js"}');
+        require('{ROOT / "frontend" / "ai-planner.js"}');
+        require('{ROOT / "frontend" / "demo-state.js"}');
+        require('{ROOT / "frontend" / "agent-rules.js"}');
+        require('{ROOT / "frontend" / "agent-demo.js"}');
+        const st = window.GridBalanceDemoHelpers.createDemoState();
+        st.tariffTier = 'peak';
+        st.evses.forEach((e) => {{ if (e.connected_vehicle) e.departure_minutes = 720; }});
+        const plan = window.GridBalanceAI.buildPlan({{ evses: st.evses, nowHour: 17.0, currentGrossA: 65.0 }});
+        const r1 = window.GridBalanceAgentDemo.tickAuto(st, plan, {{}});
+        const r2 = window.GridBalanceAgentDemo.tickAuto(st, plan, {{}});
+        console.log(JSON.stringify({{ first: r1, second: r2, agentMode: st.agentMode, outcomes: st.agentOutcomes.length }}));
+        """
+    )
+    js_out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert js_out["agentMode"] == "auto"
+    assert js_out["first"]["applied"] is True and js_out["first"]["insight_id"] == "R12-plan-savings"
+    assert js_out["second"] is None and js_out["outcomes"] >= 1

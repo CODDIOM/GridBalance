@@ -293,10 +293,15 @@
       box.innerHTML = "";
       box.dataset.turns = "1";
     }
+    const fmtFact = (v) => {
+      if (!Array.isArray(v)) return String(v);
+      if (!v.length) return "none";
+      return v.map((item) => (item && typeof item === "object" ? (item.evse_id || item.rule_id || item.id || JSON.stringify(item)) : item)).join("/");
+    };
     const facts = Object.entries(data.facts || {})
-      .filter(([, v]) => typeof v !== "object" || Array.isArray(v))
+      .filter(([, v]) => v !== null && v !== undefined && (typeof v !== "object" || Array.isArray(v)))
       .slice(0, 4)
-      .map(([k, v]) => `<span class="agent-fact"><em>${esc(k)}</em>${esc(Array.isArray(v) ? v.join("/") : v)}</span>`)
+      .map(([k, v]) => `<span class="agent-fact"><em>${esc(k)}</em>${esc(fmtFact(v))}</span>`)
       .join("");
     const insightId = (data.facts || {}).insight_id;
     const actionable = (data.facts || {}).has_action !== false;

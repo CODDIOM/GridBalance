@@ -296,8 +296,12 @@ async function toggleAutopilot() {
     fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: enable ? "soc_priority" : "equal" }) }),
     fetch(`/api/bess/auto?enabled=${enable}`, { method: "POST" }),
     fetch(`/api/derating/auto?enabled=${enable}`, { method: "POST" }),
+    fetch("/api/agent/autonomy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: enable ? "auto" : "shadow" }) }),
     ...(enable ? [fetch("/api/phases/auto-balance", { method: "POST" })] : []),
   ]);
+  window._agentSig = null;
+  if (typeof refreshAgentLog === "function") refreshAgentLog();
+  if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
 }
 
 window.EV_VEHICLE_CATALOG = {

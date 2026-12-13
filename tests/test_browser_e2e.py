@@ -58,8 +58,16 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.goto(base_url, wait_until="networkidle")
             page.wait_for_selector("#managed-total")
             assert page.locator("#btn-autopilot").is_visible()
+            assert page.locator("#agent-strip-mode-pill").is_visible()
+            assert not page.locator("#ai-agent-strip .agent-mode-group").is_visible()
             assert "undefined" not in page.locator("#site-selector").inner_text()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+            # Verify unified Autopilot toggle synchronizes DER + AI Ops Agent
+            page.locator("#btn-autopilot").click()
+            page.wait_for_function("!window._autopilotEnabled && document.getElementById('agent-strip-mode-pill').innerText.includes('SHADOW')", timeout=4000)
+            page.locator("#btn-autopilot").click()
+            page.wait_for_function("window._autopilotEnabled && document.getElementById('agent-strip-mode-pill').innerText.includes('AUTO')", timeout=4000)
 
             # Verify Operator RBAC modal sign-in replaces window.prompt cleanly
             page.locator("#btn-operator-auth").click()
@@ -158,6 +166,15 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("#agent-copilot-form button[type='submit']").click()
             page.wait_for_selector("#agent-copilot-answer .agent-answer-text", timeout=5000)
             assert "explain" in page.locator("#agent-copilot-answer .agent-answer-meta .badge").first.inner_text()
+
+            page.locator("#agent-copilot-input").fill("When should the EVs charge overnight?")
+            page.locator("#agent-copilot-form button[type='submit']").click()
+            page.wait_for_function(
+                "() => { const els = document.querySelectorAll('#agent-copilot-answer .agent-bubble-user'); return els.length >= 2 && els[els.length - 1].innerText.includes('overnight'); }",
+                timeout=5000,
+            )
+            assert "TL" in page.locator("#agent-copilot-answer .agent-answer-text").last.inner_text()
+            assert "object Object" not in page.locator("#agent-copilot-answer").inner_text()
             assert "Why is this recommended?" in page.locator("#agent-copilot-answer .agent-bubble-user").first.inner_text()
 
             page.wait_for_selector("#agent-memory-list", timeout=3000)
@@ -198,7 +215,10 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert page.locator("#ai-agent-card .agent-chat").get_attribute("tabindex") == "0"
             page.locator("#agent-copilot-input").fill("Why is this recommended?")
             page.locator("#agent-copilot-input").press("Enter")
-            page.wait_for_selector("#agent-copilot-answer .agent-bubble-user", timeout=8000)
+            page.wait_for_function(
+                "() => { const els = document.querySelectorAll('#agent-copilot-answer .agent-bubble-user'); return els.length >= 3 && els[els.length - 1].innerText.includes('Why is this recommended?'); }",
+                timeout=8000,
+            )
             assert "Why is this recommended?" in page.locator("#agent-copilot-answer .agent-bubble-user").last.inner_text()
             assert page.locator("#agent-copilot-answer .agent-answer-text").count() >= 1
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

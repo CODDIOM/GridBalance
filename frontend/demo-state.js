@@ -22,7 +22,7 @@
       cycles: 0,
       autoBessEnabled: true,
       autoThermalEnabled: true,
-      agentMode: "shadow",
+      agentMode: "auto",
       agentCapA: null,
       agentInsights: [],
       agentNarrative: "",

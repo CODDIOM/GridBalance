@@ -17,6 +17,76 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from backend.control_core import ControlCoreState
 
 
+def apply_plan_to_core(
+    core: "ControlCoreState",
+    plan: dict[str, Any],
+    *,
+    operator: str = "operator",
+    trigger_cycle: bool = True,
+) -> dict[str, Any]:
+    """Apply an AI forecast schedule's windows, priorities, and OCPP profile caps safely."""
+    planned_evs = plan.get("evses", [])
+    if not planned_evs:
+        return {
+            "applied": False,
+            "reason": "No plugged EVs require charging.",
+            "evses_updated": [],
+            "summary": plan.get("summary") or {},
+        }
+
+    updated: list[dict[str, Any]] = []
+    for item in planned_evs:
+        ev_id = item["evse_id"]
+        if ev_id not in core.evses:
+            continue
+        ev = core.evses[ev_id]
+        dep_min = max(5, min(1440, int(item["departure_minutes"])))
+        now_a = float(item["now_current_a"])
+        prio = 3 if now_a >= 16.0 else (2 if now_a >= IEC_MIN_A else 1)
+        safe_cap_a = round(clamp(now_a if now_a >= IEC_MIN_A else IEC_MIN_A, IEC_MIN_A, IEC_MAX_A), 1)
+
+        ev.departure_minutes = dep_min
+        ev.priority = prio
+        core._send_sim_action(
+            {"type": "set_schedule", "evse_id": ev_id, "departure_minutes": dep_min, "target_soc_pct": ev.target_soc_pct}
+        )
+        core._send_sim_action({"type": "set_priority", "evse_id": ev_id, "priority": prio})
+        ocpp_cmd = {
+            "action": "SetChargingProfile",
+            "stackLevel": 2,
+            "chargingRateUnit": "A",
+            "limit": safe_cap_a,
+            "source": "ai-planner",
+        }
+        core.last_commands[ev_id] = ocpp_cmd
+        core.log_ocpp(ev_id, "SetChargingProfile", ocpp_cmd)
+        updated.append(
+            {
+                "evse_id": ev_id,
+                "departure_minutes": dep_min,
+                "priority": prio,
+                "slot0_cap_a": safe_cap_a,
+                "deferred": now_a < IEC_MIN_A,
+            }
+        )
+
+    if trigger_cycle:
+        core.run_control_cycle()
+    savings = float((plan.get("summary") or {}).get("savings_tl", 0.0))
+    core.add_alert(
+        "info",
+        "ai-planner",
+        f"AI schedule applied to {len(updated)} EVSE(s) by {operator} (est. savings {savings:.2f} TL).",
+        operator=operator,
+    )
+    return {
+        "applied": True,
+        "operator": operator,
+        "evses_updated": updated,
+        "summary": plan.get("summary") or {},
+    }
+
+
 def apply_action(core: "ControlCoreState", action: dict[str, Any]) -> tuple[bool, str, dict[str, Any]]:
     """Execute one whitelisted action, clamped to safety bounds. Returns (applied, reason, detail)."""
     kind = str(action.get("kind", ""))
@@ -79,6 +149,13 @@ def apply_action(core: "ControlCoreState", action: dict[str, Any]) -> tuple[bool
         evse.status = EVSEStatus.CHARGING if evse.connected_vehicle else EVSEStatus.IDLE
         core.log_ocpp(evse_id, "Reset", {"type": "Soft", "protocol": "OCPP 1.6J"})
         detail = {"evse_id": evse_id, "reset": "Soft"}
+
+    elif kind == "apply_ai_schedule":
+        plan = params.get("plan") or {}
+        res = apply_plan_to_core(core, plan, operator="ai-agent", trigger_cycle=False)
+        if not res.get("applied"):
+            return False, str(res.get("reason") or "No plugged EVs require charging."), {}
+        detail = {"evses_updated": len(res["evses_updated"]), "savings_tl": res["summary"].get("savings_tl", 0.0)}
 
     else:
         return False, f"Action '{kind}' is not in the agent whitelist.", {}

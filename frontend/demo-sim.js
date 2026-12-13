@@ -230,6 +230,9 @@ if (window.IS_STATIC_PAGES) {
       }
       demoState.agentInsights = agentInsights;
       demoState.agentNarrative = RULES ? RULES.narrate(agentCtx, agentInsights) : "";
+      if ((demoState.cycles % 5 === 0) && window.GridBalanceAgentDemo && window.GridBalanceAgentDemo.tickAuto) {
+        window.GridBalanceAgentDemo.tickAuto(demoState, aiPlan, { addAlert });
+      }
 
       return {
         ...row,

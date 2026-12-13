@@ -32,6 +32,11 @@
       pill.textContent = MODE_LABEL[mode] || String(mode).toUpperCase();
       pill.className = `status-pill ${mode === "auto" ? "online" : mode === "off" ? "offline" : "online"}`;
     }
+    const stripPill = document.getElementById("agent-strip-mode-pill");
+    if (stripPill) {
+      stripPill.textContent = MODE_LABEL[mode] || String(mode).toUpperCase();
+      stripPill.className = `badge agent-strip-mode-pill${mode === "auto" ? " active" : ""}`;
+    }
   }
 
   function renderInsights(insights) {
