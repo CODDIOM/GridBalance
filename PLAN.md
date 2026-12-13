@@ -927,3 +927,11 @@
 - [x] **Autopilot** replaces the ambiguous **Auto** label (EN) and **Otopilot** (TR); the hint explains that the agent then applies its own safe actions while the IEC limits still hold.
 - [x] Verified in a real browser: 1440×1000 and 390×844, a question typed and answered, two bubbles rendered (1 question, 1 answer), no horizontal overflow, the Autopilot button visible at 68×21 px on mobile. Screenshots: `/tmp/agent2_desktop.png`, `/tmp/agent_mobile_head.png`.
 - [x] The Playwright E2E now opens the Advanced drawer before touching the what-if controls and asserts the question bubble. Full run `229 passed, 2 skipped`; browser E2E `1 passed`; `index.html` stays at 499 lines.
+
+## Phase 365 — Deck Screenshots Come From the App Itself ✅
+- [x] New `scripts/capture_ui_evidence.py` starts the app on a free port, opens `/?demo=1` (the same browser-side simulator the public GitHub Pages demo runs, because this machine has no MQTT broker) and writes `deliverables/evidence/ui_overview.png`, `ui_chargers.png`, `ui_audit.png` and `ui_ai_planner.png` at 1600×1000.
+- [x] `scripts/build_submission.py` no longer reads hand-taken screenshots from an absolute path under `~/.gemini/…`; `UI_SHOTS` now points at the four files in `deliverables/evidence/`, so the deck builds on any machine and always shows the current interface.
+- [x] Fixed the deck's slide 11: the heading wrapped into the cards, so `_style_light_slide` now shrinks a title longer than 52 characters to 23 pt and the heading reads "4-View CPO Cockpit: Feeder, Chargers, Audit & AI Planner".
+- [x] Fixed the screenshot boxes on the same slide: pictures are fitted by height (1.92 in) and centred, so a 16:10 capture no longer spills over the bullet list.
+- [x] Checked the rendered slide as an image (`soffice` → PDF → PNG): title on one line, three cards clean, bullets below the images. Rebuilt the PDF (2731 KB), PPTX (2533 KB), ZIP (4962 KB) and `sunum.pdf`.
+- [x] Full run `229 passed, 2 skipped`; ruff clean.

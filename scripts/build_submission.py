@@ -23,10 +23,13 @@ from scripts.submission_sunum_pdf import render_sunum_pdf  # noqa: E402
 PRE_PPTX = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/.user_uploaded/media_1796661573008_775492db.pptx")
 ASSETS_DIR = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/scratch/submission_assets")
 EVIDENCE_DIR = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/browser_evidence/d13b7a18-6aa3-4b48-89e0-31781cc92e52")
+# Captured from the running console by scripts/capture_ui_evidence.py, so the slides always show
+# the current interface instead of a hand-taken screenshot folder.
 UI_SHOTS = {
-    "overview": EVIDENCE_DIR / "final_step_249.png",
-    "chargers": EVIDENCE_DIR / "final_step_241.png",
-    "audit": EVIDENCE_DIR / "final_step_230.png",
+    "overview": ROOT / "deliverables" / "evidence" / "ui_overview.png",
+    "chargers": ROOT / "deliverables" / "evidence" / "ui_chargers.png",
+    "audit": ROOT / "deliverables" / "evidence" / "ui_audit.png",
+    "ai_planner": ROOT / "deliverables" / "evidence" / "ui_ai_planner.png",
 }
 OUT_DIR = ROOT / "deliverables"
 
@@ -101,7 +104,9 @@ def _style_light_slide(slide, eyebrow: str, title: str, footer_num: str, notes: 
     fill.solid()
     fill.fore_color.rgb = BG_LIGHT
     _add_text(slide, 0.67, 0.50, 11.8, 0.22, eyebrow, size=10.5, bold=True, color=TEAL, font="Inter")
-    _add_text(slide, 0.67, 0.76, 12.0, 0.48, title, size=27.0, bold=True, color=NAVY, font="Plus Jakarta Sans")
+    # Long headings shrink instead of wrapping into the cards below them.
+    title_size = 27.0 if len(title) <= 52 else 23.0
+    _add_text(slide, 0.67, 0.76, 12.0, 0.48, title, size=title_size, bold=True, color=NAVY, font="Plus Jakarta Sans")
     _add_text(slide, 0.67, 7.05, 9.5, 0.25, "GridBalance-IoT · COM473 Final Presentation", size=9.5, color=MUTED, font="Inter")
     _add_text(slide, 11.5, 7.05, 1.15, 0.25, footer_num, size=9.5, bold=True, color=MUTED, font="Inter", align=PP_ALIGN.RIGHT)
     if notes:
@@ -360,7 +365,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     _style_light_slide(
         se,
         f"10 • WEB OPERATOR CONSOLE ({version})",
-        "4-View CPO Cockpit: Overview, Chargers & DLM Caps, AI Planner, Audit",
+        "4-View CPO Cockpit: Feeder, Chargers, Audit & AI Planner",
         "11 / 13",
         notes=(
             "Walk through our upgraded Nordic-Slate 4-view UI verified live on GitHub Pages (2560p, 1080p, 390px mobile): "
@@ -380,7 +385,9 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
         _add_text(se, x + 0.18, 1.74, 2.35, 0.24, badge, size=8.8, bold=True, color=WHITE, font="Inter", align=PP_ALIGN.CENTER)
         _add_text(se, x + 0.18, 2.06, 3.48, 0.34, t, size=14.0, bold=True, color=NAVY, font="Plus Jakarta Sans")
         _add_rect(se, x + 0.16, 2.44, 3.52, 2.04, BG_LIGHT, border=BORDER)
-        se.shapes.add_picture(str(shot), Inches(x + 0.19), Inches(2.47), width=Inches(3.46))
+        # Fit by height so a 16:10 screenshot cannot spill over the bullets below it.
+        pic = se.shapes.add_picture(str(shot), Inches(x + 0.19), Inches(2.50), height=Inches(1.92))
+        pic.left = Inches(x + 0.19 + max(0.0, (3.46 - pic.width.inches) / 2))
         _add_text(se, x + 0.18, 4.62, 3.48, 2.05, desc, size=11.4, color=MUTED, font="Inter")
 
     # Reorder: [0..5, 6(stress), 7(final), 8(sa), 9(sb), 10(sc), 11(sd), 12(se)]
