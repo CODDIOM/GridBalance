@@ -50,6 +50,9 @@
               ins.id
             )}')">${escapeHtml(ins.action.label)}</button>`
           : "";
+        const dismiss = `<button type="button" class="badge action-btn agent-dismiss-btn" onclick="dismissAgentInsight('${escapeHtml(
+          ins.id
+        )}')">${escapeHtml(typeof t === "function" ? t("agent_dismiss_btn") : "Dismiss")}</button>`;
         const evidence = Object.entries(ins.evidence || {})
           .slice(0, 4)
           .map(([k, v]) => `${escapeHtml(k)}=${escapeHtml(v)}`)
@@ -64,7 +67,7 @@
             </div>
             <p class="agent-rationale">${escapeHtml(ins.rationale)}</p>
             ${evidence ? `<p class="agent-evidence">${evidence}</p>` : ""}
-            ${action}
+            <div class="agent-insight-actions">${action}${dismiss}</div>
           </li>`;
       })
       .join("");
@@ -163,6 +166,20 @@
     refreshAgentLog();
   }
 
+  async function dismissAgentInsight(insightId) {
+    const res = await postAgent("/api/agent/dismiss", { insight_id: insightId });
+    if (res.ok) {
+      if (typeof showActionToast === "function") {
+        showActionToast(typeof t === "function" ? t("agent_dismissed") : `Dismissed: ${insightId}`);
+      }
+      if (typeof refreshAgentMemory === "function") refreshAgentMemory(true);
+    } else if (typeof showActionToast === "function") {
+      showActionToast(typeof t === "function" ? t("agent_dismiss_fail") : "Could not record the dismissal");
+    }
+    window._agentSig = null;
+    refreshAgentLog();
+  }
+
   async function releaseAgentCap() {
     const res = await postAgent("/api/agent/cap", { cap_a: null });
     if (res.ok && typeof showActionToast === "function") showActionToast("Agent fleet cap released");
@@ -174,6 +191,7 @@
   window.setAgentMode = setAgentMode;
   window.runAgentAnalysis = runAgentAnalysis;
   window.applyAgentInsight = applyAgentInsight;
+  window.dismissAgentInsight = dismissAgentInsight;
   window.releaseAgentCap = releaseAgentCap;
   window.refreshAgentLog = refreshAgentLog;
 

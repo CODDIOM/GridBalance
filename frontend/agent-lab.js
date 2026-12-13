@@ -229,12 +229,25 @@
       .slice(0, 4)
       .map(([k, v]) => `<span class="agent-fact"><em>${esc(k)}</em>${esc(Array.isArray(v) ? v.join("/") : v)}</span>`)
       .join("");
+    const insightId = (data.facts || {}).insight_id;
+    const actionable = (data.facts || {}).has_action !== false;
+    const actions = insightId && actionable
+      ? `<div class="agent-copilot-actions">
+          <button type="button" class="badge action-btn agent-apply-btn" onclick="applyAgentInsight('${esc(
+            insightId
+          )}')">${esc(tOr("agent_apply_btn", "Apply"))}</button>
+          <button type="button" class="badge action-btn agent-dismiss-btn" onclick="dismissAgentInsight('${esc(
+            insightId
+          )}')">${esc(tOr("agent_dismiss_btn", "Dismiss"))}</button>
+        </div>`
+      : "";
     box.innerHTML = `
       <p class="agent-answer-text">${esc(data.answer)}</p>
       <div class="agent-answer-meta">
         <span class="badge">${esc(data.intent)} · ${Math.round((data.confidence || 0) * 100)}%</span>
         ${facts}
-      </div>`;
+      </div>
+      ${actions}`;
     if (data.suggestions) renderSuggestions(data.suggestions);
   }
 

@@ -105,7 +105,12 @@ def _answer_explain(core: "ControlCoreState", insight_id: Optional[str] = None) 
     )
     if top.get("action"):
         text += f" Proposed action: {top['action']['label']}."
-    return text, {"insight_id": top["id"], "confidence": top["confidence"], "evidence": top.get("evidence", {})}, [
+    return text, {
+        "insight_id": top["id"],
+        "has_action": bool(top.get("action")),
+        "confidence": top["confidence"],
+        "evidence": top.get("evidence", {}),
+    }, [
         "/api/agent/status",
         f"/api/agent/apply:{top['id']}",
     ]

@@ -198,6 +198,26 @@
       return result.applied ? json(result) : json({ detail: result.reason }, 400);
     }
 
+    if (url === "/api/agent/dismiss") {
+      const insight = (demoState.agentInsights || []).find((i) => i.id === body.insight_id);
+      if (!insight) return json({ detail: "Unknown insight id." }, 400);
+      const metrics = feederMetrics(demoState);
+      if (!demoState.agentOutcomes) demoState.agentOutcomes = [];
+      demoState.agentOutcomes.unshift({
+        timestamp: new Date().toISOString(),
+        insight_id: insight.id,
+        action_kind: insight.action ? insight.action.kind : "none",
+        severity: insight.severity,
+        confidence: insight.confidence,
+        headroom_before_a: Number(metrics.headroom.toFixed(2)),
+        headroom_after_a: Number(metrics.headroom.toFixed(2)),
+        success: false,
+      });
+      demoState.agentOutcomes = demoState.agentOutcomes.slice(0, 100);
+      logDecision(demoState, "dismiss", `${insight.id} dismissed by the operator.`);
+      return json({ dismissed: true, insight_id: insight.id });
+    }
+
     if (url === "/api/agent/autonomy") {
       const mode = String(body.mode || "shadow").toLowerCase();
       if (!MODES.includes(mode)) return json({ detail: "mode must be off|shadow|auto" }, 400);

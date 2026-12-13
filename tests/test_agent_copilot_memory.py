@@ -260,6 +260,39 @@ def test_dismiss_endpoint_and_copilot_ask_gate_over_rest() -> None:
         app.state.core = prev
 
 
+def test_agent_lab_wires_apply_and_dismiss_buttons() -> None:
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
+    agent_js = (root / "frontend" / "agent.js").read_text(encoding="utf-8")
+    lab_js = (root / "frontend" / "agent-lab.js").read_text(encoding="utf-8")
+    demo_js = (root / "frontend" / "agent-demo.js").read_text(encoding="utf-8")
+    copilot_js = (root / "frontend" / "agent-copilot.js").read_text(encoding="utf-8")
+    i18n = (root / "frontend" / "i18n.js").read_text(encoding="utf-8")
+    css = (root / "frontend" / "styles.css").read_text(encoding="utf-8")
+
+    # Insight cards carry both a bound action and a dismissal.
+    assert "window.dismissAgentInsight = dismissAgentInsight" in agent_js
+    assert "agent-insight-actions" in agent_js
+    assert "/api/agent/dismiss" in agent_js
+
+    # Copilot answers expose the same pair when they name an insight.
+    assert "const insightId = (data.facts || {}).insight_id" in lab_js
+    assert "agent-copilot-actions" in lab_js
+    assert 'tOr("agent_apply_btn"' in lab_js and 'tOr("agent_dismiss_btn"' in lab_js
+
+    # The static demo answers the dismissal endpoint and keeps a default chat session.
+    assert 'url === "/api/agent/dismiss"' in demo_js
+    assert "defaultSession" in copilot_js
+
+    for key in ("agent_apply_btn", "agent_dismiss_btn", "agent_dismissed", "agent_dismiss_fail"):
+        assert i18n.count(f"{key}:") == 2, f"{key} must exist in English and Turkish"
+    assert "Uygula" in i18n and "Yok say" in i18n
+    assert ".agent-copilot-actions" in css and ".agent-dismiss-btn" in css
+    assert 'id="agent-copilot-answer"' in html and 'id="agent-insight-list"' in html
+
+
 def test_number_guard_accepts_numbers_that_exist_in_the_context() -> None:
     ctx = {"base_load_a": 45.2, "voltage_v": 400.0, "nested": {"temp_c": 42.6}}
     assert numbers_supported("Base load is 45.2 A at 400.0 V and 42.6 °C.", ctx)

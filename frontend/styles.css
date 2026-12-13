@@ -2488,3 +2488,35 @@ button.badge:hover, select.badge:hover {
   .agent-memory-row { grid-template-columns: 1fr auto; }
   .agent-memory-bar { grid-column: 1 / -1; order: 3; }
 }
+
+.agent-insight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.agent-dismiss-btn {
+  border-color: var(--border, #cbd5e1);
+  color: var(--muted, #475569);
+  background: transparent;
+}
+
+.agent-dismiss-btn:hover {
+  border-color: var(--amber, #d97706);
+  color: var(--amber, #d97706);
+}
+
+.agent-copilot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .agent-insight-actions,
+  .agent-copilot-actions { width: 100%; }
+  .agent-insight-actions .action-btn,
+  .agent-copilot-actions .action-btn { flex: 1 1 45%; }
+}

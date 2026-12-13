@@ -89,7 +89,7 @@
         `${t.title} — ${t.rationale} Evidence: ${evidence}. Confidence ${Math.round((t.confidence || 0) * 100)}% ` +
         `(static ${Math.round((t.base_confidence || t.confidence || 0) * 100)}%).${history}` +
         (t.action ? ` Proposed action: ${t.action.label}.` : ""),
-      facts: { insight_id: t.id, confidence: t.confidence, evidence: t.evidence || {} },
+      facts: { insight_id: t.id, has_action: Boolean(t.action), confidence: t.confidence, evidence: t.evidence || {} },
     };
   }
 
@@ -210,8 +210,15 @@
     };
   }
 
+  let defaultSession = null;
+
   function newSession() {
     return { turns: 0, lastIntent: null, lastCap: null, lastEvse: null };
+  }
+
+  function resetSession() {
+    defaultSession = newSession();
+    return defaultSession;
   }
 
   function scoreIntents(text, session) {
@@ -281,7 +288,8 @@
 
   function answer(state, question, session) {
     const text = String(question || "").toLowerCase().trim().replace(/\s+/g, " ");
-    const memory = session || newSession();
+    if (!defaultSession) defaultSession = newSession();
+    const memory = session || defaultSession;
     const decision = text ? classify(text, memory) : { intent: "help", confidence: 0.9 };
     let intent = decision.intent;
     let body;
@@ -323,5 +331,5 @@
     };
   }
 
-  window.GridBalanceAgentCopilot = { answer, newSession, SUGGESTED_QUESTIONS: SUGGESTED };
+  window.GridBalanceAgentCopilot = { answer, newSession, resetSession, SUGGESTED_QUESTIONS: SUGGESTED };
 })();

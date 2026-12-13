@@ -858,3 +858,10 @@
 - [x] `backend/agent_rules.py` exposes `AgentThresholds`/`THRESHOLDS` (defaults identical to the old constants) and `collect_near_misses()`, which reports rules that stayed silent but were within 15% of firing; the copilot status answer and `/api/agent/status` now surface them.
 - [x] Frontend mirror `frontend/agent-copilot.js` gains the same scoring, session follow-ups, and read-only apply/dismiss previews; `node --check` passes.
 - [x] New `tests/test_agent_copilot_memory.py` (12 tests) covers follow-ups, the confirmation gate, guardrail bounds, dismissal learning, quality score, near misses, injectable thresholds, non-blocking narration, and the number guard. Full run: `221 passed, 2 skipped`; `ruff` and `mypy` clean.
+
+## Phase 355 — Apply / Dismiss Buttons in the Agent Lab ✅
+- [x] Every insight card in `frontend/agent.js` now carries a **Dismiss** button next to its bound action, wired to `POST /api/agent/dismiss`; `dismissAgentInsight()` reports the toast, refreshes the outcome memory and the decision log.
+- [x] `frontend/agent-lab.js` renders **Apply** / **Dismiss** under a copilot answer that names an insight, and hides them for informational insights (`has_action: false`) so the operator never presses a dead button.
+- [x] The static demo keeps parity: `frontend/agent-demo.js` answers `/api/agent/dismiss` with the same failed-outcome record, and `frontend/agent-copilot.js` keeps one default session so follow-up questions work on GitHub Pages too.
+- [x] New strings `agent_apply_btn`, `agent_dismiss_btn`, `agent_dismissed`, `agent_dismiss_fail` exist in English and Turkish; `.agent-insight-actions`, `.agent-copilot-actions`, `.agent-dismiss-btn` styles wrap to two columns on `<= 640 px`.
+- [x] Verified in a real browser (1600×1000): the copilot answer showed `Apply` / `Dismiss`, and the insight card showed `Soft reset evse-1` / `Dismiss`.
