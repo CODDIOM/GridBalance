@@ -904,3 +904,10 @@
 - [x] `README.md` gained a **v3.56.0 Highlights** block: intent scoring and session follow-ups, the confirmation gate, Apply/Dismiss with dismissal learning, the near-miss and rule-quality metrics with their alerts and Grafana panels, the guarded LLM narration and its live verification script, and the 24-hour simulation with the two defects it found.
 - [x] `docs/FINAL_REPORT.md` gained contribution 8 with the same facts and an honest test line: **230 collected, 228 passed, 2 environment-gated** (it said 211 before).
 - [x] Full run `228 passed, 2 skipped`; ruff clean.
+
+## Phase 362 — Grafana Dashboard Opened for Real ✅
+- [x] Started `grafana/grafana:11.3.0` in Docker with the repo's provisioning files and `infra/monitoring/grafana-dashboard.json`, then opened the dashboard in headless Chromium at 1920×1080.
+- [x] All **14 panels** render in four rows; the two new ones are titled **AI Ops Agent Rule Quality** (bar gauge with the red `-0.25` region) and **AI Ops Agent Near Misses** (stat).
+- [x] Every panel showed "No data" because the container had no Prometheus behind it — expected. Checked the queries instead: panel 13 reads `gridbalance_agent_rule_quality`, panel 14 reads `gridbalance_agent_near_misses`, and a live `format_prometheus_metrics()` run exports `gridbalance_agent_near_misses 2`, two `_near_miss_gap{rule,metric}` series and the aggregate series.
+- [x] Panel 13 stays empty until an action has been recorded (there is no per-rule quality before the first outcome); the alert `GridBalanceAgentRuleDegraded` guards this with `_rule_quality_min < -0.25 and _rule_samples_max >= 3`.
+- [x] Container removed afterwards; no runtime artefact was committed.
