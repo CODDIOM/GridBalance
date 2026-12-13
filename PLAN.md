@@ -885,3 +885,11 @@
 - [x] `TelemetryDatabase.list_sessions()` called `round()` directly on `energy_kwh`, `cost_tl` and `peak_current_a`, so a legacy row with `NULL` in one of those columns raised `TypeError: type NoneType doesn't define __round__ method` and took the whole list (and the sessions API) down.
 - [x] New `_rounded(value, digits)` helper keeps `None` as `None` and rounds real numbers; the three fields now go through it.
 - [x] New test builds an old-style table without `NOT NULL` and asserts the listing returns `None` values; the same input reproduces the reported `TypeError` with the old `round()` call. Full run `226 passed, 2 skipped`; ruff and mypy clean.
+
+## Phase 359 — 24-Hour Agent Simulation: Two Real Defects Found and Fixed ✅
+- [x] New `scripts/simulate_agent_day.py` runs the whole control core in memory for 24 h (288 steps of 5 min, 4 chargers, 12 vehicles, evening peak and two-hourly building-load spikes) and reports safety, applied actions and what the outcome memory learned.
+- [x] The day is safe: **0 violations**, peak feeder `99.0 A` against the `99.0 A` limit, 12 of 12 vehicles served.
+- [x] Fixed defect 1: `R4-congestion` recommended a fleet cap equal to the live envelope (it fired with `target_cap = 99.0` while the limit was already `99.0`), so the action was a no-op with a dead **Apply** button. The rule now checks `target_cap < eff_limit - 0.1`; otherwise it stays advice only and points to load shifting. `frontend/agent-rules.js` mirrors the same gate.
+- [x] Fixed defect 2: the outcome score punished a fleet cap. A cap lowers the envelope, so raw headroom fell even when the action was correct. `_outcome_quality()` now adds the lost envelope back (the same basis the success test already used), so a neutral action scores `0.00` instead of a negative number.
+- [x] Learning is visible after the day: `R4-congestion` n=4, 75% success, confidence shifts **-0.090**; `R6-bess-peak-shave` n=1, 100% success, **+15.0 A** headroom gain.
+- [x] Two new tests cover the no-op cap gate and the envelope-aware score. Full run `228 passed, 2 skipped`; ruff and mypy clean.

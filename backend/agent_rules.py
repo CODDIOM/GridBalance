@@ -190,25 +190,39 @@ def build_insights(
     # R4 — Five-minute congestion look-ahead.
     if headroom < th.headroom_warn_a or risk == "high":
         target_cap = round(clamp(predicted_5m + max(8.0, 0.25 * headroom), IEC_MIN_A, FEEDER_HARD_CAP_A), 1)
+        # A cap equal to (or above) the live envelope changes nothing, so offer advice only.
+        tightens = target_cap < eff_limit - 0.1
+        lead = (
+            f"Live headroom is {headroom:.1f} A and the moving-average forecaster projects "
+            f"{predicted_5m:.1f} A of base load within 5 minutes ({risk} risk)."
+        )
+        tail = (
+            f"Reserving a {target_cap:.1f} A fleet cap keeps total demand under {FEEDER_HARD_CAP_A:.0f} A."
+            if tightens
+            else f"The feeder already sits at its {eff_limit:.1f} A envelope, so a fleet cap would "
+            "change nothing; shift flexible load instead."
+        )
         insights.append(
             make_insight(
                 "R4-congestion",
                 "critical" if headroom < th.headroom_crit_a else "warning",
                 f"Feeder congestion predicted in 5 min ({predicted_5m:.1f} A base)",
-                (
-                    f"Live headroom is {headroom:.1f} A and the moving-average forecaster projects "
-                    f"{predicted_5m:.1f} A of base load within 5 minutes ({risk} risk). Reserving a "
-                    f"{target_cap:.1f} A fleet cap keeps total demand under {FEEDER_HARD_CAP_A:.0f} A."
-                ),
+                f"{lead} {tail}",
                 confidence=0.92 if risk == "high" else 0.85,
-                action={
-                    "kind": "set_fleet_cap",
-                    "label": f"Reserve {target_cap:.1f} A fleet cap",
-                    "params": {"cap_a": target_cap},
-                },
+                action=(
+                    {
+                        "kind": "set_fleet_cap",
+                        "label": f"Reserve {target_cap:.1f} A fleet cap",
+                        "params": {"cap_a": target_cap},
+                    }
+                    if tightens
+                    else None
+                ),
                 evidence={"headroom_a": headroom, "predicted_base_5m_a": predicted_5m, "congestion_risk": risk},
-                impact_a=max(
-                    0.0, float(ctx["net_base_a"]) + IEC_MAX_A * int(ctx["active_count"]) - target_cap
+                impact_a=(
+                    max(0.0, float(ctx["net_base_a"]) + IEC_MAX_A * int(ctx["active_count"]) - target_cap)
+                    if tightens
+                    else 0.0
                 ),
             )
         )

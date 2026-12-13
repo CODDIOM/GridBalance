@@ -341,3 +341,38 @@ def test_number_guard_accepts_numbers_that_exist_in_the_context() -> None:
     ctx = {"base_load_a": 45.2, "voltage_v": 400.0, "nested": {"temp_c": 42.6}}
     assert numbers_supported("Base load is 45.2 A at 400.0 V and 42.6 °C.", ctx)
     assert not numbers_supported("Base load is 45.2 A at 999.0 V.", ctx)
+
+
+def test_congestion_rule_offers_no_dead_cap_when_the_envelope_is_already_at_the_limit() -> None:
+    """A cap at the live envelope changes nothing, so the insight must be advice only."""
+    tight = _ctx(
+        headroom_a=4.0,
+        base_load_a=92.0,
+        net_base_a=92.0,
+        forecast={"predicted_base_5m_a": 92.0, "congestion_risk": "high"},
+    )
+    insight = next(i for i in build_insights(tight) if i["id"] == "R4-congestion")
+    assert insight["action"] is None
+    assert "shift flexible load" in insight["rationale"]
+
+    roomy = _ctx(
+        headroom_a=6.0,
+        base_load_a=80.0,
+        net_base_a=80.0,
+        forecast={"predicted_base_5m_a": 80.0, "congestion_risk": "high"},
+    )
+    actionable = next(i for i in build_insights(roomy) if i["id"] == "R4-congestion")
+    assert actionable["action"] is not None
+    assert actionable["action"]["params"]["cap_a"] < 99.0
+
+
+def test_outcome_quality_does_not_punish_a_tighter_envelope() -> None:
+    """A fleet cap lowers the limit and the headroom by the same amount, so the score is neutral."""
+    from backend.ai_agent import _outcome_quality
+
+    before = {"headroom_a": 8.0, "effective_limit_a": 99.0, "cost_tl_per_hour": 10.0, "managed_total_a": 90.0}
+    after = {"headroom_a": 2.0, "effective_limit_a": 93.0, "cost_tl_per_hour": 10.0, "managed_total_a": 90.0}
+    assert _outcome_quality(before, after) == 0.0
+
+    freed = {"headroom_a": 23.0, "effective_limit_a": 99.0, "cost_tl_per_hour": 6.0, "managed_total_a": 75.0}
+    assert _outcome_quality(before, freed) > 0.0

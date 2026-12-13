@@ -91,16 +91,22 @@
 
     if (headroom < 12 || risk === "high") {
       const target = round(Math.min(FEEDER_HARD_CAP_A, Math.max(IEC_MIN_A, predicted5m + Math.max(8, 0.25 * headroom))), 1);
+      // A cap at the live envelope changes nothing, so the static demo offers advice only.
+      const tightens = target < Number(ctx.effLimit) - 0.1;
+      const lead = `Live headroom is ${round(headroom, 1)} A and the forecaster projects ${round(predicted5m, 1)} A of base load within 5 minutes (${risk} risk).`;
+      const tail = tightens
+        ? `Reserving a ${target} A fleet cap keeps total demand under 99 A.`
+        : `The feeder already sits at its ${round(ctx.effLimit, 1)} A envelope, so a fleet cap would change nothing; shift flexible load instead.`;
       insights.push(
         insight(
           "R4-congestion",
           headroom < 6 ? "critical" : "warning",
           `Feeder congestion predicted in 5 min (${round(predicted5m, 1)} A base)`,
-          `Live headroom is ${round(headroom, 1)} A and the forecaster projects ${round(predicted5m, 1)} A of base load within 5 minutes (${risk} risk). Reserving a ${target} A fleet cap keeps total demand under 99 A.`,
+          `${lead} ${tail}`,
           risk === "high" ? 0.92 : 0.85,
-          { kind: "set_fleet_cap", label: `Reserve ${target} A fleet cap`, params: { cap_a: target } },
+          tightens ? { kind: "set_fleet_cap", label: `Reserve ${target} A fleet cap`, params: { cap_a: target } } : null,
           { headroom_a: round(headroom, 1), predicted_base_5m_a: round(predicted5m, 1), congestion_risk: risk },
-          Math.max(0, Number(ctx.netBase) + 32 * Number(ctx.activeCount || 0) - target)
+          tightens ? Math.max(0, Number(ctx.netBase) + 32 * Number(ctx.activeCount || 0) - target) : 0
         )
       );
     }

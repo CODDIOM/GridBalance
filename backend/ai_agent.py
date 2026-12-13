@@ -39,6 +39,19 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 AGENT_MODES = ("off", "shadow", "auto")
 DEFAULT_ASSESS_EVERY_N_CYCLES = 5
+
+
+def _outcome_quality(before: dict[str, float], after: dict[str, float]) -> float:
+    """Score one action, crediting the headroom that a tighter envelope gives back.
+
+    A fleet cap lowers the feeder envelope, so raw headroom drops even when the action helped.
+    The success test already adds that lost envelope back, and the score must use the same basis.
+    """
+    envelope_gain_a = before["effective_limit_a"] - after["effective_limit_a"]
+    headroom_gain_a = after["headroom_a"] - before["headroom_a"] + max(0.0, envelope_gain_a)
+    return quality_score(headroom_gain_a, after["cost_tl_per_hour"] - before["cost_tl_per_hour"])
+
+
 NARRATION_PROMPT = (
     "You are the GridBalance EV charging operations agent. "
     "Summarise the situation in one sentence (max 30 words) for an operator. "
@@ -305,10 +318,7 @@ class AIOpsAgent:
             after["headroom_a"] + max(0.0, before["effective_limit_a"] - after["effective_limit_a"])
             >= before["headroom_a"] - 0.1
         )
-        quality = quality_score(
-            after["headroom_a"] - before["headroom_a"],
-            after["cost_tl_per_hour"] - before["cost_tl_per_hour"],
-        )
+        quality = _outcome_quality(before, after)
         try:
             db.log_agent_outcome(
                 {
@@ -382,10 +392,7 @@ class AIOpsAgent:
                 "headroom_before_a": before["headroom_a"],
                 "headroom_after_a": after["headroom_a"],
                 "managed_total_after_a": after["managed_total_a"],
-                "quality": quality_score(
-                    after["headroom_a"] - before["headroom_a"],
-                    after["cost_tl_per_hour"] - before["cost_tl_per_hour"],
-                ),
+                "quality": _outcome_quality(before, after),
             },
         }
 
