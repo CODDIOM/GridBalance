@@ -21,8 +21,10 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
         ui_overview_uri = ui_screenshots["overview"].resolve().as_uri()
         ui_chargers_uri = ui_screenshots["chargers"].resolve().as_uri()
         ui_audit_uri = ui_screenshots["audit"].resolve().as_uri()
+        ui_agent_uri = ui_screenshots.get("agent_chat", ui_screenshots["audit"]).resolve().as_uri()
     else:
         ui_overview_uri = ui_chargers_uri = ui_audit_uri = ui_screenshots.resolve().as_uri()
+        ui_agent_uri = ui_screenshots.resolve().as_uri()
     sec_uri = assets["sec_acl"].resolve().as_uri() if "sec_acl" in assets else ""
     lwt_uri = assets["lwt_failsafe"].resolve().as_uri() if "lwt_failsafe" in assets else ""
     cover_bg_path = Path(__file__).resolve().parent / "assets" / "cover_ev_bg.jpg"
@@ -498,6 +500,44 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
     <tr><td><strong>EPDK ToU &amp; TEİAŞ (TR)</strong></td><td>3-Time ToU pricing (1.85 / 3.20 / 4.90 TL/kWh) &amp; 0.42 kg CO₂/kWh emissions tracking</td></tr>
   </tbody>
 </table>
+
+<div class="page-break"></div>
+
+<!-- PAGE 9: AI OPS AGENT -->
+<div class="sec-head"><span class="sec-num">08</span><h2>AI Ops Agent: Chat, Guardrails &amp; Autopilot</h2></div>
+<p class="lead">The agent watches the same telemetry as the 2 s balancer, ranks what is worth doing, and explains each recommendation in the operator's own words — but it can never widen a safety limit.</p>
+
+<div class="strip-3">
+  <div class="stat-card">
+    <div class="lbl">1 · Ranked Rules</div>
+    <div class="val">12 + fallback</div>
+    <div class="desc">Voltage, thermal, imbalance, congestion, BESS, solar, tariff and plan rules, each with a confidence score.</div>
+  </div>
+  <div class="stat-card good">
+    <div class="lbl">2 · One Executor</div>
+    <div class="val">6–32 A / ≤ 99 A</div>
+    <div class="desc">Every action passes one clamped executor and is written to the decision log.</div>
+  </div>
+  <div class="stat-card">
+    <div class="lbl">3 · Autopilot + Learning</div>
+    <div class="val">300 s cooldown</div>
+    <div class="desc">Applies its own safe actions at most once per five minutes and learns from the measured outcome.</div>
+  </div>
+</div>
+
+<ul class="bullets">
+  <li><strong>Chat-first panel:</strong> the top recommendation arrives as a bubble with confidence, severity, evidence and <code>Apply</code> / <code>Dismiss</code>; a typed question answers in the same thread. The last eight turns survive a page reload (<code>localStorage</code>) and <code>Clear chat</code> wipes both the transcript and the stored copy.</li>
+  <li><strong>Autonomy that outlasts a restart:</strong> one header switch sets <code>Off / Shadow / Autopilot</code>. The chosen mode is stored in the <code>agent_settings</code> table and restored before the first control cycle; <code>GRIDBALANCE_AGENT_MODE</code> only seeds a fresh database.</li>
+  <li><strong>Guardrails, not promises:</strong> the executor clamps every action to IEC 61851-1 <code>6–32 A</code> per charger and <code>≤ 99 A</code> on the feeder. Autopilot re-applies the same action fingerprint no faster than every <code>300 s</code>, so the 10 s reasoning pass cannot flood the outcome memory.</li>
+  <li><strong>Measured learning:</strong> the outcome memory moves a rule's confidence by at most <code>±5</code> points toward its measured success, and a dismissal counts as a failed observation, so a noisy rule loses weight. <code>/metrics</code> exports <code>gridbalance_agent_rule_quality</code>, <code>_rule_samples</code>, <code>_rule_success_rate</code> and the near-miss gap, feeding two alerts and Grafana panels 13–14.</li>
+  <li><strong>Honest narration:</strong> the optional LLM layer runs on a background worker with a 30 s cache and accepts a sentence only when every number in it already exists in the telemetry; with no API key the deterministic templates answer instead.</li>
+  <li><strong>Evidence:</strong> a 24-hour in-memory simulation (288 five-minute steps, 4 chargers, 12 vehicles) serves all 12 vehicles with a <code>99.0 A</code> peak and <code>0</code> feeder violations.</li>
+</ul>
+
+<div class="fig compact">
+  <img src="{ui_agent_uri}" alt="AI Ops Agent chat panel" />
+  <div class="fig-cap">Figure 7: Agent Chat — the top recommendation as a bubble with confidence, evidence and Apply / Dismiss, with the question composer underneath.</div>
+</div>
 
 </body>
 </html>"""

@@ -987,3 +987,10 @@
 - [x] New `tests/test_deck_doc_sync.py` (3 tests) ties the outline to `SLIDE_SCRIPTS`: heading numbers must run 1..N, the header must state the real count, and the presenter cards must be numbered in order. Four older docs tests asserted the deleted `130+` / `135+` milestone strings; they now check the version and the results slide instead.
 - [x] Also fixed two `int(object)` type errors (`submission_sunum_pdf.py`, new test) — `mypy backend tests` is down from 8 to 6 errors, all remaining ones pre-existing elsewhere.
 - [x] Full run `234 passed, 2 skipped`; ruff clean; deliverables rebuilt (`234 / 236` in the PDF, 14-slide PPTX).
+
+## Phase 374 — The Final Report Now Explains the Agent ✅
+- [x] `GridBalance-IoT_Final_Report.pdf` had eight sections and **no AI Ops Agent section at all**, although the deck has a slide and the README has a chapter. `scripts/submission_report_html.py` now renders **section 08 — "AI Ops Agent: Chat, Guardrails & Autopilot"** on its own page: three pillar cards (12 + fallback rules, one executor at `6–32 A` / `≤ 99 A`, Autopilot with the `300 s` cooldown), six bullets (chat panel, stored mode, guardrails, measured learning with the `/metrics` names, number-checked narration, the 24 h evidence run) and Figure 7 with the agent chat screenshot.
+- [x] The screenshot is wired through `UI_SHOTS["agent_chat"]` with a fallback to the audit shot, so a missing capture cannot break the build.
+- [x] Rendered page 9 and read it: heading, cards, bullets and figure all fit inside the A4 page, footer reads "Page 9 of 9".
+- [x] `docs/FINAL_REPORT.md` refreshed too: the chat section now names `localStorage`, **Clear chat** and the `agent_settings` table, and the suite line reports the real `234 / 236`.
+- [x] Full run `234 passed, 2 skipped`; ruff clean; PDF 2834 KB, ZIP 5147 KB.
