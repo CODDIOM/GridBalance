@@ -24,7 +24,7 @@
 ---
 
 ## 3. Validation & Test Results
-- **Automated Test Suite (`uv run pytest -v`):** **230 collected tests — unit, API, OCPP 1.6J & 2.0.1 WS/REST, SHA-256 audit integrity, MQTT ACL security, AI Planner/ML forecast, agent memory & monitoring, UI/demo parity** (`228 passed`). The two environment-gated checks (Docker Mosquitto stress test, headless Chromium E2E) skip locally unless `GRIDBALANCE_DOCKER_E2E=1` / `GRIDBALANCE_BROWSER_E2E=1` is set; CI sets both.
+- **Automated Test Suite (`uv run pytest -v`):** **231 collected tests — unit, API, OCPP 1.6J & 2.0.1 WS/REST, SHA-256 audit integrity, MQTT ACL security, AI Planner/ML forecast, agent memory & monitoring, UI/demo parity** (`229 passed`). The two environment-gated checks (Docker Mosquitto stress test, headless Chromium E2E) skip locally unless `GRIDBALANCE_DOCKER_E2E=1` / `GRIDBALANCE_BROWSER_E2E=1` is set; CI sets both.
 - **v2.4.0 Additions:** Kaggle smart-meter CSV auto-converter, grid voltage sag/swell & thermal drift derating, Auto-BESS, 3-phase auto-balance, OCPP 1.6J live console, EV fleet presets, `CO₂` avoided & 30-day savings projection, and 100% GitHub Pages parity (`demo-sim.js`).
 - **v3.32.0 Milestones:** Full OCPP 2.0.1 REST & WebSocket suite (`BootNotification`, `Heartbeat`, `SecurityEventNotification`, `TransactionEvent`, `GetVariables`, `SetVariables`, `NotifyReport`, Device Model JSON inspector), multi-EVSE console selector & quick-switch, UCI/Kaggle 24h replay, EPDK 3-Time ToU scrubber + auto-play, SHA-256 audit hash-chain badge, and pure Light-Theme responsive console verified at 1080p and 390px.
 - **Reference Docs:** [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`BENCHMARK_REPORT.md`](./BENCHMARK_REPORT.md), [`DEMO_GUIDE.md`](./DEMO_GUIDE.md), [`SLIDES.md`](./SLIDES.md).
