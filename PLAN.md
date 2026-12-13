@@ -844,3 +844,8 @@
 - [x] Fixed the console slide script to say four views (was three) and dropped the inaccurate "zero skipped cases" claim from the report and `docs/FINAL_REPORT.md`; the text now names the two environment-gated checks (`GRIDBALANCE_DOCKER_E2E=1`, `GRIDBALANCE_BROWSER_E2E=1`).
 - [x] Changed the Figure 3 x-axis label from "211 collected, 211 passed" to "211 collected" (actual run: `209 passed, 2 skipped`).
 - [x] Reviewed all 8 report pages and all 5 `sunum.pdf` pages as images; rebuilt the deliverables and pushed.
+
+## Phase 353 — Zero Ruff Findings Across the Scripts Package ✅
+- [x] `scripts/submission_assets.py` no longer builds the logo HTML with an f-string that contains backslash escapes; the scaled SVG is computed first, so the file also parses on Python 3.11 (`requires-python = ">=3.11"`), not only on 3.12+.
+- [x] Fixed the unsorted lazy-import block in `_render_logo_png` (`I001`) and marked the three post-`sys.path.insert` imports in `scripts/build_submission.py` with `# noqa: E402`.
+- [x] `uv run ruff check scripts backend tests shared` now reports **All checks passed** (was 9 findings); rebuilt the deliverables and verified `uv run pytest -q` (**209 passed, 2 skipped**).

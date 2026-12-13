@@ -120,6 +120,7 @@ def _plot_architecture(out_dir: Path) -> Path:
 
 def _render_logo_png(out_dir: Path) -> Path:
     import shutil
+
     from playwright.sync_api import sync_playwright
 
     svg_text = (ROOT / "frontend" / "logo.svg").read_text(encoding="utf-8")
@@ -131,7 +132,8 @@ def _render_logo_png(out_dir: Path) -> Path:
     with sync_playwright() as p:
         browser = p.chromium.launch(**launch_kwargs)
         page = browser.new_page(viewport={"width": 256, "height": 256}, device_scale_factor=2)
-        page.set_content(f"<html><body style='margin:0;background:transparent;'>{svg_text.replace('<svg ', '<svg width=\"256\" height=\"256\" ')}</body></html>")
+        svg_scaled = svg_text.replace("<svg ", '<svg width="256" height="256" ')
+        page.set_content(f"<html><body style='margin:0;background:transparent;'>{svg_scaled}</body></html>")
         page.screenshot(path=str(out), omit_background=True)
         browser.close()
     return out

@@ -16,9 +16,9 @@ from pptx.util import Inches, Pt
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from scripts.submission_assets import generate_all_assets
-from scripts.submission_report_html import render_final_report_pdf
-from scripts.submission_sunum_pdf import render_sunum_pdf
+from scripts.submission_assets import generate_all_assets  # noqa: E402
+from scripts.submission_report_html import render_final_report_pdf  # noqa: E402
+from scripts.submission_sunum_pdf import render_sunum_pdf  # noqa: E402
 
 PRE_PPTX = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/.user_uploaded/media_1796661573008_775492db.pptx")
 ASSETS_DIR = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/scratch/submission_assets")
