@@ -967,3 +967,9 @@
 - [x] New test posts `auto` through the REST API, closes the database, opens a second core on the same file and asserts the mode came back as `auto`.
 - [x] README and `docs/ARCHITECTURE.md` describe the new table and the precedence order.
 - [x] Full run `231 passed, 2 skipped`; ruff and mypy clean.
+
+## Phase 371 — The Chat Survives a Page Reload ✅
+- [x] `frontend/agent-lab.js` stores the last eight question/answer turns in `localStorage` (`gridbalance-agent-chat`), restores them as plain bubbles on load, and adds **Clear chat** to the Advanced drawer, which wipes both the transcript and the stored copy. Storage failures (private mode, full quota) are ignored, so the chat keeps working for the current view.
+- [x] New i18n strings `agent_chat_clear` / `agent_chat_cleared` (EN + TR); `index.html` stays at 499 lines.
+- [x] Verified in headless Chromium: one turn produced, page reloaded, the turn came back with the same answer text, and **Clear chat** left zero turns and a null localStorage key.
+- [x] Full run `231 passed, 2 skipped`; browser E2E `1 passed`; ruff clean.

@@ -8,6 +8,10 @@
   let lastMemoryFetch = 0;
   let lastWhatIf = null;
 
+  // The conversation survives a page reload; only the question and the answer text are stored.
+  const CHAT_KEY = "gridbalance-agent-chat";
+  const CHAT_LIMIT = 8;
+
   const esc = (v) =>
     String(v == null ? "" : v)
       .replace(/&/g, "&amp;")
@@ -226,6 +230,61 @@
     if (chat) chat.scrollTop = chat.scrollHeight;
   }
 
+  function loadChat() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]");
+      return Array.isArray(raw) ? raw.slice(-CHAT_LIMIT) : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function saveChat(turn) {
+    try {
+      const turns = loadChat();
+      turns.push(turn);
+      localStorage.setItem(CHAT_KEY, JSON.stringify(turns.slice(-CHAT_LIMIT)));
+    } catch (err) {
+      /* private mode or a full quota: the chat still works for this page view */
+    }
+  }
+
+  function clearAgentChat(ev) {
+    if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+    try {
+      localStorage.removeItem(CHAT_KEY);
+    } catch (err) {
+      /* ignore storage failures */
+    }
+    const box = document.getElementById("agent-copilot-answer");
+    if (box) {
+      box.innerHTML = "";
+      delete box.dataset.turns;
+    }
+    if (typeof showActionToast === "function") {
+      showActionToast(tOr("agent_chat_cleared", "Conversation cleared"));
+    }
+  }
+
+  function restoreChat() {
+    const box = document.getElementById("agent-copilot-answer");
+    const turns = loadChat();
+    if (!box || turns.length === 0) return;
+    box.innerHTML = "";
+    box.dataset.turns = "1";
+    turns.forEach((turn) => {
+      const el = document.createElement("div");
+      el.className = "agent-turn agent-turn-restored";
+      el.innerHTML = `
+        <div class="agent-bubble agent-bubble-user">${esc(turn.q)}</div>
+        <div class="agent-bubble agent-bubble-agent">
+          <p class="agent-answer-text">${esc(turn.a)}</p>
+        </div>`;
+      box.appendChild(el);
+    });
+    scrollChatToBottom();
+  }
+
   function renderCopilot(data, question) {
     const box = document.getElementById("agent-copilot-answer");
     if (!box) return;
@@ -264,7 +323,8 @@
         ${actions}
       </div>`;
     box.appendChild(turn);
-    while (box.children.length > 8) box.removeChild(box.firstElementChild);
+    while (box.children.length > CHAT_LIMIT) box.removeChild(box.firstElementChild);
+    saveChat({ q: String(question || ""), a: String(data.answer || "") });
     scrollChatToBottom();
     if (data.suggestions) renderSuggestions(data.suggestions);
   }
@@ -310,8 +370,10 @@
   window.refreshAgentMemory = refreshAgentMemory;
   window.clearAgentMemory = clearAgentMemory;
   window.applyWhatIfCap = applyWhatIfCap;
+  window.clearAgentChat = clearAgentChat;
 
   document.addEventListener("DOMContentLoaded", () => {
     syncAgentLabLabels();
+    restoreChat();
   });
 })();
