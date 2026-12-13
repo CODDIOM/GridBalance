@@ -24,4 +24,4 @@ def test_phase_bars_and_copy_modal_v325() -> None:
     assert "btn_copy_json" in i18n
     assert "?v=3." in html
     assert "v3." in readme and ("130+" in readme or "135+" in readme)
-    assert "v3." in slides and ("130+" in slides or "135+" in slides)
+    assert "v3." in slides and "Verified Final Results" in slides

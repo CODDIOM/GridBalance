@@ -54,4 +54,4 @@ def test_phases_289_292_ui_docs_and_demo_parity() -> None:
     assert "?v=3." in html
     assert "v3." in html
     assert "v3." in readme and "SetVariables" in readme and "135+" in readme
-    assert "v3." in slides and "135+" in slides
+    assert "v3." in slides and "Verified Final Results" in slides

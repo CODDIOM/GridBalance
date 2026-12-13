@@ -980,3 +980,10 @@
 - [x] The conversation container is now focusable and named (`tabindex="0" role="region" aria-label="Agent conversation"`) so a keyboard user can scroll old turns, and the transcript is a `role="log"`.
 - [x] The browser E2E sends its mobile question with **Enter** instead of a mouse click and asserts the focusable container, so the keyboard path cannot regress silently.
 - [x] Full run `231 passed, 2 skipped`; browser E2E `1 passed`; `index.html` stays at 499 lines.
+
+## Phase 373 — The Deck Outline Caught Up With the Deck ✅
+- [x] `docs/SLIDES.md` still described an 11-slide deck with `6b` / `6c` substeps and a v3.46.0 header. Rewritten to the real 14 slides, in the built order, with the current numbers (`231 / 233` at the time, now `234 / 236`), and the release-note dump that lived inside it removed — that history belongs in `README.md` and `PLAN.md`.
+- [x] Fact-checked every number I put in that outline: `scripts/simulate_agent_day.py` reports 12 of 12 vehicles served, peak `99.0 A`, **0 violations**; the Grafana dashboard has exactly 14 panels and 13–14 are the agent panels; `agent_rules.py` defines `R1`–`R12`; `agent_memory.py` moves confidence by at most 5 points. An invented "Kunbus RevPi" line was replaced with the real `edge_hw/` target.
+- [x] New `tests/test_deck_doc_sync.py` (3 tests) ties the outline to `SLIDE_SCRIPTS`: heading numbers must run 1..N, the header must state the real count, and the presenter cards must be numbered in order. Four older docs tests asserted the deleted `130+` / `135+` milestone strings; they now check the version and the results slide instead.
+- [x] Also fixed two `int(object)` type errors (`submission_sunum_pdf.py`, new test) — `mypy backend tests` is down from 8 to 6 errors, all remaining ones pre-existing elsewhere.
+- [x] Full run `234 passed, 2 skipped`; ruff clean; deliverables rebuilt (`234 / 236` in the PDF, 14-slide PPTX).

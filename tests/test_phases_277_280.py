@@ -45,4 +45,4 @@ def test_phases_277_280_ui_docs_and_demo_parity() -> None:
     assert "btn_ocpp2_sec" in i18n and "btn_ocpp2_tx" in i18n
     assert "?v=3." in html
     assert "v3." in readme and any(x in readme for x in ("125+", "130+", "135+"))
-    assert "v3." in slides and any(x in slides for x in ("125+", "130+", "135+"))
+    assert "v3." in slides and "Verified Final Results" in slides

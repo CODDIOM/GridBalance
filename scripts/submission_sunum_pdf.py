@@ -291,7 +291,7 @@ def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
 
     cards_html: list[str] = []
     for s in SLIDE_SCRIPTS:
-        num = int(s["num"])
+        num = int(str(s["num"]))
         thumb_path = thumbs_dir / f"slide-{num:02d}.jpg"
         thumb_html = (
             f'<img class="thumb" src="{thumb_path.resolve().as_uri()}" alt="Slide {num}" />'
