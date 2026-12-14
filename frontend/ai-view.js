@@ -28,25 +28,29 @@
       <section class="ai-stats" id="ai-stats"></section>
       <section class="ai-grid">
         <div class="card ai-card ai-chart-card">
-          <div class="card-header"><h2>${L("24 h Predictive Charging Plan", "24 Saatlik Öngörülü Şarj Planı")}</h2>
-            <label class="ai-whatif">${L("What-if: vehicles stay parked", "Ya olursa: araçlar park halinde kalır")}
-              <select id="ai-window"><option value="asis">${L("as configured on chargers", "şarj cihazındaki süre kadar")}</option><option value="overnight" selected>${L("overnight (until 07:00)", "gece boyu (07:00'a kadar)")}</option><option value="12">12 h</option><option value="24">24 h</option></select></label>
-            <span class="badge" id="ai-advisory">${L("Advisory · real-time balancer keeps final authority", "Danışman · son söz gerçek zamanlı dengeleyicide")}</span>
-            <button type="button" class="badge action-btn ai-apply-btn" id="btn-ai-apply">${L("Apply Plan", "Planı Uygula")}</button></div>
+          <div class="card-header">
+            <div><h2>${L("24 h Predictive Charging Plan", "24 Saatlik Öngörülü Şarj Planı")}</h2><span class="ai-sub">${L("ML base-load forecast + EPDK 3-tier ToU optimizer", "ML baz yük tahmini + EPDK 3 zamanlı tarife eniyileyici")}</span></div>
+            <div class="ai-chart-actions">
+              <label class="ai-whatif">${L("Parking", "Park")}
+                <select id="ai-window"><option value="asis">${L("as configured", "cihaz ayarı")}</option><option value="overnight" selected>${L("overnight (07:00)", "gece boyu (07:00)")}</option><option value="12">12 h</option><option value="24">24 h</option></select></label>
+              <span class="badge" id="ai-advisory">${L("Advisory", "Danışman")}</span>
+              <button type="button" class="badge action-btn ai-apply-btn" id="btn-ai-apply">${L("Apply Plan", "Planı Uygula")}</button>
+            </div>
+          </div>
           <div class="ai-chart-wrap"><canvas id="aiPlanChart"></canvas></div>
-          <p class="ai-note">${L("Bars = planned amps per EVSE. Lines = ML-forecast net base load, the headroom left for EVs, and the tariff (right axis).", "Çubuklar = EVSE başına planlanan amper. Çizgiler = ML tahmini net baz yük, EV'lere kalan boşluk ve tarife (sağ eksen).")}</p>
+          <p class="ai-note">${L("Bars = planned EV amps stacked by bay. Lines = ML base load, remaining feeder headroom, and EPDK tariff (right axis).", "Çubuklar = EVSE bazında planlanan amper. Çizgiler = ML baz yük, kalan EV kapasitesi ve tarife (sağ eksen).")}</p>
         </div>
-        <div class="card ai-card"><div class="card-header"><h2>${L("Per-vehicle plan", "Araç bazlı plan")}</h2></div><div id="ai-evs" class="ai-evs"></div></div>
+        <div class="card ai-card"><div class="card-header"><h2>${L("Per-vehicle plan", "Araç bazlı plan")}</h2><span class="badge" id="ai-evs-badge">—</span></div><div id="ai-evs" class="ai-evs"></div></div>
       </section>
       <section class="ai-grid ai-grid-bottom">
-        <div class="card ai-card"><div class="card-header"><h2>${L("Model card · validation on held-out data", "Model kartı · ayrık veri doğrulaması")}</h2></div><div id="ai-model"></div></div>
-        <div class="card ai-card"><div class="card-header"><h2>${L("How it decides", "Nasıl karar veriyor")}</h2></div>
-          <ol class="ai-steps">
-            <li><strong>${L("Forecast", "Tahmin")}</strong> — ${L("ridge regression on 24 h Fourier features, corrected by the live reading and trained on 3 real datasets, plus a typical PV curve.", "24 saatlik Fourier özellikleri üzerinde ridge regresyon; canlı ölçümle düzeltilir, 3 gerçek veri setiyle eğitilmiştir. Tipik PV eğrisi eklenir.")}</li>
-            <li><strong>${L("Headroom", "Boşluk")}</strong> — ${L("feeder limit − 1 A margin − forecast net base load, for every 30-min slot.", "şebeke limiti − 1 A pay − tahmini net baz yük, her 30 dk dilim için.")}</li>
-            <li><strong>${L("Schedule", "Çizelge")}</strong> — ${L("each EV fills the cheapest EPDK slots before departure, always 0 A or 6–32 A.", "her araç kalkıştan önce en ucuz EPDK dilimlerini doldurur; akım daima 0 A veya 6–32 A.")}</li>
-            <li><strong>${L("Honesty", "Dürüstlük")}</strong> — ${L("if the target is physically unreachable, the plan says so instead of hiding it.", "hedefe fiziksel olarak ulaşılamıyorsa plan bunu gizlemez, açıkça belirtir.")}</li>
-          </ol></div>
+        <div class="card ai-card"><div class="card-header"><h2>${L("Model card · validation on held-out data", "Model kartı · ayrık veri doğrulaması")}</h2><span class="badge" id="ai-model-gain">Leave-One-Out CV</span></div><div id="ai-model"></div></div>
+        <div class="card ai-card"><div class="card-header"><h2>${L("How it decides", "Nasıl karar veriyor")}</h2><span class="badge">4-Stage Pipeline</span></div>
+          <div class="ai-pipeline">
+            <div class="ai-pipe-step"><span class="ai-pipe-num">01</span><div><strong>${L("Forecast", "Tahmin")}</strong><p>${L("Ridge regression on 24 h Fourier harmonics corrected by live meter offset across 3 real datasets.", "3 gerçek veri setiyle eğitilmiş 24 saatlik Fourier harmonikleri ve canlı sayaç düzeltmesi.")}</p></div></div>
+            <div class="ai-pipe-step"><span class="ai-pipe-num">02</span><div><strong>${L("Headroom", "Boşluk")}</strong><p>${L("Feeder limit − 1 A safety margin − predicted net base load for each 30-min slot.", "Her 30 dk dilim için şebeke limiti − 1 A pay − tahmini net baz yük.")}</p></div></div>
+            <div class="ai-pipe-step"><span class="ai-pipe-num">03</span><div><strong>${L("Schedule", "Çizelge")}</strong><p>${L("Water-fills cheapest EPDK slots before departure inside IEC 6–32 A bounds.", "Kalkış öncesi en ucuz EPDK dilimlerini IEC 6–32 A içinde doldurur.")}</p></div></div>
+            <div class="ai-pipe-step"><span class="ai-pipe-num">04</span><div><strong>${L("Safety Guard", "Güvenlik")}</strong><p>${L("Flags unreachable SoC targets honestly; the 2 s closed loop keeps final breaker authority.", "Ulaşılamaz hedefleri gizlemez; 2 sn kapalı döngü son sözü korur.")}</p></div></div>
+          </div></div>
       </section>`;
     container.appendChild(view);
     document.getElementById("ai-window").addEventListener("change", (ev) => { parkWindow = ev.target.value; refresh(); });
@@ -74,15 +78,23 @@
 
   function renderEvs(plan) {
     const box = document.getElementById("ai-evs");
+    const badgeEl = document.getElementById("ai-evs-badge");
+    if (badgeEl) badgeEl.textContent = `${plan.evses.length} ${L("scheduled", "planlandı")}`;
     if (!plan.evses.length) { box.innerHTML = `<p class="ai-empty">${L("Plug in a vehicle on Chargers & Control to see its plan.", "Planı görmek için Şarj & Kontrol sayfasında bir araç takın.")}</p>`; return; }
+    const models = window._evModels || {};
     box.innerHTML = plan.evses.map((e, i) => {
       const fin = e.finish_min === null ? "—" : hhmm(plan.now_hour + e.finish_min / 60);
       const badge = e.feasible ? `<span class="ai-badge ok">${L("target reachable", "hedefe ulaşılır")}</span>` : `<span class="ai-badge bad">${L("short by", "eksik")} ${e.shortfall_kwh.toFixed(1)} kWh</span>`;
+      const model = models[e.evse_id] ? `<small class="ai-ev-model">${esc(models[e.evse_id])}</small>` : "";
+      const gainPct = Math.max(0, e.final_soc_pct - e.soc_pct);
       return `<div class="ai-ev" style="--ev:${COLORS[i % 4]}">
-        <div class="ai-ev-top"><strong>${esc(e.evse_id.toUpperCase())}</strong>${badge}</div>
-        <div class="ai-ev-soc">${e.soc_pct.toFixed(0)}% → <b>${e.final_soc_pct.toFixed(0)}%</b> <span>(${L("target", "hedef")} ${e.target_soc_pct.toFixed(0)}%)</span></div>
-        <div class="ai-ev-meta"><span>${L("Departs in", "Kalkış")} ${dur(e.departure_minutes)}</span><span>${L("Done by", "Bitiş")} ${fin}</span><span>${L("Now", "Şimdi")} ${e.now_current_a.toFixed(0)} A</span></div>
-        <div class="ai-ev-cost">${e.planned_cost_tl.toFixed(2)} TL <span>${L("vs", "karşı")} ${e.asap_cost_tl.toFixed(2)} TL</span><em>−${e.savings_tl.toFixed(2)} TL</em></div></div>`;
+        <div class="ai-ev-top"><strong>${esc(e.evse_id.toUpperCase())} ${model}</strong>${badge}</div>
+        <div class="ai-ev-soc-row"><span class="ai-ev-soc">${e.soc_pct.toFixed(0)}% → <b>${e.final_soc_pct.toFixed(0)}%</b> <small>(${L("target", "hedef")} ${e.target_soc_pct.toFixed(0)}%)</small></span><span class="ai-ev-now">${L("Now", "Şimdi")} <b>${e.now_current_a.toFixed(0)} A</b></span></div>
+        <div class="ai-soc-track"><div class="ai-soc-cur" style="width:${Math.min(100, e.soc_pct)}%"></div><div class="ai-soc-gain" style="width:${Math.min(100 - e.soc_pct, gainPct)}%"></div></div>
+        <div class="ai-ev-foot">
+          <div class="ai-ev-meta"><span>${L("Departs", "Kalkış")} ${dur(e.departure_minutes)}</span><span>${L("Done", "Bitiş")} ${fin}</span></div>
+          <div class="ai-ev-cost">${e.planned_cost_tl.toFixed(2)} TL <span>${L("vs", "karşı")} ${e.asap_cost_tl.toFixed(2)} TL</span><em>−${e.savings_tl.toFixed(2)} TL</em></div>
+        </div></div>`;
     }).join("");
   }
 
@@ -90,33 +102,39 @@
     const el = document.getElementById("ai-model");
     if (!modelCard) { el.textContent = "—"; return; }
     const v = modelCard.validation, hs = v.horizons_h, rows = [["persistence", L("Persistence (hold last value)", "Kalıcılık (son değer)")], ["ridge", L("Ridge (time-of-day only)", "Ridge (yalnız saat)")], ["hybrid", L("Hybrid (ridge + live correction)", "Hibrit (ridge + canlı düzeltme)")]];
+    const gain = Math.round((1 - v.mae_overall_a.hybrid / v.mae_overall_a.persistence) * 100);
+    const gainPill = document.getElementById("ai-model-gain");
+    if (gainPill) gainPill.textContent = `−${gain}% MAE vs baseline`;
     const head = hs.map((h) => `<th>+${h} h</th>`).join("");
     const body = rows.map(([k, name]) => `<tr class="${k === "hybrid" ? "best" : ""}"><td>${name}</td>${hs.map((h) => `<td>${v.mae_a[k][String(h)].toFixed(1)}</td>`).join("")}<td><b>${v.mae_overall_a[k].toFixed(1)}</b></td></tr>`).join("");
     el.innerHTML = `<table class="ai-table"><thead><tr><th>${L("MAE (A)", "MAE (A)")}</th>${head}<th>${L("overall", "genel")}</th></tr></thead><tbody>${body}</tbody></table>
-      <p class="ai-note">${L("Leave-one-dataset-out on", "Bir veri seti dışarıda bırakılarak doğrulama:")} ${modelCard.training.samples} ${L("hourly samples from 3 real datasets. The data set is small, so read these numbers as indicative, not as a production benchmark.", "saatlik örnek, 3 gerçek veri setinden. Veri seti küçüktür; sayılar üretim kıyaslaması değil, gösterge niteliğindedir.")}</p>`;
+      <p class="ai-note">${L("Leave-one-dataset-out on", "Bir veri seti dışarıda bırakılarak doğrulama:")} ${modelCard.training.samples} ${L("hourly samples from 3 real datasets (indicative validation).", "saatlik örnek, 3 gerçek veri setinden (gösterge doğrulaması).")}</p>`;
   }
 
   function renderChart(plan) {
     const canvas = document.getElementById("aiPlanChart");
     if (!canvas || typeof Chart === "undefined") return;
     const labels = plan.slots.map((s) => hhmm(s.hour));
-    const bars = Object.keys(plan.series_a).map((id, i) => ({ type: "bar", label: id.toUpperCase(), data: plan.series_a[id], backgroundColor: COLORS[i % 4], stack: "ev", yAxisID: "y", order: 2 }));
+    const bars = Object.keys(plan.series_a).map((id, i) => ({ type: "bar", label: id.toUpperCase(), data: plan.series_a[id], backgroundColor: COLORS[i % 4], borderRadius: 4, maxBarThickness: 18, stack: "ev", yAxisID: "y", order: 2 }));
     const lines = [
-      { type: "line", label: L("Net base load (A)", "Net baz yük (A)"), data: plan.slots.map((s) => s.net_base_a), borderColor: "#64748b", backgroundColor: "rgba(100,116,139,.12)", fill: true, pointRadius: 0, tension: 0.3, yAxisID: "y", order: 1 },
-      { type: "line", label: L("Headroom for EVs (A)", "EV için boşluk (A)"), data: plan.slots.map((s) => s.limit_for_ev_a), borderColor: "#dc2626", borderDash: [6, 4], pointRadius: 0, tension: 0.3, yAxisID: "y", order: 1 },
-      { type: "line", label: L("Tariff (TL/kWh)", "Tarife (TL/kWh)"), data: plan.slots.map((s) => s.price_tl), borderColor: "#f59e0b", stepped: true, pointRadius: 0, yAxisID: "y2", order: 1 },
+      { type: "line", label: L("Net base load (A)", "Net baz yük (A)"), data: plan.slots.map((s) => s.net_base_a), borderColor: "#475569", backgroundColor: "rgba(100,116,139,0.12)", borderWidth: 2, fill: true, pointRadius: 0, tension: 0.32, stack: "base", yAxisID: "y", order: 1 },
+      { type: "line", label: L("EV capacity (A)", "EV kapasitesi (A)"), data: plan.slots.map((s) => s.limit_for_ev_a), borderColor: "#0284c7", borderDash: [5, 4], borderWidth: 2, pointRadius: 0, tension: 0.32, stack: "headroom", yAxisID: "y", order: 1 },
+      { type: "line", label: L("Tariff (TL/kWh)", "Tarife (TL/kWh)"), data: plan.slots.map((s) => s.price_tl), borderColor: "#d97706", backgroundColor: "rgba(217,119,6,0.06)", borderWidth: 2, fill: true, stepped: true, pointRadius: 0, stack: "tariff", yAxisID: "y2", order: 1 },
     ];
     const data = { labels, datasets: [...bars, ...lines] };
     if (chart) { chart.data = data; chart.update("none"); return; }
     chart = new Chart(canvas, {
       data, options: {
-        responsive: true, maintainAspectRatio: false, animation: { duration: 400 }, interaction: { mode: "index", intersect: false },
+        responsive: true, maintainAspectRatio: false, animation: { duration: 350 }, interaction: { mode: "index", intersect: false },
         scales: {
-          x: { stacked: true, ticks: { maxTicksLimit: 12, font: { size: 10 } }, grid: { display: false } },
-          y: { stacked: true, beginAtZero: true, title: { display: true, text: "A", font: { size: 10 } }, ticks: { font: { size: 10 } } },
-          y2: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "TL/kWh", font: { size: 10 } }, ticks: { font: { size: 10 } } },
+          x: { stacked: true, ticks: { maxTicksLimit: 12, font: { size: 10 }, color: "#475569" }, grid: { display: false } },
+          y: { stacked: true, beginAtZero: true, max: 105, title: { display: true, text: "A", font: { size: 10, weight: "600" } }, ticks: { font: { size: 10 }, color: "#475569" }, grid: { color: "rgba(15,23,42,0.06)" } },
+          y2: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "TL/kWh", font: { size: 10, weight: "600" } }, ticks: { font: { size: 10 }, color: "#b45309" } },
         },
-        plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } },
+        plugins: {
+          legend: { labels: { usePointStyle: true, pointStyleWidth: 8, boxWidth: 8, font: { size: 11, weight: "600" }, color: "#334155" } },
+          tooltip: { backgroundColor: "#0b1324", padding: 10, cornerRadius: 8 },
+        },
       },
     });
   }
