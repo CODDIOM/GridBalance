@@ -136,8 +136,16 @@ def test_browser_ui_desktop_and_mobile_smoke():
             adv = page.locator("#evse-grid .evse-card").nth(2).locator("details.evse-advanced")
             adv.locator("summary").click()
             assert adv.get_attribute("open") is not None
+            page.evaluate("""() => {
+                window._evSelRef = document.querySelector("select[onchange*=\\"plugPresetEV('evse-3'\\"]");
+                window._evSelRef.focus();
+            }""")
             page.wait_for_timeout(2300)
             assert adv.get_attribute("open") is not None
+            assert page.evaluate("""() => {
+                const cur = document.querySelector("select[onchange*=\\"plugPresetEV('evse-3'\\"]");
+                return cur === window._evSelRef && document.activeElement === cur;
+            }""")
             adv.locator("summary").click()
             assert adv.get_attribute("open") is None
             page.locator("button[onclick=\"openOcppConsole('evse-3')\"]").click()

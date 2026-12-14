@@ -316,19 +316,20 @@ function updateDashboard(snap, skipChart = false) {
     updatePortalCharts(snap);
   }
 
-  // EVSE Cards
+  // EVSE Cards (update in-place so open EV <select> dropdowns & <details> survive 2s refreshes)
   const evseGrid = document.getElementById("evse-grid");
   window._openEvseAdvanced = window._openEvseAdvanced || new Set();
   evseGrid.querySelectorAll("details.evse-advanced[data-evse]").forEach((el) => {
     if (el.open) window._openEvseAdvanced.add(el.dataset.evse);
     else window._openEvseAdvanced.delete(el.dataset.evse);
   });
-  evseGrid.innerHTML = snap.evses
-    .map((e) => {
+  const canPatch = evseGrid.children.length === snap.evses.length
+    && snap.evses.every((e) => Boolean(evseGrid.querySelector(`.evse-card[data-evse="${e.evse_id}"]`)));
+  const cardsHtml = snap.evses.map((e) => {
       const isOffline = e.status === "offline";
-      const plugBtn = e.connected_vehicle
-        ? `<button onclick="evseAction('${e.evse_id}', 'unplug')">${typeof t === "function" ? t("unplug_ev") : "Unplug EV"}</button>`
-        : `<button onclick="evseAction('${e.evse_id}', 'plug')">${typeof t === "function" ? t("plug_ev") : "Plug EV"}</button>`;
+      const plugText = e.connected_vehicle ? (typeof t === "function" ? t("unplug_ev") : "Unplug EV") : (typeof t === "function" ? t("plug_ev") : "Plug EV");
+      const plugAction = e.connected_vehicle ? "unplug" : "plug";
+      const plugBtn = `<button onclick="evseAction('${e.evse_id}', '${plugAction}')">${plugText}</button>`;
       const netBtn = isOffline
         ? `<button onclick="evseAction('${e.evse_id}', 'reconnect')">${typeof t === "function" ? t("btn_reconnect") : "Reconnect"}</button>`
         : `<button class="btn-danger" onclick="evseAction('${e.evse_id}', 'disconnect')">${typeof t === "function" ? t("btn_drop_lwt") : "Drop (LWT)"}</button>`;
@@ -367,29 +368,45 @@ function updateDashboard(snap, skipChart = false) {
       const dlmPill = e.connected_vehicle && e.status === "charging" && e.allocated_limit_a < 31.5
         ? `<span class="evse-dlm-pill ${isThermalGuard ? "warn" : ""}">${isThermalGuard ? "Thermal/DLM" : "DLM Cap"} ${e.allocated_limit_a.toFixed(1)}A</span>`
         : "";
+      const headerHtml = `<span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}${dlmPill}${vehicleName ? `<small class="evse-model-tag">${vehicleName}</small>` : ''}</span><span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>`;
+      const metricsHtml = `<div><span class="evse-metric-label">${typeof t === "function" ? t("evse_current") : "Current"}</span><strong>${e.current_a.toFixed(1)} A</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_power") : "Power"}</span><strong>${e.power_kw.toFixed(1)} kW</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_cap") : "OCPP Cap"}</span><strong>${e.allocated_limit_a.toFixed(1)} A</strong></div>`;
+      const socHtml = `<div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;"><span>SoC (Target ${targetSoc.toFixed(0)}% · ${depMin}m${etaTxt})</span><span>${e.soc_pct.toFixed(1)}%</span></div><div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>`;
+      const advSummary = `&#9881; ${typeof t === "function" ? (t("lang_code") === "tr" ? "Gelişmiş Kontroller" : "Advanced Controls") : "Advanced Controls"}`;
+      const advActions = `${phaseBtn}${prioBtn}${urgentBtn}<button onclick="toggleTargetSoC('${e.evse_id}', ${targetSoc >= 95 ? 80 : 100})">Target ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${netBtn}${faultBtn}${resetBtn}`;
+
+      if (canPatch) {
+        const card = evseGrid.querySelector(`.evse-card[data-evse="${e.evse_id}"]`);
+        card.className = `evse-card ${e.status || "idle"}`;
+        card.querySelector(".evse-header").innerHTML = headerHtml;
+        card.querySelector(".evse-metrics").innerHTML = metricsHtml;
+        card.querySelector(".evse-soc-wrap").innerHTML = socHtml;
+        const primary = card.querySelector(".evse-actions-primary");
+        const sel = primary?.querySelector("select");
+        if (sel && document.activeElement !== sel) {
+          const sig = `${modelList.join("|")}::${customLbl}`;
+          if (sel.dataset.sig !== sig) { sel.innerHTML = presetOpts; sel.dataset.sig = sig; }
+          if (sel.value !== vehicleName && vehicleName) sel.value = vehicleName;
+        }
+        const pb = primary?.querySelector("button");
+        if (pb) { pb.textContent = plugText; pb.setAttribute("onclick", `evseAction('${e.evse_id}', '${plugAction}')`); }
+        const advEl = card.querySelector("details.evse-advanced");
+        if (advEl) {
+          advEl.querySelector("summary").innerHTML = advSummary;
+          advEl.querySelector(".evse-actions").innerHTML = advActions;
+        }
+        return "";
+      }
       return `
-        <div class="evse-card ${e.status || "idle"}">
-          <div class="evse-header">
-            <span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}${dlmPill}${vehicleName ? `<small class="evse-model-tag">${vehicleName}</small>` : ''}</span>
-            <span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>
-          </div>
-          <div class="evse-metrics">
-            <div><span class="evse-metric-label">${typeof t === "function" ? t("evse_current") : "Current"}</span><strong>${e.current_a.toFixed(1)} A</strong></div>
-            <div><span class="evse-metric-label">${typeof t === "function" ? t("evse_power") : "Power"}</span><strong>${e.power_kw.toFixed(1)} kW</strong></div>
-            <div><span class="evse-metric-label">${typeof t === "function" ? t("evse_cap") : "OCPP Cap"}</span><strong>${e.allocated_limit_a.toFixed(1)} A</strong></div>
-          </div>
-          <div>
-            <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;">
-              <span>SoC (Target ${targetSoc.toFixed(0)}% · ${depMin}m${etaTxt})</span><span>${e.soc_pct.toFixed(1)}%</span>
-            </div>
-            <div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>
-          </div>
+        <div class="evse-card ${e.status || "idle"}" data-evse="${e.evse_id}">
+          <div class="evse-header">${headerHtml}</div>
+          <div class="evse-metrics">${metricsHtml}</div>
+          <div class="evse-soc-wrap">${socHtml}</div>
           <div class="evse-actions-primary">${presetSelect}${plugBtn}<button onclick="inspectOCPP('${e.evse_id}')">OCPP 1.6</button><button onclick="openOcppConsole('${e.evse_id}')">2.0.1</button></div>
-          <details class="evse-advanced" data-evse="${e.evse_id}"${window._openEvseAdvanced.has(e.evse_id) ? " open" : ""} ontoggle="window._openEvseAdvanced && window._openEvseAdvanced[this.open ? 'add' : 'delete']('${e.evse_id}')"><summary>&#9881; ${typeof t === "function" ? (t("lang_code") === "tr" ? "Gelişmiş Kontroller" : "Advanced Controls") : "Advanced Controls"}</summary><div class="evse-actions">${phaseBtn}${prioBtn}${urgentBtn}<button onclick="toggleTargetSoC('${e.evse_id}', ${targetSoc >= 95 ? 80 : 100})">Target ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${netBtn}${faultBtn}${resetBtn}</div></details>
+          <details class="evse-advanced" data-evse="${e.evse_id}"${window._openEvseAdvanced.has(e.evse_id) ? " open" : ""} ontoggle="window._openEvseAdvanced && window._openEvseAdvanced[this.open ? 'add' : 'delete']('${e.evse_id}')"><summary>${advSummary}</summary><div class="evse-actions">${advActions}</div></details>
         </div>
       `;
-    })
-    .join("");
+    });
+  if (!canPatch) evseGrid.innerHTML = cardsHtml.join("");
 
   // Alerts
   const alertList = document.getElementById("alert-list");
