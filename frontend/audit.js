@@ -174,16 +174,24 @@ async function refreshSessions() {
     if (ocppRes.ok && ocppList) {
       const logs = await ocppRes.json();
       window._ocppLogsCache = logs;
-      if (logs.length) {
-        ocppList.innerHTML = logs
+      const actionFilter = document.getElementById("ocpp-action-filter")?.value || "";
+      const indexed = logs.map((l, idx) => ({ l, idx })).filter(({ l }) => {
+        if (!actionFilter) return true;
+        if (actionFilter === "2.0.1") return JSON.stringify(l.payload || {}).includes("2.0.1") || String(l.action || "").includes("Event") || String(l.action || "").includes("Variables") || String(l.action || "").includes("Report");
+        return String(l.action || "").includes(actionFilter);
+      });
+      if (indexed.length) {
+        ocppList.innerHTML = indexed
           .map(
-            (l, idx) => `<li class="alert-item info ocpp-clickable" tabindex="0" role="button" onclick="inspectOcppLog(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectOcppLog(${idx});}"><span class="alert-meta">${new Date(l.timestamp).toLocaleTimeString()} · ${l.evse_id.toUpperCase()}</span><strong>[Call] ${l.action}</strong> <code>${JSON.stringify(l.payload)}</code></li>`
+            ({ l, idx }) => `<li class="alert-item info ocpp-clickable" tabindex="0" role="button" onclick="inspectOcppLog(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectOcppLog(${idx});}"><span class="alert-meta">${new Date(l.timestamp).toLocaleTimeString()} · ${l.evse_id.toUpperCase()}</span><strong>[Call] ${l.action}</strong> <code>${JSON.stringify(l.payload)}</code></li>`
           )
           .join("");
+      } else if (logs.length) {
+        ocppList.innerHTML = `<li class="alert-item info">No frames match filter (${actionFilter}).</li>`;
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT v3.33.0 · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.68.0"} · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
 }
 

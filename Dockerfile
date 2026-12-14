@@ -10,12 +10,13 @@ WORKDIR /app
 RUN pip install --no-cache-dir uv
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --extra timescale
 
 COPY shared/ shared/
 COPY backend/ backend/
 COPY simulators/ simulators/
 COPY frontend/ frontend/
+COPY data/ data/
 
 RUN useradd --create-home --uid 10001 gridbalance \
     && chown -R gridbalance:gridbalance /app

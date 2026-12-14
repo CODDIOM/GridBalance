@@ -420,6 +420,7 @@ function toggleLang() {
   if (typeof window.renderAgentSuggestions === "function") window.renderAgentSuggestions();
   if (typeof window._syncFabLabels === "function") window._syncFabLabels();
   if (typeof window._syncAiViewLabels === "function") window._syncAiViewLabels();
+  if (typeof window._syncTourLabels === "function") window._syncTourLabels();
   if (typeof evseBarChart !== "undefined" && evseBarChart) {
     evseBarChart.data.datasets[0].label = t("bar_actual");
     evseBarChart.data.datasets[1].label = t("bar_cap");

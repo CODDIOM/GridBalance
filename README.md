@@ -51,6 +51,11 @@ export GRIDBALANCE_ALERT_SLACK_CHANNEL="#gridbalance-alerts"
 
 Critical alerts (feeder `> 99 A`, stalled control loop, database/MQTT loss) repeat hourly while warnings stay grouped for four hours; a critical alert also inhibits warnings on the same component. Without a webhook URL, alerts still appear in the Alertmanager UI at `:9093` and require no notification credentials.
 
+## v3.68.0 Highlights (`v3.59.0` → `v3.68.0`)
+- **Unified Topbar Autopilot & Autonomous V2G (`v3.59.0`–`v3.60.0`):** The topbar **Autopilot** toggle synchronizes DER Autopilot (`SoC-Priority + Auto-BESS + Thermal Guard`), AI Ops Agent `auto` mode, and automatic AI Planner EPDK ToU schedule syncing (`>= 15%` savings); autonomous V2G peak-shaving & pre-departure release protect the `<= 99 A` feeder while keeping vehicle SoC `> 25%`.
+- **Floating AI Copilot & Substation Telemetry UI (`v3.61.0`–`v3.67.0`):** Added the persistent bottom-right **AI Copilot** bubble & slide-up drawer (`frontend/agent-fab.js`) across all views, upgraded every view (`Overview`, `Chargers & Control`, `Audit & Sessions` with dark OCPP protocol console, and `AI Planner` with unstacked headroom curve, SoC progress bars & 4-stage pipeline), and synchronized reactive `EN / TR` localization across all four tabs.
+- **Presentation & Protocol Depth (`v3.68.0`):** Added the **1-Click Guided Jury Demo Tour** (`frontend/jury-tour.js`), **OCPP 1.6J / 2.0.1 Frame Type Filtering** (`#ocpp-action-filter`), and **24 h AI Plan CSV Export** (`#btn-ai-export`).
+
 ## v3.57.0 Highlights
 - **The agent panel is a chat (`v3.57.0`):** the old control board became a conversation. A single header line carries the autonomy switch (**Off / Shadow / Autopilot**) and the status pill, the agent speaks in bubbles (each one with confidence, severity, evidence and its **Apply** / **Dismiss** buttons), and a question you type becomes a right-aligned bubble with a left-aligned answer. The chat keeps the last eight turns and scrolls to the newest one.
 - **The conversation survives a reload (`v3.57.0`):** the last eight question/answer turns are kept in `localStorage`, so a page refresh does not lose the thread; **Clear chat** in the Advanced drawer wipes both the transcript and the stored copy.

@@ -9,7 +9,7 @@
   const hhmm = (h) => { const m = Math.round(((h % 24) + 24) % 24 * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
   const dur = (min) => `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, "0")}m`;
   const COLORS = ["#0d9488", "#0284c7", "#7c6cf0", "#f59e0b"];
-  let chart = null, timer = null, modelCard = null, parkWindow = "overnight";
+  let chart = null, timer = null, modelCard = null, parkWindow = "overnight", lastPlan = null;
 
   function build() {
     const nav = document.querySelector(".main-nav");
@@ -45,6 +45,7 @@
               <label class="ai-whatif">${L("Parking", "Park")}
                 <select id="ai-window"><option value="asis" ${parkWindow === "asis" ? "selected" : ""}>${L("as configured", "cihaz ayarı")}</option><option value="overnight" ${parkWindow === "overnight" ? "selected" : ""}>${L("overnight (07:00)", "gece boyu (07:00)")}</option><option value="12" ${parkWindow === "12" ? "selected" : ""}>12 h</option><option value="24" ${parkWindow === "24" ? "selected" : ""}>24 h</option></select></label>
               <span class="badge" id="ai-advisory">${L("Advisory", "Danışman")}</span>
+              <button type="button" class="badge action-btn" id="btn-ai-export" title="${L("Download 24h Schedule CSV", "24 Saatlik Planı CSV İndir")}">&#8681; CSV</button>
               <button type="button" class="badge action-btn ai-apply-btn" id="btn-ai-apply">${L("Apply Plan", "Planı Uygula")}</button>
             </div>
           </div>
@@ -67,7 +68,22 @@
 
   function bindControls() {
     document.getElementById("ai-window")?.addEventListener("change", (ev) => { parkWindow = ev.target.value; refresh(); });
+    document.getElementById("btn-ai-export")?.addEventListener("click", exportPlanCsv);
     document.getElementById("btn-ai-apply")?.addEventListener("click", applyPlan);
+  }
+
+  function exportPlanCsv() {
+    if (!lastPlan || !lastPlan.slots) return;
+    const evIds = Object.keys(lastPlan.series_a || {});
+    const header = ["slot_index", "time_hhmm", "net_base_a", "ev_headroom_a", "epdk_tariff_tl_kwh", ...evIds.map((id) => `${id}_a`)].join(",");
+    const rows = lastPlan.slots.map((s, i) => [i, hhmm(s.hour), s.net_base_a.toFixed(1), s.limit_for_ev_a.toFixed(1), s.price_tl.toFixed(2), ...evIds.map((id) => (lastPlan.series_a[id][i] || 0).toFixed(1))].join(","));
+    const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gridbalance_ai_plan_24h.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   function syncLabels() {
@@ -182,6 +198,7 @@
     try {
       if (!modelCard) modelCard = await (await fetch("/api/ai/model")).json();
       const plan = await (await fetch(`/api/ai/plan?window=${encodeURIComponent(parkWindow)}`)).json();
+      lastPlan = plan;
       renderStats(plan); renderEvs(plan); renderModel(); renderChart(plan);
       if (chart) chart.resize();
     } catch (err) { console.warn("AI planner refresh failed", err); }

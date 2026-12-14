@@ -205,6 +205,7 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert page.locator("#aiPlanChart").is_visible()
             assert page.locator("#ai-model table.ai-table tbody tr").count() == 3
             assert page.locator("#ai-evs .ai-ev .ai-badge").count() >= 1
+            assert page.locator("#btn-ai-export").is_visible()
             page.locator("#ai-window").select_option("asis")
             page.wait_for_function(
                 "document.querySelectorAll('#ai-evs .ai-ev').length > 0 && "
@@ -263,6 +264,19 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.wait_for_function("document.getElementById('ai-fab-messages').innerText.includes('headroom')", timeout=5000)
             page.keyboard.press("Escape")
             page.wait_for_function("document.getElementById('ai-fab-drawer').classList.contains('hidden')", timeout=3000)
+
+            # Verify OCPP action filter & 1-Click Guided Jury Demo Tour
+            page.locator("#ocpp-action-filter").select_option("BootNotification")
+            page.locator("#ocpp-action-filter").select_option("")
+            page.locator("button[data-i18n='nav_overview']").click()
+            page.wait_for_selector("#btn-jury-tour", timeout=3000)
+            page.locator("#btn-jury-tour").click()
+            page.wait_for_selector("#jury-tour-hud:not(.hidden)", timeout=3000)
+            assert "1/4" in page.locator("#tour-hud-title").inner_text()
+            page.locator("#tour-btn-next").click()
+            page.wait_for_function("document.getElementById('tour-hud-title').innerText.includes('2/4')", timeout=3000)
+            page.locator("#tour-btn-stop").click()
+            page.wait_for_function("document.getElementById('jury-tour-hud').classList.contains('hidden')", timeout=3000)
 
             browser.close()
     finally:

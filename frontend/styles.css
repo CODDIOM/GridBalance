@@ -3226,3 +3226,42 @@ main.container { padding-bottom: 4.75rem; }
   cursor: pointer;
 }
 .agent-chat-form button[type="submit"]:hover { opacity: 0.92; }
+
+/* 1-Click Guided Jury Demo Tour HUD (v3.68.0) */
+.tour-start-btn {
+  background: rgba(13, 148, 136, 0.12);
+  color: #0f766e;
+  border-color: rgba(13, 148, 136, 0.35);
+  font-weight: 700;
+}
+.tour-start-btn:hover { background: var(--teal); color: #ffffff; border-color: var(--teal); }
+.jury-tour-hud {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 58;
+  width: min(560px, calc(100vw - 2rem));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 0.9rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #091122 0%, #10243e 65%, #134e4a 100%);
+  color: #f8fafc;
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  box-shadow: 0 18px 44px rgba(9, 17, 34, 0.34);
+  overflow: hidden;
+}
+.jury-tour-hud.hidden { display: none; }
+.tour-hud-main { flex: 1 1 280px; min-width: 0; }
+.tour-hud-main strong { display: block; font-size: 0.84rem; color: #5eead4; margin-bottom: 0.18rem; }
+.tour-hud-main p { margin: 0; font-size: 0.76rem; color: #e2e8f0; line-height: 1.4; }
+.tour-hud-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+.tour-hud-actions .action-btn { background: rgba(255, 255, 255, 0.12); color: #f8fafc; border-color: rgba(255, 255, 255, 0.22); }
+#tour-btn-next { background: var(--teal); border-color: var(--teal); color: #ffffff; font-weight: 700; }
+.tour-hud-track { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.12); }
+.tour-hud-fill { height: 100%; width: 25%; background: linear-gradient(90deg, #2dd4bf, #38bdf8); transition: width 300ms ease; }
+@media (max-width: 640px) { .jury-tour-hud { bottom: 4.5rem; } }
+@media print { .jury-tour-hud, .tour-start-btn { display: none !important; } }
