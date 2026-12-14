@@ -3234,7 +3234,12 @@ main.container { padding-bottom: 4.75rem; }
   border-color: rgba(13, 148, 136, 0.35);
   font-weight: 700;
 }
-.tour-start-btn:hover { background: var(--teal); color: #ffffff; border-color: var(--teal); }
+button.badge.tour-start-btn:hover, .tour-start-btn:hover {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+}
+#tour-btn-next:hover { background: #0f766e; color: #ffffff; border-color: #0f766e; }
 .jury-tour-hud {
   position: fixed;
   left: 50%;
