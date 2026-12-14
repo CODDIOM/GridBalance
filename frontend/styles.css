@@ -2952,6 +2952,10 @@ main.container { padding-bottom: 4.75rem; }
   border-top: 1px solid rgba(15, 23, 42, 0.06);
 }
 #view-audit .sessions-table td { padding: 0.58rem 0.65rem; font-variant-numeric: tabular-nums; }
+#view-audit .sessions-table td:first-child { white-space: nowrap; }
+@media (max-width: 640px) {
+  #view-audit .feeder-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 #view-audit .sessions-table code {
   background: #f1f5f9;
   padding: 0.12rem 0.42rem;
