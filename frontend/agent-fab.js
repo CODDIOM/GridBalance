@@ -25,6 +25,8 @@
     }
   }
 
+  const SPARK_SVG = `<svg class="ai-fab-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3Z"/></svg>`;
+
   function build() {
     if (document.getElementById("ai-fab-btn")) return;
     const btn = document.createElement("button");
@@ -33,7 +35,7 @@
     btn.className = "ai-fab-btn";
     btn.setAttribute("aria-label", "Open AI Copilot");
     btn.setAttribute("aria-expanded", "false");
-    btn.innerHTML = `<span class="ai-fab-icon" aria-hidden="true">&#129302;</span><span class="ai-fab-label">AI</span><span id="ai-fab-dot" class="ai-fab-dot sev-ok" aria-hidden="true"></span>`;
+    btn.innerHTML = `<span class="ai-fab-icon" aria-hidden="true">${SPARK_SVG}</span><span class="ai-fab-label">AI Copilot</span><span id="ai-fab-dot" class="ai-fab-dot sev-ok" aria-hidden="true"></span>`;
     btn.addEventListener("click", () => toggleDrawer());
 
     const drawer = document.createElement("section");
@@ -42,10 +44,10 @@
     drawer.setAttribute("aria-label", "Quick AI Copilot");
     drawer.innerHTML = `
       <header class="ai-fab-head">
-        <span class="ai-fab-title">&#129302; <strong id="ai-fab-title-txt"></strong></span>
+        <span class="ai-fab-title">${SPARK_SVG}<strong id="ai-fab-title-txt"></strong></span>
         <span id="ai-fab-mode" class="badge">AUTO</span>
         <button type="button" id="ai-fab-clear" class="badge action-btn" title="Clear"></button>
-        <button type="button" id="ai-fab-close" class="ocpp-close-btn" aria-label="Close">&times;</button>
+        <button type="button" id="ai-fab-close" class="ai-fab-close" aria-label="Close">&times;</button>
       </header>
       <div id="ai-fab-status" class="ai-fab-status"></div>
       <div id="ai-fab-messages" class="ai-fab-messages" tabindex="0" aria-live="polite"></div>
