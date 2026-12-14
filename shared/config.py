@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 # Single source of truth for the public application version reported by every API surface.
-APP_VERSION = "3.66.1"
+APP_VERSION = "3.67.0"
 
 
 @dataclass(frozen=True)

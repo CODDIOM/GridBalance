@@ -24,7 +24,18 @@
     const view = document.createElement("div");
     view.id = "view-ai";
     view.className = "view-section hidden";
-    view.innerHTML = `
+    view.innerHTML = bodyHtml();
+    container.appendChild(view);
+    bindControls();
+    const orig = window.switchPage;
+    window.switchPage = function (page, b) {
+      orig(page, b);
+      if (page === "ai") { refresh(); startTimer(); } else stopTimer();
+    };
+  }
+
+  function bodyHtml() {
+    return `
       <section class="ai-stats" id="ai-stats"></section>
       <section class="ai-grid">
         <div class="card ai-card ai-chart-card">
@@ -32,7 +43,7 @@
             <div><h2>${L("24 h Predictive Charging Plan", "24 Saatlik Öngörülü Şarj Planı")}</h2><span class="ai-sub">${L("ML base-load forecast + EPDK 3-tier ToU optimizer", "ML baz yük tahmini + EPDK 3 zamanlı tarife eniyileyici")}</span></div>
             <div class="ai-chart-actions">
               <label class="ai-whatif">${L("Parking", "Park")}
-                <select id="ai-window"><option value="asis">${L("as configured", "cihaz ayarı")}</option><option value="overnight" selected>${L("overnight (07:00)", "gece boyu (07:00)")}</option><option value="12">12 h</option><option value="24">24 h</option></select></label>
+                <select id="ai-window"><option value="asis" ${parkWindow === "asis" ? "selected" : ""}>${L("as configured", "cihaz ayarı")}</option><option value="overnight" ${parkWindow === "overnight" ? "selected" : ""}>${L("overnight (07:00)", "gece boyu (07:00)")}</option><option value="12" ${parkWindow === "12" ? "selected" : ""}>12 h</option><option value="24" ${parkWindow === "24" ? "selected" : ""}>24 h</option></select></label>
               <span class="badge" id="ai-advisory">${L("Advisory", "Danışman")}</span>
               <button type="button" class="badge action-btn ai-apply-btn" id="btn-ai-apply">${L("Apply Plan", "Planı Uygula")}</button>
             </div>
@@ -44,7 +55,7 @@
       </section>
       <section class="ai-grid ai-grid-bottom">
         <div class="card ai-card"><div class="card-header"><h2>${L("Model card · validation on held-out data", "Model kartı · ayrık veri doğrulaması")}</h2><span class="badge" id="ai-model-gain">Leave-One-Out CV</span></div><div id="ai-model"></div></div>
-        <div class="card ai-card"><div class="card-header"><h2>${L("How it decides", "Nasıl karar veriyor")}</h2><span class="badge">4-Stage Pipeline</span></div>
+        <div class="card ai-card"><div class="card-header"><h2>${L("How it decides", "Nasıl karar veriyor")}</h2><span class="badge">${L("4-Stage Pipeline", "4 Aşamalı Akış")}</span></div>
           <div class="ai-pipeline">
             <div class="ai-pipe-step"><span class="ai-pipe-num">01</span><div><strong>${L("Forecast", "Tahmin")}</strong><p>${L("Ridge regression on 24 h Fourier harmonics corrected by live meter offset across 3 real datasets.", "3 gerçek veri setiyle eğitilmiş 24 saatlik Fourier harmonikleri ve canlı sayaç düzeltmesi.")}</p></div></div>
             <div class="ai-pipe-step"><span class="ai-pipe-num">02</span><div><strong>${L("Headroom", "Boşluk")}</strong><p>${L("Feeder limit − 1 A safety margin − predicted net base load for each 30-min slot.", "Her 30 dk dilim için şebeke limiti − 1 A pay − tahmini net baz yük.")}</p></div></div>
@@ -52,14 +63,22 @@
             <div class="ai-pipe-step"><span class="ai-pipe-num">04</span><div><strong>${L("Safety Guard", "Güvenlik")}</strong><p>${L("Flags unreachable SoC targets honestly; the 2 s closed loop keeps final breaker authority.", "Ulaşılamaz hedefleri gizlemez; 2 sn kapalı döngü son sözü korur.")}</p></div></div>
           </div></div>
       </section>`;
-    container.appendChild(view);
-    document.getElementById("ai-window").addEventListener("change", (ev) => { parkWindow = ev.target.value; refresh(); });
-    document.getElementById("btn-ai-apply").addEventListener("click", applyPlan);
-    const orig = window.switchPage;
-    window.switchPage = function (page, b) {
-      orig(page, b);
-      if (page === "ai") { refresh(); startTimer(); } else stopTimer();
-    };
+  }
+
+  function bindControls() {
+    document.getElementById("ai-window")?.addEventListener("change", (ev) => { parkWindow = ev.target.value; refresh(); });
+    document.getElementById("btn-ai-apply")?.addEventListener("click", applyPlan);
+  }
+
+  function syncLabels() {
+    const btn = document.getElementById("nav-ai-tab");
+    if (btn) btn.textContent = `🧠 ${L("AI Planner", "Yapay Zekâ Planlayıcı")}`;
+    const view = document.getElementById("view-ai");
+    if (!view) return;
+    if (chart) { chart.destroy(); chart = null; }
+    view.innerHTML = bodyHtml();
+    bindControls();
+    if (!view.classList.contains("hidden")) refresh();
   }
 
   function stat(label, value, sub, tone) {
@@ -170,5 +189,6 @@
   const startTimer = () => { stopTimer(); timer = setInterval(refresh, 6000); };
   const stopTimer = () => { if (timer) clearInterval(timer); timer = null; };
 
+  window._syncAiViewLabels = syncLabels;
   build();
 })();

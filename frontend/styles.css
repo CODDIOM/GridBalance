@@ -3180,3 +3180,49 @@ main.container { padding-bottom: 4.75rem; }
   cursor: pointer;
 }
 #ai-fab-send:hover { opacity: 0.92; }
+
+/* Cohesive Overview & Chargers Polish (v3.67.0) */
+.stat-box strong {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  font-size: 0.74rem;
+  line-height: 1.25;
+}
+.evse-model-tag {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: -0.05rem;
+}
+.ai-inline-svg { vertical-align: -2px; color: var(--teal); flex-shrink: 0; }
+.agent-chat-form {
+  padding: 0.25rem 0.28rem 0.25rem 0.78rem;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 12px;
+  background: #f8fafc;
+  gap: 0.45rem;
+}
+.agent-chat-form:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+  background: #ffffff;
+}
+.agent-chat-form input {
+  border: none;
+  background: transparent;
+  padding: 0.36rem 0;
+  outline: none;
+}
+.agent-chat-form input:focus { outline: none; }
+.agent-chat-form button[type="submit"] {
+  background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 9px;
+  padding: 0.42rem 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.agent-chat-form button[type="submit"]:hover { opacity: 0.92; }
