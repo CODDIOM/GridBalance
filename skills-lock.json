@@ -1,12 +1,5 @@
 {
   "skills": {
-    "design-system": {
-      "commit": "dc798091282c826f85948d65968ac75492e62b9d",
-      "computedHash": "e18c068a2f22c82aac10cd2ea946720acc54c26a6c1cb93031106fe163766730",
-      "skillPath": ".claude/skills/design-system/SKILL.md",
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "sourceType": "github"
-    },
     "docker-build-strategies": {
       "commit": "1d27559be79a60dc6afae3f878a2d5099884b237",
       "computedHash": "4eebfd6f90d8493006d3a6d3acd8a9261ca2ab794826409ed5ab112919627df4",
@@ -106,6 +99,13 @@
       "installMode": "copy",
       "skillPath": "skills/setup-timescaledb-hypertables/SKILL.md",
       "source": "timescale/pg-aiguide",
+      "sourceType": "github"
+    },
+    "tailwind-design-system": {
+      "commit": "36715e2bc3094d584612ec4cf91d290bfb526ac8",
+      "computedHash": "c807f0c9619e8c389879f55846c2e395956f1073ab6d01a93fbb30b340015ab1",
+      "skillPath": "plugins/frontend-mobile-development/skills/tailwind-design-system/SKILL.md",
+      "source": "wshobson/agents",
       "sourceType": "github"
     },
     "theme-factory": {
