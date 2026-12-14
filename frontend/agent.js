@@ -86,6 +86,7 @@
 
   function renderAgentPanel(snap) {
     if (!snap) return;
+    if (typeof window.updateFabStatus === "function") window.updateFabStatus(snap);
     const mode = snap.agent_mode || "shadow";
     const insights = snap.agent_insights || [];
     const top = insights[0];

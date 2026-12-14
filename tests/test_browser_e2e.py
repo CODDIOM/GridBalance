@@ -181,8 +181,8 @@ def test_browser_ui_desktop_and_mobile_smoke():
 
             page.locator("#agent-copilot-input").fill("planı uygula")
             page.locator("#agent-copilot-form button[type='submit']").click()
-            page.wait_for_selector("#agent-copilot-answer .agent-copilot-actions .agent-apply-btn", timeout=5000)
-            page.locator("#agent-copilot-answer .agent-copilot-actions .agent-apply-btn").last.click()
+            page.wait_for_selector("#agent-copilot-answer .agent-copilot-actions .agent-apply-btn[data-q]", timeout=5000)
+            page.locator("#agent-copilot-answer .agent-copilot-actions .agent-apply-btn[data-q]").last.click()
             page.wait_for_function("document.getElementById('agent-copilot-answer').innerText.includes('uygulandı')", timeout=5000)
 
             # Toggle TR language and verify Agent UI pill, chips & placeholder switch to Turkish, then restore EN
@@ -251,6 +251,18 @@ def test_browser_ui_desktop_and_mobile_smoke():
                 "document.getElementById('agent-mode-shadow').classList.contains('active')", timeout=8000
             )
             assert "SHADOW" in page.locator("#agent-mode-pill").inner_text()
+
+            # Verify floating bottom-right AI Copilot bubble works on any tab and keeps 0 overflow
+            page.locator("button[data-i18n='nav_audit']").click()
+            assert page.locator("#ai-fab-btn").is_visible()
+            page.locator("#ai-fab-btn").click()
+            page.wait_for_selector("#ai-fab-drawer:not(.hidden)", timeout=3000)
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            page.locator("#ai-fab-input").fill("How much headroom do we have right now?")
+            page.locator("#ai-fab-form button[type='submit']").click()
+            page.wait_for_function("document.getElementById('ai-fab-messages').innerText.includes('headroom')", timeout=5000)
+            page.keyboard.press("Escape")
+            page.wait_for_function("document.getElementById('ai-fab-drawer').classList.contains('hidden')", timeout=3000)
 
             browser.close()
     finally:

@@ -418,6 +418,7 @@ function toggleLang() {
   applyLang(next);
   window._agentSig = null;
   if (typeof window.renderAgentSuggestions === "function") window.renderAgentSuggestions();
+  if (typeof window._syncFabLabels === "function") window._syncFabLabels();
   if (typeof evseBarChart !== "undefined" && evseBarChart) {
     evseBarChart.data.datasets[0].label = t("bar_actual");
     evseBarChart.data.datasets[1].label = t("bar_cap");

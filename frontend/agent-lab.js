@@ -271,6 +271,7 @@
       box.innerHTML = "";
       delete box.dataset.turns;
     }
+    if (typeof window._syncFabChat === "function") window._syncFabChat();
     if (typeof showActionToast === "function") {
       showActionToast(tOr("agent_chat_cleared", "Conversation cleared"));
     }
@@ -344,6 +345,7 @@
     box.appendChild(turn);
     while (box.children.length > CHAT_LIMIT) box.removeChild(box.firstElementChild);
     saveChat({ q: String(question || ""), a: String(data.answer || "") });
+    if (typeof window._syncFabChat === "function") window._syncFabChat();
     scrollChatToBottom();
     if (data.suggestions) renderSuggestions(data.suggestions);
   }
@@ -399,6 +401,7 @@
   }
 
   window.renderAgentLab = renderAgentLab;
+  window.renderCopilot = renderCopilot;
   window.syncAgentLabLabels = syncAgentLabLabels;
   window.runAgentWhatIf = runAgentWhatIf;
   window.askAgentCopilot = askAgentCopilot;
