@@ -368,7 +368,7 @@ function updateDashboard(snap, skipChart = false) {
         ? `<span class="evse-dlm-pill ${isThermalGuard ? "warn" : ""}">${isThermalGuard ? "Thermal/DLM" : "DLM Cap"} ${e.allocated_limit_a.toFixed(1)}A</span>`
         : "";
       return `
-        <div class="evse-card">
+        <div class="evse-card ${e.status || "idle"}">
           <div class="evse-header">
             <span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}${dlmPill}${vehicleName ? ` <small style="color:var(--muted);font-weight:500;">· ${vehicleName}</small>` : ''}</span>
             <span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>

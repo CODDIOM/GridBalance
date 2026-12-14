@@ -6,6 +6,9 @@ const baseSeries = [];
 const limitSeries = [];
 
 const ctx = document.getElementById("feederChart").getContext("2d");
+const managedGrad = ctx.createLinearGradient(0, 0, 0, 340);
+managedGrad.addColorStop(0, "rgba(13, 148, 136, 0.24)");
+managedGrad.addColorStop(1, "rgba(13, 148, 136, 0.01)");
 const feederChart = new Chart(ctx, {
   type: "line",
   data: {
@@ -31,22 +34,23 @@ const feederChart = new Chart(ctx, {
       {
         label: "GridBalance-IoT Total",
         data: managedSeries,
-        borderColor: "#14b8a6",
-        backgroundColor: "rgba(20, 184, 166, 0.12)",
-        borderWidth: 2.5,
-        fill: false,
-        pointRadius: 2,
-        tension: 0.2,
+        borderColor: "#0d9488",
+        backgroundColor: managedGrad,
+        borderWidth: 2.8,
+        fill: true,
+        pointRadius: 2.5,
+        pointHoverRadius: 5,
+        tension: 0.24,
       },
       {
         label: "Building Base Load",
         data: baseSeries,
         borderColor: "#64748b",
-        backgroundColor: "rgba(100, 116, 139, 0.2)",
+        backgroundColor: "rgba(100, 116, 139, 0.14)",
         borderWidth: 1.5,
         fill: true,
         pointRadius: 0,
-        tension: 0.2,
+        tension: 0.24,
       },
     ],
   },
@@ -54,12 +58,14 @@ const feederChart = new Chart(ctx, {
     responsive: true,
     maintainAspectRatio: false,
     animation: { duration: 250 },
+    interaction: { mode: "index", intersect: false },
     scales: {
-      x: { ticks: { color: "#94a3b8", maxTicksLimit: 8 }, grid: { color: "#1e293b" } },
-      y: { min: 0, max: 170, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+      x: { ticks: { color: "#475569", maxTicksLimit: 8 }, grid: { color: "rgba(15, 23, 42, 0.06)" } },
+      y: { min: 0, max: 170, ticks: { color: "#475569" }, grid: { color: "rgba(15, 23, 42, 0.06)" } },
     },
     plugins: {
-      legend: { labels: { color: "#475569", boxWidth: 14, font: { size: 11 } } },
+      legend: { labels: { color: "#334155", boxWidth: 14, font: { size: 11, weight: "600" } } },
+      tooltip: { backgroundColor: "#0b1324", titleFont: { family: "Space Grotesk" }, bodyFont: { family: "JetBrains Mono" }, padding: 10, cornerRadius: 8 },
     },
   },
 });

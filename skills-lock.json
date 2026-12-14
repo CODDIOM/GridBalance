@@ -1,5 +1,12 @@
 {
   "skills": {
+    "design-system": {
+      "commit": "dc798091282c826f85948d65968ac75492e62b9d",
+      "computedHash": "e18c068a2f22c82aac10cd2ea946720acc54c26a6c1cb93031106fe163766730",
+      "skillPath": ".claude/skills/design-system/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
     "docker-build-strategies": {
       "commit": "1d27559be79a60dc6afae3f878a2d5099884b237",
       "computedHash": "4eebfd6f90d8493006d3a6d3acd8a9261ca2ab794826409ed5ab112919627df4",
@@ -101,12 +108,26 @@
       "source": "timescale/pg-aiguide",
       "sourceType": "github"
     },
+    "theme-factory": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "f426a07c06316201360be19324f2689c5bd3ab2d1669848c9383c321efa4386f",
+      "skillPath": "skills/theme-factory/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
     "uv": {
       "commit": "5909ea5a409ca1c5cd089c5129fcd0c3467cf67f",
       "computedHash": "dc731173401706ae12ce2e71d1b4b088149af9f0c5b7023301e11f0a16474380",
       "installMode": "copy",
       "skillPath": "plugins/astral/skills/uv/SKILL.md",
       "source": "astral-sh/agent-plugins",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
       "sourceType": "github"
     }
   },

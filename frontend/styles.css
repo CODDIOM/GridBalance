@@ -16,18 +16,20 @@
 }
 
 :root[data-theme="light"] {
-  --bg: #dce4ee;
-  --topbar: rgba(15, 23, 42, 0.96);
-  --surface: #e9eff6;
-  --card: #f8fafc;
-  --border: #cbd5e1;
-  --text: #0f172a;
+  --bg: #eaeff5;
+  --topbar: rgba(11, 19, 36, 0.96);
+  --surface: #f1f5f9;
+  --card: #ffffff;
+  --border: rgba(15, 23, 42, 0.1);
+  --text: #0b1324;
   --muted: #475569;
   --teal: #0d9488;
   --blue: #0284c7;
-  --amber: #ea580c;
+  --amber: #d97706;
   --red: #dc2626;
   --slate: #64748b;
+  --shadow-sm: 0 2px 10px rgba(11, 19, 36, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-md: 0 14px 32px rgba(11, 19, 36, 0.1);
 }
 
 * {
@@ -38,16 +40,23 @@
 
 body {
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
+  background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 65% 45% at 15% -5%, rgba(20, 184, 166, 0.1), transparent 70%),
-    radial-gradient(ellipse 55% 40% at 88% 0%, rgba(56, 189, 248, 0.1), transparent 70%);
+    radial-gradient(rgba(15, 23, 42, 0.075) 0.9px, transparent 0.9px),
+    radial-gradient(ellipse 70% 45% at 10% -8%, rgba(13, 148, 136, 0.11), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 92% 0%, rgba(2, 132, 199, 0.09), transparent 65%);
+  background-size: 24px 24px, 100% 100%, 100% 100%;
   color: var(--text);
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+}
+
+h1, h2, h3, .card-header h2, .brand h1 {
+  font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .topbar {
@@ -2664,3 +2673,123 @@ button.badge:hover, select.badge:hover {
   .ai-fab-btn { right: 0.75rem; bottom: 0.75rem; }
 }
 @media print { .ai-fab-btn, .ai-fab-drawer { display: none !important; } }
+
+/* Precision Substation Telemetry Visual System (v3.62.0) */
+button, select, input { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ocpp-modal, .ai-fab-drawer, .agent-chat { overscroll-behavior: contain; }
+
+.topbar {
+  background: linear-gradient(180deg, #091122 0%, #0f1b33 100%);
+  border-bottom: 1px solid rgba(45, 212, 191, 0.25);
+  box-shadow: 0 8px 28px rgba(9, 17, 34, 0.28);
+}
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -1px; height: 2px;
+  background: linear-gradient(90deg, rgba(13, 148, 136, 0.9), rgba(2, 132, 199, 0.7), transparent 85%);
+  pointer-events: none;
+}
+
+.card {
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.085);
+  background: var(--card);
+}
+.feeder-card, .chart-card, #ai-agent-card {
+  border-top: 2px solid var(--teal);
+}
+.feeder-readout {
+  background: radial-gradient(circle at 25% 50%, rgba(20, 184, 166, 0.18), transparent 62%),
+              linear-gradient(135deg, #091122 0%, #112240 100%);
+  border: 1px solid rgba(45, 212, 191, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 20px rgba(9, 17, 34, 0.2);
+}
+
+.stat-box {
+  background: #f4f7fb;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-left: none;
+  border-top: 2px solid rgba(15, 23, 42, 0.08);
+  border-radius: 9px;
+}
+.stat-box:nth-child(1) { border-top-color: var(--slate); border-left: none; }
+.stat-box:nth-child(2) { border-top-color: var(--teal); border-left: none; }
+.stat-box:nth-child(3) { border-top-color: var(--blue); border-left: none; }
+
+.topology-card {
+  background: linear-gradient(90deg, rgba(13, 148, 136, 0.04), #ffffff 28%, #ffffff 72%, rgba(2, 132, 199, 0.04));
+  border-radius: 12px;
+}
+.topo-node {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+.portal-card {
+  border: 1px solid rgba(15, 23, 42, 0.085);
+  border-left: 1px solid rgba(15, 23, 42, 0.085);
+  border-top: 3px solid var(--teal);
+  background: linear-gradient(160deg, rgba(13, 148, 136, 0.055) 0%, #ffffff 55%);
+  border-radius: 14px;
+}
+.portal-card:nth-child(2) {
+  border-left-color: rgba(15, 23, 42, 0.085);
+  border-top-color: var(--blue);
+  background: linear-gradient(160deg, rgba(2, 132, 199, 0.055) 0%, #ffffff 55%);
+}
+.portal-card:nth-child(3) {
+  border-left-color: rgba(15, 23, 42, 0.085);
+  border-top-color: var(--amber);
+  background: linear-gradient(160deg, rgba(217, 119, 6, 0.055) 0%, #ffffff 55%);
+}
+
+/* EVSE Bays: Distinct operational silhouettes instead of identical boxes */
+.evse-card {
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  border-top: 3px solid #94a3b8;
+  border-radius: 14px;
+  background: #ffffff;
+}
+.evse-card.charging {
+  border-top-color: var(--teal);
+  background: linear-gradient(180deg, rgba(13, 148, 136, 0.045) 0%, #ffffff 34%);
+}
+.evse-card.paused_by_lb {
+  border-top-color: var(--amber);
+  background: linear-gradient(180deg, rgba(217, 119, 6, 0.05) 0%, #ffffff 34%);
+}
+.evse-card.offline {
+  border-top-color: var(--red);
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.055) 0%, #ffffff 34%);
+}
+.evse-metrics {
+  gap: 0;
+  background: #f1f5f9;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.evse-metrics > div {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0.5rem 0.65rem;
+}
+.evse-metrics > div + div {
+  border-left: 1px solid rgba(15, 23, 42, 0.07);
+}
+.soc-bar-fill {
+  background: linear-gradient(90deg, #0d9488 0%, #0284c7 100%);
+  border-radius: 999px;
+}
+
+.ai-fab-head {
+  background: linear-gradient(135deg, #0b1324 0%, #132342 100%);
+  color: #f8fafc;
+  border-bottom: 1px solid rgba(45, 212, 191, 0.28);
+}
+.ai-fab-head .ocpp-close-btn { color: #cbd5e1; }
+.ai-fab-head .action-btn { background: rgba(255, 255, 255, 0.1); color: #f8fafc; border-color: rgba(255, 255, 255, 0.18); }
+.ai-fab-head #ai-fab-mode { background: rgba(13, 148, 136, 0.25); color: #5eead4; border-color: rgba(45, 212, 191, 0.45); }
