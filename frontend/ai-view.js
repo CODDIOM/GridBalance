@@ -199,14 +199,15 @@
       { type: "line", label: L("EV capacity (A)", "EV kapasitesi (A)"), data: plan.slots.map((s) => s.limit_for_ev_a), borderColor: "#0284c7", borderDash: [5, 4], borderWidth: 2, pointRadius: 0, tension: 0.32, stack: "headroom", yAxisID: "y", order: 1 },
       { type: "line", label: L("Tariff (TL/kWh)", "Tarife (TL/kWh)"), data: plan.slots.map((s) => s.price_tl), borderColor: "#d97706", backgroundColor: "rgba(217,119,6,0.06)", borderWidth: 2, fill: true, stepped: true, pointRadius: 0, stack: "tariff", yAxisID: "y2", order: 1 },
     ];
+    const yMax = Math.max(105, Math.ceil((((plan.slots[0]?.limit_for_ev_a || 0) + (plan.slots[0]?.net_base_a || 0) || 100) * 1.06) / 5) * 5);
     const data = { labels, datasets: [...bars, ...lines] };
-    if (chart) { chart.data = data; chart.update("none"); return; }
+    if (chart) { chart.options.scales.y.max = yMax; chart.data = data; chart.update("none"); return; }
     chart = new Chart(canvas, {
       data, options: {
         responsive: true, maintainAspectRatio: false, animation: { duration: 350 }, interaction: { mode: "index", intersect: false },
         scales: {
           x: { stacked: true, ticks: { maxTicksLimit: 12, font: { size: 10 }, color: "#475569" }, grid: { display: false } },
-          y: { stacked: true, beginAtZero: true, max: 105, title: { display: true, text: "A", font: { size: 10, weight: "600" } }, ticks: { font: { size: 10 }, color: "#475569" }, grid: { color: "rgba(15,23,42,0.06)" } },
+          y: { stacked: true, beginAtZero: true, max: yMax, title: { display: true, text: "A", font: { size: 10, weight: "600" } }, ticks: { font: { size: 10 }, color: "#475569" }, grid: { color: "rgba(15,23,42,0.06)" } },
           y2: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "TL/kWh", font: { size: 10, weight: "600" } }, ticks: { font: { size: 10 }, color: "#b45309" } },
         },
         plugins: {

@@ -73,7 +73,7 @@ if (window.IS_STATIC_PAGES) {
       while (active.length > 0) {
         const overloaded = PHASES.find((p) => active.filter((e) => evsePhases(e).includes(p)).length * 6.0 > headroom + 1e-6);
         if (!overloaded) break;
-        const onPhase = active.filter((e) => evsePhases(e).includes(overloaded)).sort((a, b) => b.soc_pct - a.soc_pct);
+        const onPhase = active.filter((e) => evsePhases(e).includes(overloaded)).sort((a, b) => (b.soc_pct - a.soc_pct) || ((a.priority || 1) - (b.priority || 1)));
         const victim = onPhase[0];
         active.splice(active.indexOf(victim), 1);
         victim.allocated_limit_a = 0;

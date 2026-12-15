@@ -307,6 +307,7 @@ function updateDashboard(snap, skipChart = false) {
       baseSeries.shift();
       limitSeries.shift();
     }
+    feederChart.options.scales.y.max = Math.max(170, Math.ceil((Math.max(snap.feeder_limit_a || 100, snap.unmanaged_total_a || 100) * 1.12) / 10) * 10);
     feederChart.update();
   }
   if (typeof updateEvseBarChart === "function") {

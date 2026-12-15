@@ -77,7 +77,29 @@
       btn.type = "button";
       btn.className = "badge action-btn tour-start-btn";
       btn.addEventListener("click", () => (stepIdx >= 0 ? stopTour() : startTour()));
-      actions.prepend(btn);
+      const helpBtn = document.createElement("button");
+      helpBtn.id = "btn-shortcuts-help";
+      helpBtn.type = "button";
+      helpBtn.className = "badge action-btn";
+      helpBtn.textContent = "⌨";
+      helpBtn.title = "Shortcuts (?)";
+      helpBtn.setAttribute("aria-label", "Keyboard Shortcuts");
+      helpBtn.addEventListener("click", toggleShortcutsModal);
+      actions.prepend(btn, helpBtn);
+    }
+
+    if (!document.getElementById("shortcuts-modal")) {
+      const dlg = document.createElement("dialog");
+      dlg.id = "shortcuts-modal";
+      dlg.className = "ocpp-modal";
+      dlg.style.maxWidth = "400px";
+      dlg.innerHTML = `<div class="ocpp-modal-header"><h3 id="shortcuts-title"></h3><button type="button" class="ocpp-close-btn" aria-label="Close">&times;</button></div><div id="shortcuts-body" class="shortcuts-grid"></div>`;
+      dlg.querySelector(".ocpp-close-btn").addEventListener("click", () => dlg.close());
+      document.body.appendChild(dlg);
+      document.addEventListener("keydown", (ev) => {
+        if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+        if (ev.key === "?") toggleShortcutsModal();
+      });
     }
 
     if (!document.getElementById("jury-tour-hud")) {
@@ -157,8 +179,27 @@
     syncLabels();
   }
 
+  function toggleShortcutsModal() {
+    const dlg = document.getElementById("shortcuts-modal");
+    if (!dlg) return;
+    if (dlg.open) { dlg.close(); return; }
+    const title = document.getElementById("shortcuts-title");
+    const body = document.getElementById("shortcuts-body");
+    if (title) title.textContent = lbl("⌨ Keyboard Shortcuts", "⌨ Klavye Kısayolları");
+    const items = [
+      ["1 – 4", lbl("Switch dashboard tabs", "Sekmeler arası geçiş")],
+      ["A", lbl("Open / close AI Copilot", "AI Copilot çekmecesi")],
+      ["T", lbl("Start / stop Demo Tour", "Sunum turunu başlat / durdur")],
+      ["P", lbl("Print / Export Audit PDF", "PDF yazdır / dışa aktar")],
+      ["?", lbl("Toggle this shortcuts guide", "Kısayol rehberini aç / kapat")],
+    ];
+    if (body) body.innerHTML = items.map(([k, desc]) => `<div class="shortcut-row"><kbd>${k}</kbd><span>${desc}</span></div>`).join("");
+    dlg.showModal();
+  }
+
   window.startJuryTour = startTour;
   window.stopJuryTour = stopTour;
+  window.toggleShortcutsHelp = toggleShortcutsModal;
   window._syncTourLabels = syncLabels;
 
   document.addEventListener("DOMContentLoaded", build);

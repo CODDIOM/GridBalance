@@ -438,6 +438,8 @@ function applyLang(lang) {
   });
   const askInput = document.getElementById("agent-copilot-input");
   if (askInput && dict.agent_ask_placeholder) askInput.placeholder = dict.agent_ask_placeholder;
+  const srch = document.getElementById("session-search");
+  if (srch) srch.placeholder = lang === "tr" ? "ID / EVSE ara…" : "Search ID / EVSE…";
   const btn = document.getElementById("btn-lang");
   if (btn) btn.textContent = lang === "tr" ? "EN" : "TR";
   if (typeof window._syncChartLabels === "function") window._syncChartLabels(lang);

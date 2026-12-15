@@ -261,11 +261,13 @@ function updatePortalCharts(snap) {
     auditEvseShareChart.update("none");
   }
   if (chargersMixChart && snap.phase_loads_a) {
+    const eff = snap.effective_feeder_limit_a || snap.feeder_limit_a || 100;
+    chargersMixChart.options.scales.x.max = Math.max(105, Math.ceil((eff * 1.06) / 5) * 5);
     chargersMixChart.data.datasets[0].data = [
       Number(snap.phase_loads_a.L1.toFixed(1)),
       Number(snap.phase_loads_a.L2.toFixed(1)),
       Number(snap.phase_loads_a.L3.toFixed(1)),
-      Number((snap.effective_feeder_limit_a || 100).toFixed(1)),
+      Number(eff.toFixed(1)),
     ];
     chargersMixChart.update("none");
   }

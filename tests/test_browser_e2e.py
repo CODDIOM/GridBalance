@@ -280,10 +280,18 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.keyboard.press("Escape")
             page.wait_for_function("document.getElementById('ai-fab-drawer').classList.contains('hidden')", timeout=3000)
 
-            # Verify OCPP action filter & 1-Click Guided Jury Demo Tour
+            # Verify OCPP action filter, Audit live search, Shortcuts modal & 1-Click Guided Jury Demo Tour
+            page.locator("#session-search").fill("evse-1")
+            page.wait_for_timeout(150)
+            assert "EVSE-1" in page.locator("#sessions-tbody").inner_text()
+            page.locator("button[data-i18n='btn_reset_filters']").click()
             page.locator("#ocpp-action-filter").select_option("BootNotification")
             page.locator("#ocpp-action-filter").select_option("")
             page.locator("button[data-i18n='nav_overview']").click()
+            page.wait_for_selector("#btn-shortcuts-help", timeout=3000)
+            page.locator("#btn-shortcuts-help").click()
+            page.wait_for_selector("#shortcuts-modal[open]", timeout=3000)
+            page.locator("#shortcuts-modal .ocpp-close-btn").click()
             page.wait_for_selector("#btn-jury-tour", timeout=3000)
             page.locator("#btn-jury-tour").click()
             page.wait_for_selector("#jury-tour-hud:not(.hidden)", timeout=3000)

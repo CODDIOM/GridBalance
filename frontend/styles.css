@@ -3321,3 +3321,22 @@ button.badge.tour-start-btn:hover, .tour-start-btn:hover {
 .evse-queue-pill.rank { background: rgba(13, 148, 136, 0.1); color: #0f766e; border-color: rgba(13, 148, 136, 0.25); }
 .evse-queue-pill.queued { background: rgba(217, 119, 6, 0.12); color: #b45309; border-color: rgba(217, 119, 6, 0.3); }
 .evse-queue-pill.v2g { background: rgba(99, 102, 241, 0.12); color: #4338ca; border-color: rgba(99, 102, 241, 0.28); }
+
+/* Audit Search & Keyboard Shortcuts Guide (v3.71.0) */
+.audit-search {
+  width: 145px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  background: var(--panel, #fff);
+  color: var(--text);
+}
+.shortcuts-grid { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.3rem; }
+.shortcut-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding: 0.45rem 0.65rem; border-radius: 9px; background: #f8fafc; border: 1px solid rgba(15, 23, 42, 0.08);
+  font-size: 0.8rem;
+}
+.shortcut-row kbd {
+  font-family: "JetBrains Mono", monospace; font-size: 0.74rem; font-weight: 700;
+  padding: 0.15rem 0.5rem; border-radius: 6px; background: #0f172a; color: #5eead4;
+}

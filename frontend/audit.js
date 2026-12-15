@@ -148,7 +148,9 @@ async function refreshSessions() {
           .join("");
       }
     }
-    const rows = await res.json();
+    const rawRows = await res.json();
+    const q = (document.getElementById("session-search")?.value || "").trim().toLowerCase();
+    const rows = q ? rawRows.filter((s) => `${s.session_id} ${s.evse_id} ${s.status}`.toLowerCase().includes(q)) : rawRows;
     const tbody = document.getElementById("sessions-tbody");
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">${typeof t === "function" ? t("no_sessions") : "No matching sessions."}</td></tr>`;
@@ -351,8 +353,10 @@ async function loadPresetDataset(name) {
 async function resetSessionFilters() {
   const eSel = document.getElementById("session-evse-filter");
   const sSel = document.getElementById("session-status-filter");
+  const qInp = document.getElementById("session-search");
   if (eSel) eSel.value = "";
   if (sSel) sSel.value = "";
+  if (qInp) qInp.value = "";
   await refreshSessions();
 }
 
