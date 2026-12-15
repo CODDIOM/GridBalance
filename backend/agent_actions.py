@@ -147,7 +147,8 @@ def apply_action(core: "ControlCoreState", action: dict[str, Any]) -> tuple[bool
         core.offline_detected_at.pop(evse_id, None)
         evse = core.evses[evse_id]
         evse.status = EVSEStatus.CHARGING if evse.connected_vehicle else EVSEStatus.IDLE
-        core.log_ocpp(evse_id, "Reset", {"type": "Soft", "protocol": "OCPP 1.6J"})
+        core.log_ocpp(evse_id, "Reset", {"type": "Soft", "protocol": "OCPP 1.6J", "healed_by": "ai-agent"})
+        core.add_alert("info", "ai-agent", f"AI Auto-Healed {evse_id}: OCPP Soft Reset recovered link & cleared fault.")
         detail = {"evse_id": evse_id, "reset": "Soft"}
 
     elif kind == "set_v2g":

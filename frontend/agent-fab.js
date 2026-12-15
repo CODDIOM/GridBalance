@@ -221,6 +221,7 @@
   window._syncFabLabels = syncLabels;
   window.updateFabStatus = updateFabStatus;
   window.toggleAiFab = toggleDrawer;
+  window.askAiFab = (q, allow = false) => { toggleDrawer(true); askFromFab(q, allow); };
 
   document.addEventListener("DOMContentLoaded", build);
 })();

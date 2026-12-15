@@ -439,7 +439,11 @@ function updateDashboard(snap, skipChart = false) {
   const filter = window._alertFilter || "all";
   const filteredAlerts = filter === "all" ? snap.alerts : snap.alerts.filter((a) => a.severity === filter);
   if (filteredAlerts.length > 0) {
-    alertList.innerHTML = filteredAlerts.map((a) => `<li class="alert-item ${a.severity}"><span class="alert-meta">${new Date(a.timestamp).toLocaleTimeString()} · ${a.source}</span>${a.message}</li>`).join("");
+    alertList.innerHTML = filteredAlerts.map((a) => {
+      const badge = a.source === "ai-agent" ? `<span class="ai-healed-pill">✨ ${isTr ? "AI Çözdü" : "AI Auto-Healed"}</span>`
+        : (a.severity === "warning" || a.severity === "critical") ? `<button type="button" class="badge action-btn ai-solve-btn" onclick="diagnoseWithAi('${a.source}')">✨ ${isTr ? "AI Çöz" : "AI Solve"}</button>` : "";
+      return `<li class="alert-item ${a.severity}"><div class="alert-meta-row"><span class="alert-meta">${new Date(a.timestamp).toLocaleTimeString()} · ${a.source}</span>${badge}</div>${a.message}</li>`;
+    }).join("");
   } else {
     alertList.innerHTML = `<li class="alert-item info">${typeof t === "function" ? t("no_alerts") : "No alerts matching filter"} (${filter}).</li>`;
   }

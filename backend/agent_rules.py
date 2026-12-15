@@ -26,7 +26,7 @@ AUTO_SAFE_ACTIONS = frozenset(
         "enable_auto_bess",
         "enable_auto_thermal",
         "rebalance_phases",
-        "set_mode",
+        "set_mode", "reset_evse",
     }
 )
 
@@ -351,7 +351,7 @@ def build_insights(
                     "A soft OCPP reset re-establishes the WebSocket and clears the stale reservation. "
                     "The 6 A IEC floor already protects the feeder in the meantime."
                 ),
-                confidence=0.65,
+                confidence=0.85,
                 action={"kind": "reset_evse", "label": f"Soft reset {evse_id}", "params": {"evse_id": evse_id}},
                 evidence={"offline_evses": offline},
             )

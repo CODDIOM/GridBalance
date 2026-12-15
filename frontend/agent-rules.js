@@ -15,6 +15,7 @@
     "enable_auto_thermal",
     "rebalance_phases",
     "set_mode",
+    "reset_evse",
   ]);
   const SEV_RANK = { critical: 0, warning: 1, info: 2, ok: 3 };
 
@@ -190,7 +191,7 @@
           "warning",
           `${evseId} is OFFLINE (LWT / heartbeat loss)`,
           "A soft OCPP reset re-establishes the WebSocket and clears the stale reservation. The 6 A IEC floor already protects the feeder in the meantime.",
-          0.65,
+          0.85,
           { kind: "reset_evse", label: `Soft reset ${evseId}`, params: { evse_id: evseId } },
           { offline_evses: ctx.offline }
         )

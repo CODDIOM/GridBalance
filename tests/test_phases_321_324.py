@@ -176,3 +176,15 @@ def test_agent_ui_demo_parity_and_js_syntax() -> None:
     if node:
         for rel in ("frontend/agent.js", "frontend/agent-rules.js", "frontend/agent-demo.js", "frontend/demo-sim.js"):
             subprocess.run([node, "--check", str(ROOT / rel)], check=True)
+
+
+def test_agentic_offline_self_healing_in_auto_mode() -> None:
+    core = _loaded_core()
+    core.ai_agent.mode = "auto"
+    core.evses["evse-2"].status = EVSEStatus.OFFLINE
+    assert "reset_evse" in AUTO_SAFE_ACTIONS
+
+    core.ai_agent.tick(core)
+    assert core.evses["evse-2"].status != EVSEStatus.OFFLINE
+    assert any(entry.get("action") == "Reset" and entry.get("evse_id") == "evse-2" for entry in core.ocpp_log)
+    assert any("Auto-Healed" in a.message for a in core.alerts)

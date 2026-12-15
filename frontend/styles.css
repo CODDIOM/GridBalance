@@ -707,6 +707,12 @@ h1, h2, h3, .card-header h2, .brand h1 {
 .topo-clickable { cursor: pointer; transition: border-color 140ms ease, transform 140ms ease; }
 .topo-clickable:hover { border-color: var(--teal); transform: translateY(-1px); }
 .pwm-tag { font-size: 0.64rem; font-weight: 600; color: var(--teal); font-family: "JetBrains Mono", ui-monospace, monospace; margin-left: 0.15rem; }
+.alert-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; margin-bottom: 0.15rem; }
+.ai-solve-btn { border-color: rgba(13, 148, 136, 0.45) !important; color: var(--teal) !important; background: rgba(13, 148, 136, 0.08) !important; font-weight: 700 !important; }
+.ai-solve-btn:hover { background: var(--teal) !important; color: #fff !important; }
+.ai-healed-pill { font-size: 0.64rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 999px; background: rgba(16, 185, 129, 0.14); color: #047857; border: 1px solid rgba(16, 185, 129, 0.35); white-space: nowrap; }
+#ocpp-live-list .alert-item.ocpp-item-warn { border-left-color: #f59e0b; }
+#ocpp-live-list .alert-item.ocpp-item-crit { border-left-color: #ef4444; background: #1e1018; }
 
 .topo-title {
   font-size: 0.82rem;

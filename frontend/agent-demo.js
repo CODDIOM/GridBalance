@@ -35,7 +35,7 @@
       const ev = demoState.evses.find((x) => x.evse_id === params.evse_id);
       if (!ev) return { applied: false, reason: `Unknown EVSE '${params.evse_id}'.` };
       ev.status = ev.connected_vehicle ? "charging" : "idle";
-      demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: params.evse_id, action: "Reset", payload: { type: "Soft" } });
+      demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: params.evse_id, action: "Reset", payload: { type: "Soft", healed_by: "ai-agent" } });
       demoState.ocppLog = demoState.ocppLog.slice(0, 25);
     } else {
       return { applied: false, reason: `Action '${kind}' is not in the agent whitelist.` };
@@ -271,13 +271,20 @@
     if ((demoState.agentMode || "shadow") !== "auto") return null;
     if (!demoState._autoAppliedAt) demoState._autoAppliedAt = {};
     const now = Date.now();
-    for (const ins of demoState.agentInsights || []) {
+    let healed = null;
+    const ordered = [...(demoState.agentInsights || [])].sort((a, b) => (a.action?.kind === "reset_evse" ? -1 : 0) - (b.action?.kind === "reset_evse" ? -1 : 0));
+    for (const ins of ordered) {
       if (!ins.auto_ok || !ins.action) continue;
       const key = JSON.stringify(ins.action);
       if (demoState._autoAppliedAt[key] && now - demoState._autoAppliedAt[key] < AUTO_COOLDOWN_MS) continue;
       const res = apply(demoState, ins.id, hooks);
-      if (res && res.applied) { demoState._autoAppliedAt[key] = now; return res; }
+      if (res && res.applied) {
+        demoState._autoAppliedAt[key] = now;
+        if (ins.action.kind === "reset_evse") { healed = res; continue; }
+        return res;
+      }
     }
+    if (healed) return healed;
     const relV2g = (demoState.evses || []).find((e) => e.v2g_enabled && e.v2g_discharge_a > 0 && (demoState.tariffTier === "off_peak" || demoState.baseLoadA < 45 || e.soc_pct <= 35 || e.departure_minutes <= 90));
     if (relV2g && (!demoState._autoAppliedAt[`v2g_rel:${relV2g.evse_id}`] || now - demoState._autoAppliedAt[`v2g_rel:${relV2g.evse_id}`] >= AUTO_COOLDOWN_MS)) {
       demoState._agentBefore = feederMetrics(demoState);

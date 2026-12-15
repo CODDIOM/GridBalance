@@ -185,17 +185,31 @@ async function refreshSessions() {
       });
       if (indexed.length) {
         ocppList.innerHTML = indexed
-          .map(
-            ({ l, idx }) => `<li class="alert-item info ocpp-clickable" tabindex="0" role="button" onclick="inspectOcppLog(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectOcppLog(${idx});}"><span class="alert-meta">${new Date(l.timestamp).toLocaleTimeString()} · ${l.evse_id.toUpperCase()}</span><strong>[Call] ${l.action}</strong> <code>${JSON.stringify(l.payload)}</code></li>`
-          )
+          .map(({ l, idx }) => {
+            const pTxt = JSON.stringify(l.payload);
+            const cls = /Fault|Inoperative|Reject/i.test(`${l.action} ${pTxt}`) ? " ocpp-item-crit" : /Reset|Security|Unlock/i.test(`${l.action} ${pTxt}`) ? " ocpp-item-warn" : "";
+            const healed = l.payload && l.payload.healed_by === "ai-agent" ? `<span class="ai-healed-pill">✨ AI</span>` : "";
+            return `<li class="alert-item info ocpp-clickable${cls}" tabindex="0" role="button" onclick="inspectOcppLog(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectOcppLog(${idx});}"><span class="alert-meta">${new Date(l.timestamp).toLocaleTimeString()} · ${l.evse_id.toUpperCase()} ${healed}</span><strong>[Call] ${l.action}</strong> <code>${pTxt}</code></li>`;
+          })
           .join("");
       } else if (logs.length) {
         ocppList.innerHTML = `<li class="alert-item info">No frames match filter (${actionFilter}).</li>`;
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.76.0"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.77.0"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
+}
+
+async function diagnoseWithAi(topic = "ocpp") {
+  try { await fetch("/api/agent/run", { method: "POST" }); } catch (_) {}
+  if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+  const isTr = typeof t === "function" && t("lang_code") === "tr";
+  const hasOffline = (window._lastSnapshot?.evses || []).some((e) => e.status === "offline") || String(topic).startsWith("evse");
+  const prompt = hasOffline
+    ? (isTr ? "Tüm şarj cihazları çevrimiçi mi, LWT veya arıza var mı?" : "Are all chargers online or is any EVSE offline?")
+    : (isTr ? "Bu öneri neden yapılıyor ve mevcut OCPP/şebeke teşhisi ne?" : "Why is this recommended and what is the live diagnostic?");
+  if (typeof window.askAiFab === "function") window.askAiFab(prompt, false);
 }
 
 function inspectTopoNode(node) {

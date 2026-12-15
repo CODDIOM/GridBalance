@@ -264,7 +264,8 @@ class AIOpsAgent:
     def tick(self, core: "ControlCoreState") -> list[dict[str, Any]]:
         """Periodic perception pass driven by the 2 s control loop."""
         self.cycles_since_assess += 1
-        if self.cycles_since_assess < self.assess_every_n_cycles:
+        urgent = self.mode == "auto" and any(e.status == EVSEStatus.OFFLINE for e in core.evses.values())
+        if not urgent and self.cycles_since_assess < self.assess_every_n_cycles:
             return self.insights
         self.cycles_since_assess = 0
         insights = self.assess(core)
@@ -280,15 +281,12 @@ class AIOpsAgent:
         self._log_event("assess", f"Assessed {len(insights)} insight(s); top: {insights[0]['title']}.")
         return {"insights": insights, "narrative": self.narrative, "executed": executed, "mode": self.mode}
 
-    def _auto_execute(
-        self, core: "ControlCoreState", insights: list[dict[str, Any]]
-    ) -> Optional[dict[str, Any]]:
-        now = time.monotonic()
-        for insight in insights:
+    def _auto_execute(self, core: "ControlCoreState", insights: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
+        now, healed = time.monotonic(), None
+        ordered = sorted(insights, key=lambda i: 0 if (i.get("action") or {}).get("kind") == "reset_evse" else 1)
+        for insight in ordered:
             if not insight["auto_ok"] or not insight["action"]:
                 continue
-            # The same action is checked on every pass; applying it again every 10 s would only
-            # fill the audit log and skew the outcome memory with duplicate samples.
             fingerprint = json.dumps(insight["action"], sort_keys=True, default=str)
             last = self._auto_applied_at.get(fingerprint)
             if last is not None and now - last < AUTO_REPEAT_COOLDOWN_S:
@@ -296,11 +294,13 @@ class AIOpsAgent:
             result = self.apply(core, insight["id"], trigger_cycle=False)
             if result.get("applied"):
                 self._auto_applied_at[fingerprint] = now
+                if insight["action"].get("kind") == "reset_evse":
+                    healed = result
+                    continue
                 return result
-        v2g_res = maybe_auto_v2g(self, core, now, AUTO_REPEAT_COOLDOWN_S)
-        if v2g_res is not None:
-            return v2g_res
-        return self._auto_sync_schedule(core, now)
+        if healed is not None:
+            return healed
+        return maybe_auto_v2g(self, core, now, AUTO_REPEAT_COOLDOWN_S) or self._auto_sync_schedule(core, now)
 
     def _auto_sync_schedule(self, core: "ControlCoreState", now: float) -> Optional[dict[str, Any]]:
         """Autonomously sync AI Planner priorities & OCPP caps when ToU savings >= 15%."""
