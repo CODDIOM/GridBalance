@@ -46,7 +46,7 @@
 4. **Audit & Sessions Tab:** *"Finally, in **Audit & Sessions**, we track per-session energy (`kWh`), real-time cost (`TL`), peak savings, and export compliance reports via **CSV** or **Audit JSON**."*
 
 ### Slide 9 — Benchmark & Test Results *(Berat · 30s)*
-> *"Across our automated test suite — **240 unit, API, ACL security, AI Planner, autonomous V2G, Ops Agent memory, Playwright UI, and live Mosquitto v5 E2E tests** — we achieved **0.0% exceedance**, **sub-millisecond** computation latency, **100% off-peak utilization**, and **green GitHub Actions CI** on every commit."*
+> *"Across our automated test suite — **243 unit, API, ACL security, AI Planner, autonomous V2G, agentic OCPP self-healing, hallucination-guarded `gpt-4o-mini` Q&A, Playwright UI, and live Mosquitto v5 E2E tests** — we achieved **0.0% exceedance**, **sub-millisecond** computation latency, **100% off-peak utilization**, and **green GitHub Actions CI** on every commit."*
 
 ### Slide 10–12 (14-Slide Deck Extensions: AI Planner, AI Ops Agent & Apply Schedule)
 > *"Beyond reactive load sharing, **AI Planner** forecasts 24h net base load using Ridge/Fourier regression on 3 Kaggle datasets, plans 48 cheap-tariff slots, and lets operators click **Apply Plan** (`POST /api/ai/apply`) to sync departure schedules and OCPP caps. Alongside it, our **AI Ops Agent** provides conversational diagnostics and guardrailed **Off / Shadow / Autopilot** autonomy inside `<= 99 A`."*

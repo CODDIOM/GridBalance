@@ -1,6 +1,7 @@
 /**
  * 1-Click Guided Jury Demo Tour: showcases HVAC peak-shaving, per-bay DLM,
- * AI Planner EPDK ToU scheduling, dark OCPP console, and AI Copilot Q&A in 4 steps.
+ * autonomous fault self-healing, AI Planner EPDK ToU scheduling, dark OCPP console,
+ * and AI Copilot Q&A in 5 steps.
  */
 (function () {
   let stepIdx = -1;
@@ -12,7 +13,7 @@
 
   const STEPS = [
     {
-      title: () => lbl("1/4 · Peak Shaving Guard (≤ 99 A)", "1/4 · Pik Tıraşlama Koruması (≤ 99 A)"),
+      title: () => lbl("1/5 · Peak Shaving Guard (≤ 99 A)", "1/5 · Pik Tıraşlama Koruması (≤ 99 A)"),
       body: () =>
         lbl(
           "Simulating 60 A HVAC Surge: GridBalance clamps total feeder draw ≤ 99 A while unmanaged load surges past 140 A.",
@@ -24,7 +25,7 @@
       },
     },
     {
-      title: () => lbl("2/4 · Per-EVSE DLM & 3-Phase Balance", "2/4 · İstasyon DLM & 3 Faz Dengesi"),
+      title: () => lbl("2/5 · Per-EVSE DLM & 3-Phase Balance", "2/5 · İstasyon DLM & 3 Faz Dengesi"),
       body: () =>
         lbl(
           "Dynamic Load Management enforces IEC 61851-1 (6–32 A) caps per bay with balanced L1/L2/L3 phase currents.",
@@ -35,7 +36,21 @@
       },
     },
     {
-      title: () => lbl("3/4 · AI Planner (EPDK 3-Tier ToU)", "3/4 · Yapay Zekâ Planlayıcı (EPDK Tarife)"),
+      title: () => lbl("3/5 · Autonomous Fault Self-Healing", "3/5 · Otonom Arıza İyileştirme"),
+      body: () =>
+        lbl(
+          "Injecting an EVSE-2 fault: AI Ops Agent detects the offline connector and executes an autonomous OCPP Reset.",
+          "EVSE-2 arızası tetikleniyor: AI Ops Agent çevrimdışı istasyonu algılar ve otonom OCPP Reset ile kurtarır."
+        ),
+      run: () => {
+        if (typeof switchPage === "function") switchPage("chargers", document.querySelectorAll(".nav-tab")[1]);
+        setTimeout(() => {
+          if (typeof window.runFaultRecoveryDemo === "function") window.runFaultRecoveryDemo();
+        }, 350);
+      },
+    },
+    {
+      title: () => lbl("4/5 · AI Planner (EPDK 3-Tier ToU)", "4/5 · Yapay Zekâ Planlayıcı (EPDK Tarife)"),
       body: () =>
         lbl(
           "ML base-load forecast shifts flexible charging into cheapest overnight tariff slots and syncs OCPP caps.",
@@ -48,7 +63,7 @@
       },
     },
     {
-      title: () => lbl("4/4 · Dark OCPP Console & AI Copilot", "4/4 · Koyu OCPP Konsolu & AI Asistan"),
+      title: () => lbl("5/5 · Dark OCPP Console & AI Copilot", "5/5 · Koyu OCPP Konsolu & AI Asistan"),
       body: () =>
         lbl(
           "Inspect live OCPP 1.6J/2.0.1 frames alongside the SHA-256 audit chain and ask the floating Copilot.",

@@ -200,3 +200,16 @@ def test_agentic_offline_self_healing_in_auto_mode() -> None:
     core.ai_agent.cycles_since_assess = core.ai_agent.assess_every_n_cycles
     core.ai_agent.tick(core)
     assert core.agent_cap_a is None
+
+
+def test_fault_recovery_demo_and_actions_pill_ui_parity() -> None:
+    html = (ROOT / "frontend/index.html").read_text(encoding="utf-8")
+    i18n_js = (ROOT / "frontend/i18n.js").read_text(encoding="utf-8")
+    controls_js = (ROOT / "frontend/controls.js").read_text(encoding="utf-8")
+    tour_js = (ROOT / "frontend/jury-tour.js").read_text(encoding="utf-8")
+    agent_js = (ROOT / "frontend/agent.js").read_text(encoding="utf-8")
+
+    assert "scen_fault_demo" in html and "scen_fault_demo" in i18n_js
+    assert "runFaultRecoveryDemo" in controls_js and "runFaultRecoveryDemo" in tour_js
+    assert "1/5" in tour_js and "5/5" in tour_js
+    assert "agent-strip-actions-pill" in html and "agent-strip-actions-pill" in agent_js

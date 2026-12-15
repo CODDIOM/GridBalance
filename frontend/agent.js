@@ -126,6 +126,12 @@
         window._llmNarrationEnabled = Boolean(st.llm_narration);
         const llmEl = document.getElementById("ai-fab-llm");
         if (llmEl) llmEl.classList.toggle("hidden", !window._llmNarrationEnabled);
+        const actEl = document.getElementById("agent-strip-actions-pill");
+        if (actEl) {
+          const cnt = Number(st.apply_count || 0);
+          actEl.classList.toggle("hidden", cnt <= 0);
+          if (cnt > 0) actEl.textContent = `\u2728 ${cnt} ${isTr() ? "Çözüm" : "Applied"}`;
+        }
       }
       if (!logRes.ok) return;
       const data = await logRes.json();

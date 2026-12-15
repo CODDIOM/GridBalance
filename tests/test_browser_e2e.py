@@ -300,9 +300,9 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.wait_for_selector("#btn-jury-tour", timeout=3000)
             page.locator("#btn-jury-tour").click()
             page.wait_for_selector("#jury-tour-hud:not(.hidden)", timeout=3000)
-            assert "1/4" in page.locator("#tour-hud-title").inner_text()
+            assert "1/5" in page.locator("#tour-hud-title").inner_text()
             page.locator("#tour-btn-next").click()
-            page.wait_for_function("document.getElementById('tour-hud-title').innerText.includes('2/4')", timeout=3000)
+            page.wait_for_function("document.getElementById('tour-hud-title').innerText.includes('2/5')", timeout=3000)
             page.locator("#tour-btn-stop").click()
             page.wait_for_function("document.getElementById('jury-tour-hud').classList.contains('hidden')", timeout=3000)
 

@@ -432,3 +432,27 @@ def test_autopilot_chosen_in_the_ui_survives_a_restart(tmp_path) -> None:
         assert restarted.db.get_agent_setting("mode") == "auto"
     finally:
         restarted.db.close()
+
+
+def test_grounded_qa_answers_open_questions_and_rejects_fabricated_numbers(monkeypatch) -> None:
+    from backend.agent_copilot import answer
+
+    monkeypatch.setenv("GRIDBALANCE_LLM_BASE_URL", "http://llm.invalid")
+    core = _core(base_load_a=45.0)
+    core.ai_agent.assess(core)
+
+    def fake_grounded(*args: object, **kwargs: object) -> _FakeResponse:
+        return _FakeResponse({"choices": [{"message": {"content": "Feeder stays safely below 99 A with healthy margin."}}]})
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_grounded)
+    res_ok = answer(core, "What should the operator watch next?", session_id="qa-ok")
+    assert res_ok["intent"] == "status"
+    assert res_ok["polished"] == "Feeder stays safely below 99 A with healthy margin."
+
+    def fake_fabricated(*args: object, **kwargs: object) -> _FakeResponse:
+        return _FakeResponse({"choices": [{"message": {"content": "Feeder reached 777.7 A overload."}}]})
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_fabricated)
+    res_bad = answer(core, "What should the operator watch next?", session_id="qa-bad")
+    assert res_bad["polished"] is None
+    assert "777.7" not in (res_bad["answer"] or "")
