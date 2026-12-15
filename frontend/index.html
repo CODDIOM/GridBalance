@@ -6,7 +6,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=3.68.2" /><link rel="stylesheet" href="/static/ai-planner.css?v=3.68.2" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.69.0" /><link rel="stylesheet" href="/static/ai-planner.css?v=3.69.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -151,12 +151,12 @@
       <section class="card topology-card" aria-label="Live Power and Protocol Topology">
         <div class="topology-row">
           <div class="topo-node topo-meter">
-            <span class="topo-title">&#9889; Feeder Meter</span>
+            <span class="topo-title" data-i18n="topo_meter_title">&#9889; Feeder Meter</span>
             <span id="topo-meter-val" class="topo-sub">400V · 45.0 A Base</span>
           </div>
           <div class="topo-wire active"><span>MQTT v5 ↑</span></div>
           <div class="topo-node topo-core">
-            <span class="topo-title">&#129504; Control Core</span>
+            <span class="topo-title" data-i18n="topo_core_title">&#129504; Control Core</span>
             <span id="topo-core-val" class="topo-sub">2s Loop · OCPP 1.6</span>
           </div>
           <div class="topo-wire active"><span>OCPP ↓</span></div>
@@ -221,11 +221,11 @@
 
         <div id="tab-panel-scenarios" class="deck-panel">
           <div class="scenario-buttons">
-            <button onclick="triggerScenario('off_peak_night')">Off-Peak Night (20 A)</button>
-            <button onclick="triggerScenario('daytime_peak')">Daytime Peak (45 A)</button>
-            <button onclick="triggerScenario('hvac_surge')">HVAC Surge (60 A)</button>
-            <button onclick="triggerScenario('floor_6a_test')">6 A Floor Test (80 A)</button>
-            <button class="btn-stress" onclick="triggerScenario('stress_test_60s')">&#9654; Run 60s Stress Test</button>
+            <button data-i18n="scen_night" onclick="triggerScenario('off_peak_night')">Off-Peak Night (20 A)</button>
+            <button data-i18n="scen_daytime" onclick="triggerScenario('daytime_peak')">Daytime Peak (45 A)</button>
+            <button data-i18n="scen_hvac" onclick="triggerScenario('hvac_surge')">HVAC Surge (60 A)</button>
+            <button data-i18n="scen_floor6a" onclick="triggerScenario('floor_6a_test')">6 A Floor Test (80 A)</button>
+            <button class="btn-stress" data-i18n="scen_stress" onclick="triggerScenario('stress_test_60s')">&#9654; Run 60s Stress Test</button>
           </div>
           <div id="dataset-status" class="badge hidden" style="margin-top:0.5rem;"></div>
           <details class="inline-advanced" style="margin-top:0.55rem;">
@@ -261,17 +261,17 @@
             <div class="der-stat-card" id="der-card-solar"><div class="der-stat-top"><span data-i18n="der_solar">Solar PV Offset</span><span id="der-badge-solar" class="pass-tag">AUTO / PV</span></div><div class="der-stat-main"><strong id="der-live-solar">0.0 A</strong><small id="der-solar-kw">0.0 kW</small></div></div>
             <div class="der-stat-card" id="der-card-bess"><div class="der-stat-top"><span data-i18n="der_bess">BESS Discharge</span><span id="der-badge-bess" class="pass-tag">STANDBY</span></div><div class="der-stat-main"><strong id="der-live-bess">0.0 A</strong><small id="der-bess-soc">SoC 80%</small></div></div>
           </div>
-          <div class="toolbar-actions" style="margin-top:0.65rem;flex-wrap:wrap;">
+          <div class="der-bar-groups"><div class="der-group">
             <button id="btn-auto-thermal" class="badge action-btn" data-i18n="btn_auto_thermal" onclick="toggleAutoThermal()">Auto Thermal: OFF</button>
             <button id="btn-auto-bess" class="badge action-btn" data-i18n="btn_auto_bess" onclick="toggleAutoBess()">Auto BESS: OFF</button>
-            <button id="btn-auto-balance" class="badge action-btn" data-i18n="btn_auto_balance" onclick="autoBalancePhases()">Auto-Balance Phases</button>
+            <button id="btn-auto-balance" class="badge action-btn" data-i18n="btn_auto_balance" onclick="autoBalancePhases()">Auto-Balance Phases</button></div><div class="der-group">
             <span data-i18n="spot_lbl" style="font-size:0.75rem;color:var(--muted);">Spot (TL/kWh):</span>
             <input id="spot-price-input" type="number" min="0.5" max="25" step="0.25" value="6.50" class="badge" style="width:74px;" />
             <button class="badge action-btn" data-i18n="btn_apply_spot" onclick="applySpotTariff()">Apply Spot</button>
-            <button class="badge action-btn" data-i18n="btn_auto_tou" onclick="resetSpotTariff()">Auto ToU</button>
+            <button class="badge action-btn" data-i18n="btn_auto_tou" onclick="resetSpotTariff()">Auto ToU</button></div><div class="der-group">
             <button class="badge action-btn" data-i18n="btn_plug_all" onclick="bulkEvseAction('plug')">Plug All</button>
             <button class="badge action-btn" data-i18n="btn_unplug_all" onclick="bulkEvseAction('unplug')">Unplug All</button>
-          </div>
+          </div></div>
           <details class="inline-advanced" style="margin-top:0.6rem;">
             <summary data-i18n="der_override_summary">&#129514; Hardware Sensor Override &amp; Fault Injection (Test Only) &#9662;</summary>
             <p data-i18n="der_override_hint" style="font-size:0.72rem;color:var(--muted);margin:0.35rem 0 0.55rem;">Measured automatically via Modbus/PT100/SunSpec telemetry. Use sliders only to inject thermal or voltage faults.</p>
@@ -344,7 +344,7 @@
 
     <!-- VIEW 3: AUDIT & SESSIONS -->
     <div id="view-audit" class="view-section hidden">
-      <div id="print-report-meta" style="display:none;font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;">GridBalance-IoT v3.68.2 · 100 A 3-Phase EVSE Audit Report</div>
+      <div id="print-report-meta" style="display:none;font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;">GridBalance-IoT v3.69.0 · 100 A 3-Phase EVSE Audit Report</div>
       <div class="audit-cockpit-grid">
       <div class="audit-main-col">
       <section class="card audit-main-card">
@@ -446,7 +446,7 @@
             <select id="ocpp-evse-select" class="badge select-badge" aria-label="Target EVSE">
               <option value="evse-1">EVSE-1</option><option value="evse-2">EVSE-2</option><option value="evse-3">EVSE-3</option><option value="evse-4">EVSE-4</option>
             </select>
-            <select id="ocpp-action-filter" class="badge select-badge" onchange="refreshSessions()" aria-label="Filter OCPP action"><option value="">All Frames</option><option value="SetChargingProfile">SetChargingProfile</option><option value="BootNotification">BootNotification</option><option value="MeterValues">MeterValues</option><option value="StatusNotification">StatusNotification</option><option value="2.0.1">OCPP 2.0.1</option></select>
+            <select id="ocpp-action-filter" class="badge select-badge" onchange="refreshSessions()" aria-label="Filter OCPP action"><option value="" data-i18n="opt_all_frames">All Frames</option><option value="SetChargingProfile">SetChargingProfile</option><option value="BootNotification">BootNotification</option><option value="MeterValues">MeterValues</option><option value="StatusNotification">StatusNotification</option><option value="2.0.1">OCPP 2.0.1</option></select>
             <span class="badge">OCPP 1.6J / 2.0.1 · Call</span>
             <button class="badge action-btn" data-i18n="btn_clear_ocpp" onclick="clearOcppLogs()">Clear</button>
           </div>
@@ -464,13 +464,13 @@
       <section class="card audit-sla-card">
         <div class="card-header">
           <h2 data-i18n="audit_sla_title">COM473 SLA &amp; Security Posture</h2>
-          <span class="pass-tag">&#10004; 100% PASS</span>
+          <span class="pass-tag" data-i18n="sla_pass">&#10004; 100% PASS</span>
         </div>
         <div class="sla-bars">
-          <div class="sla-row"><span>Feeder Cap Guard (&le; 99 A)</span><span class="phase-bar"><span id="sla-cap-bar" class="phase-bar-fill" style="width:100%;"></span></span><strong id="sla-cap-val">0.0% Exceed</strong></div>
-          <div class="sla-row"><span>Throttle Dispatch (&lt; 2000 ms)</span><span class="phase-bar"><span id="sla-lat-bar" class="phase-bar-fill" style="width:96%;"></span></span><strong id="sla-lat-val">0.4 ms</strong></div>
-          <div class="sla-row"><span>Off-Peak Utilization (&gt; 90%)</span><span class="phase-bar"><span id="sla-util-bar" class="phase-bar-fill" style="width:100%;"></span></span><strong id="sla-util-val">100.0%</strong></div>
-          <div class="sla-row"><span>LWT Heartbeat Recovery (&lt; 6s)</span><span class="phase-bar"><span id="sla-lwt-bar" class="phase-bar-fill" style="width:98%;"></span></span><strong id="sla-lwt-val">0.12 s</strong></div>
+          <div class="sla-row"><span data-i18n="sla_cap">Feeder Cap Guard (&le; 99 A)</span><span class="phase-bar"><span id="sla-cap-bar" class="phase-bar-fill" style="width:100%;"></span></span><strong id="sla-cap-val">0.0% Exceed</strong></div>
+          <div class="sla-row"><span data-i18n="sla_lat">Throttle Dispatch (&lt; 2000 ms)</span><span class="phase-bar"><span id="sla-lat-bar" class="phase-bar-fill" style="width:96%;"></span></span><strong id="sla-lat-val">0.4 ms</strong></div>
+          <div class="sla-row"><span data-i18n="sla_util">Off-Peak Utilization (&gt; 90%)</span><span class="phase-bar"><span id="sla-util-bar" class="phase-bar-fill" style="width:100%;"></span></span><strong id="sla-util-val">100.0%</strong></div>
+          <div class="sla-row"><span data-i18n="sla_lwt">LWT Heartbeat Recovery (&lt; 6s)</span><span class="phase-bar"><span id="sla-lwt-bar" class="phase-bar-fill" style="width:98%;"></span></span><strong id="sla-lwt-val">0.12 s</strong></div>
         </div>
       </section>
       </div>
@@ -482,19 +482,19 @@
   <dialog id="ocpp-modal" class="ocpp-modal"><div class="ocpp-modal-header"><h3 id="ocpp-modal-title">OCPP 1.6 SetChargingProfile</h3><div class="ocpp-modal-actions"><button id="btn-copy-modal-json" type="button" class="badge action-btn" data-i18n="btn_copy_json" onclick="copyModalJson()">Copy JSON</button><button class="ocpp-close-btn" onclick="document.getElementById('ocpp-modal').close()">&times;</button></div></div><pre id="ocpp-modal-body" class="ocpp-pre"></pre></dialog>
   <dialog id="auth-modal" class="ocpp-modal" style="max-width:380px;"><div class="ocpp-modal-header"><h3>&#128274; Operator RBAC Sign-In</h3><button class="ocpp-close-btn" onclick="document.getElementById('auth-modal').close()">&times;</button></div><form onsubmit="submitOperatorLogin(event)" style="display:flex;flex-direction:column;gap:0.6rem;padding-top:0.4rem;"><label style="font-size:0.78rem;color:var(--muted);">Operator ID <input id="auth-username" type="text" value="admin" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><label style="font-size:0.78rem;color:var(--muted);">API / Role Key <input id="auth-apikey" type="password" placeholder="Optional in open demo mode" style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.2rem;"><button type="button" class="badge action-btn" onclick="logoutOperator()">Sign Out</button><button type="submit" class="badge action-btn" style="background:var(--accent);color:#fff;border-color:var(--accent);">Sign In</button></div></form></dialog>
   <dialog id="custom-ev-modal" class="ocpp-modal" style="max-width:380px;"><div class="ocpp-modal-header"><h3>&#128663; Custom EV Profile</h3><button class="ocpp-close-btn" onclick="document.getElementById('custom-ev-modal').close()">&times;</button></div><form onsubmit="submitCustomEv(event)" style="display:flex;flex-direction:column;gap:0.6rem;padding-top:0.4rem;"><label style="font-size:0.78rem;color:var(--muted);">Vehicle Model <input id="custom-ev-name" type="text" value="Porsche Taycan" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><label style="font-size:0.78rem;color:var(--muted);">Battery Capacity (kWh) <input id="custom-ev-kwh" type="number" min="10" max="250" step="0.1" value="93.4" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><label style="font-size:0.78rem;color:var(--muted);">Initial SoC (%) <input id="custom-ev-soc" type="number" min="5" max="95" step="1" value="25" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.2rem;"><button type="button" class="badge action-btn" onclick="document.getElementById('custom-ev-modal').close()">Cancel</button><button type="submit" class="badge action-btn" style="background:var(--teal);color:#fff;border-color:var(--teal);">Plug EV</button></div></form></dialog>
-  <script src="/static/i18n.js?v=3.68.2"></script>
-  <script src="/static/chart.js?v=3.68.2"></script>
-  <script src="/static/ai-model.js?v=3.68.2"></script><script src="/static/ai-planner.js?v=3.68.2"></script>
-  <script src="/static/demo-state.js?v=3.68.2"></script>
-  <script src="/static/agent-rules.js?v=3.68.2"></script>
-  <script src="/static/agent-copilot.js?v=3.68.2"></script>
-  <script src="/static/agent-demo.js?v=3.68.2"></script>
-  <script src="/static/demo-sim.js?v=3.68.2"></script>
-  <script src="/static/audit.js?v=3.68.2"></script>
-  <script src="/static/controls.js?v=3.68.2"></script>
-  <script src="/static/ai-view.js?v=3.68.2"></script>
-  <script src="/static/app.js?v=3.68.2"></script>
-  <script src="/static/agent.js?v=3.68.2"></script>
-  <script src="/static/agent-lab.js?v=3.68.2"></script><script src="/static/agent-fab.js?v=3.68.2"></script><script src="/static/jury-tour.js?v=3.68.2"></script>
+  <script src="/static/i18n.js?v=3.69.0"></script>
+  <script src="/static/chart.js?v=3.69.0"></script>
+  <script src="/static/ai-model.js?v=3.69.0"></script><script src="/static/ai-planner.js?v=3.69.0"></script>
+  <script src="/static/demo-state.js?v=3.69.0"></script>
+  <script src="/static/agent-rules.js?v=3.69.0"></script>
+  <script src="/static/agent-copilot.js?v=3.69.0"></script>
+  <script src="/static/agent-demo.js?v=3.69.0"></script>
+  <script src="/static/demo-sim.js?v=3.69.0"></script>
+  <script src="/static/audit.js?v=3.69.0"></script>
+  <script src="/static/controls.js?v=3.69.0"></script>
+  <script src="/static/ai-view.js?v=3.69.0"></script>
+  <script src="/static/app.js?v=3.69.0"></script>
+  <script src="/static/agent.js?v=3.69.0"></script>
+  <script src="/static/agent-lab.js?v=3.69.0"></script><script src="/static/agent-fab.js?v=3.69.0"></script><script src="/static/jury-tour.js?v=3.69.0"></script>
 </body>
 </html>

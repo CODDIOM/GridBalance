@@ -356,6 +356,7 @@ def test_agent_autopilot_syncs_ai_schedule_in_backend_and_demo() -> None:
     core = ControlCoreState(":memory:")
     try:
         core.base_load_a = 62.0  # Peak tariff tier (> 55 A), moderate headroom
+        core.dataset_hour = "18:00"  # Deterministic evening window so 12h span reaches off-peak at any clock hour
         for i in range(1, 3):
             ev = core.evses[f"evse-{i}"]
             ev.connected_vehicle = True

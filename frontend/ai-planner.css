@@ -41,6 +41,12 @@
 .ai-soc-cur { background: var(--ev, #0d9488); }
 .ai-soc-gain { background: rgba(13, 148, 136, 0.35); }
 .ai-ev-meta { display: flex; gap: 0.7rem; font-size: 0.72rem; color: var(--muted); }
+.ai-ev-ctrls { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.ai-ev-ctrl, .ai-ev-urg-btn {
+  font-size: 0.71rem; font-weight: 600; padding: 0.18rem 0.5rem; border-radius: 7px;
+  border: 1px solid rgba(15, 23, 42, 0.12); background: #ffffff; color: var(--text); cursor: pointer;
+}
+.ai-ev-urg-btn:hover, .ai-ev-ctrl:hover { border-color: var(--teal); color: var(--teal); }
 .ai-ev-cost { font-size: 0.8rem; font-weight: 700; font-family: "JetBrains Mono", monospace; }
 .ai-ev-cost span { font-weight: 400; color: var(--muted); font-size: 0.7rem; margin-left: 0.25rem; }
 .ai-ev-cost em { font-style: normal; color: #059669; margin-left: 0.4rem; font-size: 0.76rem; background: rgba(16, 185, 129, 0.12); padding: 0.1rem 0.35rem; border-radius: 6px; }

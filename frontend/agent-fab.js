@@ -34,8 +34,9 @@
     btn.type = "button";
     btn.className = "ai-fab-btn";
     btn.setAttribute("aria-label", "Open AI Copilot");
+    btn.setAttribute("title", "AI Copilot");
     btn.setAttribute("aria-expanded", "false");
-    btn.innerHTML = `<span class="ai-fab-icon" aria-hidden="true">${SPARK_SVG}</span><span class="ai-fab-label">AI Copilot</span><span id="ai-fab-dot" class="ai-fab-dot sev-ok" aria-hidden="true"></span>`;
+    btn.innerHTML = `<span class="ai-fab-icon" aria-hidden="true">${SPARK_SVG}</span><span class="ai-fab-label">AI</span><span id="ai-fab-dot" class="ai-fab-dot sev-ok" aria-hidden="true"></span>`;
     btn.addEventListener("click", () => toggleDrawer());
 
     const drawer = document.createElement("section");

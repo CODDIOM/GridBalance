@@ -53,7 +53,7 @@ function updateDashboard(snap, skipChart = false) {
   const billTariff = document.getElementById("bill-tariff-tier");
   if (billTariff) billTariff.textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL)`;
   const slaCap = document.getElementById("sla-cap-val");
-  if (slaCap) slaCap.textContent = `${snap.kpis.exceedance_pct.toFixed(1)}% Exceed`;
+  if (slaCap) slaCap.textContent = `${snap.kpis.exceedance_pct.toFixed(1)}% ${isTr ? "Aşım" : "Exceed"}`;
   const slaLat = document.getElementById("sla-lat-val");
   if (slaLat) slaLat.textContent = `${snap.kpis.last_throttle_latency_ms.toFixed(1)} ms`;
   const slaUtil = document.getElementById("sla-util-val");
@@ -176,13 +176,13 @@ function updateDashboard(snap, skipChart = false) {
   window._autoBessEnabled = Boolean(snap.auto_bess_enabled);
   const autoBessBtn = document.getElementById("btn-auto-bess");
   if (autoBessBtn) {
-    autoBessBtn.textContent = window._autoBessEnabled ? "Auto BESS: ON" : "Auto BESS: OFF";
+    autoBessBtn.textContent = typeof t === "function" ? t(window._autoBessEnabled ? "btn_auto_bess_on" : "btn_auto_bess") : (window._autoBessEnabled ? "Auto BESS: ON" : "Auto BESS: OFF");
     autoBessBtn.style.color = window._autoBessEnabled ? "var(--teal)" : "";
   }
   window._autoThermalEnabled = Boolean(snap.auto_thermal_enabled);
   const autoThermBtn = document.getElementById("btn-auto-thermal");
   if (autoThermBtn) {
-    autoThermBtn.textContent = window._autoThermalEnabled ? "Auto Thermal: ON" : "Auto Thermal: OFF";
+    autoThermBtn.textContent = typeof t === "function" ? t(window._autoThermalEnabled ? "btn_auto_thermal_on" : "btn_auto_thermal") : (window._autoThermalEnabled ? "Auto Thermal: ON" : "Auto Thermal: OFF");
     autoThermBtn.style.color = window._autoThermalEnabled ? "var(--teal)" : "";
   }
   const bsl = document.getElementById("base-slider-label");
@@ -246,8 +246,8 @@ function updateDashboard(snap, skipChart = false) {
   }
   const topoCore = document.getElementById("topo-core-val");
   if (topoCore) {
-    const modeShort = snap.allocation_mode === "equal" ? "Equal" : "SoC";
-    topoCore.textContent = `${effLim.toFixed(0)}A Cap · ${snap.headroom_a.toFixed(1)}A EV Cap · ${modeShort}`;
+    const modeShort = snap.allocation_mode === "equal" ? (isTr ? "Eşit" : "Equal") : "SoC";
+    topoCore.textContent = `${effLim.toFixed(0)}A ${isTr ? "Sınır" : "Cap"} · ${snap.headroom_a.toFixed(1)}A ${isTr ? "Boşluk" : "EV Cap"} · ${modeShort}`;
   }
   const topoEvses = document.getElementById("topo-evses");
   if (topoEvses) {
@@ -348,7 +348,7 @@ function updateDashboard(snap, skipChart = false) {
       const resetBtn = `<button onclick="resetEVSE('${e.evse_id}')">${resetLabel}</button>`;
       const isVip = (e.priority || 1) >= 3;
       const prioBtn = `<button onclick="togglePriority('${e.evse_id}', ${isVip ? 1 : 3})">${isVip ? "VIP: ON" : "VIP"}</button>`;
-      const faultBtn = `<button class="btn-danger" onclick="injectFault('${e.evse_id}', ${e.status !== "offline"})">${e.status === "offline" ? "Clear Fault" : "Fault"}</button>`;
+      const faultBtn = `<button class="btn-danger" onclick="injectFault('${e.evse_id}', ${e.status !== "offline"})">${e.status === "offline" ? (isTr ? "Arıza Gider" : "Clear Fault") : (isTr ? "Arıza" : "Fault")}</button>`;
 
       const DEFAULT_EV_MODELS = { "evse-1": "Togg T10X", "evse-2": "Tesla Model 3", "evse-3": "Renault Zoe", "evse-4": "BYD Atto 3" };
       window._evModels = window._evModels || { ...DEFAULT_EV_MODELS };
@@ -363,16 +363,16 @@ function updateDashboard(snap, skipChart = false) {
 
       const BASE_CAP_KWH = { "Togg T10X": 88.5, "Tesla Model 3": 60.0, "Renault Zoe": 52.0, "BYD Atto 3": 60.4 };
       const CAP_KWH = ((window._customEvCaps || {})[e.evse_id]) || (catalog[vehicleName]?.battery_kwh) || BASE_CAP_KWH[vehicleName] || 60.0;
-      const etaTxt = e.power_kw > 0.2 && e.soc_pct < targetSoc ? ` · ETA ~${Math.max(1, Math.round((((targetSoc - e.soc_pct) / 100) * CAP_KWH) / e.power_kw * 60))}m` : "";
+      const etaTxt = e.power_kw > 0.2 && e.soc_pct < targetSoc ? ` · ${isTr ? "Kalan ~" : "ETA ~"}${Math.max(1, Math.round((((targetSoc - e.soc_pct) / 100) * CAP_KWH) / e.power_kw * 60))}m` : "";
       const isThermalGuard = (snap.effective_feeder_limit_a || 100) < 99.5;
       const dlmPill = e.connected_vehicle && e.status === "charging" && e.allocated_limit_a < 31.5
         ? `<span class="evse-dlm-pill ${isThermalGuard ? "warn" : ""}">${isThermalGuard ? "Thermal/DLM" : "DLM Cap"} ${e.allocated_limit_a.toFixed(1)}A</span>`
         : "";
       const headerHtml = `<span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}${dlmPill}${vehicleName ? `<small class="evse-model-tag">${vehicleName}</small>` : ''}</span><span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>`;
       const metricsHtml = `<div><span class="evse-metric-label">${typeof t === "function" ? t("evse_current") : "Current"}</span><strong>${e.current_a.toFixed(1)} A</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_power") : "Power"}</span><strong>${e.power_kw.toFixed(1)} kW</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_cap") : "OCPP Cap"}</span><strong>${e.allocated_limit_a.toFixed(1)} A</strong></div>`;
-      const socHtml = `<div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;"><span>SoC (Target ${targetSoc.toFixed(0)}% · ${depMin}m${etaTxt})</span><span>${e.soc_pct.toFixed(1)}%</span></div><div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>`;
-      const advSummary = `&#9881; ${typeof t === "function" ? (t("lang_code") === "tr" ? "Gelişmiş Kontroller" : "Advanced Controls") : "Advanced Controls"}`;
-      const advActions = `${phaseBtn}${prioBtn}${urgentBtn}<button onclick="toggleTargetSoC('${e.evse_id}', ${targetSoc >= 95 ? 80 : 100})">Target ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${netBtn}${faultBtn}${resetBtn}`;
+      const socHtml = `<div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;"><span>SoC (${isTr ? "Hedef" : "Target"} ${targetSoc.toFixed(0)}% · ${depMin}m${etaTxt})</span><span>${e.soc_pct.toFixed(1)}%</span></div><div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>`;
+      const advSummary = `&#9881; ${isTr ? "Gelişmiş Kontroller" : "Advanced Controls"}`;
+      const advActions = `${phaseBtn}${prioBtn}${urgentBtn}<button onclick="toggleTargetSoC('${e.evse_id}', ${targetSoc >= 95 ? 80 : 100})">${isTr ? "Hedef" : "Target"} ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${netBtn}${faultBtn}${resetBtn}`;
 
       if (canPatch) {
         const card = evseGrid.querySelector(`.evse-card[data-evse="${e.evse_id}"]`);

@@ -66,10 +66,30 @@
       </section>`;
   }
 
+  async function updateEvSchedule(evseId, patch) {
+    const headers = { "Content-Type": "application/json", ...(typeof authHeaders === "function" ? authHeaders() : {}) };
+    await fetch(`/api/evse/${evseId}/action`, { method: "POST", headers, body: JSON.stringify({ action: "set_schedule", ...patch }) });
+    if (patch.departure_minutes !== undefined && parkWindow !== "asis") {
+      parkWindow = "asis";
+      const winSel = document.getElementById("ai-window");
+      if (winSel) winSel.value = "asis";
+    }
+    if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+    await refresh();
+  }
+
   function bindControls() {
     document.getElementById("ai-window")?.addEventListener("change", (ev) => { parkWindow = ev.target.value; refresh(); });
     document.getElementById("btn-ai-export")?.addEventListener("click", exportPlanCsv);
     document.getElementById("btn-ai-apply")?.addEventListener("click", applyPlan);
+    const evsBox = document.getElementById("ai-evs");
+    evsBox?.addEventListener("change", (ev) => {
+      if (ev.target.classList.contains("ai-ev-ctrl")) updateEvSchedule(ev.target.dataset.evse, { target_soc_pct: Number(ev.target.value) });
+    });
+    evsBox?.addEventListener("click", (ev) => {
+      const btn = ev.target.closest(".ai-ev-urg-btn");
+      if (btn) updateEvSchedule(btn.dataset.evse, { departure_minutes: Number(btn.dataset.dep) <= 60 ? 240 : 60 });
+    });
   }
 
   function exportPlanCsv() {
@@ -116,16 +136,24 @@
     const badgeEl = document.getElementById("ai-evs-badge");
     if (badgeEl) badgeEl.textContent = `${plan.evses.length} ${L("scheduled", "planlandı")}`;
     if (!plan.evses.length) { box.innerHTML = `<p class="ai-empty">${L("Plug in a vehicle on Chargers & Control to see its plan.", "Planı görmek için Şarj & Kontrol sayfasında bir araç takın.")}</p>`; return; }
+    if (box.contains(document.activeElement) && document.activeElement.tagName === "SELECT") return;
     const models = window._evModels || {};
     box.innerHTML = plan.evses.map((e, i) => {
       const fin = e.finish_min === null ? "—" : hhmm(plan.now_hour + e.finish_min / 60);
       const badge = e.feasible ? `<span class="ai-badge ok">${L("target reachable", "hedefe ulaşılır")}</span>` : `<span class="ai-badge bad">${L("short by", "eksik")} ${e.shortfall_kwh.toFixed(1)} kWh</span>`;
       const model = models[e.evse_id] ? `<small class="ai-ev-model">${esc(models[e.evse_id])}</small>` : "";
       const gainPct = Math.max(0, e.final_soc_pct - e.soc_pct);
+      const tgt = Math.round(e.target_soc_pct);
+      const targets = [70, 80, 90, 100];
+      if (!targets.includes(tgt)) targets.push(tgt);
+      targets.sort((a, b) => a - b);
+      const tgtOpts = targets.map((p) => `<option value="${p}" ${p === tgt ? "selected" : ""}>${L("Target", "Hedef")} ${p}%</option>`).join("");
+      const urgLbl = e.departure_minutes <= 60 ? L("Flex 4h", "Esnek 4s") : L("Urgent 1h", "Acil 1s");
       return `<div class="ai-ev" style="--ev:${COLORS[i % 4]}">
         <div class="ai-ev-top"><strong>${esc(e.evse_id.toUpperCase())} ${model}</strong>${badge}</div>
         <div class="ai-ev-soc-row"><span class="ai-ev-soc">${e.soc_pct.toFixed(0)}% → <b>${e.final_soc_pct.toFixed(0)}%</b> <small>(${L("target", "hedef")} ${e.target_soc_pct.toFixed(0)}%)</small></span><span class="ai-ev-now">${L("Now", "Şimdi")} <b>${e.now_current_a.toFixed(0)} A</b></span></div>
         <div class="ai-soc-track"><div class="ai-soc-cur" style="width:${Math.min(100, e.soc_pct)}%"></div><div class="ai-soc-gain" style="width:${Math.min(100 - e.soc_pct, gainPct)}%"></div></div>
+        <div class="ai-ev-ctrls"><select class="ai-ev-ctrl" aria-label="Target SoC" data-evse="${esc(e.evse_id)}">${tgtOpts}</select><button type="button" class="ai-ev-urg-btn" data-evse="${esc(e.evse_id)}" data-dep="${e.departure_minutes}">${urgLbl}</button></div>
         <div class="ai-ev-foot">
           <div class="ai-ev-meta"><span>${L("Departs", "Kalkış")} ${dur(e.departure_minutes)}</span><span>${L("Done", "Bitiş")} ${fin}</span></div>
           <div class="ai-ev-cost">${e.planned_cost_tl.toFixed(2)} TL <span>${L("vs", "karşı")} ${e.asap_cost_tl.toFixed(2)} TL</span><em>−${e.savings_tl.toFixed(2)} TL</em></div>

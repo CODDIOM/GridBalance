@@ -197,6 +197,7 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("#btn-lang").click()
             page.wait_for_function("document.getElementById('agent-mode-pill').innerText.includes('OTOP')", timeout=4000)
             assert "boşluk" in page.locator("#agent-copilot-suggestions").inner_text()
+            assert "Gece Tarifesi" in page.locator("#tab-panel-scenarios").inner_text()
             page.locator("#btn-lang").click()
             page.wait_for_function("document.getElementById('agent-mode-pill').innerText.includes('AUTO')", timeout=4000)
             assert "Why is this recommended?" in page.locator("#agent-copilot-answer .agent-bubble-user").first.inner_text()
@@ -214,6 +215,10 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert page.locator("#ai-model table.ai-table tbody tr").count() == 3
             assert page.locator("#ai-evs .ai-ev .ai-badge").count() >= 1
             assert page.locator("#btn-ai-export").is_visible()
+            page.locator("#ai-evs .ai-ev-ctrl").first.select_option("90")
+            page.wait_for_function("document.getElementById('ai-evs').innerText.includes('target 90%')", timeout=5000)
+            page.locator("#ai-evs .ai-ev-urg-btn").first.click()
+            page.wait_for_function("document.getElementById('ai-window').value === 'asis'", timeout=5000)
             page.locator("#ai-window").select_option("asis")
             page.wait_for_function(
                 "document.querySelectorAll('#ai-evs .ai-ev').length > 0 && "
