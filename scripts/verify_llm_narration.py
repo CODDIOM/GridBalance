@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT))
 from backend.agent_narration import NarrationWorker, numbers_supported, polish_answer  # noqa: E402
 from backend.ai_agent import NARRATION_PROMPT  # noqa: E402
 from backend.control_core import ControlCoreState  # noqa: E402
+from shared.config import load_dotenv  # noqa: E402
 from shared.models import EVSEStatus  # noqa: E402
 
 WAIT_TICKS = 100
@@ -119,6 +120,7 @@ def _verify_polish() -> None:
 
 
 def main() -> int:
+    load_dotenv(ROOT / ".env")
     base_url = os.getenv("GRIDBALANCE_LLM_BASE_URL", "").strip()
     if not base_url:
         print("GRIDBALANCE_LLM_BASE_URL is not set — the agent stays on deterministic templates.")

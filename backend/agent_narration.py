@@ -92,7 +92,7 @@ def _chat(system_prompt: str, user_content: str, max_tokens: int, temperature: f
         "max_tokens": max_tokens,
     }
     headers = {"Content-Type": "application/json"}
-    api_key = os.getenv("GRIDBALANCE_LLM_API_KEY", "").strip()
+    api_key = (os.getenv("GRIDBALANCE_LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or "").strip()
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     request = urllib.request.Request(

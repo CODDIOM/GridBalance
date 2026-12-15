@@ -1,6 +1,8 @@
 """System-wide electrical, protocol, and control-loop constants for GridBalance-IoT."""
 
+import os
 from dataclasses import dataclass
+from pathlib import Path
 
 # Single source of truth for the public application version reported by every API surface.
 APP_VERSION = "3.79.0"
@@ -44,6 +46,21 @@ def topic_evse_status(evse_id: str) -> str:
 def three_phase_kw(current_a: float, voltage_v: float = GRID_CONFIG.voltage_v) -> float:
     """Compute 3-phase active power in kW: P = sqrt(3) * V_LL * I / 1000."""
     return round((1.7320508075688772 * voltage_v * current_a) / 1000.0, 2)
+
+
+def load_dotenv(env_path: Path) -> None:
+    """Populate unset environment variables from a local git-ignored `.env` file."""
+    if not env_path.is_file():
+        return
+    for raw in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key and val:
+            os.environ.setdefault(key, val)
 
 
 def bms_taper_cap_a(soc_pct: float) -> float:

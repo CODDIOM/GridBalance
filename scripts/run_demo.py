@@ -16,6 +16,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from shared.config import load_dotenv  # noqa: E402
 
 
 def find_mosquitto() -> str | None:
@@ -32,6 +35,7 @@ def find_mosquitto() -> str | None:
 
 
 def main() -> None:
+    load_dotenv(ROOT / ".env")
     mosquitto_bin = find_mosquitto()
     docker_bin = shutil.which("docker")
     used_docker = False
