@@ -178,7 +178,7 @@ const portalAuditChart = pAuditEl
         responsive: true,
         maintainAspectRatio: false,
         animation: { duration: 250 },
-        scales: { x: { min: 0, suggestedMax: 120, ticks: { font: { size: 10 }, color: "#64748b" }, grid: { color: "#e2e8f0" } }, y: { ticks: { font: { size: 10 }, color: "#475569" }, grid: { display: false } } },
+        scales: { x: { min: 0, suggestedMax: 120, ticks: { font: { size: 10 }, color: "#64748b", callback: (v) => `${v} kW` }, grid: { color: "#e2e8f0" } }, y: { ticks: { font: { size: 10 }, color: "#475569" }, grid: { display: false } } },
         plugins: { legend: { display: false } },
       },
     })
@@ -287,6 +287,7 @@ function updatePortalCharts(snap) {
   if (portalAuditChart) {
     const unKw = snap.unmanaged_power_kw || 0;
     const mKw = snap.managed_power_kw || 0;
+    portalAuditChart.options.scales.x.suggestedMax = Math.max(120, Math.ceil((Math.max(unKw, mKw, 10) * 1.15) / 20) * 20);
     portalAuditChart.data.datasets[0].data = [Number(unKw.toFixed(1)), Number(mKw.toFixed(1))];
     portalAuditChart.update("none");
   }

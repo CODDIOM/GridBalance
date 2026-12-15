@@ -1558,7 +1558,10 @@ button.badge:hover, select.badge:hover {
   .kpi-grid {
     grid-template-columns: 1fr;
   }
-  .stat-grid, .der-sliders, .phase-strip, #view-audit .feeder-stats {
+  .stat-grid, #view-audit .feeder-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .der-sliders {
     grid-template-columns: 1fr !important;
   }
   .phase-pill {
@@ -2408,6 +2411,7 @@ button.badge:hover, select.badge:hover {
 .agent-copilot { margin-top: 0.85rem; }
 .agent-copilot form,
 .agent-chat-form { display: flex; gap: 0.45rem; }
+#ai-agent-card .agent-chat-form { padding-right: 4.9rem; }
 .agent-copilot input,
 .agent-chat-form input {
   flex: 1;

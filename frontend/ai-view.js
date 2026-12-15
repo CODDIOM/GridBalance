@@ -128,6 +128,7 @@
     view.innerHTML = bodyHtml();
     bindControls();
     if (!view.classList.contains("hidden")) refresh();
+    else if (lastPlan) { renderStats(lastPlan); renderEvs(lastPlan); renderModel(); }
   }
 
   function stat(label, value, sub, tone) {
@@ -182,7 +183,7 @@
     const v = modelCard.validation, hs = v.horizons_h, rows = [["persistence", L("Persistence (hold last value)", "Kalıcılık (son değer)")], ["ridge", L("Ridge (time-of-day only)", "Ridge (yalnız saat)")], ["hybrid", L("Hybrid (ridge + live correction)", "Hibrit (ridge + canlı düzeltme)")]];
     const gain = Math.round((1 - v.mae_overall_a.hybrid / v.mae_overall_a.persistence) * 100);
     const gainPill = document.getElementById("ai-model-gain");
-    if (gainPill) gainPill.textContent = `−${gain}% MAE vs baseline`;
+    if (gainPill) gainPill.textContent = L(`−${gain}% MAE vs baseline`, `−${gain}% MAE (baz farkı)`);
     const head = hs.map((h) => `<th>+${h} h</th>`).join("");
     const body = rows.map(([k, name]) => `<tr class="${k === "hybrid" ? "best" : ""}"><td>${name}</td>${hs.map((h) => `<td>${v.mae_a[k][String(h)].toFixed(1)}</td>`).join("")}<td><b>${v.mae_overall_a[k].toFixed(1)}</b></td></tr>`).join("");
     el.innerHTML = `<table class="ai-table"><thead><tr><th>${L("MAE (A)", "MAE (A)")}</th>${head}<th>${L("overall", "genel")}</th></tr></thead><tbody>${body}</tbody></table>
@@ -199,15 +200,22 @@
       { type: "line", label: L("EV capacity (A)", "EV kapasitesi (A)"), data: plan.slots.map((s) => s.limit_for_ev_a), borderColor: "#0284c7", borderDash: [5, 4], borderWidth: 2, pointRadius: 0, tension: 0.32, stack: "headroom", yAxisID: "y", order: 1 },
       { type: "line", label: L("Tariff (TL/kWh)", "Tarife (TL/kWh)"), data: plan.slots.map((s) => s.price_tl), borderColor: "#d97706", backgroundColor: "rgba(217,119,6,0.06)", borderWidth: 2, fill: true, stepped: true, pointRadius: 0, stack: "tariff", yAxisID: "y2", order: 1 },
     ];
-    const yMax = Math.max(105, Math.ceil((((plan.slots[0]?.limit_for_ev_a || 0) + (plan.slots[0]?.net_base_a || 0) || 100) * 1.06) / 5) * 5);
+    const totalCap = Math.max(Number(window._lastFeederLimitA || 100), (plan.slots[0]?.limit_for_ev_a || 0) + (plan.slots[0]?.net_base_a || 0));
+    const yMax = Math.max(110, Math.ceil((totalCap * 1.08) / 10) * 10);
     const data = { labels, datasets: [...bars, ...lines] };
-    if (chart) { chart.options.scales.y.max = yMax; chart.data = data; chart.update("none"); return; }
+    if (chart) {
+      chart.options.scales.y.max = yMax;
+      chart.options.scales.y.ticks.stepSize = yMax > 140 ? 40 : 20;
+      chart.data = data;
+      chart.update("none");
+      return;
+    }
     chart = new Chart(canvas, {
       data, options: {
         responsive: true, maintainAspectRatio: false, animation: { duration: 350 }, interaction: { mode: "index", intersect: false },
         scales: {
           x: { stacked: true, ticks: { maxTicksLimit: 12, font: { size: 10 }, color: "#475569" }, grid: { display: false } },
-          y: { stacked: true, beginAtZero: true, max: yMax, title: { display: true, text: "A", font: { size: 10, weight: "600" } }, ticks: { font: { size: 10 }, color: "#475569" }, grid: { color: "rgba(15,23,42,0.06)" } },
+          y: { stacked: true, beginAtZero: true, max: yMax, title: { display: true, text: "A", font: { size: 10, weight: "600" } }, ticks: { stepSize: yMax > 140 ? 40 : 20, font: { size: 10 }, color: "#475569" }, grid: { color: "rgba(15,23,42,0.06)" } },
           y2: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "TL/kWh", font: { size: 10, weight: "600" } }, ticks: { font: { size: 10 }, color: "#b45309" } },
         },
         plugins: {
