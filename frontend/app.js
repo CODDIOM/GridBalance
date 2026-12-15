@@ -47,6 +47,9 @@ function updateDashboard(snap, skipChart = false) {
   const fHdr = document.querySelector(".feeder-card .card-header h2");
   if (fHdr) fHdr.textContent = `${feederLim} A ${isTr ? "Bina Ana Besleyicisi" : "Building Feeder"}`;
   window._lastFeederLimitA = feederLim;
+  const safeCap = feederLim - 1;
+  document.querySelectorAll("[data-i18n='live_loop_badge']").forEach((el) => { el.textContent = isTr ? `● Canlı 2sn Döngü · ≤ ${safeCap} A` : `● Live 2s Loop · ≤ ${safeCap} A`; });
+  document.querySelectorAll("[data-i18n='sla_cap']").forEach((el) => { el.textContent = isTr ? `Şebeke Sınırı (≤ ${safeCap} A)` : `Feeder Cap Guard (≤ ${safeCap} A)`; });
   const SCEN_MAP = isTr
     ? { daytime_peak: "Gündüz Piki", off_peak_night: "Gece Tarifesi", hvac_surge: "Klima Pik Yükü", floor_6a_test: "6A Koruma", stress_test_60s: "60sn Stres", daily_24h_cycle: "24s Döngü", real_data_replay: "Gerçek Veri" }
     : { daytime_peak: "Daytime Peak", off_peak_night: "Off-Peak Night", hvac_surge: "HVAC Surge", floor_6a_test: "6A Floor", stress_test_60s: "60s Stress", daily_24h_cycle: "24h Cycle", real_data_replay: "Real Dataset" };
@@ -174,7 +177,7 @@ function updateDashboard(snap, skipChart = false) {
   const cmpEl = document.getElementById("compare-pill");
   if (cmpEl) {
     const tripSaved = snap.unmanaged_total_a > (snap.effective_feeder_limit_a || 100);
-    cmpEl.textContent = `${snap.unmanaged_total_a.toFixed(0)} A (${(snap.unmanaged_power_kw || 0).toFixed(0)} kW) → ${snap.managed_total_a.toFixed(0)} A (${(snap.managed_power_kw || 0).toFixed(0)} kW) (${tripSaved ? "Trip Prevented" : "Safe"})`;
+    cmpEl.textContent = `${snap.unmanaged_total_a.toFixed(0)} A (${(snap.unmanaged_power_kw || 0).toFixed(0)} kW) → ${snap.managed_total_a.toFixed(0)} A (${(snap.managed_power_kw || 0).toFixed(0)} kW) (${tripSaved ? (isTr ? "Açma Önlendi" : "Trip Prevented") : (isTr ? "Güvenli" : "Safe")})`;
     cmpEl.style.color = tripSaved ? "var(--teal)" : "var(--text)";
   }
   window._autoBessEnabled = Boolean(snap.auto_bess_enabled);
@@ -192,11 +195,13 @@ function updateDashboard(snap, skipChart = false) {
   const bsl = document.getElementById("base-slider-label");
   const bs = document.getElementById("base-slider");
   if (bsl) bsl.textContent = `${snap.base_load_a.toFixed(1)} A`;
-  if (bs) bs.value = snap.base_load_a;
+  if (bs) { bs.max = Math.max(95, feederLim - 5); bs.value = snap.base_load_a; }
   const obsl = document.getElementById("overview-base-label");
   const obs = document.getElementById("overview-base-slider");
   if (obsl) obsl.textContent = `${snap.base_load_a.toFixed(1)} A`;
-  if (obs) obs.value = snap.base_load_a;
+  if (obs) { obs.max = Math.max(95, feederLim - 5); obs.value = snap.base_load_a; }
+  const wCap = document.getElementById("agent-whatif-cap");
+  if (wCap) wCap.max = Math.max(99, feederLim - 1);
 
   const netBase = snap.net_base_load_a !== undefined ? snap.net_base_load_a : snap.base_load_a;
   const basePct = Math.min(100, (netBase / snap.feeder_limit_a) * 100);

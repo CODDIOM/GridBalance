@@ -2659,10 +2659,14 @@ button.badge:hover, select.badge:hover {
   border-bottom: 1px dashed var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .ai-fab-messages {
-  flex: 1 1 auto; min-height: 150px; overflow-y: auto; padding: 0.65rem 0.85rem;
+  flex: 1 1 auto; min-height: 92px; max-height: 300px; overflow-y: auto; padding: 0.65rem 0.85rem;
   display: flex; flex-direction: column; gap: 0.5rem; background: var(--panel, #f8fafc);
 }
-.ai-fab-empty { font-size: 0.78rem; color: var(--muted); margin: 0.5rem 0; }
+.ai-fab-empty {
+  font-size: 0.77rem; color: var(--muted); margin: 0.15rem 0;
+  padding: 0.6rem 0.75rem; background: var(--card, #fff);
+  border: 1px dashed rgba(13, 148, 136, 0.3); border-radius: 10px;
+}
 .ai-fab-chips {
   display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.45rem 0.85rem;
   border-top: 1px solid var(--border); background: var(--card, #fff);
@@ -2946,6 +2950,9 @@ main.container { padding-bottom: 4.75rem; }
   font-weight: 700;
   color: var(--muted);
 }
+#per-evse-billing-strip .phase-pill.billing-pill-btn { cursor: pointer; text-align: left; transition: border-color 140ms ease, background 140ms ease; }
+#per-evse-billing-strip .phase-pill.billing-pill-btn:hover { border-color: var(--teal); background: #ffffff; }
+#per-evse-billing-strip .phase-pill.billing-pill-btn.active { border-color: var(--teal); background: rgba(13, 148, 136, 0.09); box-shadow: inset 0 0 0 1px rgba(13, 148, 136, 0.25); }
 #per-evse-billing-strip .phase-pill strong {
   font-size: 0.76rem;
   color: var(--text);

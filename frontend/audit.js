@@ -143,8 +143,9 @@ async function refreshSessions() {
       if (bmp) bmp.textContent = `${Number(b.projected_monthly_savings_tl ?? (b.estimated_cost_saved_tl || 0) * 30).toFixed(2)} TL`;
       const strip = document.getElementById("per-evse-billing-strip");
       if (strip && b.per_evse) {
+        const curSel = document.getElementById("session-evse-filter")?.value || "";
         strip.innerHTML = Object.entries(b.per_evse)
-          .map(([id, v]) => `<span class="phase-pill">${id.toUpperCase()} <strong>${Number(v.energy_kwh || 0).toFixed(2)} kWh · ${Number(v.cost_tl || 0).toFixed(2)} TL</strong></span>`)
+          .map(([id, v]) => `<button type="button" class="phase-pill billing-pill-btn${curSel === id ? " active" : ""}" onclick="toggleSessionEvseFilter('${id}')">${id.toUpperCase()} <strong>${Number(v.energy_kwh || 0).toFixed(2)} kWh · ${Number(v.cost_tl || 0).toFixed(2)} TL</strong></button>`)
           .join("");
       }
     }
@@ -193,8 +194,15 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.68.0"} · 100 A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.75.0"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
+}
+
+function toggleSessionEvseFilter(evseId) {
+  const sel = document.getElementById("session-evse-filter");
+  if (!sel) return;
+  sel.value = sel.value === evseId ? "" : evseId;
+  refreshSessions();
 }
 
 let _toastTimer = null;
