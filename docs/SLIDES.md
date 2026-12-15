@@ -46,9 +46,9 @@ Source of truth: `scripts/build_submission.py`. The presenter speech for each sl
 - Ingested Kaggle datasets: building load, EV charging sessions, solar generation.
 - 24 h smart-meter replay drives the same engine as the live site, so every profile is reproducible.
 
-## Slide 11 — `10` Web Operator Console (`v3.81.0`)
+## Slide 11 — `10` Web Operator Console (`v3.83.0`)
 - Four full-viewport views with dynamic `100 A` / `160 A` substation gauge, clickable `Feeder Meter` / `Control Core` hardware inspectors (`IEC 61851-1 PWM %`), base-load slider, and dual 3-phase charts.
-- 1-Click 5-Step Guided Demo Tour (`Overview → Chargers → Fault Self-Healing → AI Planner → OCPP/Copilot`) and executive `Applied / Çözüm` counter.
+- **Unmanaged vs. Autopilot A/B Compare** modal, **Live Fleet Flow** arrival/departure simulator, 1-Click 5-Step Guided Demo Tour (`Overview → Chargers → Fault Self-Healing → AI Planner → OCPP/Copilot`), **Speaker Notes HUD** (`?presenter=1`), and live `Applied / Çözüm` counter.
 - Verified by Playwright at `2560×1440`, `1920×1080` and `390×844`.
 
 ## Slide 12 — `11` AI Ops Agent (`v3.81.0`)

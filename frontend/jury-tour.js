@@ -100,7 +100,14 @@
       helpBtn.title = "Shortcuts (?)";
       helpBtn.setAttribute("aria-label", "Keyboard Shortcuts");
       helpBtn.addEventListener("click", toggleShortcutsModal);
-      actions.prepend(btn, helpBtn);
+      const notesBtn = document.createElement("button");
+      notesBtn.id = "btn-presenter-notes";
+      notesBtn.type = "button";
+      notesBtn.className = "badge action-btn";
+      notesBtn.textContent = "🎤 Notes";
+      notesBtn.title = "Speaker Notes (N)";
+      notesBtn.addEventListener("click", togglePresenterNotes);
+      actions.prepend(btn, notesBtn, helpBtn);
     }
 
     if (!document.getElementById("shortcuts-modal")) {
@@ -114,7 +121,20 @@
       document.addEventListener("keydown", (ev) => {
         if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
         if (ev.key === "?") toggleShortcutsModal();
+        else if (ev.key.toLowerCase() === "n") togglePresenterNotes();
       });
+    }
+
+    if (!document.getElementById("presenter-notes-hud")) {
+      const pHud = document.createElement("aside");
+      pHud.id = "presenter-notes-hud";
+      pHud.className = "hidden";
+      pHud.style.cssText = "position:fixed;left:1rem;bottom:1rem;z-index:950;max-width:390px;background:#0f172a;color:#f8fafc;border:1px solid rgba(20,184,166,0.5);border-radius:12px;padding:0.75rem 0.9rem;box-shadow:0 12px 30px rgba(15,23,42,0.28);font-size:0.8rem;line-height:1.45;";
+      pHud.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;"><strong id="presenter-notes-title" style="color:#5eead4;">🎤 Speaker Notes</strong><button type="button" id="presenter-notes-close" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;">&times;</button></div><p id="presenter-notes-body" style="margin:0;color:#e2e8f0;"></p>`;
+      document.body.appendChild(pHud);
+      document.getElementById("presenter-notes-close").addEventListener("click", () => pHud.classList.add("hidden"));
+      document.querySelectorAll(".nav-tab").forEach((tab) => tab.addEventListener("click", () => setTimeout(updatePresenterNotes, 80)));
+      if (new URLSearchParams(window.location.search).get("presenter") === "1") pHud.classList.remove("hidden");
     }
 
     if (!document.getElementById("jury-tour-hud")) {
@@ -147,7 +167,10 @@
     if (nxt) nxt.textContent = stepIdx >= STEPS.length - 1 ? lbl("Finish ✓", "Bitir ✓") : lbl("Next ›", "İleri ›");
     const stp = document.getElementById("tour-btn-stop");
     if (stp) stp.textContent = lbl("Exit", "Kapat");
+    const nBtn = document.getElementById("btn-presenter-notes");
+    if (nBtn) nBtn.textContent = lbl("🎤 Notes", "🎤 Notlar");
     if (stepIdx >= 0 && stepIdx < STEPS.length) renderStep();
+    else updatePresenterNotes();
   }
 
   function renderStep() {
@@ -160,6 +183,43 @@
     if (fillEl) fillEl.style.width = `${((stepIdx + 1) / STEPS.length) * 100}%`;
     const nxt = document.getElementById("tour-btn-next");
     if (nxt) nxt.textContent = stepIdx >= STEPS.length - 1 ? lbl("Finish ✓", "Bitir ✓") : lbl("Next ›", "İleri ›");
+    updatePresenterNotes();
+  }
+
+  const STEP_NOTES = [
+    "Say: 'We inject a 60 A HVAC surge. Unmanaged load jumps past 140 A, but GridBalance clamps total feeder draw strictly below 99 A with zero breaker trips.'",
+    "Say: 'Each EVSE receives an IEC 61851-1 compliant 6–32 A cap with balanced L1/L2/L3 phase currents and real-time PWM duty telemetry.'",
+    "Say: 'Now we inject an EVSE-2 fault. Within 2 seconds, the autonomous AI Ops Agent detects the offline bay and heals it via an OCPP Soft Reset.'",
+    "Say: 'Our Ridge+live ML forecaster shifts flexible charging into the cheapest EPDK overnight tariff window, cutting charging cost by ~42%.'",
+    "Say: 'Every command is logged in our live OCPP 1.6J/2.0.1 console and tamper-evident SHA-256 audit chain, and operators can query our grounded gpt-4o-mini Copilot.'",
+  ];
+
+  function updatePresenterNotes() {
+    const hud = document.getElementById("presenter-notes-hud");
+    const titleEl = document.getElementById("presenter-notes-title");
+    const bodyEl = document.getElementById("presenter-notes-body");
+    if (!hud || !titleEl || !bodyEl) return;
+    if (stepIdx >= 0 && stepIdx < STEP_NOTES.length) {
+      titleEl.textContent = `🎤 Tour ${stepIdx + 1}/${STEPS.length}`;
+      bodyEl.textContent = STEP_NOTES[stepIdx];
+      return;
+    }
+    const activeTab = document.querySelector(".nav-tab.active")?.getAttribute("data-i18n") || "nav_overview";
+    const tabNotes = {
+      nav_overview: "Overview: Highlight 0.0% exceedance, < 99 A clamping, A/B Compare savings, and the 4-tier MQTT v5 pipeline.",
+      nav_chargers: "Chargers & Control: Show per-bay IEC 61851-1 PWM %, Live Fleet Flow, and 1-click Fault Recovery.",
+      nav_audit: "Audit & Sessions: Show SHA-256 tamper-evident ledger, live OCPP 1.6J/2.0.1 frames, and 100% COM473 SLA bars.",
+      nav_ai: "AI Planner: Show EPDK 3-tier ToU scheduling, held-out MAE model card, and 1-click Apply Plan.",
+    };
+    titleEl.textContent = "🎤 Speaker Notes";
+    bodyEl.textContent = tabNotes[activeTab] || tabNotes.nav_overview;
+  }
+
+  function togglePresenterNotes() {
+    const hud = document.getElementById("presenter-notes-hud");
+    if (!hud) return;
+    hud.classList.toggle("hidden");
+    if (!hud.classList.contains("hidden")) updatePresenterNotes();
   }
 
   function runCurrent() {

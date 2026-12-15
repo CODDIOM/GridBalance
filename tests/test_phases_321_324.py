@@ -216,3 +216,4 @@ def test_fault_recovery_demo_and_actions_pill_ui_parity() -> None:
     fleet_js = (ROOT / "frontend/fleet-compare.js").read_text(encoding="utf-8")
     assert "fleet-compare.js" in html
     assert "btn-ab-compare" in fleet_js and "ab-compare-modal" in fleet_js and "btn-fleet-flow" in fleet_js
+    assert "btn-presenter-notes" in tour_js and "presenter-notes-hud" in tour_js

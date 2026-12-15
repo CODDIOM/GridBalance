@@ -287,7 +287,18 @@ async function setBaseLoad(val) {
 }
 
 async function resetDemo() {
+  if (typeof window.toggleFleetFlow === "function") window.toggleFleetFlow(false);
   await fetch("/api/reset-demo", { method: "POST" });
+  const chatHist = document.getElementById("agent-chat-history");
+  if (chatHist) chatHist.innerHTML = "";
+  const fabMsgs = document.getElementById("ai-fab-messages");
+  if (fabMsgs) fabMsgs.innerHTML = "";
+  try { localStorage.removeItem("gridbalance_agent_chat"); } catch (_) {}
+  window._agentSig = null;
+  if (typeof refreshAgentLog === "function") refreshAgentLog();
+  if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+  const isTr = typeof t === "function" && t("lang_code") === "tr";
+  if (typeof showActionToast === "function") showActionToast(isTr ? "Sahne sıfırlandı — sunuma hazır" : "Demo reset — clean stage ready");
 }
 
 async function toggleAutopilot() {
