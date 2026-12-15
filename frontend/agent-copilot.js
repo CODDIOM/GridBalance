@@ -242,8 +242,10 @@
       scores.action += 0.3;
     }
     if (mentionsCost(text)) scores.cost += 0.4;
+    if (hit(text, ["online", "offline", "heartbeat", "lwt", "kopuk", "çevrimiçi", "cevrimici", "çevrimdışı"])) scores.offline += 0.35;
 
-    const followUp = text.split(/\s+/).filter(Boolean).length <= 5;
+    const explicit = Object.entries(scores).some(([k, v]) => k !== "status" && v > 0);
+    const followUp = !explicit && text.split(/\s+/).filter(Boolean).length <= 5;
     const previous = (session && session.lastIntent) || null;
     if (followUp && previous) {
       if (scores[previous] != null) scores[previous] += 1.0;
