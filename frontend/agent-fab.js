@@ -230,11 +230,11 @@
     const faults = logs.filter((l) => /Fault|Inoperative|Reject|Security/i.test(`${l.action} ${JSON.stringify(l.payload || {})}`)).length;
     const offlineIds = (s.evses || []).filter((e) => e.status === "offline").map((e) => e.evse_id);
     const pausedIds = (s.evses || []).filter((e) => e.status === "paused_by_lb").map((e) => e.evse_id);
-    let q = isTr() ? "Bu öneri neden yapılıyor?" : "Why is this recommended?";
+    let q = lbl("Why is this recommended?", "Bu öneri neden yapılıyor?");
     if (offlineIds.length || (alertObj && /fault|offline|lwt/i.test(`${alertObj.source} ${alertObj.message}`))) {
-      q = isTr ? "Tüm şarj cihazları çevrimiçi mi?" : "Are all chargers online?";
+      q = lbl("Are all chargers online?", "Tüm şarj cihazları çevrimiçi mi?");
     } else if (alertObj && /volt/i.test(alertObj.message)) {
-      q = isTr ? "Şu an şebeke durumu nedir?" : "What is the headroom right now?";
+      q = lbl("What is the headroom right now?", "Şu an ne kadar boşluk var?");
     }
     const diagSummary = alertObj
       ? `[${alertObj.source}] ${alertObj.message}`

@@ -9,7 +9,7 @@
   const FORECAST = ["forecast", "predict", "next", "soon", "tahmin", "öngörü", "ongoru", "risk"];
   const PLAN = ["plan", "schedule", "when should", "overnight", "tonight", "program", "zamanla", "planı", "plani", "gece boyu"];
   const BESS = ["bess", "battery", "batarya", "storage", "solar", "güneş", "gunes"];
-  const OFFLINE = ["offline", "online", "lwt", "disconnected", "heartbeat", "kopuk", "çevrimdışı", "cevrimdisi"];
+  const OFFLINE = ["offline", "online", "lwt", "disconnected", "heartbeat", "kopuk", "çevrimdışı", "cevrimdisi", "çevrimiçi", "cevrimici"];
   const EXPLAIN = ["why", "explain", "reason", "neden", "açıkla", "acikla", "gerekçe", "gerekce"];
   const HELP = ["help", "what can you", "yardım", "yardim", "komut"];
   const APPLY = ["apply", "apply plan", "apply the plan", "autopilot", "otopilot", "do it", "go ahead", "execute", "uygula", "planı uygula", "plani uygula", "otopilotu aç", "otopilotu ac", "otopilotu kapat", "onayla", "kabul et", "hemen yap"];
