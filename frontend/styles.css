@@ -613,13 +613,16 @@ h1, h2, h3, .card-header h2, .brand h1 {
   margin-bottom: 0.75rem;
 }
 
-.ocpp-modal-header button {
+.ocpp-modal-header .ocpp-close-btn {
   background: transparent;
   border: none;
   color: var(--muted);
-  font-size: 1.4rem;
+  font-size: 1.35rem;
+  line-height: 1;
+  padding: 0.1rem 0.3rem;
   cursor: pointer;
 }
+.ocpp-modal-actions { display: flex; align-items: center; gap: 0.45rem; }
 
 .ocpp-pre {
   background: #f1f5f9;
@@ -3324,8 +3327,8 @@ button.badge.tour-start-btn:hover, .tour-start-btn:hover {
 
 /* Audit Search & Keyboard Shortcuts Guide (v3.71.0) */
 .audit-search {
-  width: 145px;
-  font-size: 0.72rem;
+  width: 122px;
+  font-size: 0.71rem;
   font-weight: 500;
   background: var(--panel, #fff);
   color: var(--text);
