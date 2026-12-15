@@ -295,7 +295,8 @@ function updatePortalCharts(snap) {
 function syncChartLang(lang) {
   const isTr = lang === "tr";
   if (feederChart) {
-    feederChart.data.datasets[0].label = isTr ? "Şalter Sınırı (100 A)" : "Breaker Limit (100 A)";
+    const lim = Math.round(window._lastFeederLimitA || 100);
+    feederChart.data.datasets[0].label = isTr ? `Şalter Sınırı (${lim} A)` : `Breaker Limit (${lim} A)`;
     feederChart.data.datasets[1].label = isTr ? "Yönetimsiz Yük" : "Unmanaged (No LB)";
     feederChart.data.datasets[2].label = isTr ? "GridBalance-IoT Toplam" : "GridBalance-IoT Total";
     feederChart.data.datasets[3].label = isTr ? "Bina Baz Yükü" : "Building Base Load";

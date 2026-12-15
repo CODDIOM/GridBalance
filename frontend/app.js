@@ -43,6 +43,10 @@ function updateDashboard(snap, skipChart = false) {
   document.getElementById("ev-load").textContent = `${snap.managed_ev_load_a.toFixed(1)} A`;
   document.getElementById("headroom").textContent = `${snap.headroom_a.toFixed(1)} A`;
   const isTr = typeof t === "function" && t("lang_code") === "tr";
+  const feederLim = Math.round(snap.feeder_limit_a || 100);
+  const fHdr = document.querySelector(".feeder-card .card-header h2");
+  if (fHdr) fHdr.textContent = `${feederLim} A ${isTr ? "Bina Ana Besleyicisi" : "Building Feeder"}`;
+  window._lastFeederLimitA = feederLim;
   const SCEN_MAP = isTr
     ? { daytime_peak: "Gündüz Piki", off_peak_night: "Gece Tarifesi", hvac_surge: "Klima Pik Yükü", floor_6a_test: "6A Koruma", stress_test_60s: "60sn Stres", daily_24h_cycle: "24s Döngü", real_data_replay: "Gerçek Veri" }
     : { daytime_peak: "Daytime Peak", off_peak_night: "Off-Peak Night", hvac_surge: "HVAC Surge", floor_6a_test: "6A Floor", stress_test_60s: "60s Stress", daily_24h_cycle: "24h Cycle", real_data_replay: "Real Dataset" };
@@ -251,7 +255,6 @@ function updateDashboard(snap, skipChart = false) {
   }
   const topoEvses = document.getElementById("topo-evses");
   if (topoEvses) {
-    const isTr = typeof t === "function" && t("lang_code") === "tr";
     topoEvses.innerHTML = snap.evses
       .map((e) => {
         const idUp = e.evse_id.toUpperCase();
@@ -307,6 +310,7 @@ function updateDashboard(snap, skipChart = false) {
       baseSeries.shift();
       limitSeries.shift();
     }
+    feederChart.data.datasets[0].label = isTr ? `Şalter Sınırı (${Math.round(snap.feeder_limit_a || 100)} A)` : `Breaker Limit (${Math.round(snap.feeder_limit_a || 100)} A)`;
     feederChart.options.scales.y.max = Math.max(170, Math.ceil((Math.max(snap.feeder_limit_a || 100, snap.unmanaged_total_a || 100) * 1.12) / 10) * 10);
     feederChart.update();
   }

@@ -429,5 +429,19 @@ async function updateSolarShareBadge() {
     }
   } catch (_) {}
 }
+async function inspectAuditChain() {
+  try {
+    const res = await fetch("/api/audit/verify");
+    const data = res.ok ? await res.json() : (window._lastAuditVerify || { valid: false });
+    const modal = document.getElementById("ocpp-modal");
+    const title = document.getElementById("ocpp-modal-title");
+    const body = document.getElementById("ocpp-modal-body");
+    if (!modal || !title || !body) return;
+    title.textContent = "SHA-256 Tamper-Evident Audit Chain Verification";
+    body.textContent = JSON.stringify(data, null, 2);
+    modal.showModal();
+  } catch (_) {}
+}
+
 updateSolarShareBadge();
 setInterval(updateSolarShareBadge, 4000);

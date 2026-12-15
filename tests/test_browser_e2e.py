@@ -85,6 +85,7 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert any(s["site_id"] == "site2" and s["active"] is True for s in demo_sites)
             demo_health = page.evaluate("async () => (await fetch('/api/health')).json()")
             assert demo_health["feeder_limit_a"] == 160.0
+            page.wait_for_function("document.querySelector('.feeder-card .card-header h2').innerText.includes('160 A')", timeout=4000)
             page.locator("#site-selector").select_option("site1")
             page.wait_for_function("document.getElementById('site-selector').value === 'site1'", timeout=3000)
 
@@ -101,6 +102,10 @@ def test_browser_ui_desktop_and_mobile_smoke():
             # Verify Audit & Sessions API JSON dropdown opens modal with Copy JSON and 0 404s
             page.locator("button[data-i18n='nav_audit']").click()
             assert page.locator("#audit-integrity-badge").is_visible()
+            page.locator("#audit-integrity-badge").click()
+            page.wait_for_selector("#ocpp-modal[open]", timeout=3000)
+            assert "entries_checked" in page.locator("#ocpp-modal-body").inner_text()
+            page.locator("#ocpp-modal .ocpp-close-btn").click()
             page.locator("summary[data-i18n='btn_api_exports']").click()
             page.locator("a[data-i18n='btn_kpi_json']").click()
             page.wait_for_selector("#ocpp-modal[open]", timeout=3000)

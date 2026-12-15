@@ -3340,3 +3340,4 @@ button.badge.tour-start-btn:hover, .tour-start-btn:hover {
   font-family: "JetBrains Mono", monospace; font-size: 0.74rem; font-weight: 700;
   padding: 0.15rem 0.5rem; border-radius: 6px; background: #0f172a; color: #5eead4;
 }
+#audit-integrity-badge { cursor: pointer; }
