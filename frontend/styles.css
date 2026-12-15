@@ -700,7 +700,13 @@ h1, h2, h3, .card-header h2, .brand h1 {
   padding: 0.35rem 0.7rem;
   display: flex;
   flex-direction: column;
+  text-align: left;
+  color: var(--text);
+  font-family: inherit;
 }
+.topo-clickable { cursor: pointer; transition: border-color 140ms ease, transform 140ms ease; }
+.topo-clickable:hover { border-color: var(--teal); transform: translateY(-1px); }
+.pwm-tag { font-size: 0.64rem; font-weight: 600; color: var(--teal); font-family: "JetBrains Mono", ui-monospace, monospace; margin-left: 0.15rem; }
 
 .topo-title {
   font-size: 0.82rem;

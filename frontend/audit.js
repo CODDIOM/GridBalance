@@ -194,8 +194,36 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.75.0"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.76.0"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
+}
+
+function inspectTopoNode(node) {
+  const s = window._lastSnapshot;
+  const modal = document.getElementById("ocpp-modal");
+  const title = document.getElementById("ocpp-modal-title");
+  const body = document.getElementById("ocpp-modal-body");
+  if (!s || !modal || !title || !body) return;
+  const isTr = typeof t === "function" && t("lang_code") === "tr";
+  if (node === "meter") {
+    title.textContent = isTr ? "400 V 3-Faz Besleyici Sayaç · Modbus FC 0x04" : "400 V 3-Phase Feeder Meter · Modbus FC 0x04";
+    body.textContent = JSON.stringify({
+      feeder_limit_a: s.feeder_limit_a, effective_feeder_limit_a: s.effective_feeder_limit_a,
+      voltage_v: s.voltage_v, frequency_hz: s.frequency_hz, power_factor: s.power_factor,
+      phase_loads_a: s.phase_loads_a, transformer_temp_c: s.transformer_temp_c,
+      der: { solar_a: s.solar_generation_a, bess_a: s.bess_discharge_a, v2g_a: s.v2g_total_a },
+      base_load_a: s.base_load_a, net_base_load_a: s.net_base_load_a, headroom_a: s.headroom_a,
+    }, null, 2);
+  } else {
+    title.textContent = isTr ? "Control Core · 2 sn Kapalı Döngü & IEC 61851-1 PWM" : "Control Core · 2s Closed-Loop & IEC 61851-1 PWM";
+    const pwm = Object.fromEntries((s.evses || []).map((e) => [e.evse_id, { current_a: e.current_a, ocpp_cap_a: e.allocated_limit_a, cp_pwm_duty_pct: e.current_a >= 6 ? Number((e.current_a / 0.6).toFixed(1)) : 0, phase: e.phases === 1 ? e.assigned_phase : "3P" }]));
+    body.textContent = JSON.stringify({
+      allocation_mode: s.allocation_mode, autopilot: Boolean(window._autopilotEnabled), agent_mode: s.agent_mode || "shadow",
+      exceedance_pct: s.kpis?.exceedance_pct, throttle_latency_ms: s.kpis?.last_throttle_latency_ms,
+      lwt_recovery_s: s.kpis?.last_offline_recovery_s, mqtt_v5_tls: true, evse_pwm_duty_1khz: pwm,
+    }, null, 2);
+  }
+  modal.showModal();
 }
 
 function toggleSessionEvseFilter(evseId) {

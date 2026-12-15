@@ -46,8 +46,8 @@ Source of truth: `scripts/build_submission.py`. The presenter speech for each sl
 - Ingested Kaggle datasets: building load, EV charging sessions, solar generation.
 - 24 h smart-meter replay drives the same engine as the live site, so every profile is reproducible.
 
-## Slide 11 — `10` Web Operator Console (`v3.57.0`)
-- Four full-viewport views with the `100 A` gauge, base-load slider, feeder-to-EVSE topology and dual 3-phase charts.
+## Slide 11 — `10` Web Operator Console (`v3.76.0`)
+- Four full-viewport views with dynamic `100 A` / `160 A` substation gauge, clickable `Feeder Meter` / `Control Core` hardware inspectors (`IEC 61851-1 PWM %`), base-load slider, and dual 3-phase charts.
 - Audit cockpit with savings charts, SHA-256 alerts, live OCPP console and 100% SLA pass bars.
 - Verified by Playwright at `2560×1440`, `1920×1080` and `390×844`.
 

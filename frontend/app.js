@@ -294,9 +294,10 @@ function updateDashboard(snap, skipChart = false) {
   const pAuditBody = document.getElementById("portal-audit-body");
   if (pAuditBody) {
     const co2 = (snap.total_energy_kwh * 0.42).toFixed(2);
-    const shavedKw = Math.max(0, (snap.unmanaged_power_kw || 0) - (snap.managed_power_kw || 0)).toFixed(1);
+    const shavedKw = Math.max(0, (snap.unmanaged_power_kw || 0) - (snap.managed_power_kw || 0));
+    const shavedTxt = shavedKw > 0.05 ? `−${shavedKw.toFixed(1)} kW` : "0.0 kW";
     const lastAlert = snap.alerts && snap.alerts[0] ? snap.alerts[0].message : (isTr ? "Sistem kararlı" : "System nominal");
-    pAuditBody.innerHTML = `<span>${isTr ? "Tasarruf" : "Saved"}: <strong>${(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL</strong></span><span>${isTr ? "Kesilen" : "Shaved"}: <strong>−${shavedKw} kW</strong></span><span>CO₂: <strong>${co2} kg</strong></span><span class="portal-alert-snip">${lastAlert}</span>`;
+    pAuditBody.innerHTML = `<span>${isTr ? "Tasarruf" : "Saved"}: <strong>${(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL</strong></span><span>${isTr ? "Kesilen" : "Shaved"}: <strong>${shavedTxt}</strong></span><span>CO₂: <strong>${co2} kg</strong></span><span class="portal-alert-snip">${lastAlert}</span>`;
   }
   refreshSessions();
 
@@ -379,10 +380,13 @@ function updateDashboard(snap, skipChart = false) {
       const BASE_CAP_KWH = { "Togg T10X": 88.5, "Tesla Model 3": 60.0, "Renault Zoe": 52.0, "BYD Atto 3": 60.4 };
       const CAP_KWH = ((window._customEvCaps || {})[e.evse_id]) || (catalog[vehicleName]?.battery_kwh) || BASE_CAP_KWH[vehicleName] || 60.0;
       const etaTxt = e.power_kw > 0.2 && e.soc_pct < targetSoc ? ` · ${isTr ? "Kalan ~" : "ETA ~"}${Math.max(1, Math.round((((targetSoc - e.soc_pct) / 100) * CAP_KWH) / e.power_kw * 60))}m` : "";
-      const isThermalGuard = (snap.effective_feeder_limit_a || 100) < 99.5;
+      const isThermalGuard = (snap.transformer_temp_c || 45) > 65;
+      const dlmLabel = isThermalGuard ? "Thermal" : "DLM Cap";
       const dlmPill = e.connected_vehicle && e.status === "charging" && e.allocated_limit_a < 31.5
-        ? `<span class="evse-dlm-pill ${isThermalGuard ? "warn" : ""}">${isThermalGuard ? "Thermal/DLM" : "DLM Cap"} ${e.allocated_limit_a.toFixed(1)}A</span>`
+        ? `<span class="evse-dlm-pill ${isThermalGuard ? "warn" : ""}">${dlmLabel} ${e.allocated_limit_a.toFixed(1)}A</span>`
         : "";
+      const pwmPct = e.connected_vehicle && e.current_a >= 6 ? Math.round(e.current_a / 0.6) : 0;
+      const pwmTag = pwmPct > 0 ? `<small class="pwm-tag">${pwmPct}% PWM</small>` : "";
       const queuePill = e.status === "paused_by_lb"
         ? `<span class="evse-queue-pill queued">${isTr ? "Sırada · 6A Koruma" : "Queued · 6A Guard"}</span>`
         : e.v2g_enabled
@@ -391,7 +395,7 @@ function updateDashboard(snap, skipChart = false) {
             ? `<span class="evse-queue-pill rank">#${rankMap[e.evse_id]}</span>`
             : "");
       const headerHtml = `<span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}${queuePill}${dlmPill}${vehicleName ? `<small class="evse-model-tag">${vehicleName}</small>` : ''}</span><span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>`;
-      const metricsHtml = `<div><span class="evse-metric-label">${typeof t === "function" ? t("evse_current") : "Current"}</span><strong>${e.current_a.toFixed(1)} A</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_power") : "Power"}</span><strong>${e.power_kw.toFixed(1)} kW</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_cap") : "OCPP Cap"}</span><strong>${e.allocated_limit_a.toFixed(1)} A</strong></div>`;
+      const metricsHtml = `<div><span class="evse-metric-label">${typeof t === "function" ? t("evse_current") : "Current"}</span><strong>${e.current_a.toFixed(1)} A ${pwmTag}</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_power") : "Power"}</span><strong>${e.power_kw.toFixed(1)} kW</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_cap") : "OCPP Cap"}</span><strong>${e.allocated_limit_a.toFixed(1)} A</strong></div>`;
       const socHtml = `<div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;"><span>SoC (${isTr ? "Hedef" : "Target"} ${targetSoc.toFixed(0)}% · ${depMin}m${etaTxt})</span><span>${e.soc_pct.toFixed(1)}%</span></div><div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>`;
       const advSummary = `&#9881; ${isTr ? "Gelişmiş Kontroller" : "Advanced Controls"}`;
       const advActions = `${phaseBtn}${prioBtn}${urgentBtn}<button onclick="toggleTargetSoC('${e.evse_id}', ${targetSoc >= 95 ? 80 : 100})">${isTr ? "Hedef" : "Target"} ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${netBtn}${faultBtn}${resetBtn}`;
@@ -435,18 +439,9 @@ function updateDashboard(snap, skipChart = false) {
   const filter = window._alertFilter || "all";
   const filteredAlerts = filter === "all" ? snap.alerts : snap.alerts.filter((a) => a.severity === filter);
   if (filteredAlerts.length > 0) {
-    alertList.innerHTML = filteredAlerts
-      .map(
-        (a) => `
-        <li class="alert-item ${a.severity}">
-          <span class="alert-meta">${new Date(a.timestamp).toLocaleTimeString()} · ${a.source}</span>
-          ${a.message}
-        </li>`
-      )
-      .join("");
+    alertList.innerHTML = filteredAlerts.map((a) => `<li class="alert-item ${a.severity}"><span class="alert-meta">${new Date(a.timestamp).toLocaleTimeString()} · ${a.source}</span>${a.message}</li>`).join("");
   } else {
-    const emptyMsg = typeof t === "function" ? t("no_alerts") : "No alerts matching filter";
-    alertList.innerHTML = `<li class="alert-item info">${emptyMsg} (${filter}).</li>`;
+    alertList.innerHTML = `<li class="alert-item info">${typeof t === "function" ? t("no_alerts") : "No alerts matching filter"} (${filter}).</li>`;
   }
 }
 
