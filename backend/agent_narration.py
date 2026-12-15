@@ -47,8 +47,8 @@ def collect_numbers(value: Any, out: set[float], include_strings: bool = False) 
     if isinstance(value, (int, float)):
         out.add(round(float(value), 1))
     elif isinstance(value, dict):
-        for item in value.values():
-            collect_numbers(item, out, include_strings)
+        for key, item in value.items():
+            collect_numbers(item, out, include_strings or key in ("title", "rationale"))
     elif isinstance(value, (list, tuple)):
         for item in value:
             collect_numbers(item, out, include_strings)
@@ -145,7 +145,8 @@ class NarrationWorker:
             self.status = "disabled"
             return None
         now = time.monotonic()
-        self._collect(now, payload)
+        if self._collect(now, payload):
+            return self.text
         stale = self.text is None or (now - self._done_at) > self.ttl_s
         cooling = (now - self._started_at) > RESUBMIT_COOLDOWN_S
         if self._future is None and stale and cooling:
@@ -155,10 +156,11 @@ class NarrationWorker:
             self._future = self._executor.submit(self._run, dict(payload))
         return self.text
 
-    def _collect(self, now: float, payload: dict[str, Any]) -> None:
+    def _collect(self, now: float, payload: dict[str, Any]) -> bool:
         future = self._future
         if future is None or not future.done():
-            return
+            return False
+        self._future = None
         self._future = None
         self.latency_ms = round((time.monotonic() - self._started_at) * 1000.0, 1)
         try:
@@ -174,6 +176,7 @@ class NarrationWorker:
             self.status = "rejected"
         else:
             self.status = "unavailable"
+        return True
 
     def _run(self, payload: dict[str, Any]) -> Optional[str]:
         return _chat(

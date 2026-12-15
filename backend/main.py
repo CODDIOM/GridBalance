@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import os
 import re
 import time
 import uuid
@@ -54,7 +55,7 @@ from backend.settings import (
     leader_lease_seconds,
     retention_days,
 )
-from shared.config import APP_VERSION, GRID_CONFIG
+from shared.config import APP_VERSION, GRID_CONFIG, load_dotenv
 
 configure_logging()
 logger = logging.getLogger("gridbalance.core")
@@ -146,6 +147,12 @@ async def control_loop_task() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if "PYTEST_CURRENT_TEST" not in os.environ:
+        load_dotenv(FRONTEND_DIR.parent / ".env")
+        if not state.db.get_agent_setting("mode"):
+            env_mode = os.getenv("GRIDBALANCE_AGENT_MODE", "").strip().lower()
+            if env_mode in ("off", "shadow", "auto"):
+                state.ai_agent.mode = env_mode
     enforce_runtime_config()
     if is_production():
         logger.info("Starting GridBalance-IoT in production mode.")
