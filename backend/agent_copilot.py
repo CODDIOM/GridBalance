@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from backend.agent_copilot_tr import detect_command, execute_command, is_turkish, localise_answer
 from backend.agent_intent import Session, SessionStore, Turn, classify, normalise
-from backend.agent_narration import polish_answer
+from backend.agent_narration import grounded_qa, polish_answer
 from backend.smart_planner import build_plan, current_hour, window_minutes
 from backend.whatif_engine import simulate
 from shared.config import GRID_CONFIG
@@ -460,7 +460,11 @@ def answer(
         body = localise_answer(intent, facts, body)
     _record_turn(session, question, intent, entities, facts)
 
-    polished = polish_answer(question, body)
+    polished = None
+    if intent == "status" and decision["scores"].get("status", 0.0) <= 0.0 and q_norm:
+        polished = grounded_qa(question, body, facts)
+    if polished is None:
+        polished = polish_answer(question, body)
     return {
         "question": question,
         "intent": intent,

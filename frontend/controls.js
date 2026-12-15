@@ -350,6 +350,16 @@ async function submitCustomEv(ev) {
   if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
 }
 
+async function runFaultRecoveryDemo() {
+  if (typeof setAgentMode === "function") await setAgentMode("auto");
+  await fetch("/api/evse/evse-2/fault?active=true", { method: "POST" });
+  const isTr = typeof t === "function" && t("lang_code") === "tr";
+  if (typeof showActionToast === "function") {
+    showActionToast(isTr ? "EVSE-2 Arıza enjekte edildi — AI Otopilot < 2 sn içinde onaracak" : "Fault injected on EVSE-2 — AI Autopilot auto-healing (< 2s)");
+  }
+  await refreshSnapshotNow();
+}
+
 async function plugPresetEV(evseId, model) {
   if (model === "__custom__") {
     openCustomEvModal(evseId);

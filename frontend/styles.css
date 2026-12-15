@@ -711,6 +711,7 @@ h1, h2, h3, .card-header h2, .brand h1 {
 .ai-solve-btn { border-color: rgba(13, 148, 136, 0.45) !important; color: var(--teal) !important; background: rgba(13, 148, 136, 0.08) !important; font-weight: 700 !important; }
 .ai-solve-btn:hover { background: var(--teal) !important; color: #fff !important; }
 .ai-healed-pill { font-size: 0.64rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 999px; background: rgba(16, 185, 129, 0.14); color: #047857; border: 1px solid rgba(16, 185, 129, 0.35); white-space: nowrap; }
+.ai-llm-pill { font-size: 0.64rem !important; font-weight: 700 !important; background: rgba(13, 148, 136, 0.14) !important; color: #0f766e !important; border-color: rgba(13, 148, 136, 0.4) !important; }
 #ocpp-live-list .alert-item.ocpp-item-warn { border-left-color: #f59e0b; }
 #ocpp-live-list .alert-item.ocpp-item-crit { border-left-color: #ef4444; background: #1e1018; }
 

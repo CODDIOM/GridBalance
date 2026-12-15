@@ -112,15 +112,30 @@ def _chat(system_prompt: str, user_content: str, max_tokens: int, temperature: f
 
 
 def polish_answer(question: str, answer: str) -> Optional[str]:
-    """Rewrite a copilot answer in one sentence, but only if it keeps the same numbers."""
+    """Rewrite a copilot answer in one clear sentence matching the question's language."""
     polished = _chat(
-        "Rewrite the operator answer in one clear sentence. Keep every number.",
+        "Rewrite the operator answer in one clear sentence in the same language as the question. Keep every number.",
         json.dumps({"question": question, "answer": answer}),
         max_tokens=120,
         temperature=0.1,
     )
     if polished and numbers_supported(polished, answer, include_strings=True):
         return polished
+    return None
+
+
+def grounded_qa(question: str, telemetry_summary: str, facts: dict[str, Any]) -> Optional[str]:
+    """Answer an open-ended operator question grounded in live GridBalance telemetry & IEC specs."""
+    specs = [6, 32, 99, 100, 160, 400, 50, 61851, 15118, 2, 1.6, 2.0]
+    prompt = (
+        "You are GridBalance-IoT AI Copilot (4-tier EV load balancer, IEC 61851-1 6-32 A, <= 99 A / 160 A feeder, "
+        "MQTT v5 LWT, OCPP 1.6J/2.0.1, Auto-BESS/V2G). Answer concisely in 1-2 sentences in the question's language "
+        "using only the provided telemetry and specs; never invent metrics."
+    )
+    reply = _chat(prompt, json.dumps({"question": question, "telemetry": telemetry_summary, "facts": facts}), max_tokens=140, temperature=0.2)
+    guard_ctx = {"telemetry": telemetry_summary, "facts": facts, "specs": specs}
+    if reply and numbers_supported(reply, guard_ctx, include_strings=True):
+        return reply
     return None
 
 

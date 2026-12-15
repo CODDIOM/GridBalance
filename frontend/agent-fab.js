@@ -46,6 +46,7 @@
     drawer.innerHTML = `
       <header class="ai-fab-head">
         <span class="ai-fab-title">${SPARK_SVG}<strong id="ai-fab-title-txt"></strong></span>
+        <span id="ai-fab-llm" class="badge ai-llm-pill hidden">✨ gpt-4o-mini</span>
         <span id="ai-fab-mode" class="badge">AUTO</span>
         <button type="button" id="ai-fab-clear" class="badge action-btn" title="Clear"></button>
         <button type="button" id="ai-fab-close" class="ai-fab-close" aria-label="Close">&times;</button>
@@ -130,12 +131,14 @@
     } else if (insId && f.has_action !== false) {
       actionHtml = `<div class="agent-copilot-actions"><button type="button" class="badge action-btn agent-apply-btn" onclick="applyAgentInsight('${esc(insId)}')">${esc(lbl("Apply", "Uygula"))}</button></div>`;
     }
+    const displayTxt = data.polished || data.answer;
+    const llmTag = data.llm ? `<span class="badge ai-llm-pill">✨ gpt-4o-mini</span>` : "";
     const turn = document.createElement("div");
     turn.className = "agent-turn";
     turn.innerHTML = `${question ? `<div class="agent-bubble agent-bubble-user">${esc(question)}</div>` : ""}
       <div class="agent-bubble agent-bubble-agent">
-        <p class="agent-answer-text">${esc(data.answer)}</p>
-        <div class="agent-answer-meta"><span class="badge">${esc(data.intent)} · ${Math.round((data.confidence || 0) * 100)}%</span></div>
+        <p class="agent-answer-text">${esc(displayTxt)}</p>
+        <div class="agent-answer-meta"><span class="badge">${esc(data.intent)} · ${Math.round((data.confidence || 0) * 100)}%</span>${llmTag}</div>
         ${actionHtml}
       </div>`;
     box.appendChild(turn);
@@ -213,6 +216,8 @@
     }
     const dot = document.getElementById("ai-fab-dot");
     if (dot) dot.className = `ai-fab-dot sev-${top ? top.severity : "ok"}`;
+    const llmEl = document.getElementById("ai-fab-llm");
+    if (llmEl) llmEl.classList.toggle("hidden", !(window._llmNarrationEnabled));
     const st = document.getElementById("ai-fab-status");
     if (st) st.textContent = top ? top.title : lbl("Feeder telemetry live", "Şebeke telemetrisi canlı");
   }

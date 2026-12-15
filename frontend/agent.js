@@ -120,9 +120,15 @@
     const list = document.getElementById("agent-log-list");
     if (!list || (typeof window.fetch !== "function")) return;
     try {
-      const res = await fetch("/api/agent/log");
-      if (!res.ok) return;
-      const data = await res.json();
+      const [logRes, stRes] = await Promise.all([fetch("/api/agent/log"), fetch("/api/agent/status")]);
+      if (stRes.ok) {
+        const st = await stRes.json();
+        window._llmNarrationEnabled = Boolean(st.llm_narration);
+        const llmEl = document.getElementById("ai-fab-llm");
+        if (llmEl) llmEl.classList.toggle("hidden", !window._llmNarrationEnabled);
+      }
+      if (!logRes.ok) return;
+      const data = await logRes.json();
       const entries = data.log || [];
       list.innerHTML = entries.length
         ? entries

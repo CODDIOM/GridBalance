@@ -330,21 +330,23 @@
           )}')">${esc(tOr("agent_dismiss_btn", "Dismiss"))}</button>
         </div>`;
     }
+    const displayTxt = data.polished || data.answer;
+    const llmTag = data.llm ? `<span class="badge ai-llm-pill">✨ gpt-4o-mini</span>` : "";
     const asked = question ? `<div class="agent-bubble agent-bubble-user">${esc(question)}</div>` : "";
     const turn = document.createElement("div");
     turn.className = "agent-turn";
     turn.innerHTML = `${asked}
       <div class="agent-bubble agent-bubble-agent">
-        <p class="agent-answer-text">${esc(data.answer)}</p>
+        <p class="agent-answer-text">${esc(displayTxt)}</p>
         <div class="agent-answer-meta">
           <span class="badge">${esc(data.intent)} · ${Math.round((data.confidence || 0) * 100)}%</span>
-          ${facts}
+          ${llmTag}${facts}
         </div>
         ${actions}
       </div>`;
     box.appendChild(turn);
     while (box.children.length > CHAT_LIMIT) box.removeChild(box.firstElementChild);
-    saveChat({ q: String(question || ""), a: String(data.answer || "") });
+    saveChat({ q: String(question || ""), a: String(displayTxt || "") });
     if (typeof window._syncFabChat === "function") window._syncFabChat();
     scrollChatToBottom();
     if (data.suggestions) renderSuggestions(data.suggestions);
