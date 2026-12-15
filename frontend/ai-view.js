@@ -46,6 +46,7 @@
                 <select id="ai-window"><option value="asis" ${parkWindow === "asis" ? "selected" : ""}>${L("as configured", "cihaz ayarı")}</option><option value="overnight" ${parkWindow === "overnight" ? "selected" : ""}>${L("overnight (07:00)", "gece boyu (07:00)")}</option><option value="12" ${parkWindow === "12" ? "selected" : ""}>12 h</option><option value="24" ${parkWindow === "24" ? "selected" : ""}>24 h</option></select></label>
               <span class="badge" id="ai-advisory">${L("Advisory", "Danışman")}</span>
               <button type="button" class="badge action-btn" id="btn-ai-export" title="${L("Download 24h Schedule CSV", "24 Saatlik Planı CSV İndir")}">&#8681; CSV</button>
+              <button type="button" class="badge action-btn" id="btn-ai-export-json" title="${L("Download 24h Plan JSON", "24 Saatlik Planı JSON İndir")}">&#8681; JSON</button>
               <button type="button" class="badge action-btn ai-apply-btn" id="btn-ai-apply">${L("Apply Plan", "Planı Uygula")}</button>
             </div>
           </div>
@@ -81,6 +82,7 @@
   function bindControls() {
     document.getElementById("ai-window")?.addEventListener("change", (ev) => { parkWindow = ev.target.value; refresh(); });
     document.getElementById("btn-ai-export")?.addEventListener("click", exportPlanCsv);
+    document.getElementById("btn-ai-export-json")?.addEventListener("click", exportPlanJson);
     document.getElementById("btn-ai-apply")?.addEventListener("click", applyPlan);
     const evsBox = document.getElementById("ai-evs");
     evsBox?.addEventListener("change", (ev) => {
@@ -106,6 +108,17 @@
     a.remove();
   }
 
+  function exportPlanJson() {
+    if (!lastPlan) return;
+    const blob = new Blob([JSON.stringify(lastPlan, null, 2)], { type: "application/json;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gridbalance_ai_plan_24h.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
   function syncLabels() {
     const btn = document.getElementById("nav-ai-tab");
     if (btn) btn.textContent = `🧠 ${L("AI Planner", "Yapay Zekâ Planlayıcı")}`;
@@ -124,10 +137,12 @@
   function renderStats(plan) {
     const s = plan.summary, mae = modelCard ? modelCard.validation.mae_overall_a : null;
     const gain = mae ? Math.round((1 - mae.hybrid / mae.persistence) * 100) : null;
+    const yrSavings = Math.round((s.savings_tl || 0) * 365).toLocaleString();
+    const totalKwh = (plan.evses || []).reduce((acc, e) => acc + (e.need_kwh || 0), 0);
     document.getElementById("ai-stats").innerHTML =
       stat(L("Planned cost", "Planlı maliyet"), `${s.planned_cost_tl.toFixed(2)} TL`, `${L("vs", "karşı")} ${s.asap_cost_tl.toFixed(2)} TL ${L("charge-now", "hemen şarj")}`) +
-      stat(L("Savings", "Tasarruf"), `${s.savings_tl.toFixed(2)} TL`, `−${s.savings_pct.toFixed(1)} %`, "good") +
-      stat(L("Vehicles planned", "Planlanan araç"), String(s.evs_planned), s.all_feasible ? L("all targets reachable", "tüm hedeflere ulaşılır") : L("some targets unreachable", "bazı hedeflere ulaşılamaz"), s.all_feasible ? "" : "warn") +
+      stat(L("Savings", "Tasarruf"), `${s.savings_tl.toFixed(2)} TL`, `−${s.savings_pct.toFixed(1)}% · ~${yrSavings} TL/${L("yr", "yıl")}`, "good") +
+      stat(L("Vehicles planned", "Planlanan araç"), String(s.evs_planned), `${totalKwh.toFixed(1)} kWh · ${s.all_feasible ? L("all targets reachable", "tüm hedeflere ulaşılır") : L("some targets unreachable", "bazı hedeflere ulaşılamaz")}`, s.all_feasible ? "" : "warn") +
       stat(L("Forecast error", "Tahmin hatası"), mae ? `${mae.hybrid.toFixed(1)} A` : "—", mae ? `${gain}% ${L("lower than persistence", "kalıcılığa göre düşük")} (${mae.persistence.toFixed(1)} A)` : "");
   }
 

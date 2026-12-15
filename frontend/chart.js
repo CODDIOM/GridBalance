@@ -290,4 +290,52 @@ function updatePortalCharts(snap) {
   }
 }
 
+function syncChartLang(lang) {
+  const isTr = lang === "tr";
+  if (feederChart) {
+    feederChart.data.datasets[0].label = isTr ? "Şalter Sınırı (100 A)" : "Breaker Limit (100 A)";
+    feederChart.data.datasets[1].label = isTr ? "Yönetimsiz Yük" : "Unmanaged (No LB)";
+    feederChart.data.datasets[2].label = isTr ? "GridBalance-IoT Toplam" : "GridBalance-IoT Total";
+    feederChart.data.datasets[3].label = isTr ? "Bina Baz Yükü" : "Building Base Load";
+    feederChart.update("none");
+  }
+  if (evseBarChart) {
+    evseBarChart.data.datasets[0].label = isTr ? "Gerçekleşen (A)" : "Actual (A)";
+    evseBarChart.data.datasets[1].label = isTr ? "OCPP Limiti (A)" : "OCPP Cap (A)";
+    evseBarChart.update("none");
+  }
+  if (portalEvChart) {
+    portalEvChart.data.datasets[0].label = isTr ? "Canlı (A)" : "Live (A)";
+    portalEvChart.data.datasets[1].label = "SoC %";
+    portalEvChart.update("none");
+  }
+  if (portalDerChart) {
+    portalDerChart.data.labels = isTr
+      ? ["Net Baz (A)", "EV Yükü (A)", "Solar+BESS (A)", "Boş EV (A)"]
+      : ["Net Base (A)", "EV Load (A)", "Solar+BESS (A)", "EV Free (A)"];
+    portalDerChart.update("none");
+  }
+  if (portalAuditChart) {
+    portalAuditChart.data.labels = isTr ? ["Yönetimsiz", "GridBalance"] : ["Unmanaged", "GridBalance"];
+    portalAuditChart.data.datasets[0].label = isTr ? "Besleyici Yükü (kW)" : "Feeder Load (kW)";
+    portalAuditChart.update("none");
+  }
+  if (chargersMixChart) {
+    chargersMixChart.data.labels = isTr ? ["L1 Fazı", "L2 Fazı", "L3 Fazı", "Güvenli Sınır"] : ["L1 Phase", "L2 Phase", "L3 Phase", "Safe Cap"];
+    chargersMixChart.data.datasets[0].label = isTr ? "Faz Akımı (A)" : "Phase Current (A)";
+    chargersMixChart.update("none");
+  }
+  if (auditCostChart) {
+    auditCostChart.data.datasets[0].label = isTr ? "Pik Tasarruf (TL)" : "Peak Savings (TL)";
+    auditCostChart.data.datasets[1].label = isTr ? "Aktarılan (kWh)" : "Delivered (kWh)";
+    auditCostChart.update("none");
+  }
+  if (auditEvseShareChart) {
+    auditEvseShareChart.data.datasets[0].label = isTr ? "Güç (kW)" : "Power (kW)";
+    auditEvseShareChart.update("none");
+  }
+}
+
+window._syncChartLabels = syncChartLang;
 applyTheme("light");
+if (typeof currentLang === "function") syncChartLang(currentLang());

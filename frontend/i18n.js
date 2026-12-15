@@ -440,6 +440,7 @@ function applyLang(lang) {
   if (askInput && dict.agent_ask_placeholder) askInput.placeholder = dict.agent_ask_placeholder;
   const btn = document.getElementById("btn-lang");
   if (btn) btn.textContent = lang === "tr" ? "EN" : "TR";
+  if (typeof window._syncChartLabels === "function") window._syncChartLabels(lang);
 }
 
 function toggleLang() {

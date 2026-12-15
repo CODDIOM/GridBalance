@@ -325,6 +325,10 @@ function updateDashboard(snap, skipChart = false) {
   });
   const canPatch = evseGrid.children.length === snap.evses.length
     && snap.evses.every((e) => Boolean(evseGrid.querySelector(`.evse-card[data-evse="${e.evse_id}"]`)));
+  const rankOrder = [...snap.evses]
+    .filter((x) => x.connected_vehicle && x.status !== "offline")
+    .sort((a, b) => (b.priority || 1) - (a.priority || 1) || (a.departure_minutes || 120) - (b.departure_minutes || 120) || (a.soc_pct || 0) - (b.soc_pct || 0));
+  const rankMap = Object.fromEntries(rankOrder.map((x, idx) => [x.evse_id, idx + 1]));
   const cardsHtml = snap.evses.map((e) => {
       const isOffline = e.status === "offline";
       const plugText = e.connected_vehicle ? (typeof t === "function" ? t("unplug_ev") : "Unplug EV") : (typeof t === "function" ? t("plug_ev") : "Plug EV");
@@ -368,7 +372,14 @@ function updateDashboard(snap, skipChart = false) {
       const dlmPill = e.connected_vehicle && e.status === "charging" && e.allocated_limit_a < 31.5
         ? `<span class="evse-dlm-pill ${isThermalGuard ? "warn" : ""}">${isThermalGuard ? "Thermal/DLM" : "DLM Cap"} ${e.allocated_limit_a.toFixed(1)}A</span>`
         : "";
-      const headerHtml = `<span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}${dlmPill}${vehicleName ? `<small class="evse-model-tag">${vehicleName}</small>` : ''}</span><span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>`;
+      const queuePill = e.status === "paused_by_lb"
+        ? `<span class="evse-queue-pill queued">${isTr ? "Sırada · 6A Koruma" : "Queued · 6A Guard"}</span>`
+        : e.v2g_enabled
+          ? `<span class="evse-queue-pill v2g">V2G</span>`
+          : (snap.allocation_mode === "soc_priority" && rankMap[e.evse_id]
+            ? `<span class="evse-queue-pill rank">#${rankMap[e.evse_id]}</span>`
+            : "");
+      const headerHtml = `<span class="evse-title">${e.evse_id.toUpperCase()} <span class="badge">${phaseLabel}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ''}${queuePill}${dlmPill}${vehicleName ? `<small class="evse-model-tag">${vehicleName}</small>` : ''}</span><span class="evse-status status-${e.status}">${typeof t === "function" ? t(`status_${e.status}`) : e.status.replace("_", " ")}</span>`;
       const metricsHtml = `<div><span class="evse-metric-label">${typeof t === "function" ? t("evse_current") : "Current"}</span><strong>${e.current_a.toFixed(1)} A</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_power") : "Power"}</span><strong>${e.power_kw.toFixed(1)} kW</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_cap") : "OCPP Cap"}</span><strong>${e.allocated_limit_a.toFixed(1)} A</strong></div>`;
       const socHtml = `<div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;"><span>SoC (${isTr ? "Hedef" : "Target"} ${targetSoc.toFixed(0)}% · ${depMin}m${etaTxt})</span><span>${e.soc_pct.toFixed(1)}%</span></div><div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>`;
       const advSummary = `&#9881; ${isTr ? "Gelişmiş Kontroller" : "Advanced Controls"}`;
@@ -470,5 +481,8 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === "1" && tabs[0]) switchPage("overview", tabs[0]);
   else if (ev.key === "2" && tabs[1]) switchPage("chargers", tabs[1]);
   else if (ev.key === "3" && tabs[2]) switchPage("audit", tabs[2]);
+  else if (ev.key === "4") document.getElementById("nav-ai-tab")?.click();
+  else if (ev.key.toLowerCase() === "a" && typeof window.toggleAiFab === "function") window.toggleAiFab();
+  else if (ev.key.toLowerCase() === "t") document.getElementById("btn-jury-tour")?.click();
   else if (ev.key.toLowerCase() === "p") window.print();
 });
