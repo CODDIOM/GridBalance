@@ -459,6 +459,7 @@ class ControlCoreState:
             mqtt_connected=bool(self.mqtt and self.mqtt.connected),
             agent_mode=self.ai_agent.mode,
             agent_cap_a=self.agent_cap_a,
+            agent_apply_count=self.ai_agent.apply_count,
             agent_insights=agent_insights[:4],
         )
         self.db.log_snapshot(snapshot)

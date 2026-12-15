@@ -149,4 +149,5 @@ class SystemSnapshot(BaseModel):
     mqtt_connected: bool = False
     agent_mode: str = "shadow"
     agent_cap_a: Optional[float] = None
+    agent_apply_count: int = 0
     agent_insights: list[dict] = Field(default_factory=list)

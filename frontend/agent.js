@@ -84,9 +84,18 @@
       .join("");
   }
 
+  function updateActionsPill(cnt) {
+    const actEl = document.getElementById("agent-strip-actions-pill");
+    if (!actEl) return;
+    const n = Number(cnt || 0);
+    actEl.classList.toggle("hidden", n <= 0);
+    if (n > 0) actEl.textContent = `\u2728 ${n} ${isTr() ? "Çözüm" : "Applied"}`;
+  }
+
   function renderAgentPanel(snap) {
     if (!snap) return;
     if (typeof window.updateFabStatus === "function") window.updateFabStatus(snap);
+    if (snap.agent_apply_count != null) updateActionsPill(snap.agent_apply_count);
     const mode = snap.agent_mode || "shadow";
     const insights = snap.agent_insights || [];
     const top = insights[0];
@@ -126,12 +135,7 @@
         window._llmNarrationEnabled = Boolean(st.llm_narration);
         const llmEl = document.getElementById("ai-fab-llm");
         if (llmEl) llmEl.classList.toggle("hidden", !window._llmNarrationEnabled);
-        const actEl = document.getElementById("agent-strip-actions-pill");
-        if (actEl) {
-          const cnt = Number(st.apply_count || 0);
-          actEl.classList.toggle("hidden", cnt <= 0);
-          if (cnt > 0) actEl.textContent = `\u2728 ${cnt} ${isTr() ? "Çözüm" : "Applied"}`;
-        }
+        updateActionsPill(st.apply_count);
       }
       if (!logRes.ok) return;
       const data = await logRes.json();

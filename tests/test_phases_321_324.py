@@ -213,3 +213,6 @@ def test_fault_recovery_demo_and_actions_pill_ui_parity() -> None:
     assert "runFaultRecoveryDemo" in controls_js and "runFaultRecoveryDemo" in tour_js
     assert "1/5" in tour_js and "5/5" in tour_js
     assert "agent-strip-actions-pill" in html and "agent-strip-actions-pill" in agent_js
+    fleet_js = (ROOT / "frontend/fleet-compare.js").read_text(encoding="utf-8")
+    assert "fleet-compare.js" in html
+    assert "btn-ab-compare" in fleet_js and "ab-compare-modal" in fleet_js and "btn-fleet-flow" in fleet_js
