@@ -219,8 +219,43 @@
 
   window._syncFabChat = () => { if (!skipSync && !document.querySelector("#ai-fab-messages .agent-copilot-actions")) syncHistory(); };
   window._syncFabLabels = syncLabels;
+  async function diagnoseWithAi(topic = "ocpp", alertIdx = null) {
+    toggleDrawer(true);
+    try { await fetch("/api/agent/run", { method: "POST" }); } catch (_) {}
+    if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+    const s = window._lastSnapshot || {};
+    const logs = window._ocppLogsCache || [];
+    const alertObj = typeof alertIdx === "number" ? (s.alerts || [])[alertIdx] : null;
+    const healed = logs.filter((l) => l.payload && l.payload.healed_by === "ai-agent").length;
+    const faults = logs.filter((l) => /Fault|Inoperative|Reject|Security/i.test(`${l.action} ${JSON.stringify(l.payload || {})}`)).length;
+    const offlineIds = (s.evses || []).filter((e) => e.status === "offline").map((e) => e.evse_id);
+    const pausedIds = (s.evses || []).filter((e) => e.status === "paused_by_lb").map((e) => e.evse_id);
+    let q = isTr() ? "Bu öneri neden yapılıyor?" : "Why is this recommended?";
+    if (offlineIds.length || (alertObj && /fault|offline|lwt/i.test(`${alertObj.source} ${alertObj.message}`))) {
+      q = isTr ? "Tüm şarj cihazları çevrimiçi mi?" : "Are all chargers online?";
+    } else if (alertObj && /volt/i.test(alertObj.message)) {
+      q = isTr ? "Şu an şebeke durumu nedir?" : "What is the headroom right now?";
+    }
+    const diagSummary = alertObj
+      ? `[${alertObj.source}] ${alertObj.message}`
+      : lbl(
+          `OCPP Scan (${logs.length} frames): ${faults} fault/sec frame(s), ${healed} AI auto-healed, offline: ${offlineIds.join(",") || "none"}, 6A-queued: ${pausedIds.join(",") || "none"}.`,
+          `OCPP Tarama (${logs.length} çerçeve): ${faults} hata/güvenlik, ${healed} AI otomatik çözüm, çevrimdışı: ${offlineIds.join(",") || "yok"}, 6A sıra: ${pausedIds.join(",") || "yok"}.`
+        );
+    const box = document.getElementById("ai-fab-messages");
+    if (box) {
+      if (box.querySelector(".ai-fab-empty")) box.innerHTML = "";
+      const note = document.createElement("div");
+      note.className = "agent-turn";
+      note.innerHTML = `<div class="agent-bubble agent-bubble-agent"><p class="agent-answer-text"><strong>${esc(lbl("Live Scan", "Canlı Tarama"))}:</strong> ${esc(diagSummary)}</p></div>`;
+      box.appendChild(note);
+    }
+    await askFromFab(q);
+  }
+
   window.updateFabStatus = updateFabStatus;
   window.toggleAiFab = toggleDrawer;
+  window.diagnoseWithAi = diagnoseWithAi;
   window.askAiFab = (q, allow = false) => { toggleDrawer(true); askFromFab(q, allow); };
 
   document.addEventListener("DOMContentLoaded", build);

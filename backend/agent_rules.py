@@ -90,7 +90,7 @@ def make_insight(
             action
             and action.get("kind") in AUTO_SAFE_ACTIONS
             and confidence >= AUTO_CONFIDENCE_FLOOR
-            and severity in ("critical", "warning")
+            and (severity in ("critical", "warning") or action.get("kind") in ("clear_fleet_cap", "enable_auto_bess"))
         ),
         "created_at": utc_now_iso(),
     }
@@ -103,7 +103,7 @@ def finalise_insight(insight: dict[str, Any]) -> dict[str, Any]:
         action
         and action.get("kind") in AUTO_SAFE_ACTIONS
         and float(insight.get("confidence", 0.0)) >= AUTO_CONFIDENCE_FLOOR
-        and insight.get("severity") in ("critical", "warning")
+        and (insight.get("severity") in ("critical", "warning") or action.get("kind") in ("clear_fleet_cap", "enable_auto_bess"))
     )
     return insight
 

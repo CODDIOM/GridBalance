@@ -197,19 +197,8 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.77.0"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.78.0"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
-}
-
-async function diagnoseWithAi(topic = "ocpp") {
-  try { await fetch("/api/agent/run", { method: "POST" }); } catch (_) {}
-  if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
-  const isTr = typeof t === "function" && t("lang_code") === "tr";
-  const hasOffline = (window._lastSnapshot?.evses || []).some((e) => e.status === "offline") || String(topic).startsWith("evse");
-  const prompt = hasOffline
-    ? (isTr ? "Tüm şarj cihazları çevrimiçi mi, LWT veya arıza var mı?" : "Are all chargers online or is any EVSE offline?")
-    : (isTr ? "Bu öneri neden yapılıyor ve mevcut OCPP/şebeke teşhisi ne?" : "Why is this recommended and what is the live diagnostic?");
-  if (typeof window.askAiFab === "function") window.askAiFab(prompt, false);
 }
 
 function inspectTopoNode(node) {

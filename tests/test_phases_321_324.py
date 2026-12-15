@@ -188,3 +188,15 @@ def test_agentic_offline_self_healing_in_auto_mode() -> None:
     assert core.evses["evse-2"].status != EVSEStatus.OFFLINE
     assert any(entry.get("action") == "Reset" and entry.get("evse_id") == "evse-2" for entry in core.ocpp_log)
     assert any("Auto-Healed" in a.message for a in core.alerts)
+
+    # Full recovery loop: temporary fleet cap releases automatically once headroom recovers
+    core.agent_cap_a = 70.0
+    core.base_load_a = 18.0
+    core.voltage_v = 400.0
+    core.transformer_temp_c = 45.0
+    for e in core.evses.values():
+        e.connected_vehicle = False
+    core.run_control_cycle()
+    core.ai_agent.cycles_since_assess = core.ai_agent.assess_every_n_cycles
+    core.ai_agent.tick(core)
+    assert core.agent_cap_a is None

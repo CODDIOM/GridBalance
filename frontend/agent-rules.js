@@ -35,7 +35,7 @@
         action &&
           AUTO_SAFE.has(action.kind) &&
           confidence >= AUTO_CONFIDENCE_FLOOR &&
-          (severity === "critical" || severity === "warning")
+          (severity === "critical" || severity === "warning" || action.kind === "clear_fleet_cap" || action.kind === "enable_auto_bess")
       ),
       created_at: new Date().toISOString(),
     };
