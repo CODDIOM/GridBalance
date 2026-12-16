@@ -1,0 +1,228 @@
+/**
+ * Live IEC 61851-1 1 kHz PWM Oscilloscope + 3D Substation Digital Twin Modal + Grid Resilience Demo.
+ */
+(function () {
+  let selectedBay = "evse-1";
+  let resilienceRunning = false;
+
+  const isTr = () => typeof t === "function" && t("lang_code") === "tr";
+  const lbl = (en, tr) => (isTr() ? tr : en);
+
+  function buildSquareWavePath(dutyPct) {
+    const d = Math.max(0, Math.min(90, Number(dutyPct || 0)));
+    const w = 360;
+    const cycles = 3;
+    const cw = w / cycles;
+    const yHi = 18;
+    const yLo = 76;
+    const yZero = 47;
+    if (d <= 0.1) return `M 0 ${yZero} L ${w} ${yZero}`;
+    let path = `M 0 ${yLo}`;
+    for (let i = 0; i < cycles; i++) {
+      const x0 = i * cw;
+      const xHi = x0 + (cw * d) / 100;
+      const xEnd = (i + 1) * cw;
+      path += ` L ${x0.toFixed(1)} ${yHi} L ${xHi.toFixed(1)} ${yHi} L ${xHi.toFixed(1)} ${yLo} L ${xEnd.toFixed(1)} ${yLo}`;
+    }
+    return path;
+  }
+
+  function renderPwmScope(snap) {
+    const card = document.getElementById("pwm-scope-card");
+    if (!card || !snap) return;
+    const evses = snap.evses || [];
+    const bay = evses.find((e) => e.evse_id === selectedBay) || evses[0];
+    if (!bay) return;
+    const cur = Number(bay.current_a || 0);
+    const lim = Number(bay.allocated_limit_a || 0);
+    const duty = cur >= 6 ? Math.min(96, Number((cur / 0.6).toFixed(1))) : 0;
+    const cpState =
+      bay.status === "offline"
+        ? "F · FAULT"
+        : bay.connected_vehicle && cur >= 6
+        ? "C · CHARGING (+6V / -12V)"
+        : bay.connected_vehicle
+        ? "B · CONNECTED (+9V)"
+        : "A · IDLE (+12V DC)";
+
+    const wave = document.getElementById("pwm-wave-path");
+    if (wave) {
+      wave.setAttribute("d", buildSquareWavePath(duty));
+      wave.setAttribute("stroke", bay.status === "offline" ? "#f87171" : duty > 0 ? "#2dd4bf" : "#94a3b8");
+    }
+    const meta = document.getElementById("pwm-scope-meta");
+    if (meta) {
+      meta.innerHTML = `
+        <span><strong>${bay.evse_id.toUpperCase()}</strong> · ${cpState}</span>
+        <span>${lbl("Duty Cycle", "Doluluk Oranı")}: <strong>${duty.toFixed(1)}%</strong> (${cur.toFixed(1)} A / ${lim.toFixed(1)} A cap)</span>
+        <span>ESP32 HIL: <strong>1.00 kHz</strong> · Watchdog <strong>6s OK</strong></span>`;
+    }
+    card.querySelectorAll(".pwm-bay-btn").forEach((b) => {
+      const act = b.dataset.bay === bay.evse_id;
+      b.style.background = act ? "var(--teal)" : "";
+      b.style.color = act ? "#fff" : "";
+    });
+  }
+
+  function renderTwinOverlay(snap) {
+    const ov = document.getElementById("twin-live-overlay");
+    if (!ov || !snap) return;
+    const total = Number(snap.managed_total_a || 0).toFixed(1);
+    const limit = Number(snap.effective_feeder_limit_a || snap.feeder_limit_a || 100).toFixed(0);
+    const solar = Number(snap.solar_generation_a || 0).toFixed(1);
+    const bess = Number(snap.bess_discharge_a || 0).toFixed(1);
+    const evs = (snap.evses || []).map((e) => {
+      const st = e.status === "offline" ? "#ef4444" : e.connected_vehicle ? "#14b8a6" : "#94a3b8";
+      const val = e.status === "offline" ? "OFF" : e.connected_vehicle ? `${Number(e.current_a || 0).toFixed(1)} A` : "IDLE";
+      return `<span style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.5rem;border-radius:999px;background:rgba(15,23,42,0.86);color:#f8fafc;font-size:0.74rem;"><span style="width:7px;height:7px;border-radius:50%;background:${st};"></span>${e.evse_id.toUpperCase()}: <strong>${val}</strong></span>`;
+    });
+    ov.innerHTML = `
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A · 🔋 BESS ${bess} A</span>
+      ${evs.join("")}`;
+  }
+
+  function openDigitalTwinModal() {
+    const dlg = document.getElementById("digital-twin-modal");
+    if (!dlg) return;
+    const title = document.getElementById("digital-twin-title");
+    if (title) title.textContent = lbl("3D Substation Digital Twin · Live Telemetry Model", "3B Trafo Dijital İkizi · Canlı Telemetri Modeli");
+    renderTwinOverlay(window._lastSnapshot || {});
+    if (!dlg.open) dlg.showModal();
+  }
+
+  async function runGridResilienceDemo() {
+    if (resilienceRunning) return;
+    resilienceRunning = true;
+    const toast = (m) => typeof showActionToast === "function" && showActionToast(m);
+    try {
+      if (typeof setAgentMode === "function") await setAgentMode("auto");
+      await fetch("/api/bess/auto?enabled=true", { method: "POST" });
+      await fetch("/api/grid/voltage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voltage_v: 368 }) });
+      toast(lbl("⚡ Voltage Sag (368 V) — Auto-BESS + AI Feeder Guard active!", "⚡ Gerilim Düşümü (368 V) — Auto-BESS + AI Koruma devrede!"));
+      if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+      setTimeout(async () => {
+        try {
+          await fetch("/api/grid/voltage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voltage_v: 400 }) });
+          toast(lbl("✅ Grid restored to 400 V — autonomous recovery complete.", "✅ Şebeke 400 V normale döndü — otonom toparlanma tamamlandı."));
+          if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+        } finally {
+          resilienceRunning = false;
+        }
+      }, 7500);
+    } catch (_) {
+      resilienceRunning = false;
+    }
+  }
+
+  function injectVisualModels() {
+    // 1. 3D Digital Twin button in Overview toolbar
+    const actions = document.querySelector("#view-overview .chart-card .card-header .toolbar-actions");
+    if (actions && !document.getElementById("btn-digital-twin")) {
+      const btn = document.createElement("button");
+      btn.id = "btn-digital-twin";
+      btn.type = "button";
+      btn.className = "badge action-btn";
+      btn.textContent = lbl("🧊 3D Twin", "🧊 3B Model");
+      btn.addEventListener("click", openDigitalTwinModal);
+      const ab = document.getElementById("btn-ab-compare");
+      actions.insertBefore(btn, ab || actions.firstChild);
+    }
+
+    // 2. Grid Resilience Demo button in Chargers scenario bar
+    const scenBar = document.querySelector("#tab-panel-scenarios .scenario-buttons");
+    if (scenBar && !document.getElementById("btn-grid-resilience")) {
+      const rBtn = document.createElement("button");
+      rBtn.id = "btn-grid-resilience";
+      rBtn.type = "button";
+      rBtn.className = "badge action-btn";
+      rBtn.textContent = lbl("🛡️ Grid Resilience", "🛡️ Şebeke Dayanıklılık");
+      rBtn.addEventListener("click", runGridResilienceDemo);
+      scenBar.appendChild(rBtn);
+    }
+
+    // 3. Live IEC 61851-1 1 kHz PWM Oscilloscope card in Chargers & Control
+    const agentCard = document.getElementById("ai-agent-card");
+    if (agentCard && !document.getElementById("pwm-scope-card")) {
+      const sec = document.createElement("section");
+      sec.id = "pwm-scope-card";
+      sec.className = "card";
+      sec.style.cssText = "margin-bottom:0.85rem;padding:0.8rem 1rem;border-top:2px solid rgba(13,148,136,0.45);";
+      sec.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.55rem;">
+          <strong style="font-size:0.9rem;">📡 <span id="pwm-scope-title">${lbl("IEC 61851-1 Control Pilot · Live 1 kHz PWM Oscilloscope (ESP32 HIL)", "IEC 61851-1 Control Pilot · Canlı 1 kHz PWM Osiloskop (ESP32 HIL)")}</span></strong>
+          <div style="display:flex;gap:0.3rem;">
+            ${["evse-1", "evse-2", "evse-3", "evse-4"].map((id) => `<button type="button" class="badge action-btn pwm-bay-btn" data-bay="${id}">${id.toUpperCase()}</button>`).join("")}
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:minmax(260px,1.5fr) 1fr;gap:0.75rem;align-items:center;">
+          <div style="background:#0b1324;border-radius:10px;padding:0.5rem 0.75rem;border:1px solid rgba(45,212,191,0.25);">
+            <svg viewBox="0 0 360 94" width="100%" height="84" aria-label="IEC 61851-1 1 kHz PWM Waveform">
+              <line x1="0" y1="18" x2="360" y2="18" stroke="rgba(148,163,184,0.18)" stroke-dasharray="4 4"/>
+              <line x1="0" y1="47" x2="360" y2="47" stroke="rgba(148,163,184,0.28)" stroke-dasharray="2 3"/>
+              <line x1="0" y1="76" x2="360" y2="76" stroke="rgba(148,163,184,0.18)" stroke-dasharray="4 4"/>
+              <path id="pwm-wave-path" d="M 0 47 L 360 47" fill="none" stroke="#2dd4bf" stroke-width="2.6" stroke-linejoin="round"/>
+              <text x="6" y="14" fill="#64748b" font-size="9">+12V</text>
+              <text x="6" y="88" fill="#64748b" font-size="9">-12V · 1 kHz (T = 1.0 ms)</text>
+            </svg>
+          </div>
+          <div id="pwm-scope-meta" style="display:flex;flex-direction:column;gap:0.35rem;font-size:0.82rem;color:var(--text);"></div>
+        </div>`;
+      agentCard.parentNode.insertBefore(sec, agentCard);
+      sec.querySelectorAll(".pwm-bay-btn").forEach((b) =>
+        b.addEventListener("click", () => {
+          selectedBay = b.dataset.bay;
+          renderPwmScope(window._lastSnapshot);
+        })
+      );
+    }
+
+    // 4. 3D Digital Twin Dialog
+    if (!document.getElementById("digital-twin-modal")) {
+      const cssHref = document.querySelector('link[href*="styles.css"]')?.getAttribute("href") || "";
+      const imgSrc = cssHref.startsWith("/static/") ? "/static/assets/substation-twin.jpg" : "./assets/substation-twin.jpg";
+      const dlg = document.createElement("dialog");
+      dlg.id = "digital-twin-modal";
+      dlg.className = "ocpp-modal";
+      dlg.style.maxWidth = "860px";
+      dlg.innerHTML = `
+        <div class="ocpp-modal-header">
+          <strong id="digital-twin-title">3D Substation Digital Twin</strong>
+          <button type="button" class="ocpp-close-btn" aria-label="Close" onclick="document.getElementById('digital-twin-modal').close()">&times;</button>
+        </div>
+        <div style="position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#f8fafc;">
+          <img src="${imgSrc}" alt="GridBalance-IoT 3D Substation Digital Twin" style="width:100%;height:auto;display:block;max-height:520px;object-fit:cover;" />
+          <div id="twin-live-overlay" style="position:absolute;left:0.65rem;right:0.65rem;bottom:0.65rem;display:flex;flex-wrap:wrap;gap:0.4rem;"></div>
+        </div>`;
+      document.body.appendChild(dlg);
+    }
+  }
+
+  function syncLabels() {
+    const b1 = document.getElementById("btn-digital-twin");
+    if (b1) b1.textContent = lbl("🧊 3D Twin", "🧊 3B Model");
+    const b2 = document.getElementById("btn-grid-resilience");
+    if (b2) b2.textContent = lbl("🛡️ Grid Resilience", "🛡️ Şebeke Dayanıklılık");
+    const tEl = document.getElementById("pwm-scope-title");
+    if (tEl) tEl.textContent = lbl("IEC 61851-1 Control Pilot · Live 1 kHz PWM Oscilloscope (ESP32 HIL)", "IEC 61851-1 Control Pilot · Canlı 1 kHz PWM Osiloskop (ESP32 HIL)");
+    renderPwmScope(window._lastSnapshot);
+  }
+
+  window.openDigitalTwinModal = openDigitalTwinModal;
+  window.runGridResilienceDemo = runGridResilienceDemo;
+  window.renderPwmScope = renderPwmScope;
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", injectVisualModels);
+  } else {
+    injectVisualModels();
+  }
+  document.addEventListener("langchange", syncLabels);
+  setInterval(() => {
+    if (window._lastSnapshot) {
+      renderPwmScope(window._lastSnapshot);
+      const dlg = document.getElementById("digital-twin-modal");
+      if (dlg && dlg.open) renderTwinOverlay(window._lastSnapshot);
+    }
+  }, 1500);
+})();

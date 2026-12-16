@@ -1,0 +1,33 @@
+# GridBalance-IoT — Jury Defense Q&A Shield (`v3.85.0`)
+
+Concise, metric-backed English answers to the 10 most common technical questions during academic defense.
+
+1. **What happens if the MQTT v5 broker or backend crashes mid-charge?**
+   - Every EVSE edge controller runs an independent **6-second hardware watchdog** (`edge_hw/esp32_evse/`). If no control heartbeat arrives within 6 s, the charger autonomously fails safe to the **IEC 61851-1 6 A minimum** (or pauses), and MQTT Last Will & Testament (**LWT**) alerts the dashboard in **`< 0.5 s`**.
+
+2. **Why is 6 A the minimum charging current in IEC 61851-1?**
+   - Under IEC 61851-1, a Control Pilot (CP) 1 kHz PWM duty cycle of **10%** corresponds to **6 A** (`I = Duty% × 0.6`). Below 6 A, onboard EV chargers drop out of State C and abort the charging session; GridBalance therefore strictly enforces **`6 A – 32 A`** or clean pause (`0 A`).
+
+3. **Does the system depend on OpenAI / internet access to operate?**
+   - **No.** The 2-second closed-loop load balancer, 13-rule AI Ops Agent, Ridge+live ML forecaster, and bilingual EN/TR Copilot run **100% locally and deterministically** with zero internet dependency. OpenAI (`gpt-4o-mini`) is strictly an optional, hallucination-guarded Q&A narrator that rejects any fabricated number not grounded in live telemetry.
+
+4. **How do you prevent AI hallucinations from causing unsafe breaker trips?**
+   - Two independent guardrails: (1) Every AI action passes through a single deterministic executor clamped to **`6–32 A` per bay** and **`<= 99 A` total feeder cap** (`0.0%` exceedance across all stress tests); (2) `backend/agent_narration.py` validates every numeric token in LLM output against the live telemetry dictionary and rejects ungrounded replies.
+
+5. **Can a human operator override the AI Autopilot?**
+   - **Yes — final say always stays with the operator.** Clicking **Admin Override** (`POST /api/agent/override`) or setting a manual fleet cap locks the operator's decision so `R8-release-cap` never overwrites it, while still enforcing hard electrical safety bounds (`<= 99 A`).
+
+6. **How does the system scale beyond 4 chargers?**
+   - In `tests/test_scale_and_integrity.py`, we benchmarked **100 mixed 1-phase/3-phase EVSEs** with dynamic load balancing and phase-aware clamping: average loop latency is **`0.015 ms`** for 4 bays and **`< 50 ms`** for 100 bays, well inside the 2,000 ms control SLA.
+
+7. **How is audit log tampering detected?**
+   - Every alert and operator/AI action is chained via **SHA-256 cryptographic hashes** (`prev_hash → hash`). `/api/audit/verify` recomputes the entire chain on demand and flags any single-byte modification immediately.
+
+8. **Why support both OCPP 1.6J and OCPP 2.0.1?**
+   - OCPP 1.6J (`SetChargingProfile`, `RemoteStartTransaction`, `Reset`) guarantees compatibility with existing commercial wallboxes, while OCPP 2.0.1 (`SecurityEventNotification`, `TransactionEvent`, `GetVariables`/`SetVariables`, ISO 15118 Plug & Charge) ensures future-proof security and device management.
+
+9. **How does the AI Planner save ~42% on charging costs?**
+   - It combines a **Ridge Regression + live residual correction** base-load forecaster (validated via leave-one-dataset-out on 3 real Kaggle/campus datasets) with **Turkey's EPDK 3-tier Time-of-Use tariff** (`1.85 / 3.20 / 4.90 TL/kWh`), shifting flexible charging into off-peak night slots while guaranteeing departure SoC targets.
+
+10. **What prevents a compromised EVSE from spoofing commands to another charger?**
+    - Mosquitto v5 enforces **TLS 1.3** and **per-device topic ACLs** (`infra/mosquitto/acl.conf`): each EVSE can only publish telemetry to its own `evse/{id}/telemetry` topic and subscribe to its own `evse/{id}/command` topic—verified live in `tests/test_security_acl.py`.

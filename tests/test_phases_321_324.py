@@ -219,6 +219,10 @@ def test_fault_recovery_demo_and_actions_pill_ui_parity() -> None:
     assert "btn-presenter-notes" in tour_js and "presenter-notes-hud" in tour_js
     assert "agent-allocation-readout" in html and "btn-admin-override" in html
     assert "renderAllocationReadout" in agent_js and "toggleAdminOverride" in controls_js
+    pwm_js = (ROOT / "frontend/pwm-scope.js").read_text(encoding="utf-8")
+    assert "pwm-scope.js" in html and "pwm-scope-card" in pwm_js and "digital-twin-modal" in pwm_js
+    assert (ROOT / "frontend/assets/substation-twin.jpg").exists()
+    assert (ROOT / "docs/JURY_QA.md").exists()
 
 
 def test_admin_override_preserves_operator_cap_until_released() -> None:

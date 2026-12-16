@@ -46,9 +46,9 @@ Source of truth: `scripts/build_submission.py`. The presenter speech for each sl
 - Ingested Kaggle datasets: building load, EV charging sessions, solar generation.
 - 24 h smart-meter replay drives the same engine as the live site, so every profile is reproducible.
 
-## Slide 11 — `10` Web Operator Console (`v3.83.0`)
-- Four full-viewport views with dynamic `100 A` / `160 A` substation gauge, clickable `Feeder Meter` / `Control Core` hardware inspectors (`IEC 61851-1 PWM %`), base-load slider, and dual 3-phase charts.
-- **Unmanaged vs. Autopilot A/B Compare** modal, **Live Fleet Flow** arrival/departure simulator, 1-Click 5-Step Guided Demo Tour (`Overview → Chargers → Fault Self-Healing → AI Planner → OCPP/Copilot`), **Speaker Notes HUD** (`?presenter=1`), and live `Applied / Çözüm` counter.
+## Slide 11 — `10` Web Operator Console (`v3.85.0`)
+- Four full-viewport views with dynamic `100 A` / `160 A` substation gauge, **3D Substation Digital Twin** model, live **IEC 61851-1 1 kHz PWM Oscilloscope**, and dual 3-phase charts.
+- **Unmanaged vs. Autopilot A/B Compare** modal, **Live Fleet Flow**, **Grid Resilience Demo**, 1-Click 5-Step Guided Demo Tour, **Speaker Notes HUD** (`?presenter=1`), and live AI allocation readout + **Admin Override (Final Say)**.
 - Verified by Playwright at `2560×1440`, `1920×1080` and `390×844`.
 
 ## Slide 12 — `11` AI Ops Agent (`v3.81.0`)
@@ -62,5 +62,5 @@ Source of truth: `scripts/build_submission.py`. The presenter speech for each sl
 - `0.015 ms` average loop latency for 4 EVSEs and `< 50 ms` across 100 mixed EVSEs.
 
 ## Slide 14 — `13` Verified Final Results (dark)
-- `243 / 243` automated tests passing (including 2 env-gated E2E/Docker tests), `0.0%` breaker exceedance, `0.015 ms` control latency, `100.0%` off-peak utilisation, `< 0.5 s` MQTT LWT recovery.
+- `244 / 244` automated tests passing (including 2 env-gated E2E/Docker tests), `0.0%` breaker exceedance, `0.015 ms` control latency, `100.0%` off-peak utilisation, `< 0.5 s` MQTT LWT recovery.
 - Live demo: `https://coddiom.github.io/GridBalance/` · Repo: `https://github.com/CODDIOM/GridBalance`
