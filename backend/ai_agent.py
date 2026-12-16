@@ -156,7 +156,7 @@ class AIOpsAgent:
             "tariff_rate": tariff_rate,
             "auto_bess": core.auto_bess_enabled,
             "auto_thermal": core.auto_thermal_enabled,
-            "fleet_cap_a": core.agent_cap_a,
+            "fleet_cap_a": core.agent_cap_a, "admin_override": core.admin_override,
             "headroom_a": round(max(0.0, eff_limit - core.safety_margin_a - net_base), 2),
             "forecast": core.get_forecast(),
             "plan": self._plan_summary(core),

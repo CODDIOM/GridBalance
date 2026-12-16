@@ -228,9 +228,23 @@
     }
 
     if (url === "/api/agent/cap") {
-      if (body.cap_a === null || body.cap_a === undefined) demoState.agentCapA = null;
-      else demoState.agentCapA = Math.max(6, Math.min(99, Number(body.cap_a)));
-      return json({ fleet_cap_a: demoState.agentCapA, evse_bounds_a: [6, 32] });
+      if (body.cap_a === null || body.cap_a === undefined) {
+        demoState.agentCapA = null;
+        demoState.adminOverride = false;
+      } else {
+        demoState.agentCapA = Math.max(6, Math.min(99, Number(body.cap_a)));
+        demoState.adminOverride = true;
+      }
+      return json({ fleet_cap_a: demoState.agentCapA, admin_override: Boolean(demoState.adminOverride), evse_bounds_a: [6, 32] });
+    }
+
+    if (url.startsWith("/api/agent/override")) {
+      const active = url.includes("active=false") ? false : url.includes("active=true") ? true : !demoState.adminOverride;
+      demoState.adminOverride = active;
+      if (!active) demoState.agentCapA = null;
+      logDecision(demoState, "mode", active ? "Admin override active — final say stays with operator." : "Control returned to 100% AI Autopilot.");
+      if (hooks && typeof hooks.addAlert === "function") hooks.addAlert("info", "ai-agent", active ? "Admin override active — AI preserves operator decisions." : "Admin override released — 100% control returned to AI Autopilot.");
+      return json({ admin_override: demoState.adminOverride, fleet_cap_a: demoState.agentCapA });
     }
 
     if (url === "/api/agent/whatif") {

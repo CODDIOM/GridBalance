@@ -57,6 +57,7 @@ class ControlCoreState:
         self.auto_bess_enabled: bool = False
         self.auto_thermal_enabled: bool = False
         self.agent_cap_a: Optional[float] = None
+        self.admin_override: bool = False
         self.ai_agent = AIOpsAgent()
         # An operator choice made in the UI outranks the environment default after a restart.
         _stored_mode = self.db.get_agent_setting("mode") if hasattr(self.db, "get_agent_setting") else None
@@ -460,6 +461,7 @@ class ControlCoreState:
             agent_mode=self.ai_agent.mode,
             agent_cap_a=self.agent_cap_a,
             agent_apply_count=self.ai_agent.apply_count,
+            admin_override=self.admin_override,
             agent_insights=agent_insights[:4],
         )
         self.db.log_snapshot(snapshot)

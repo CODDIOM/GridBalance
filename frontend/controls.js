@@ -286,6 +286,14 @@ async function setBaseLoad(val) {
   await refreshSnapshotNow();
 }
 
+async function toggleAdminOverride() {
+  const active = !(window._lastSnapshot && window._lastSnapshot.admin_override);
+  await fetch(`/api/agent/override?active=${active}`, { method: "POST" });
+  window._agentSig = null;
+  if (typeof refreshAgentLog === "function") refreshAgentLog();
+  if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+}
+
 async function resetDemo() {
   if (typeof window.toggleFleetFlow === "function") window.toggleFleetFlow(false);
   await fetch("/api/reset-demo", { method: "POST" });

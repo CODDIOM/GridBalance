@@ -101,12 +101,28 @@ def agent_fleet_cap(request: Request, req: FleetCapRequest) -> dict:
     core = request.app.state.core
     if req.cap_a is None:
         core.agent_cap_a = None
+        core.admin_override = False
     else:
         natural = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
         core.agent_cap_a = round(max(IEC_MIN_A, min(float(req.cap_a), FEEDER_HARD_CAP_A, natural)), 1)
-        core.add_alert("info", "ai-agent", f"Operator fleet cap set to {core.agent_cap_a:.1f} A.")
+        core.admin_override = True
+        core.add_alert("info", "ai-agent", f"Operator fleet cap set to {core.agent_cap_a:.1f} A (Admin Override).")
     core.run_control_cycle()
-    return {"fleet_cap_a": core.agent_cap_a, "evse_bounds_a": [IEC_MIN_A, IEC_MAX_A]}
+    return {"fleet_cap_a": core.agent_cap_a, "admin_override": core.admin_override, "evse_bounds_a": [IEC_MIN_A, IEC_MAX_A]}
+
+
+@router.post("/api/agent/override")
+def agent_admin_override(request: Request, active: bool = True) -> dict:
+    """Toggle explicit Admin Override (final say stays with the operator; AI keeps <= 99 A safety)."""
+    core = request.app.state.core
+    core.admin_override = bool(active)
+    if not core.admin_override:
+        core.agent_cap_a = None
+        core.add_alert("info", "ai-agent", "Admin override released — 100% control returned to AI Autopilot.")
+    else:
+        core.add_alert("info", "ai-agent", "Admin override active — AI preserves operator decisions.")
+    core.run_control_cycle()
+    return {"admin_override": core.admin_override, "fleet_cap_a": core.agent_cap_a}
 
 
 @router.post("/api/agent/whatif")

@@ -155,7 +155,7 @@
       );
     }
 
-    if (ctx.fleetCap != null && headroom > 25 && risk === "low" && Number(ctx.tempC) <= 65) {
+    if (ctx.fleetCap != null && !ctx.adminOverride && headroom > 25 && risk === "low" && Number(ctx.tempC) <= 65) {
       insights.push(
         insight(
           "R8-release-cap",

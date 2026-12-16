@@ -297,6 +297,7 @@ def build_insights(
     # R8 — Release a temporary agent cap once risk clears.
     if (
         ctx["fleet_cap_a"] is not None
+        and not ctx.get("admin_override")
         and headroom > th.release_headroom_a
         and risk == "low"
         and float(ctx["temp_c"]) <= th.thermal_knee_c

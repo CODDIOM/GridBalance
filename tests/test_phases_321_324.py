@@ -217,3 +217,38 @@ def test_fault_recovery_demo_and_actions_pill_ui_parity() -> None:
     assert "fleet-compare.js" in html
     assert "btn-ab-compare" in fleet_js and "ab-compare-modal" in fleet_js and "btn-fleet-flow" in fleet_js
     assert "btn-presenter-notes" in tour_js and "presenter-notes-hud" in tour_js
+    assert "agent-allocation-readout" in html and "btn-admin-override" in html
+    assert "renderAllocationReadout" in agent_js and "toggleAdminOverride" in controls_js
+
+
+def test_admin_override_preserves_operator_cap_until_released() -> None:
+    from fastapi.testclient import TestClient
+
+    from backend.main import app
+
+    prev_core = app.state.core
+    core = _loaded_core()
+    app.state.core = core
+    try:
+        client = TestClient(app)
+        res = client.post("/api/agent/cap", json={"cap_a": 70.0})
+        assert res.status_code == 200
+        assert res.json()["admin_override"] is True
+        assert core.agent_cap_a == 70.0
+
+        # High headroom must NOT auto-release an explicit Admin Override cap
+        core.ai_agent.mode = "auto"
+        core.base_load_a = 18.0
+        for e in core.evses.values():
+            e.connected_vehicle = False
+        core.run_control_cycle()
+        core.ai_agent.cycles_since_assess = core.ai_agent.assess_every_n_cycles
+        core.ai_agent.tick(core)
+        assert core.agent_cap_a == 70.0
+
+        rel = client.post("/api/agent/override?active=false")
+        assert rel.status_code == 200
+        assert rel.json()["admin_override"] is False
+        assert core.agent_cap_a is None
+    finally:
+        app.state.core = prev_core

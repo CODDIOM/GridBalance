@@ -150,4 +150,5 @@ class SystemSnapshot(BaseModel):
     agent_mode: str = "shadow"
     agent_cap_a: Optional[float] = None
     agent_apply_count: int = 0
+    admin_override: bool = False
     agent_insights: list[dict] = Field(default_factory=list)

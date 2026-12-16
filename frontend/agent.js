@@ -92,10 +92,46 @@
     if (n > 0) actEl.textContent = `\u2728 ${n} ${isTr() ? "Çözüm" : "Applied"}`;
   }
 
+  function renderAllocationReadout(snap) {
+    const el = document.getElementById("agent-allocation-readout");
+    const ovBtn = document.getElementById("btn-admin-override");
+    const ovPill = document.getElementById("agent-strip-override-pill");
+    const isOv = Boolean(snap.admin_override);
+    if (ovPill) {
+      ovPill.classList.toggle("hidden", !isOv);
+      ovPill.textContent = isTr() ? "🔒 Yönetici Kilidi" : "🔒 Admin Override";
+    }
+    if (ovBtn) {
+      ovBtn.textContent = isOv
+        ? (isTr() ? "🔓 AI'ya Devret" : "🔓 Release to AI")
+        : (isTr() ? "🔒 Yönetici Kilidi" : "🔒 Admin Override");
+      ovBtn.style.borderColor = isOv ? "var(--amber)" : "";
+      ovBtn.style.color = isOv ? "var(--amber)" : "";
+    }
+    if (!el) return;
+    const evses = snap.evses || [];
+    const parts = evses.map((e) => {
+      const id = e.evse_id.toUpperCase();
+      if (e.status === "offline") return `${id} → ${isTr() ? "Çevrimdışı" : "Offline"}`;
+      if (!e.connected_vehicle) return `${id} → ${isTr() ? "Boşta" : "Idle"}`;
+      const lim = Number(e.allocated_limit_a || 0).toFixed(1);
+      const kw = Number(e.power_kw || 0).toFixed(1);
+      return `${id} → ${lim} A (${kw} kW)`;
+    });
+    const totalA = Number(snap.managed_total_a || 0).toFixed(1);
+    const maxA = Number(snap.effective_feeder_limit_a || snap.feeder_limit_a || 100).toFixed(0);
+    const head = isOv
+      ? (isTr() ? `🔒 Son Söz Yönetici (${totalA}/${maxA} A):` : `🔒 Admin Final Say (${totalA}/${maxA} A):`)
+      : (isTr() ? `🤖 AI Şarj Dağıtımı (${totalA}/${maxA} A):` : `🤖 AI Charge Plan (${totalA}/${maxA} A):`);
+    el.textContent = `${head} ${parts.join(" · ")}`;
+    el.style.color = isOv ? "var(--amber)" : "var(--teal)";
+  }
+
   function renderAgentPanel(snap) {
     if (!snap) return;
     if (typeof window.updateFabStatus === "function") window.updateFabStatus(snap);
     if (snap.agent_apply_count != null) updateActionsPill(snap.agent_apply_count);
+    renderAllocationReadout(snap);
     const mode = snap.agent_mode || "shadow";
     const insights = snap.agent_insights || [];
     const top = insights[0];
