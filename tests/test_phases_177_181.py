@@ -34,7 +34,7 @@ def test_epdk_tou_hours_and_dataset_detail() -> None:
 def test_phases_177_181_ui_and_demo_parity() -> None:
     root = Path(__file__).resolve().parent.parent
     html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
-    app_js = (root / "frontend" / "app.js").read_text(encoding="utf-8")
+    app_js = (root / "frontend" / "app.js").read_text(encoding="utf-8") + (root / "frontend" / "evse-cards.js").read_text(encoding="utf-8")
     demo_js = (root / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
     readme = (root / "README.md").read_text(encoding="utf-8")
 

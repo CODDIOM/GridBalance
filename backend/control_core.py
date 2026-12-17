@@ -7,7 +7,7 @@ import os
 import time
 import uuid
 from dataclasses import replace
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import WebSocket
 from pydantic import ValidationError
@@ -66,6 +66,15 @@ class ControlCoreState:
                 self.ai_agent.set_mode(_stored_mode)
             except ValueError:
                 pass
+        if hasattr(self.db, "get_agent_setting"):
+            if self.db.get_agent_setting("admin_override") == "1":
+                self.admin_override = True
+            _stored_cap = self.db.get_agent_setting("agent_cap_a")
+            if _stored_cap:
+                try:
+                    self.agent_cap_a = round(max(6.0, min(99.0, float(_stored_cap))), 1)
+                except ValueError:
+                    pass
         self.ocpp_log: list[dict] = []
         self.voltage_v: float = GRID_CONFIG.voltage_v
         self.transformer_temp_c: float = 45.0
@@ -137,10 +146,17 @@ class ControlCoreState:
         )
         self.run_control_cycle()
 
-    def add_alert(self, severity: str, source: str, message: str, operator: str = "system") -> None:
+    def persist_agent_override(self) -> None:
+        if hasattr(self.db, "set_agent_setting"):
+            self.db.set_agent_setting("admin_override", "1" if self.admin_override else "0")
+            self.db.set_agent_setting("agent_cap_a", "" if self.agent_cap_a is None else f"{self.agent_cap_a:.1f}")
+
+    def add_alert(
+        self, severity: Literal["info", "warning", "critical"], source: str, message: str, operator: str = "system"
+    ) -> None:
         alert = AlertEvent(
             id=str(uuid.uuid4())[:8],
-            severity=severity,  # type: ignore[arg-type]
+            severity=severity,
             source=source,
             message=message,
             operator=operator,

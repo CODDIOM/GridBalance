@@ -286,6 +286,12 @@ async function setBaseLoad(val) {
   await refreshSnapshotNow();
 }
 
+async function toggleEvseCapPin(evseId, capA) {
+  const qs = capA == null ? "" : `?cap_a=${encodeURIComponent(capA)}`;
+  await fetch(`/api/evse/${evseId}/cap${qs}`, { method: "POST" });
+  if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+}
+
 async function toggleAdminOverride() {
   const active = !(window._lastSnapshot && window._lastSnapshot.admin_override);
   await fetch(`/api/agent/override?active=${active}`, { method: "POST" });

@@ -35,7 +35,7 @@ def test_ocpp201_heartbeat_and_last_seen_update() -> None:
 
 def test_phases_305_308_ui_and_demo_parity() -> None:
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
-    app_js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
+    app_js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8") + (ROOT / "frontend" / "evse-cards.js").read_text(encoding="utf-8")
     audit_js = (ROOT / "frontend" / "audit.js").read_text(encoding="utf-8")
     demo = (ROOT / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
     i18n = (ROOT / "frontend" / "i18n.js").read_text(encoding="utf-8")

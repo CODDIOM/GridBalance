@@ -138,7 +138,14 @@ class LoadBalancer:
 
         from shared.config import bms_taper_cap_a
 
-        caps = {e.evse_id: min(max_a, bms_taper_cap_a(e.soc_pct)) for e in active}
+        caps = {
+            e.evse_id: min(
+                max_a,
+                bms_taper_cap_a(e.soc_pct),
+                max(min_a, float(e.manual_cap_a)) if e.manual_cap_a is not None else max_a,
+            )
+            for e in active
+        }
 
         while True:
             unsaturated = [

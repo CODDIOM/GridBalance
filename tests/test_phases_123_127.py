@@ -64,7 +64,7 @@ def test_analytics_co2_avoided_and_grid_quality() -> None:
 def test_phases_123_127_ui_and_demo_parity() -> None:
     root = Path(__file__).resolve().parent.parent
     html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
-    app_js = (root / "frontend" / "app.js").read_text(encoding="utf-8")
+    app_js = (root / "frontend" / "app.js").read_text(encoding="utf-8") + (root / "frontend" / "evse-cards.js").read_text(encoding="utf-8")
     audit_js = (root / "frontend" / "audit.js").read_text(encoding="utf-8")
     demo_js = (root / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
     i18n_js = (root / "frontend" / "i18n.js").read_text(encoding="utf-8")

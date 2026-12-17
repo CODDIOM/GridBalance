@@ -208,6 +208,9 @@ def reset_demo(request: Request) -> dict:
     core.transformer_temp_c = 45.0
     core.agent_cap_a = None
     core.admin_override = False
+    for evse in core.evses.values():
+        evse.manual_cap_a = None
+    core.persist_agent_override()
     core.ai_agent.log = []
     core.add_alert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.", operator=get_operator(request))
     return {"status": "reset"}

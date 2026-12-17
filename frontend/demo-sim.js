@@ -84,7 +84,7 @@ if (window.IS_STATIC_PAGES) {
 
       const bmsCap = (soc) => (soc <= 80 ? 32.0 : Math.max(6.0, 32.0 - ((soc - 80) / 20) * 26.0));
       const caps = {};
-      active.forEach((e) => (caps[e.evse_id] = bmsCap(e.soc_pct)));
+      active.forEach((e) => (caps[e.evse_id] = Math.min(bmsCap(e.soc_pct), e.manual_cap_a != null ? Math.max(6.0, Number(e.manual_cap_a)) : 32.0)));
 
       const alloc = {};
       active.forEach((e) => (alloc[e.evse_id] = 6.0));
@@ -359,8 +359,19 @@ if (window.IS_STATIC_PAGES) {
           demoState.baseLoadA = Number(body.base_load_a || 45);
         }
         if (url === "/api/reset-demo") {
-          Object.assign(demoState, { alerts: [], energyKwh: 0, costSavedTl: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null });
+          Object.assign(demoState, { alerts: [], energyKwh: 0, costSavedTl: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null, agentCapA: null, adminOverride: false });
+          demoState.evses.forEach((e) => { e.manual_cap_a = null; });
           addAlert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.");
+        }
+        if (url.startsWith("/api/evse/") && url.includes("/cap")) {
+          const id = url.split("/")[3];
+          const ev = demoState.evses.find((x) => x.evse_id === id);
+          if (ev) {
+            const m = url.match(/cap_a=([0-9.]+)/);
+            ev.manual_cap_a = m ? Math.max(6, Math.min(32, Number(m[1]))) : null;
+            addAlert("info", id, ev.manual_cap_a != null ? `Per-EVSE manual cap pinned to ${ev.manual_cap_a.toFixed(1)} A on ${id}.` : `Per-EVSE manual cap cleared on ${id}.`);
+            return new Response(JSON.stringify({ evse_id: id, manual_cap_a: ev.manual_cap_a }), { status: 200 });
+          }
         }
         if (url === "/api/derating") demoState.tempC = Number(body.transformer_temp_c || 45);
         if (url === "/api/grid/voltage") { demoState.voltageV = Number(body.voltage_v || 400); if (demoState.voltageV < 380 || demoState.voltageV > 415) addAlert("warning", "grid-meter", `Grid voltage anomaly: ${demoState.voltageV.toFixed(1)} V.`); }
@@ -429,7 +440,7 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/export/config") { return new Response(JSON.stringify({ version: "3.11.0", site_id: demoState.activeSiteId || "site1", feeder_limit_a: demoState.feederLimitA || 100.0, allocation_mode: demoState.mode, epdk_co2_factor_kg_per_kwh: 0.42 }), { status: 200 }); }
         if (url === "/api/analytics/efficiency") { const g = Math.max(0.1, demoState.baseLoadA + demoState.evses.reduce((s, e) => s + e.current_a, 0)); return new Response(JSON.stringify({ version: "3.13.0", peak_shaving_kw: Number((demoState.energyKwh * 0.8).toFixed(2)), load_factor_pct: 84.5, solar_share_pct: Number(Math.min(100, (demoState.solarA / g) * 100).toFixed(1)), epdk_peak_savings_pct: 62.2 }), { status: 200 }); }
         if (url === "/api/system/overview") { return new Response(JSON.stringify({ version: "3.19.0", health_status: "ok", active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, epdk_active_tier: "standard", epdk_rate_tl_per_kwh: 3.2, peak_shaving_kw: Number((demoState.energyKwh * 0.8).toFixed(2)), co2_avoided_kg: Number((demoState.energyKwh * 0.42).toFixed(2)) }), { status: 200 }); }
-        if (url === "/api/system/endpoints") { return new Response(JSON.stringify({ version: "3.85.0", architecture: "4-Tier IoT (Edge <-> MQTT v5 <-> FastAPI <-> Web UI)", agent: "AI Ops Agent (rule-based, explainable, guardrailed)", endpoints: ["/api/health", "/api/health/ready", "/api/summary", "/api/system/overview", "/api/system/endpoints", "/api/system/kpis", "/api/system/report", "/api/system/timeline", "/api/tariffs/epdk", "/api/solar/forecast", "/api/datasets", "/api/fleet/profiles", "/api/analytics/efficiency", "/api/audit/verify", "/api/ai/model", "/api/ai/forecast", "/api/ai/plan", "/api/ai/apply", "/api/sites", "/api/evse/{evse_id}/ocpp201", "/api/evse/{evse_id}/ocpp201/boot-notification", "/api/evse/{evse_id}/ocpp201/heartbeat", "/api/evse/{evse_id}/ocpp201/status-notification", "/api/evse/{evse_id}/ocpp201/security-event", "/api/evse/{evse_id}/ocpp201/transaction-event", "/api/evse/{evse_id}/ocpp201/get-variables", "/api/evse/{evse_id}/ocpp201/set-variables", "/api/evse/{evse_id}/ocpp201/notify-report", "/api/export/csv", "/api/export/audit", "/api/export/ocpp", "/api/export/config", "/api/agent/status", "/api/agent/run", "/api/agent/apply", "/api/agent/autonomy", "/api/agent/cap", "/api/agent/whatif", "/api/agent/ask", "/api/agent/memory", "/api/agent/log", "/metrics"] }), { status: 200 }); }
+        if (url === "/api/system/endpoints") { return new Response(JSON.stringify({ version: "3.86.0", architecture: "4-Tier IoT (Edge <-> MQTT v5 <-> FastAPI <-> Web UI)", agent: "AI Ops Agent (rule-based, explainable, guardrailed)", endpoints: ["/api/health", "/api/health/ready", "/api/summary", "/api/system/overview", "/api/system/endpoints", "/api/system/kpis", "/api/system/report", "/api/system/timeline", "/api/tariffs/epdk", "/api/solar/forecast", "/api/datasets", "/api/fleet/profiles", "/api/analytics/efficiency", "/api/audit/verify", "/api/ai/model", "/api/ai/forecast", "/api/ai/plan", "/api/ai/apply", "/api/sites", "/api/evse/{evse_id}/ocpp201", "/api/evse/{evse_id}/ocpp201/boot-notification", "/api/evse/{evse_id}/ocpp201/heartbeat", "/api/evse/{evse_id}/ocpp201/status-notification", "/api/evse/{evse_id}/ocpp201/security-event", "/api/evse/{evse_id}/ocpp201/transaction-event", "/api/evse/{evse_id}/ocpp201/get-variables", "/api/evse/{evse_id}/ocpp201/set-variables", "/api/evse/{evse_id}/ocpp201/notify-report", "/api/export/csv", "/api/export/audit", "/api/export/ocpp", "/api/export/config", "/api/agent/status", "/api/agent/run", "/api/agent/apply", "/api/agent/autonomy", "/api/agent/cap", "/api/agent/whatif", "/api/agent/ask", "/api/agent/memory", "/api/agent/log", "/metrics"] }), { status: 200 }); }
         if (url === "/api/system/kpis") { return new Response(JSON.stringify({ version: "3.21.0", targets: { exceedance_pct: "<= 0.0%", throttle_latency_ms: "< 2000 ms", off_peak_utilization_pct: "> 90%", lwt_recovery_s: "< 6.0 s" }, measured: { exceedance_pct: 0.0, avg_throttle_latency_ms: 42.0, off_peak_utilization_pct: 96.4, lwt_recovery_s: 0.4 }, all_targets_met: true }), { status: 200 }); }
         if (url === "/api/system/report") { return new Response(JSON.stringify({ version: "3.22.0", overview: { health_status: "ok", active_scenario: demoState.scenario }, kpis: { all_targets_met: true }, epdk_tariffs: { reference: "EPDK 3-Time ToU (TR)" }, solar_forecast: { peak_solar_hour: "12:00" } }), { status: 200 }); }
         if (url === "/api/system/timeline") { return new Response(JSON.stringify({ version: "3.22.0", count: 3, timeline: [{ hour: "03:00", epdk_tier: "off_peak", rate_tl_per_kwh: 1.85, recommended_ev_cap_a: 74.0 }, { hour: "12:00", epdk_tier: "standard", rate_tl_per_kwh: 3.2, recommended_ev_cap_a: 86.4 }, { hour: "19:00", epdk_tier: "peak", rate_tl_per_kwh: 4.9, recommended_ev_cap_a: 54.0 }] }), { status: 200 }); }

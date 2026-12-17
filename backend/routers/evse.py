@@ -103,6 +103,23 @@ def remote_stop_transaction(request: Request, evse_id: str) -> dict:
     return {"status": "Accepted", "ocpp": ocpp_cmd}
 
 
+@router.post("/api/evse/{evse_id}/cap")
+def set_evse_manual_cap(request: Request, evse_id: str, cap_a: Optional[float] = None) -> dict:
+    """Pin or clear a per-EVSE manual amperage ceiling (6–32 A); surplus headroom redistributes."""
+    core = request.app.state.core
+    if evse_id not in core.evses:
+        raise HTTPException(status_code=404, detail=f"Unknown EVSE {evse_id}")
+    if cap_a is None:
+        core.evses[evse_id].manual_cap_a = None
+        core.add_alert("info", evse_id, f"Per-EVSE manual cap cleared on {evse_id}.")
+    else:
+        pinned = round(max(6.0, min(32.0, float(cap_a))), 1)
+        core.evses[evse_id].manual_cap_a = pinned
+        core.add_alert("info", evse_id, f"Per-EVSE manual cap pinned to {pinned:.1f} A on {evse_id}.")
+    core.run_control_cycle()
+    return {"evse_id": evse_id, "manual_cap_a": core.evses[evse_id].manual_cap_a}
+
+
 @router.post("/api/evse/{evse_id}/reset")
 def reset_evse(request: Request, evse_id: str, reset_type: str = "Soft") -> dict:
     core = request.app.state.core

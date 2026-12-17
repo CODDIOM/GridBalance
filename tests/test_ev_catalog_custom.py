@@ -25,7 +25,7 @@ def test_fleet_profiles_returns_13_model_catalog() -> None:
 def test_frontend_custom_ev_and_catalog_parity() -> None:
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
     controls = (ROOT / "frontend" / "controls.js").read_text(encoding="utf-8")
-    app_js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
+    app_js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8") + (ROOT / "frontend" / "evse-cards.js").read_text(encoding="utf-8")
     demo = (ROOT / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
 
     assert 'id="custom-ev-modal"' in html

@@ -147,7 +147,7 @@ class TelemetryDatabase(
         )
         try:
             cur.execute("ALTER TABLE charging_sessions ADD COLUMN cost_tl REAL NOT NULL DEFAULT 0.0")
-        except Exception:
+        except sqlite3.OperationalError:
             pass
         cur.execute(
             """

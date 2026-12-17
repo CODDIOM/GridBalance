@@ -62,7 +62,7 @@ def verify_auth_token(token: str) -> dict | None:
         if payload.get("role") not in ("viewer", "operator", "admin"):
             return None
         return payload
-    except Exception:
+    except (ValueError, KeyError, TypeError, UnicodeDecodeError):
         return None
 
 

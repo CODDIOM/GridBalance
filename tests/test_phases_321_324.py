@@ -256,3 +256,64 @@ def test_admin_override_preserves_operator_cap_until_released() -> None:
         assert core.agent_cap_a is None
     finally:
         app.state.core = prev_core
+
+
+def test_admin_override_and_fleet_cap_survive_restart(tmp_path) -> None:
+    from fastapi.testclient import TestClient
+
+    from backend.control_core import ControlCoreState
+    from backend.main import app
+
+    db_path = str(tmp_path / "override_restart.db")
+    prev_core = app.state.core
+    app.state.core = ControlCoreState(db_path)
+    try:
+        client = TestClient(app)
+        r = client.post("/api/agent/cap", json={"cap_a": 72.0})
+        assert r.status_code == 200
+        assert r.json()["admin_override"] is True
+    finally:
+        app.state.core.db.close()
+        app.state.core = prev_core
+
+    restarted = ControlCoreState(db_path)
+    try:
+        assert restarted.admin_override is True
+        assert restarted.agent_cap_a == 72.0
+    finally:
+        restarted.db.close()
+
+
+def test_per_evse_manual_cap_redistributes_surplus_headroom() -> None:
+    from fastapi.testclient import TestClient
+
+    from backend.main import app
+    from shared.models import AllocationMode
+
+    prev_core = app.state.core
+    core = _loaded_core()
+    core.base_load_a = 30.0
+    core.allocation_mode = AllocationMode.EQUAL
+    app.state.core = core
+    try:
+        client = TestClient(app)
+        before = core.run_control_cycle()
+        assert before.managed_total_a <= 99.0
+        e1_before = core._last_allocations["evse-1"]
+
+        res = client.post("/api/evse/evse-2/cap?cap_a=16")
+        assert res.status_code == 200
+        assert res.json()["manual_cap_a"] == 16.0
+
+        after = core.run_control_cycle()
+        by_id = {e.evse_id: e for e in after.evses}
+        assert by_id["evse-2"].manual_cap_a == 16.0
+        assert core._last_allocations["evse-2"] <= 16.0
+        assert core._last_allocations["evse-1"] > e1_before
+        assert after.managed_total_a <= 99.0
+
+        clr = client.post("/api/evse/evse-2/cap")
+        assert clr.status_code == 200
+        assert clr.json()["manual_cap_a"] is None
+    finally:
+        app.state.core = prev_core

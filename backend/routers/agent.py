@@ -107,6 +107,7 @@ def agent_fleet_cap(request: Request, req: FleetCapRequest) -> dict:
         core.agent_cap_a = round(max(IEC_MIN_A, min(float(req.cap_a), FEEDER_HARD_CAP_A, natural)), 1)
         core.admin_override = True
         core.add_alert("info", "ai-agent", f"Operator fleet cap set to {core.agent_cap_a:.1f} A (Admin Override).")
+    core.persist_agent_override()
     core.run_control_cycle()
     return {"fleet_cap_a": core.agent_cap_a, "admin_override": core.admin_override, "evse_bounds_a": [IEC_MIN_A, IEC_MAX_A]}
 
@@ -121,6 +122,7 @@ def agent_admin_override(request: Request, active: bool = True) -> dict:
         core.add_alert("info", "ai-agent", "Admin override released — 100% control returned to AI Autopilot.")
     else:
         core.add_alert("info", "ai-agent", "Admin override active — AI preserves operator decisions.")
+    core.persist_agent_override()
     core.run_control_cycle()
     return {"admin_override": core.admin_override, "fleet_cap_a": core.agent_cap_a}
 

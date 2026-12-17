@@ -124,8 +124,8 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
     if action == "SecurityEventNotification":
         sec_type = str(payload.get("type", "SecurityEvent"))
         tech_info = str(payload.get("techInfo", "OCPP 2.0.1 security notice"))
-        sev = "critical" if any(k in sec_type.lower() for k in ("tamper", "invalid", "fail")) else "warning"
-        core.add_alert(sev, evse_id, f"OCPP SecurityEvent ({sec_type}): {tech_info}")
+        is_crit = any(k in sec_type.lower() for k in ("tamper", "invalid", "fail"))
+        core.add_alert("critical" if is_crit else "warning", evse_id, f"OCPP SecurityEvent ({sec_type}): {tech_info}")
         core.log_ocpp(evse_id, "SecurityEventNotification", payload)
         return json.dumps([3, unique_id, {}])
 

@@ -136,7 +136,8 @@ async def control_loop_task() -> None:
             for ws in list(state.ws_clients):
                 try:
                     await ws.send_text(payload)
-                except Exception:
+                except (RuntimeError, ConnectionError, OSError) as exc:
+                    logger.debug("WebSocket send failed, pruning client: %s", exc)
                     dead_clients.append(ws)
             for ws in dead_clients:
                 state.ws_clients.discard(ws)
