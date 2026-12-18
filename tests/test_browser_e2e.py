@@ -303,7 +303,7 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("#ab-compare-modal .ocpp-close-btn").click()
             page.locator("#btn-digital-twin").click()
             page.wait_for_selector("#digital-twin-modal[open]", timeout=3000)
-            page.wait_for_selector("#twin-svg-host svg", timeout=3000)
+            page.wait_for_selector("#twin-stage img.twin-bg", timeout=3000)
             page.locator("#twin-plug-btn").click()
             page.wait_for_timeout(300)
             page.locator("#twin-plug-btn").click()
