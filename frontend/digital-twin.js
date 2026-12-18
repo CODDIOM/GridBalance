@@ -28,10 +28,10 @@
 
   // Exact % positions of the 4 empty parking bays on substation-empty.jpg (ordered back-to-front by z)
   const BAYS = [
-    { id: "evse-1", left: 48.0, top: 67.5, z: 14 },
-    { id: "evse-2", left: 56.2, top: 61.2, z: 13 },
-    { id: "evse-3", left: 64.4, top: 55.0, z: 12 },
-    { id: "evse-4", left: 72.5, top: 48.8, z: 11 },
+    { id: "evse-1", left: 48.5, top: 69.5, z: 14 },
+    { id: "evse-2", left: 56.8, top: 63.0, z: 13 },
+    { id: "evse-3", left: 65.2, top: 56.5, z: 12 },
+    { id: "evse-4", left: 73.5, top: 50.0, z: 11 },
   ];
 
   function injectTwinStyles() {
@@ -43,18 +43,18 @@
       .twin-bg { width:100%; height:100%; object-fit:cover; display:block; pointer-events:none; }
       .twin-hud { position:absolute; top:12px; left:12px; z-index:30; display:flex; flex-wrap:wrap; gap:0.55rem; align-items:center; padding:0.38rem 0.72rem; border-radius:9px; background:rgba(15,23,42,0.88); color:#f8fafc; font-size:0.78rem; backdrop-filter:blur(6px); }
       .twin-hint { position:absolute; top:14px; right:14px; z-index:30; padding:0.25rem 0.6rem; border-radius:999px; background:rgba(255,255,255,0.88); color:#334155; font-size:0.74rem; font-weight:600; border:1px solid rgba(148,163,184,0.35); }
-      .twin-bay-slot { position:absolute; width:16.5%; aspect-ratio:1.45/1; transform:translate(-50%,-50%); cursor:pointer; display:flex; align-items:center; justify-content:center; border-radius:12px; transition:filter .2s ease; }
+      .twin-bay-slot { position:absolute; width:14.2%; aspect-ratio:1.45/1; transform:translate(-50%,-50%); pointer-events:none; display:flex; align-items:center; justify-content:center; border-radius:12px; transition:filter .2s ease; }
       .twin-bay-slot:hover { filter:drop-shadow(0 0 10px rgba(20,184,166,0.55)); }
       .twin-bay-slot.selected .twin-bay-pill { border-color:#2dd4bf; box-shadow:0 0 0 2px rgba(45,212,191,0.35); }
       .twin-car-img { width:100%; height:auto; display:block; pointer-events:none; filter:drop-shadow(0 8px 10px rgba(15,23,42,0.28)); transition:opacity .32s ease, transform .32s cubic-bezier(.22,1,.36,1); }
       .twin-bay-slot.empty .twin-car-img { opacity:0; transform:translate(16px,12px) scale(0.88); }
-      .twin-empty-tag { position:absolute; padding:0.22rem 0.55rem; border-radius:999px; background:rgba(255,255,255,0.9); border:1.5px dashed #94a3b8; color:#475569; font-size:0.72rem; font-weight:600; pointer-events:none; transition:opacity .22s ease; }
-      .twin-bay-slot:not(.empty) .twin-empty-tag { opacity:0; }
-      .twin-bay-pill { position:absolute; top:-22px; left:50%; transform:translateX(-50%); white-space:nowrap; padding:0.18rem 0.52rem; border-radius:999px; background:rgba(15,23,42,0.9); color:#5eead4; border:1.5px solid transparent; font-size:0.7rem; font-weight:700; pointer-events:none; }
+      .twin-empty-tag { position:absolute; padding:0.22rem 0.55rem; border-radius:999px; background:rgba(255,255,255,0.92); border:1.5px dashed #94a3b8; color:#475569; font-size:0.72rem; font-weight:600; pointer-events:auto; cursor:pointer; transition:opacity .22s ease; }
+      .twin-bay-slot:not(.empty) .twin-empty-tag { opacity:0; pointer-events:none; }
+      .twin-bay-pill { position:absolute; top:-22px; left:50%; transform:translateX(-50%); white-space:nowrap; padding:0.18rem 0.52rem; border-radius:999px; background:rgba(15,23,42,0.92); color:#5eead4; border:1.5px solid transparent; font-size:0.7rem; font-weight:700; pointer-events:auto; cursor:pointer; }
       .twin-bay-pill.idle { color:#cbd5e1; }
       .twin-bay-pill.fault { color:#fca5a5; border-color:#ef4444; }
-      .twin-bay-model { position:absolute; bottom:-14px; left:50%; transform:translateX(-50%); white-space:nowrap; padding:0.08rem 0.42rem; border-radius:6px; background:rgba(255,255,255,0.9); color:#0f172a; font-size:0.67rem; font-weight:700; pointer-events:none; box-shadow:0 1px 4px rgba(15,23,42,0.12); }
-      .twin-bay-slot.empty .twin-bay-model { opacity:0; }
+      .twin-bay-model { position:absolute; bottom:-14px; left:50%; transform:translateX(-50%); white-space:nowrap; padding:0.08rem 0.42rem; border-radius:6px; background:rgba(255,255,255,0.92); color:#0f172a; font-size:0.67rem; font-weight:700; pointer-events:auto; cursor:pointer; box-shadow:0 1px 4px rgba(15,23,42,0.12); }
+      .twin-bay-slot.empty .twin-bay-model { opacity:0; pointer-events:none; }
       .twin-ctrl-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.55rem; margin-top:0.65rem; padding:0.65rem 0.8rem; border-radius:10px; background:#f8fafc; border:1px solid var(--border); font-size:0.82rem; }
       .twin-ctrl-group { display:flex; flex-wrap:wrap; align-items:center; gap:0.4rem; }
       .twin-pill-btn { padding:0.3rem 0.65rem; border-radius:7px; border:1px solid var(--border); background:#fff; color:var(--text); font-size:0.78rem; cursor:pointer; font-weight:500; }
@@ -82,6 +82,7 @@
       .map((v) => `<button type="button" class="twin-pill-btn twin-cap-btn" data-cap="${v === null ? "" : v}">${v === null ? "Auto" : `${v} A`}</button>`)
       .join("");
 
+    const bayTabs = BAYS.map((b) => `<button type="button" class="twin-pill-btn twin-bay-tab" data-select-bay="${b.id}">${b.id.toUpperCase()}</button>`).join("");
     dlg.innerHTML = `
       <div class="ocpp-modal-header">
         <strong id="digital-twin-title"></strong>
@@ -95,7 +96,7 @@
       </div>
       <div id="twin-bay-controls" class="twin-ctrl-bar">
         <div class="twin-ctrl-group">
-          <strong id="twin-sel-label">EVSE-1</strong>
+          ${bayTabs}
           <button type="button" id="twin-plug-btn" class="twin-pill-btn"></button>
           <select id="twin-model-select" class="twin-pill-btn" aria-label="Change EV Model">${modelOpts}</select>
         </div>
@@ -105,9 +106,9 @@
         </div>
       </div>`;
 
-    dlg.querySelectorAll("[data-twin-bay]").forEach((el) => {
+    dlg.querySelectorAll("[data-twin-pill],[data-twin-empty],[data-twin-model],[data-select-bay]").forEach((el) => {
       el.addEventListener("click", () => {
-        selectedId = el.getAttribute("data-twin-bay");
+        selectedId = el.getAttribute("data-twin-pill") || el.getAttribute("data-twin-empty") || el.getAttribute("data-twin-model") || el.getAttribute("data-select-bay");
         patchTwinScene(window._lastSnapshot);
       });
     });
@@ -184,8 +185,9 @@
 
     const sel = evMap[selectedId] || (snap.evses || [])[0];
     if (!sel) return;
-    const selLbl = document.getElementById("twin-sel-label");
-    if (selLbl) selLbl.textContent = sel.evse_id.toUpperCase();
+    dlg.querySelectorAll(".twin-bay-tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-select-bay") === sel.evse_id);
+    });
     const plugBtn = document.getElementById("twin-plug-btn");
     if (plugBtn) {
       plugBtn.textContent = sel.connected_vehicle ? lbl("🔌 Unplug Car", "🔌 Aracı Çıkar") : lbl("🚗 Plug Car", "🚗 Araç Bağla");
