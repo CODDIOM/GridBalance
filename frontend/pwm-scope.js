@@ -83,6 +83,10 @@
   }
 
   function openDigitalTwinModal() {
+    if (typeof window.openInteractiveDigitalTwin === "function") {
+      window.openInteractiveDigitalTwin();
+      return;
+    }
     const dlg = document.getElementById("digital-twin-modal");
     if (!dlg) return;
     const title = document.getElementById("digital-twin-title");

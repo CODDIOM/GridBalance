@@ -225,6 +225,8 @@ def test_fault_recovery_demo_and_actions_pill_ui_parity() -> None:
     assert (ROOT / "docs/JURY_QA.md").exists()
     tut_js = (ROOT / "frontend/tutorial.js").read_text(encoding="utf-8")
     assert "tutorial.js" in html and "gb-tut-spotlight" in tut_js and "btn-interactive-tutorial" in tut_js
+    twin_js = (ROOT / "frontend/digital-twin.js").read_text(encoding="utf-8")
+    assert "digital-twin.js" in html and "openInteractiveDigitalTwin" in twin_js and "twin-plug-btn" in twin_js
 
 
 def test_admin_override_preserves_operator_cap_until_released() -> None:
