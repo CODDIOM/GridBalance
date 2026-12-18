@@ -91,7 +91,12 @@
       title: "AI Şarj Dağıtımı & Yönetici Kilidi",
       body: "Yapay zekâ her istasyona kaç Amper ve kW verdiğini üst satırda şeffafça bildirir, arızaları < 2 sn'de OCPP Reset ile kendisi onarır. '🔒 Yönetici Kilidi'ne basıldığında son söz her zaman yöneticidedir; AI yönetici kararını asla ezmez.",
       ctaLabel: "🔒 Yönetici Kilidini Dene",
-      cta: () => typeof toggleAdminOverride === "function" && toggleAdminOverride(),
+      cta: async () => {
+        if (typeof toggleAdminOverride !== "function") return;
+        const on = await toggleAdminOverride();
+        const btn = document.getElementById("gb-tut-cta");
+        if (btn) btn.textContent = on ? "🔓 Kilidi Kaldır (AI'ya Devret)" : "🔒 Yönetici Kilidini Dene";
+      },
     },
     {
       tab: "chargers",

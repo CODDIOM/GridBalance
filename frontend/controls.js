@@ -294,10 +294,26 @@ async function toggleEvseCapPin(evseId, capA) {
 
 async function toggleAdminOverride() {
   const active = !(window._lastSnapshot && window._lastSnapshot.admin_override);
-  await fetch(`/api/agent/override?active=${active}`, { method: "POST" });
+  const res = await fetch(`/api/agent/override?active=${active}`, { method: "POST" });
+  const data = res.ok ? await res.json().catch(() => ({})) : {};
+  const nextState = typeof data.admin_override === "boolean" ? data.admin_override : active;
+  if (window._lastSnapshot) {
+    window._lastSnapshot.admin_override = nextState;
+    if (!nextState) window._lastSnapshot.agent_cap_a = null;
+    if (typeof renderAgentPanel === "function") renderAgentPanel(window._lastSnapshot);
+  }
   window._agentSig = null;
+  const isTr = typeof t === "function" && t("lang_code") === "tr";
+  if (typeof showActionToast === "function") {
+    showActionToast(
+      nextState
+        ? (isTr ? "🔒 Yönetici Kilidi AÇIK — Son söz artık yöneticide!" : "🔒 Admin Override ON — Final say locked to operator!")
+        : (isTr ? "🔓 Yönetici Kilidi KAPALI — Kontrol %100 AI Otopilot'ta" : "🔓 Admin Override OFF — 100% control returned to AI")
+    );
+  }
   if (typeof refreshAgentLog === "function") refreshAgentLog();
   if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+  return nextState;
 }
 
 async function resetDemo() {
