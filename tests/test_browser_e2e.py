@@ -321,6 +321,12 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.wait_for_function("document.getElementById('tour-hud-title').innerText.includes('2/5')", timeout=3000)
             page.locator("#tour-btn-stop").click()
             page.wait_for_function("document.getElementById('jury-tour-hud').classList.contains('hidden')", timeout=3000)
+            page.locator("#btn-interactive-tutorial").click()
+            page.wait_for_selector("#gb-tut-card:not(.hidden)", timeout=3000)
+            assert "1 / 9" in page.locator("#gb-tut-badge").inner_text()
+            page.locator("#gb-tut-next").click()
+            page.wait_for_function("document.getElementById('gb-tut-badge').innerText.includes('2 / 9')", timeout=3000)
+            page.locator("#gb-tut-close").click()
 
             browser.close()
     finally:

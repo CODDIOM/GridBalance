@@ -197,7 +197,7 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.86.0"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.87.0"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
 }
 
