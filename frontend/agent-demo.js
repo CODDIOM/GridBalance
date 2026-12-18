@@ -290,7 +290,8 @@
     for (const ins of ordered) {
       if (!ins.auto_ok || !ins.action) continue;
       const key = JSON.stringify(ins.action);
-      if (demoState._autoAppliedAt[key] && now - demoState._autoAppliedAt[key] < AUTO_COOLDOWN_MS) continue;
+      const cooldownMs = ins.action.kind === "reset_evse" ? 4000 : AUTO_COOLDOWN_MS;
+      if (demoState._autoAppliedAt[key] && now - demoState._autoAppliedAt[key] < cooldownMs) continue;
       const res = apply(demoState, ins.id, hooks);
       if (res && res.applied) {
         demoState._autoAppliedAt[key] = now;

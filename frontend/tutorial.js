@@ -77,7 +77,18 @@
       title: "EVSE İstasyon Kartları & Tekil Amper Sınırı",
       body: "Her istasyona IEC 61851-1 (6–32 A) sınırları içinde SoC önceliğine göre akım dağıtılır. Gelişmiş Kontroller içindeki '📌 16A Sınır' ile tek bir istasyonu sabitleyebilir, artan kapasitenin diğer araçlara otomatik aktığını gösterebilirsiniz.",
       ctaLabel: "📌 EVSE-2'yi 16 A Sınırla",
-      cta: () => typeof toggleEvseCapPin === "function" && toggleEvseCapPin("evse-2", 16),
+      cta: async () => {
+        const ev2 = ((window._lastSnapshot && window._lastSnapshot.evses) || []).find((x) => x.evse_id === "evse-2");
+        if (ev2 && ev2.status === "offline") await fetch("/api/evse/evse-2/fault?active=false", { method: "POST" });
+        if (ev2 && !ev2.connected_vehicle && typeof evseAction === "function") await evseAction("evse-2", "plug");
+        const nextCap = ev2 && ev2.manual_cap_a === 16 ? null : 16;
+        if (typeof toggleEvseCapPin === "function") await toggleEvseCapPin("evse-2", nextCap);
+        const btn = document.getElementById("gb-tut-cta");
+        if (btn) btn.textContent = nextCap === 16 ? "🔓 EVSE-2 Sınırını Kaldır (Oto)" : "📌 EVSE-2'yi 16 A Sınırla";
+        if (typeof showActionToast === "function") {
+          showActionToast(nextCap === 16 ? "📌 EVSE-2 16 A ile sınırlandı — artan akım diğer araçlara aktarıldı!" : "🔓 EVSE-2 sınırı kaldırıldı (Otomatik DLM)");
+        }
+      },
     },
     {
       tab: "chargers",

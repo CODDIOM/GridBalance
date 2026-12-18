@@ -289,7 +289,8 @@ class AIOpsAgent:
                 continue
             fingerprint = json.dumps(insight["action"], sort_keys=True, default=str)
             last = self._auto_applied_at.get(fingerprint)
-            if last is not None and now - last < AUTO_REPEAT_COOLDOWN_S:
+            cooldown = 4.0 if insight["action"].get("kind") == "reset_evse" else AUTO_REPEAT_COOLDOWN_S
+            if last is not None and now - last < cooldown:
                 continue
             result = self.apply(core, insight["id"], trigger_cycle=False)
             if result.get("applied"):
