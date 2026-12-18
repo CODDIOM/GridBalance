@@ -88,8 +88,9 @@
     const actEl = document.getElementById("agent-strip-actions-pill");
     if (!actEl) return;
     const n = Number(cnt || 0);
-    actEl.classList.toggle("hidden", n <= 0);
-    if (n > 0) actEl.textContent = `\u2728 ${n} ${isTr() ? "Çözüm" : "Applied"}`;
+    actEl.classList.remove("hidden");
+    actEl.textContent = `\u2728 ${n} ${isTr() ? "Çözüm" : "Auto-Fixes"}`;
+    actEl.style.opacity = n > 0 ? "1" : "0.78";
   }
 
   function renderAllocationReadout(snap) {
@@ -98,8 +99,12 @@
     const ovPill = document.getElementById("agent-strip-override-pill");
     const isOv = Boolean(snap.admin_override);
     if (ovPill) {
-      ovPill.classList.toggle("hidden", !isOv);
-      ovPill.textContent = isTr() ? "🔒 Yönetici Kilidi" : "🔒 Admin Override";
+      ovPill.classList.remove("hidden");
+      ovPill.textContent = isOv
+        ? (isTr() ? "🔒 Son Söz: Yönetici" : "🔒 Final Say: Admin")
+        : (isTr() ? "🤖 Kontrol: %100 AI" : "🤖 Control: 100% AI");
+      ovPill.style.borderColor = isOv ? "var(--amber)" : "var(--teal)";
+      ovPill.style.color = isOv ? "var(--amber)" : "var(--teal)";
     }
     if (ovBtn) {
       ovBtn.textContent = isOv
@@ -150,7 +155,17 @@
 
     const verdict = document.getElementById("agent-strip-verdict");
     if (verdict) {
-      verdict.textContent = top ? `${sevMap()[top.severity] || ""} · ${top.title}` : "—";
+      const evSummary = (snap.evses || [])
+        .filter((e) => e.connected_vehicle && e.status !== "offline")
+        .map((e) => `${e.evse_id.toUpperCase()} ${Number(e.current_a || 0).toFixed(0)}A`)
+        .join(" · ");
+      const tot = Number(snap.managed_total_a || 0).toFixed(1);
+      const lim = Number(snap.effective_feeder_limit_a || snap.feeder_limit_a || 100).toFixed(0);
+      const prefix = top ? `${sevMap()[top.severity] || ""}` : (isTr() ? "SAĞLIKLI" : "HEALTHY");
+      const detail = top && top.severity !== "ok"
+        ? top.title
+        : (evSummary ? `${evSummary} (${tot}/${lim} A · ≤ 99 A OK)` : (top ? top.title : "—"));
+      verdict.textContent = `${prefix} · ${detail}`;
       verdict.className = `agent-strip-verdict sev-${top ? top.severity : "ok"}`;
     }
 

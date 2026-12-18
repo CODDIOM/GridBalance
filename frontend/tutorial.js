@@ -65,8 +65,10 @@
       tab: "overview",
       selector: "#ai-agent-strip",
       badge: "3 / 9 · Otonom AI Durum Şeridi",
-      title: "AI Ops Agent Canlı Özet & Çözüm Sayacı",
-      body: "Yapay zekânın anlık modunu (OTOPİLOT), uyguladığı otonom çözüm sayısını (✨ Çözüm) ve yönetici kilidi aktifse '🔒 Yönetici Kilidi' uyarısını tek satırda özetler.",
+      title: "AI Kontrol Yetkisi, Çözüm Sayacı & Canlı Dağıtım",
+      body: "Tek bakışta 4 şeyi gösterir: (1) Otopilot durumu, (2) Yetkinin '%100 AI'da mı yoksa 'Yönetici Kilidi'nde mi olduğu (tıklayıp değiştirilebilir), (3) AI'ın otonom çözdüğü olay sayısı (✨ Çözüm) ve (4) her istasyona anlık dağıtılan Amper özeti.",
+      ctaLabel: "⚡ Arıza Enjekte Et & AI Çözerken İzle",
+      cta: () => typeof runFaultRecoveryDemo === "function" && runFaultRecoveryDemo(),
     },
     {
       tab: "chargers",
