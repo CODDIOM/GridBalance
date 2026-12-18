@@ -104,6 +104,15 @@
           <span id="twin-cap-lbl" style="color:var(--muted);"></span>
           ${capBtns}
         </div>
+        <div class="twin-ctrl-group" style="width:100%;padding-top:0.45rem;border-top:1px dashed var(--border);justify-content:space-between;">
+          <div class="twin-ctrl-group">
+            <span id="twin-scen-lbl" style="color:var(--muted);font-weight:600;"></span>
+            <button type="button" id="twin-btn-solar" class="twin-pill-btn">☀ Solar +15 A</button>
+            <button type="button" id="twin-btn-hvac" class="twin-pill-btn">⚡ HVAC 60 A</button>
+            <button type="button" id="twin-btn-fault" class="twin-pill-btn danger">🛡️ Fault (Auto-Heal)</button>
+          </div>
+          <button type="button" id="twin-btn-reset" class="twin-pill-btn">↺ Reset</button>
+        </div>
       </div>`;
 
     dlg.querySelectorAll("[data-twin-pill],[data-twin-empty],[data-twin-model],[data-select-bay]").forEach((el) => {
@@ -132,6 +141,33 @@
         if (typeof toggleEvseCapPin === "function") await toggleEvseCapPin(selectedId, raw ? Number(raw) : null);
         setTimeout(() => patchTwinScene(window._lastSnapshot), 220);
       });
+    });
+
+    document.getElementById("twin-btn-solar")?.addEventListener("click", async () => {
+      const cur = Number((window._lastSnapshot && window._lastSnapshot.solar_generation_a) || 0);
+      const next = cur >= 10 ? 0 : 15;
+      await fetch("/api/solar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ solar_generation_a: next }) });
+      if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+      setTimeout(() => patchTwinScene(window._lastSnapshot), 220);
+    });
+
+    document.getElementById("twin-btn-hvac")?.addEventListener("click", async () => {
+      if (typeof triggerScenario === "function") await triggerScenario("hvac_surge");
+      if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+      setTimeout(() => patchTwinScene(window._lastSnapshot), 220);
+    });
+
+    document.getElementById("twin-btn-fault")?.addEventListener("click", async () => {
+      if (typeof setAgentMode === "function") await setAgentMode("auto");
+      await fetch(`/api/evse/${selectedId}/fault?active=true`, { method: "POST" });
+      if (typeof showActionToast === "function") showActionToast(lbl(`${selectedId.toUpperCase()} fault injected — AI auto-healing (< 2s)`, `${selectedId.toUpperCase()} arıza verildi — AI < 2 sn'de onaracak`));
+      if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+      setTimeout(() => patchTwinScene(window._lastSnapshot), 220);
+    });
+
+    document.getElementById("twin-btn-reset")?.addEventListener("click", async () => {
+      if (typeof resetDemo === "function") await resetDemo();
+      setTimeout(() => patchTwinScene(window._lastSnapshot), 220);
     });
   }
 
@@ -207,6 +243,18 @@
       btn.classList.toggle("active", pinVal === v);
       if (v === null) btn.textContent = lbl("Auto", "Oto");
     });
+    const sLbl = document.getElementById("twin-scen-lbl");
+    if (sLbl) sLbl.textContent = lbl("Live Scenarios:", "Canlı Senaryo:");
+    const solBtn = document.getElementById("twin-btn-solar");
+    if (solBtn) {
+      const solOn = Number(snap.solar_generation_a || 0) >= 10;
+      solBtn.classList.toggle("active", solOn);
+      solBtn.textContent = solOn ? lbl("☀ Solar: 15 A", "☀ Güneş: 15 A") : lbl("☀ Solar +15 A", "☀ Güneş +15 A");
+    }
+    const fltBtn = document.getElementById("twin-btn-fault");
+    if (fltBtn) fltBtn.textContent = lbl(`🛡️ Fault ${sel.evse_id.toUpperCase()} (Auto-Heal)`, `🛡️ ${sel.evse_id.toUpperCase()} Arıza (Oto-Onarım)`);
+    const rstBtn = document.getElementById("twin-btn-reset");
+    if (rstBtn) rstBtn.textContent = lbl("↺ Reset", "↺ Sıfırla");
   }
 
   function openInteractiveDigitalTwin() {

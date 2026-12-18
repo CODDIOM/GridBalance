@@ -307,6 +307,8 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.locator("#twin-plug-btn").click()
             page.wait_for_timeout(300)
             page.locator("#twin-plug-btn").click()
+            page.locator("#twin-btn-solar").click()
+            page.locator("#twin-btn-solar").click()
             page.locator("#digital-twin-modal .ocpp-close-btn").click()
             page.locator("#btn-presenter-notes").click()
             page.wait_for_selector("#presenter-notes-hud:not(.hidden)", timeout=3000)
