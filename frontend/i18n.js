@@ -88,6 +88,7 @@ const I18N = {
     btn_ocpp2_sec: "2.0.1 SecurityEvent",
     btn_ocpp2_tx: "2.0.1 TransactionEvent",
     btn_copy_json: "Copy JSON",
+    copilot_offline: "Copilot unavailable — check the API connection.",
     btn_ocpp2_vars: "2.0.1 GetVariables",
     btn_ocpp2_setvars: "2.0.1 SetVariables",
     btn_ocpp2_report: "2.0.1 NotifyReport",
@@ -289,6 +290,7 @@ const I18N = {
     btn_ocpp2_sec: "2.0.1 Güvenlik Olayı",
     btn_ocpp2_tx: "2.0.1 İşlem Olayı",
     btn_copy_json: "Kopyala",
+    copilot_offline: "Asistana ulaşılamıyor — API bağlantısını kontrol edin.",
     btn_ocpp2_vars: "2.0.1 Değişkenleri Al",
     btn_ocpp2_setvars: "2.0.1 Değişken Ata",
     btn_ocpp2_report: "2.0.1 Cihaz Raporu",
@@ -442,13 +444,25 @@ function applyLang(lang) {
     const key = el.getAttribute("data-i18n");
     if (dict[key]) el.textContent = dict[key];
   });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    if (dict[key]) el.placeholder = dict[key];
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-title");
+    if (dict[key]) el.title = dict[key];
+  });
   const askInput = document.getElementById("agent-copilot-input");
   if (askInput && dict.agent_ask_placeholder) askInput.placeholder = dict.agent_ask_placeholder;
   const srch = document.getElementById("session-search");
   if (srch) srch.placeholder = lang === "tr" ? "ID / EVSE ara…" : "Search ID / EVSE…";
   const btn = document.getElementById("btn-lang");
   if (btn) btn.textContent = lang === "tr" ? "EN" : "TR";
+  const wsBadge = document.getElementById("ws-badge");
+  if (wsBadge && window.IS_STATIC_PAGES) wsBadge.textContent = lang === "tr" ? "Demo: Tarayıcı (2sn)" : "Demo: Browser (2s)";
+  else if (wsBadge && wsBadge.classList.contains("online")) wsBadge.textContent = lang === "tr" ? "WS: Canlı (2sn)" : "WS: Live (2s)";
   if (typeof window._syncChartLabels === "function") window._syncChartLabels(lang);
+  document.dispatchEvent(new CustomEvent("langchange", { detail: { lang } }));
 }
 
 function toggleLang() {
@@ -468,6 +482,7 @@ function toggleLang() {
   if (window._lastSnapshot && typeof updateDashboard === "function") {
     updateDashboard(window._lastSnapshot, true);
   }
+  if (typeof updateSolarShareBadge === "function") updateSolarShareBadge();
 }
 
 document.addEventListener("DOMContentLoaded", () => {

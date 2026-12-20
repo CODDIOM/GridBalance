@@ -55,7 +55,8 @@ def test_phases_157_161_ui_and_demo_parity() -> None:
     assert "?v=2." in html or "?v=3." in html
     assert "triggerOcppGetConfig" in audit_js
     assert "bulkEvseAction" in audit_js
-    assert "trees)" in audit_js
+    assert "(kg / 21).toFixed(2)" in audit_js
+    assert "ağaç" in audit_js and "trees" in audit_js
     assert "/get-config" in demo_js
     assert "/api/evses/bulk" in demo_js
     assert "btn_get_config" in i18n_js

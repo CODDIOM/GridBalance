@@ -9,7 +9,7 @@ window.IS_STATIC_PAGES =
 
 if (window.IS_STATIC_PAGES) {
   (function () {
-    const DEMO_VERSION = "3.90.10";
+    const DEMO_VERSION = "3.90.11";
     window.GRIDBALANCE_VERSION = `v${DEMO_VERSION}`;
     const H = window.GridBalanceDemoHelpers;
     const PHASES = H.PHASES;
@@ -487,7 +487,7 @@ if (window.IS_STATIC_PAGES) {
 
     window.startBrowserDemo = function () {
       const wsBadge = document.getElementById("ws-badge");
-      if (wsBadge) { wsBadge.textContent = "Demo: Browser (2s)"; wsBadge.className = "status-pill online"; }
+      if (wsBadge) { wsBadge.textContent = typeof t === "function" && t("lang_code") === "tr" ? "Demo: Tarayıcı (2sn)" : "Demo: Browser (2s)"; wsBadge.className = "status-pill online"; }
       if (typeof updateDashboard === "function") updateDashboard(stepDemo());
       setInterval(() => { if (typeof updateDashboard === "function") updateDashboard(stepDemo()); }, 2000);
     };

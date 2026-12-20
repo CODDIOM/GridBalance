@@ -73,7 +73,7 @@
             <div class="agent-insight-head">
               <span class="agent-sev-dot" aria-hidden="true"></span>
               <strong>${escapeHtml(ins.title)}</strong>
-              <span class="agent-conf" title="Confidence">${Math.round((ins.confidence || 0) * 100)}%</span>
+              <span class="agent-conf" title="${isTr() ? "Güven" : "Confidence"}">${Math.round((ins.confidence || 0) * 100)}%</span>
               <span class="badge agent-sev-badge">${sevMap()[ins.severity] || ins.severity}</span>
             </div>
             <p class="agent-rationale">${escapeHtml(ins.rationale)}</p>

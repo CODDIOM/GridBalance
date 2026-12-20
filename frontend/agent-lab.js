@@ -384,7 +384,7 @@
       renderCopilot(await res.json(), String(question));
     } catch (err) {
       const box = document.getElementById("agent-copilot-answer");
-      if (box) box.innerHTML = `<p class="agent-lab-hint">Copilot unavailable — check the API connection.</p>`;
+      if (box) box.innerHTML = `<p class="agent-lab-hint">${esc(tOr("copilot_offline", "Copilot unavailable — check the API connection."))}</p>`;
     }
   }
 

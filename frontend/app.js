@@ -97,19 +97,19 @@ function updateDashboard(snap, skipChart = false) {
   const derTemp = document.getElementById("der-live-temp");
   if (derTemp) derTemp.textContent = `${tempVal.toFixed(1)}°C`;
   const derLimNote = document.getElementById("der-limit-note");
-  if (derLimNote) derLimNote.textContent = `Cap: ${effLim.toFixed(1)} A`;
+  if (derLimNote) derLimNote.textContent = `${isTr ? "Sınır" : "Cap"}: ${effLim.toFixed(1)} A`;
   const derTempBadge = document.getElementById("der-badge-temp");
   const derTempCard = document.getElementById("der-card-temp");
   if (derTempBadge && derTempCard) {
     derTempCard.classList.remove("der-card-warn", "der-card-crit");
     if (tempVal >= 85) {
-      derTempBadge.textContent = "THERMAL GUARD";
+      derTempBadge.textContent = isTr ? "TERMAL KORUMA" : "THERMAL GUARD";
       derTempCard.classList.add("der-card-crit");
     } else if (tempVal > 65) {
-      derTempBadge.textContent = "DERATING >65°C";
+      derTempBadge.textContent = isTr ? "KISITLAMA >65°C" : "DERATING >65°C";
       derTempCard.classList.add("der-card-warn");
     } else {
-      derTempBadge.textContent = snap.auto_thermal_enabled ? "NOMINAL · AUTO" : "NOMINAL";
+      derTempBadge.textContent = snap.auto_thermal_enabled ? (isTr ? "NOMİNAL · OTO" : "NOMINAL · AUTO") : isTr ? "NOMİNAL" : "NOMINAL";
     }
   }
   const v = snap.voltage_v || 400.0;
@@ -126,13 +126,13 @@ function updateDashboard(snap, skipChart = false) {
   const derVoltCard = document.getElementById("der-card-volt");
   if (derVoltBadge && derVoltCard) {
     derVoltCard.classList.remove("der-card-warn", "der-card-crit");
-    derVoltBadge.textContent = gqs === "sag_derating" ? "SAG DERATING" : gqs === "swell_warning" ? "SWELL WARN" : "NOMINAL · AUTO";
+    derVoltBadge.textContent = gqs === "sag_derating" ? (isTr ? "GERİLİM KISITLAMA" : "SAG DERATING") : gqs === "swell_warning" ? (isTr ? "SWELL UYARI" : "SWELL WARN") : isTr ? "NOMİNAL · OTO" : "NOMINAL · AUTO";
     if (gqs === "sag_derating") derVoltCard.classList.add("der-card-crit");
     else if (gqs === "swell_warning") derVoltCard.classList.add("der-card-warn");
   }
   const pqb = document.getElementById("power-quality-badge");
   if (pqb) {
-    const label = gqs === "sag_derating" ? "SAG DERATING" : gqs === "swell_warning" ? "SWELL WARN" : "NOMINAL";
+    const label = gqs === "sag_derating" ? (isTr ? "GERİLİM KISITLAMA" : "SAG DERATING") : gqs === "swell_warning" ? (isTr ? "SWELL UYARI" : "SWELL WARN") : isTr ? "NOMİNAL" : "NOMINAL";
     pqb.textContent = `${v.toFixed(0)} V · ${(snap.frequency_hz || 50.0).toFixed(2)} Hz · PF ${(snap.power_factor || 0.98).toFixed(2)} · ${label}`;
     pqb.style.color = gqs === "nominal" ? "var(--teal)" : gqs === "sag_derating" ? "var(--red)" : "var(--amber)";
   }
@@ -289,9 +289,9 @@ function updateDashboard(snap, skipChart = false) {
   const pDerBody = document.getElementById("portal-der-body");
   if (pDerBadge && pDerBody) {
     const v2gA = Number(snap.v2g_total_a || 0);
-    pDerBadge.textContent = tempVal >= 85 ? "THERMAL GUARD" : tempVal > 65 ? "DERATING >65°C" : v2gA > 0 ? (isTr ? "V2G + OTO" : "V2G ACTIVE") : (isTr ? "OTOMATİK KORUMA" : "AUTO NOMINAL");
+    pDerBadge.textContent = tempVal >= 85 ? (isTr ? "TERMAL KORUMA" : "THERMAL GUARD") : tempVal > 65 ? (isTr ? "KISITLAMA >65°C" : "DERATING >65°C") : v2gA > 0 ? (isTr ? "V2G + OTO" : "V2G ACTIVE") : (isTr ? "OTOMATİK KORUMA" : "AUTO NOMINAL");
     const v2gChip = v2gA > 0 ? `<span>V2G: <strong>${v2gA.toFixed(1)}A</strong></span>` : "";
-    pDerBody.innerHTML = `<span>Trafo: <strong>${tempVal.toFixed(1)}°C</strong></span><span>${isTr ? "Gerilim" : "Grid"}: <strong>${v.toFixed(0)}V</strong></span><span>Solar: <strong>${solarA.toFixed(1)}A</strong></span><span>BESS: <strong>${bessA.toFixed(1)}A</strong></span>${v2gChip}`;
+    pDerBody.innerHTML = `<span>Trafo: <strong>${tempVal.toFixed(1)}°C</strong></span><span>${isTr ? "Gerilim" : "Grid"}: <strong>${v.toFixed(0)}V</strong></span><span>${isTr ? "Güneş" : "Solar"}: <strong>${solarA.toFixed(1)}A</strong></span><span>BESS: <strong>${bessA.toFixed(1)}A</strong></span>${v2gChip}`;
   }
   const pAuditBody = document.getElementById("portal-audit-body");
   if (pAuditBody) {
@@ -373,13 +373,14 @@ function connectWS() {
   const ws = new WebSocket(`${proto}://${location.host}/ws${wsQuery}`);
   const wsBadge = document.getElementById("ws-badge");
 
+  const wsTr = typeof t === "function" && t("lang_code") === "tr";
   ws.onopen = () => {
-    wsBadge.textContent = "WS: Live (2s)";
+    wsBadge.textContent = wsTr ? "WS: Canlı (2sn)" : "WS: Live (2s)";
     wsBadge.className = "status-pill online";
   };
   ws.onmessage = (ev) => updateDashboard(JSON.parse(ev.data));
   ws.onclose = () => {
-    wsBadge.textContent = "WS: Reconnecting";
+    wsBadge.textContent = wsTr ? "WS: Bağlanıyor" : "WS: Reconnecting";
     wsBadge.className = "status-pill offline";
     setTimeout(connectWS, 2000);
   };

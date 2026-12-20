@@ -13,6 +13,7 @@
 
     // OCPP protocol acknowledgements
     [/^OCPP 1\.6J BootNotification accepted \((.+)\)\.$/, "OCPP 1.6J BootNotification kabul edildi ($1)."],
+    [/^OCPP SecurityEvent \((.+)\): (.+)$/, "OCPP güvenlik olayı ($1): $2"],
     [/^OCPP WS RemoteStartTransaction accepted \(idTag=(.+)\)\.$/, "OCPP WS RemoteStartTransaction kabul edildi (idTag=$1)."],
     [/^OCPP WS RemoteStopTransaction accepted\.$/, "OCPP WS RemoteStopTransaction kabul edildi."],
     [/^OCPP WS Reset \((.+)\) accepted\.$/, "OCPP WS Reset ($1) kabul edildi."],
@@ -35,6 +36,7 @@
     [/^Admin override active — AI preserves operator decisions\.$/, "Yönetici müdahalesi aktif — AI operatör kararlarını koruyor."],
     [/^Operator action '(.+)' sent to (.+)\.$/, "Operatör komutu '$1' $2 cihazına gönderildi."],
     [/^AI schedule applied to (\d+) EVSE\(s\) by (.+) \(est\. savings ([\d.]+) TL\)\.$/, "$2 tarafından $1 EVSE'ye AI planı uygulandı (tahmini tasarruf $3 TL)."],
+    [/^AI schedule applied to (\d+) EVSE\(s\) \(est\. savings ([\d.]+) TL\)\.$/, "$1 EVSE'ye AI planı uygulandı (tahmini tasarruf $2 TL)."],
     [/^AI Auto-Healed (.+): OCPP Soft Reset recovered link & cleared fault\.$/, "Yapay zekâ $1 cihazını onardı: OCPP Soft Reset bağlantıyı geri getirdi ve arızayı temizledi."],
     [/^AI Ops Agent applied: (.+)\.$/, "AI Operasyon Ajanı uyguladı: $1."],
     [/^Unified Autopilot (enabled|disabled) via copilot by (.+)\.$/, (m, st, op) => `Birleşik Otopilot, ${op} tarafından copilot ile ${st === "enabled" ? "açıldı" : "kapatıldı"}.`],

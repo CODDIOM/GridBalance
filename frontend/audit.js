@@ -1,4 +1,5 @@
 // Dataset CSV uploader (with automatic Kaggle kW/W/MW -> 400V 3-phase A converter) and Audit table.
+const auditIsTr = () => typeof t === "function" && t("lang_code") === "tr";
 
 function parseSmartMeterCSV(text) {
   const lines = text.trim().split(/\r?\n/).filter(Boolean);
@@ -87,7 +88,7 @@ async function uploadDatasetCSV(input) {
     const dsBadge = document.getElementById("dataset-status");
     if (dsBadge) {
       dsBadge.classList.remove("hidden");
-      dsBadge.textContent = `Loaded: ${file.name} · ${samples.length} rows (${minA}–${maxA} A)`;
+      dsBadge.textContent = `${auditIsTr() ? "Yüklendi" : "Loaded"}: ${file.name} · ${samples.length} ${auditIsTr() ? "satır" : "rows"} (${minA}–${maxA} A)`;
     }
     await fetch("/api/dataset/replay", {
       method: "POST",
@@ -139,7 +140,7 @@ async function refreshSessions() {
       if (be) be.textContent = `${Number(b.total_energy_kwh || 0).toFixed(3)} kWh`;
       if (bc) bc.textContent = `${Number(b.total_session_cost_tl || 0).toFixed(2)} TL`;
       if (bs) bs.textContent = `${Number(b.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
-      if (bco2) { const kg = Number(b.total_energy_kwh || 0) * 0.42; bco2.textContent = `${kg.toFixed(2)} kg (${(kg / 21).toFixed(2)} trees)`; }
+      if (bco2) { const kg = Number(b.total_energy_kwh || 0) * 0.42; bco2.textContent = `${kg.toFixed(2)} kg (${(kg / 21).toFixed(2)} ${auditIsTr() ? "ağaç" : "trees"})`; }
       if (bmp) bmp.textContent = `${Number(b.projected_monthly_savings_tl ?? (b.estimated_cost_saved_tl || 0) * 30).toFixed(2)} TL`;
       const strip = document.getElementById("per-evse-billing-strip");
       if (strip && b.per_evse) {
@@ -201,7 +202,7 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.90.10"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.90.11"} · ${Math.round(window._lastFeederLimitA || 100)} A ${auditIsTr() ? "3 Fazlı EVSE Denetim Raporu" : "3-Phase EVSE Audit Report"} · ${new Date().toLocaleString()}`;
   } catch (_) {}
 }
 
@@ -389,7 +390,7 @@ async function loadPresetDataset(name) {
   const badge = document.getElementById("dataset-status");
   if (badge && res.ok) {
     const info = await res.json();
-    badge.textContent = `Loaded: ${name} · ${info.count || 12} intervals`;
+    badge.textContent = `${auditIsTr() ? "Yüklendi" : "Loaded"}: ${name} · ${info.count || 12} ${auditIsTr() ? "aralık" : "intervals"}`;
     badge.classList.remove("hidden");
   }
 }
@@ -425,13 +426,13 @@ function toggleScrubberPlay() {
     scrubberTimer = null;
     if (btn) {
       btn.classList.remove("active");
-      btn.innerHTML = "&#9654; 24h Auto";
+      btn.innerHTML = auditIsTr() ? "&#9654; 24s Oto" : "&#9654; 24h Auto";
     }
     return;
   }
   if (btn) {
     btn.classList.add("active");
-    btn.innerHTML = "&#10074;&#10074; Pause";
+    btn.innerHTML = auditIsTr() ? "&#10074;&#10074; Duraklat" : "&#10074;&#10074; Pause";
   }
   scrubberTimer = setInterval(() => {
     const slider = document.getElementById("dataset-hour-slider");
@@ -469,7 +470,7 @@ async function updateSolarShareBadge() {
     const shaBadge = document.getElementById("audit-integrity-badge");
     if (auditRes.ok && shaBadge) {
       const a = await auditRes.json();
-      shaBadge.textContent = a.valid ? `SHA-256: Valid (${a.entries_checked || 0})` : "SHA-256: Tamper Alert";
+      shaBadge.textContent = a.valid ? (auditIsTr() ? `SHA-256: Geçerli (${a.entries_checked || 0})` : `SHA-256: Valid (${a.entries_checked || 0})`) : (auditIsTr() ? "SHA-256: Kurcalama Uyarısı" : "SHA-256: Tamper Alert");
       shaBadge.className = `status-pill ${a.valid ? "online" : "offline"}`;
     }
   } catch (_) {}

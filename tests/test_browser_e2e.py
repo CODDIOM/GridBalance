@@ -211,6 +211,22 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert page.evaluate(
                 "window.translateAlert('Heartbeat timeout (> 6 s): evse-1 marked OFFLINE.', false)"
             ) == "Heartbeat timeout (> 6 s): evse-1 marked OFFLINE."
+            assert page.evaluate(
+                "window.translateAlert('OCPP SecurityEvent (tamper): unsupported firmware', true)"
+            ) == "OCPP güvenlik olayı (tamper): unsupported firmware"
+            assert page.evaluate(
+                "window.translateAlert('AI schedule applied to 3 EVSE(s) (est. savings 12.3 TL).', true)"
+            ) == "3 EVSE'ye AI planı uygulandı (tahmini tasarruf 12.3 TL)."
+            # Static DER labels and badges follow the Turkish UI language too.
+            assert "Sınır:" in (page.locator("#der-limit-note").text_content() or "")
+            assert "NOMINAL" not in (page.locator("#der-badge-temp").text_content() or "")
+            # Extra static labels (modals, export links, demo badge) also switch to Turkish.
+            assert page.locator("a[href='/api/schema/migrations']").text_content() == "Geçiş Şeması JSON"
+            assert "EV Tak" in (page.locator("#custom-ev-modal").text_content() or "")
+            assert page.locator("#ws-badge").text_content() == "Demo: Tarayıcı (2sn)"
+            # Modules listening for the langchange event (fleet flow, A/B compare, PWM scope) refresh on toggle.
+            assert "Filo Akışı" in (page.locator("#btn-fleet-flow").text_content() or "")
+            assert "Karşılaştır" in (page.locator("#btn-ab-compare").text_content() or "")
             alert_text = page.locator("#alert-list").inner_text()
             assert "Otopilot aktif" in alert_text
             assert "Autopilot active:" not in alert_text
