@@ -282,8 +282,10 @@
       window.fetch(href).then((r) => r.json()).then((data) => {
         const modal = document.getElementById("ocpp-modal");
         if (!modal) return;
-        document.getElementById("ocpp-modal-title").textContent = `${link.textContent.trim()} · ${href}`;
-        document.getElementById("ocpp-modal-body").textContent = JSON.stringify(data, null, 2);
+        const demoTitle = document.getElementById("ocpp-modal-title");
+        const demoBody = document.getElementById("ocpp-modal-body");
+        if (demoTitle) demoTitle.textContent = `${link.textContent.trim()} · ${href}`;
+        if (demoBody) demoBody.textContent = JSON.stringify(data, null, 2);
         modal.showModal();
       });
     }

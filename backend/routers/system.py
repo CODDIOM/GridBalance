@@ -169,7 +169,15 @@ def get_system_report(request: Request) -> JSONResponse:
 def get_system_timeline(request: Request) -> dict:
     core = request.app.state.core
     ds_path = Path(__file__).resolve().parent.parent.parent / "data" / "istanbul_campus_dataset.json"
-    samples = json.loads(ds_path.read_text(encoding="utf-8")).get("samples", [])
+    samples: list[dict] = []
+    try:
+        data = json.loads(ds_path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            raw = data.get("samples", [])
+            if isinstance(raw, list):
+                samples = [s for s in raw if isinstance(s, dict)]
+    except (OSError, json.JSONDecodeError):
+        samples = []
     rows = []
     for s in samples:
         hour_int = int(str(s.get("hour", "12")).split(":")[0])
