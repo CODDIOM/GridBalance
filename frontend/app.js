@@ -5,8 +5,10 @@ function updateDashboard(snap, skipChart = false) {
   if (typeof renderAgentPanel === "function") renderAgentPanel(snap);
   if (typeof renderAgentLab === "function") renderAgentLab(snap);
   const mqttBadge = document.getElementById("mqtt-badge");
-  mqttBadge.textContent = snap.mqtt_connected ? "MQTT v5: Online" : "MQTT v5: Offline";
-  mqttBadge.className = `status-pill ${snap.mqtt_connected ? "online" : "offline"}`;
+  if (mqttBadge) {
+    mqttBadge.textContent = snap.mqtt_connected ? "MQTT v5: Online" : "MQTT v5: Offline";
+    mqttBadge.className = `status-pill ${snap.mqtt_connected ? "online" : "offline"}`;
+  }
 
   document.getElementById("btn-mode-equal").classList.toggle("active", snap.allocation_mode === "equal");
   document.getElementById("btn-mode-priority").classList.toggle("active", snap.allocation_mode === "soc_priority");
@@ -375,13 +377,11 @@ function connectWS() {
 
   const wsTr = typeof t === "function" && t("lang_code") === "tr";
   ws.onopen = () => {
-    wsBadge.textContent = wsTr ? "WS: Canlı (2sn)" : "WS: Live (2s)";
-    wsBadge.className = "status-pill online";
+    if (wsBadge) { wsBadge.textContent = wsTr ? "WS: Canlı (2sn)" : "WS: Live (2s)"; wsBadge.className = "status-pill online"; }
   };
   ws.onmessage = (ev) => updateDashboard(JSON.parse(ev.data));
   ws.onclose = () => {
-    wsBadge.textContent = wsTr ? "WS: Bağlanıyor" : "WS: Reconnecting";
-    wsBadge.className = "status-pill offline";
+    if (wsBadge) { wsBadge.textContent = wsTr ? "WS: Bağlanıyor" : "WS: Reconnecting"; wsBadge.className = "status-pill offline"; }
     setTimeout(connectWS, 2000);
   };
 }

@@ -35,10 +35,8 @@ from shared.models import (
 
 logger = logging.getLogger("gridbalance.core")
 
-
 class ControlCoreState:
     """Holds live EVSE/meter state, runs the 2 s control cycle, and tracks KPIs & sessions."""
-
     def __init__(self, db_path: str | None = None) -> None:
         resolved_db = db_path if db_path is not None else os.getenv("GRIDBALANCE_DB_PATH", "gridbalance.db")
         self.load_balancer = LoadBalancer(GRID_CONFIG)
@@ -90,7 +88,6 @@ class ControlCoreState:
         self.dataset_samples: list[dict] = []
         self.dataset_index: int = 0
         self.dataset_hour: Optional[str] = None
-
         # Latest EVSE state & last-seen timestamps (for 6s heartbeat timeout)
         self.evses: dict[str, EVSETelemetry] = {
             f"evse-{i}": EVSETelemetry(
@@ -111,7 +108,6 @@ class ControlCoreState:
         self.offline_detected_at: dict[str, float] = {}
         self.session_manager = SessionManager(self.db)
         self.active_sessions = self.session_manager.active_sessions
-
         self.alerts: list[AlertEvent] = []
         self.kpis = KPIMetrics()
         self._latency_samples_ms: list[float] = []
@@ -124,7 +120,6 @@ class ControlCoreState:
         self.ws_clients: set[WebSocket] = set()
         self.mqtt: Optional[MQTTWorker] = None
         self.is_leader: bool = True
-
     def activate_site(self, site_id: str, feeder_limit_a: float, safety_margin_a: float) -> None:
         """Switch active site context and update LoadBalancer safety thresholds."""
         self.active_site_id = site_id
@@ -138,22 +133,18 @@ class ControlCoreState:
             )
         )
         self.run_control_cycle()
-
     def set_safety_margin(self, margin_a: float) -> None:
         """Update the safety margin on both the core and the active load balancer."""
         self.safety_margin_a = round(max(0.5, min(15.0, margin_a)), 2)
         self.load_balancer = LoadBalancer(replace(self.load_balancer.config, safety_margin_a=self.safety_margin_a))
-
     @property
     def feeder_limit_a(self) -> float:
         """Configured feeder rating for the currently active site (before derating)."""
         return self.load_balancer.config.feeder_limit_a
-
     def persist_agent_override(self) -> None:
         if hasattr(self.db, "set_agent_setting"):
             self.db.set_agent_setting("admin_override", "1" if self.admin_override else "0")
             self.db.set_agent_setting("agent_cap_a", "" if self.agent_cap_a is None else f"{self.agent_cap_a:.1f}")
-
     def add_alert(
         self, severity: Literal["info", "warning", "critical"], source: str, message: str, operator: str = "system"
     ) -> None:
@@ -167,9 +158,14 @@ class ControlCoreState:
         self.alerts.insert(0, alert)
         self.alerts = self.alerts[:50]
         self.db.log_alert(alert)
-
     def on_meter_telemetry(self, payload: dict) -> None:
-        new_base = float(payload.get("base_load_a", self.base_load_a))
+        try:
+            if not isinstance(payload, dict):
+                raise ValueError("non-dict")
+            new_base = float(payload.get("base_load_a", self.base_load_a))
+        except (TypeError, ValueError):
+            logger.warning("Ignoring malformed meter telemetry: %r", payload)
+            return
         old_base = self.base_load_a
         if abs(new_base - old_base) >= 1.0:
             self._last_load_change_ts = time.monotonic()
@@ -178,7 +174,6 @@ class ControlCoreState:
         if new_base > self._last_cycle_base_a + 0.5:
             # Immediate protective throttle on base-load surge (< 50 ms)
             self.run_control_cycle()
-
     def on_evse_telemetry(self, evse_id: str, payload: dict) -> None:
         if evse_id not in self.evses:
             logger.warning("Ignoring telemetry for unknown EVSE %s", evse_id)
@@ -200,6 +195,9 @@ class ControlCoreState:
         self.last_seen[evse_id] = now
 
     def on_evse_status(self, evse_id: str, payload: dict) -> None:
+        if not isinstance(payload, dict) or evse_id not in self.evses:
+            logger.warning("Ignoring EVSE status from %s: %r", evse_id, payload)
+            return
         status = payload.get("status")
         if status == "offline" and evse_id in self.evses:
             now = time.monotonic()
@@ -217,6 +215,8 @@ class ControlCoreState:
             self.kpis.last_offline_recovery_s = round(time.monotonic() - now, 3)
 
     def on_alert(self, payload: dict) -> None:
+        if not isinstance(payload, dict):
+            payload = {}
         sev = payload.get("severity", "info")
         if sev not in ("info", "warning", "critical"):
             sev = "info"
