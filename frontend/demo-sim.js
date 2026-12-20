@@ -387,7 +387,7 @@ if (window.IS_STATIC_PAGES) {
         if (url.startsWith("/api/bess/auto")) { demoState.autoBessEnabled = url.includes("enabled=true"); addAlert("info", "bess", `Auto-BESS ${demoState.autoBessEnabled ? "enabled" : "disabled"}.`); }
         if (url.startsWith("/api/derating/auto")) { demoState.autoThermalEnabled = url.includes("enabled=true"); addAlert("info", "thermal", `Auto Thermal ${demoState.autoThermalEnabled ? "enabled" : "disabled"}.`); }
         if (url === "/api/phases/auto-balance") { let idx = 0; demoState.evses.forEach((e) => { if (e.phases === 1) { e.assigned_phase = PHASES[idx % 3]; idx += 1; } }); addAlert("info", "phase-monitor", "Auto-balanced 1-phase EVSEs across L1/L2/L3."); }
-        if (url === "/api/tariff/spot") demoState.spotPrice = body.spot_price_tl;
+        if (url === "/api/tariff/spot") demoState.spotPrice = body.spot_price_tl == null ? null : Math.max(0.1, Math.min(25.0, Number(body.spot_price_tl)));
         if (url === "/api/alerts" && opts.method === "DELETE") demoState.alerts = [];
         if (url === "/api/dataset/replay") {
           demoState.customDataset = body.samples || []; demoState.datasetIdx = 0; demoState.scenario = "real_data_replay";
