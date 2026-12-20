@@ -135,7 +135,8 @@ class AIOpsAgent:
         evses = [core.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
         active = [e for e in evses if e.connected_vehicle and e.status != EVSEStatus.OFFLINE]
         offline = [e.evse_id for e in evses if e.status == EVSEStatus.OFFLINE]
-        net_base = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a)
+        v2g_total = sum(e.v2g_discharge_a for e in evses if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status != EVSEStatus.OFFLINE)
+        net_base = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a - v2g_total)
         phase_loads = {
             phase: net_base + sum(e.current_a for e in evses if phase in evse_phases(e))
             for phase in ("L1", "L2", "L3")

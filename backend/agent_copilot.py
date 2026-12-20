@@ -58,7 +58,12 @@ def _answer_status(core: "ControlCoreState") -> tuple[str, dict[str, Any], list[
     eff = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
     if core.agent_cap_a is not None:
         eff = round(min(eff, core.agent_cap_a), 1)
-    net = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a)
+    v2g = sum(
+        e.v2g_discharge_a
+        for e in core.evses.values()
+        if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status.value != "offline"
+    )
+    net = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a - v2g)
     load = net + sum(e.current_a for e in core.evses.values())
     headroom = round(max(0.0, eff - core.safety_margin_a - load), 1)
     top = _top_insight(core)

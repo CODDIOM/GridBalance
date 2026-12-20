@@ -16,7 +16,13 @@
     demoState._agentBefore = feederMetrics(demoState);
     const { kind, params, label } = insight.action;
 
-    if (kind === "set_fleet_cap") demoState.agentCapA = Math.max(6, Math.min(99, Number(params.cap_a || 99)));
+    if (kind === "set_fleet_cap") {
+      const rules = window.GridBalanceAgentRules;
+      const natural = rules && typeof rules.naturalLimit === "function" ? rules.naturalLimit(demoState) : Number(demoState.feederLimitA || 100);
+      const ceiling = Math.min(99, natural);
+      const requested = Number(params.cap_a || ceiling);
+      demoState.agentCapA = Math.max(6, Math.min(ceiling, Number.isFinite(requested) ? requested : ceiling));
+    }
     else if (kind === "clear_fleet_cap") demoState.agentCapA = null;
     else if (kind === "set_bess_discharge") demoState.bessA = Math.max(0, Math.min(20, Number(params.amps || 15)));
     else if (kind === "enable_auto_bess") demoState.autoBessEnabled = Boolean(params.enabled);
@@ -233,7 +239,11 @@
         demoState.agentCapA = null;
         demoState.adminOverride = false;
       } else {
-        demoState.agentCapA = Math.max(6, Math.min(99, Number(body.cap_a)));
+        const rules = window.GridBalanceAgentRules;
+        const natural = rules && typeof rules.naturalLimit === "function" ? rules.naturalLimit(demoState) : Number(demoState.feederLimitA || 100);
+        const ceiling = Math.min(99, natural);
+        const requested = Number(body.cap_a);
+        demoState.agentCapA = Math.max(6, Math.min(ceiling, Number.isFinite(requested) ? requested : ceiling));
         demoState.adminOverride = true;
       }
       return json({ fleet_cap_a: demoState.agentCapA, admin_override: Boolean(demoState.adminOverride), evse_bounds_a: [6, 32] });

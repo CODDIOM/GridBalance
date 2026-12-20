@@ -276,12 +276,9 @@ class ControlCoreState:
 
     def get_forecast(self) -> dict:
         eff_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)
-        net_base = max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a)
-        return self.forecaster.predict(
-            current_base_a=net_base,
-            effective_limit_a=eff_limit,
-            safety_margin_a=self.safety_margin_a,
-        )
+        v2g_total = sum(e.v2g_discharge_a for e in self.evses.values() if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status != EVSEStatus.OFFLINE)
+        net_base = max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a - v2g_total)
+        return self.forecaster.predict(current_base_a=net_base, effective_limit_a=eff_limit, safety_margin_a=self.safety_margin_a)
 
     def get_billing(self) -> dict:
         return build_billing(self)
