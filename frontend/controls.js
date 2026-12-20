@@ -33,9 +33,12 @@
 async function inspectOCPP(evseId) {
   const res = await fetch(`/api/evse/${evseId}/ocpp`);
   const data = await res.json();
-  document.getElementById("ocpp-modal-title").textContent = `${evseId.toUpperCase()} · OCPP 1.6 SetChargingProfile`;
-  document.getElementById("ocpp-modal-body").textContent = JSON.stringify(data, null, 2);
-  document.getElementById("ocpp-modal").showModal();
+  const ocppTitle = document.getElementById("ocpp-modal-title");
+  const ocppBody = document.getElementById("ocpp-modal-body");
+  const ocppModal = document.getElementById("ocpp-modal");
+  if (ocppTitle) ocppTitle.textContent = `${evseId.toUpperCase()} · OCPP 1.6 SetChargingProfile`;
+  if (ocppBody) ocppBody.textContent = JSON.stringify(data, null, 2);
+  if (ocppModal && typeof ocppModal.showModal === "function") ocppModal.showModal();
 }
 
 async function resetEVSE(evseId) {
@@ -241,10 +244,14 @@ function setAlertFilter(severity, btn) {
 
 function switchControlTab(tab) {
   const isScenarios = tab === "scenarios";
-  document.getElementById("tab-panel-scenarios").classList.toggle("hidden", !isScenarios);
-  document.getElementById("tab-panel-der").classList.toggle("hidden", isScenarios);
-  document.getElementById("tab-btn-scenarios").classList.toggle("active", isScenarios);
-  document.getElementById("tab-btn-der").classList.toggle("active", !isScenarios);
+  const panelScen = document.getElementById("tab-panel-scenarios");
+  const panelDer = document.getElementById("tab-panel-der");
+  const btnScen = document.getElementById("tab-btn-scenarios");
+  const btnDer = document.getElementById("tab-btn-der");
+  if (panelScen) panelScen.classList.toggle("hidden", !isScenarios);
+  if (panelDer) panelDer.classList.toggle("hidden", isScenarios);
+  if (btnScen) btnScen.classList.toggle("active", isScenarios);
+  if (btnDer) btnDer.classList.toggle("active", !isScenarios);
 }
 
 function switchPage(page, btn) {
@@ -369,9 +376,12 @@ function openCustomEvModal(evseId) {
   window._customEvTarget = evseId;
   const dlg = document.getElementById("custom-ev-modal");
   if (!dlg) return;
-  document.getElementById("custom-ev-name").value = (window._evModels || {})[evseId] || "Porsche Taycan";
-  document.getElementById("custom-ev-kwh").value = String(((window._customEvCaps || {})[evseId]) || 93.4);
-  document.getElementById("custom-ev-soc").value = "25";
+  const customName = document.getElementById("custom-ev-name");
+  const customKwh = document.getElementById("custom-ev-kwh");
+  const customSoc = document.getElementById("custom-ev-soc");
+  if (customName) customName.value = (window._evModels || {})[evseId] || "Porsche Taycan";
+  if (customKwh) customKwh.value = String(((window._customEvCaps || {})[evseId]) || 93.4);
+  if (customSoc) customSoc.value = "25";
   dlg.showModal();
 }
 
