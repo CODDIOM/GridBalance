@@ -47,11 +47,16 @@ class VirtualFeederMeter:
             data = json.loads(msg.payload.decode("utf-8"))
         except Exception:
             return
-        if data.get("type") == "set_base_load" and "base_load_a" in data:
-            self.base_load_a = max(0.0, min(GRID_CONFIG.feeder_limit_a, float(data["base_load_a"])))
-        elif data.get("type") == "set_sim_speed":
-            self.speed_multiplier = max(0.5, min(10.0, float(data.get("speed_multiplier", 1.0))))
-            self.sim_paused = bool(data.get("paused", False))
+        if not isinstance(data, dict):
+            return
+        try:
+            if data.get("type") == "set_base_load" and "base_load_a" in data:
+                self.base_load_a = max(0.0, min(GRID_CONFIG.feeder_limit_a, float(data["base_load_a"])))
+            elif data.get("type") == "set_sim_speed":
+                self.speed_multiplier = max(0.5, min(10.0, float(data.get("speed_multiplier", 1.0))))
+                self.sim_paused = bool(data.get("paused", False))
+        except (TypeError, ValueError):
+            return
 
     async def run(self) -> None:
         self._client.connect_async(self.host, self.port, keepalive=15)

@@ -89,58 +89,92 @@ class VirtualEVSEAgent:
             data = json.loads(msg.payload.decode("utf-8"))
         except Exception:
             return
+        if not isinstance(data, dict):
+            return
 
-        if msg.topic == topic_evse_command(self.evse_id):
-            self.allocated_limit_a = float(data.get("allocated_limit_a", self.allocated_limit_a))
-            self.command_mode = data.get("mode", "charge")
-            self.last_command_ts = time.monotonic()
+        try:
+            if msg.topic == topic_evse_command(self.evse_id):
+                try:
+                    self.allocated_limit_a = float(data.get("allocated_limit_a", self.allocated_limit_a))
+                except (TypeError, ValueError):
+                    pass
+                self.command_mode = data.get("mode", "charge") if isinstance(data.get("mode"), str) else "charge"
+                self.last_command_ts = time.monotonic()
 
-        elif msg.topic == "site1/sim/control":
-            action = data.get("type")
-            if action == "set_sim_speed":
-                self.speed_multiplier = max(0.5, min(10.0, float(data.get("speed_multiplier", 1.0))))
-                self.sim_paused = bool(data.get("paused", False))
-                return
-            target = data.get("evse_id")
-            if target != self.evse_id:
-                return
-            if action == "plug":
-                self.connected_vehicle = True
-                if "soc_pct" in data:
-                    self.soc_pct = float(data["soc_pct"])
-                if "priority" in data:
-                    self.priority = int(data["priority"])
-                self.command_mode = "charge"
-                self.last_command_ts = time.monotonic()
-            elif action == "unplug":
-                self.connected_vehicle = False
-            elif action == "set_soc" and "soc_pct" in data:
-                self.soc_pct = float(data["soc_pct"])
-            elif action == "set_schedule":
-                if "target_soc_pct" in data:
-                    self.target_soc_pct = max(10.0, min(100.0, float(data["target_soc_pct"])))
-                if "departure_minutes" in data:
-                    self.departure_minutes = max(5, min(1440, int(data["departure_minutes"])))
-            elif action == "set_phase":
-                if "phases" in data:
-                    self.phases = 1 if int(data["phases"]) == 1 else 3
-                if "assigned_phase" in data and data["assigned_phase"] in ("L1", "L2", "L3"):
-                    self.assigned_phase = data["assigned_phase"]
-            elif action == "set_v2g":
-                self.v2g_enabled = bool(data.get("v2g_enabled", False))
-                self.v2g_discharge_a = max(0.0, min(16.0, float(data.get("v2g_discharge_a", 10.0 if self.v2g_enabled else 0.0))))
-            elif action == "set_priority" and "priority" in data:
-                self.priority = max(1, min(5, int(data["priority"])))
-            elif action == "fault":
-                # A tripped contactor cuts output but keeps the session; telemetry reports OFFLINE.
-                self.fault_active = True
-            elif action == "clear_fault":
-                self.fault_active = False
-                self.last_command_ts = time.monotonic()
-            elif action == "disconnect":
-                self._simulate_abrupt_drop()
-            elif action == "reconnect":
-                self._simulate_reconnect()
+            elif msg.topic == "site1/sim/control":
+                action = data.get("type")
+                if action == "set_sim_speed":
+                    try:
+                        self.speed_multiplier = max(0.5, min(10.0, float(data.get("speed_multiplier", 1.0))))
+                    except (TypeError, ValueError):
+                        pass
+                    self.sim_paused = bool(data.get("paused", False))
+                    return
+                target = data.get("evse_id")
+                if target != self.evse_id:
+                    return
+                if action == "plug":
+                    self.connected_vehicle = True
+                    if "soc_pct" in data:
+                        try:
+                            self.soc_pct = float(data["soc_pct"])
+                        except (TypeError, ValueError):
+                            pass
+                    if "priority" in data:
+                        try:
+                            self.priority = int(data["priority"])
+                        except (TypeError, ValueError):
+                            pass
+                    self.command_mode = "charge"
+                    self.last_command_ts = time.monotonic()
+                elif action == "unplug":
+                    self.connected_vehicle = False
+                elif action == "set_soc" and "soc_pct" in data:
+                    try:
+                        self.soc_pct = float(data["soc_pct"])
+                    except (TypeError, ValueError):
+                        pass
+                elif action == "set_schedule":
+                    if "target_soc_pct" in data:
+                        try:
+                            self.target_soc_pct = max(10.0, min(100.0, float(data["target_soc_pct"])))
+                        except (TypeError, ValueError):
+                            pass
+                    if "departure_minutes" in data:
+                        try:
+                            self.departure_minutes = max(5, min(1440, int(data["departure_minutes"])))
+                        except (TypeError, ValueError):
+                            pass
+                elif action == "set_phase":
+                    if "phases" in data:
+                        try:
+                            self.phases = 1 if int(data["phases"]) == 1 else 3
+                        except (TypeError, ValueError):
+                            pass
+                    if "assigned_phase" in data and data["assigned_phase"] in ("L1", "L2", "L3"):
+                        self.assigned_phase = data["assigned_phase"]
+                elif action == "set_v2g":
+                    self.v2g_enabled = bool(data.get("v2g_enabled", False))
+                    try:
+                        self.v2g_discharge_a = max(0.0, min(16.0, float(data.get("v2g_discharge_a", 10.0 if self.v2g_enabled else 0.0))))
+                    except (TypeError, ValueError):
+                        self.v2g_discharge_a = 0.0
+                elif action == "set_priority" and "priority" in data:
+                    try:
+                        self.priority = max(1, min(5, int(data["priority"])))
+                    except (TypeError, ValueError):
+                        pass
+                elif action == "fault":
+                    self.fault_active = True
+                elif action == "clear_fault":
+                    self.fault_active = False
+                    self.last_command_ts = time.monotonic()
+                elif action == "disconnect":
+                    self._simulate_abrupt_drop()
+                elif action == "reconnect":
+                    self._simulate_reconnect()
+        except Exception:
+            return
 
     def _simulate_abrupt_drop(self) -> None:
         """Abruptly drop the TCP socket so Mosquitto triggers LWT without clean DISCONNECT."""
