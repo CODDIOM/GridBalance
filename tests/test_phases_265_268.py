@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from backend.control_core import ControlCoreState
 from backend.main import app
+from shared.config import APP_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -18,7 +19,7 @@ def test_system_timeline_endpoint_v322() -> None:
         res = client.get("/api/system/timeline")
         assert res.status_code == 200
         body = res.json()
-        assert body["version"] == "3.22.0"
+        assert body["version"] == APP_VERSION
         assert body["count"] >= 12
         first = body["timeline"][0]
         assert "epdk_tier" in first and "recommended_ev_cap_a" in first

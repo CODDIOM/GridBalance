@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 import zipfile
@@ -34,9 +35,17 @@ from scripts.submission_assets import generate_all_assets  # noqa: E402
 from scripts.submission_report_html import render_final_report_pdf  # noqa: E402
 from scripts.submission_sunum_pdf import render_sunum_pdf  # noqa: E402
 
-PRE_PPTX = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/.user_uploaded/media_1796661573008_775492db.pptx")
-ASSETS_DIR = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/scratch/submission_assets")
-EVIDENCE_DIR = Path("/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/browser_evidence/d13b7a18-6aa3-4b48-89e0-31781cc92e52")
+# Override via environment on any machine; repo-relative defaults keep the build portable.
+_LEGACY_PRE_PPTX = Path(
+    "/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/.user_uploaded/media_1796661573008_775492db.pptx"
+)
+PRE_PPTX = Path(
+    os.getenv("GRIDBALANCE_PRE_PPTX", str(ROOT / "deliverables" / "pre_presentation_template.pptx"))
+)
+if not PRE_PPTX.exists() and _LEGACY_PRE_PPTX.exists():
+    PRE_PPTX = _LEGACY_PRE_PPTX
+ASSETS_DIR = Path(os.getenv("GRIDBALANCE_ASSETS_DIR", str(ROOT / "deliverables" / "build_assets")))
+EVIDENCE_DIR = Path(os.getenv("GRIDBALANCE_EVIDENCE_DIR", str(ROOT / "deliverables" / "evidence")))
 # Captured from the running console by scripts/capture_ui_evidence.py, so the slides always show
 # the current interface instead of a hand-taken screenshot folder.
 UI_SHOTS = {
@@ -402,6 +411,11 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
 
 
 def main() -> None:
+    if not PRE_PPTX.is_file():
+        raise SystemExit(
+            "Missing pre-presentation PPTX template. Place it at "
+            f"{PRE_PPTX} or set GRIDBALANCE_PRE_PPTX to its path."
+        )
     assets = generate_all_assets(ASSETS_DIR)
     pre = Presentation(str(PRE_PPTX))
     sec_img = ASSETS_DIR / "fig4_broker_acl.png"

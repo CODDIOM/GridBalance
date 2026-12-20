@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from backend.control_core import ControlCoreState
 from backend.main import app
+from shared.config import APP_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -18,7 +19,7 @@ def test_efficiency_analytics_endpoint_and_v313() -> None:
         res = client.get("/api/analytics/efficiency")
         assert res.status_code == 200
         body = res.json()
-        assert body["version"] == "3.13.0"
+        assert body["version"] == APP_VERSION
         assert "peak_shaving_kw" in body
         assert body["epdk_peak_savings_pct"] == 62.2
     finally:

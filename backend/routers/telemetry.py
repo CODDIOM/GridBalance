@@ -37,7 +37,7 @@ def health(request: Request) -> dict:
         "active_evses": sum(1 for e in core.evses.values() if e.connected_vehicle),
         "active_scenario": core.active_scenario,
         "dataset_hour": core.dataset_hour,
-        "feeder_limit_a": GRID_CONFIG.feeder_limit_a,
+        "feeder_limit_a": core.feeder_limit_a,
     }
 
 
@@ -342,9 +342,10 @@ def get_billing(request: Request) -> dict:
 @router.get("/api/config")
 def get_config(request: Request) -> dict:
     core = request.app.state.core
+    cfg = core.load_balancer.config
     return {
-        "site_id": GRID_CONFIG.site_id,
-        "feeder_limit_a": GRID_CONFIG.feeder_limit_a,
+        "site_id": cfg.site_id,
+        "feeder_limit_a": cfg.feeder_limit_a,
         "safety_margin_a": core.safety_margin_a,
         "allocation_mode": core.allocation_mode.value,
         "tariff_rates": core.tariff_rates,
@@ -357,7 +358,7 @@ def get_config(request: Request) -> dict:
 def update_config(request: Request, req: ConfigUpdateRequest) -> dict:
     core = request.app.state.core
     if req.safety_margin_a is not None:
-        core.safety_margin_a = max(0.5, min(15.0, req.safety_margin_a))
+        core.set_safety_margin(req.safety_margin_a)
     if req.tariff_rates is not None:
         for k in ("off_peak", "standard", "peak"):
             if k in req.tariff_rates:

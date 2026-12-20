@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from backend.control_core import ControlCoreState
 from backend.main import app
+from shared.config import APP_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -19,7 +20,7 @@ def test_export_config_endpoint_and_v311() -> None:
         assert res.status_code == 200
         assert "gridbalance_config.json" in res.headers.get("content-disposition", "")
         body = res.json()
-        assert body["version"] == "3.11.0"
+        assert body["version"] == APP_VERSION
         assert body["feeder_limit_a"] == 100.0
         assert body["epdk_co2_factor_kg_per_kwh"] == 0.42
         assert "tariff_rates" in body

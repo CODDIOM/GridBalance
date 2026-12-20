@@ -40,7 +40,7 @@ def get_efficiency_analytics(request: Request) -> dict:
     gross_load_a = max(0.1, snap.base_load_a + snap.managed_ev_load_a)
     peak_shaving_kw = round(max(0.0, snap.unmanaged_power_kw - snap.managed_power_kw), 2)
     return {
-        "version": "3.13.0",
+        "version": APP_VERSION,
         "peak_shaving_kw": peak_shaving_kw,
         "load_factor_pct": analytics.get("load_factor_pct", 0.0),
         "solar_share_pct": round(min(100.0, (snap.solar_generation_a / gross_load_a) * 100.0), 1),
@@ -54,7 +54,7 @@ def get_system_overview(request: Request) -> dict:
     epdk = get_epdk_tariffs(request)
     eff = get_efficiency_analytics(request)
     return {
-        "version": "3.19.0",
+        "version": APP_VERSION,
         "health_status": "ok",
         "active_scenario": summary["active_scenario"],
         "dataset_hour": summary["dataset_hour"],
@@ -133,7 +133,7 @@ def get_system_kpis(request: Request) -> dict:
     snap = request.app.state.core.run_control_cycle()
     k = snap.kpis
     return {
-        "version": "3.21.0",
+        "version": APP_VERSION,
         "targets": {
             "exceedance_pct": "<= 0.0%",
             "throttle_latency_ms": "< 2000 ms",
@@ -153,7 +153,7 @@ def get_system_kpis(request: Request) -> dict:
 @router.get("/api/system/report")
 def get_system_report(request: Request) -> JSONResponse:
     report = {
-        "version": "3.22.0",
+        "version": APP_VERSION,
         "overview": get_system_overview(request),
         "kpis": get_system_kpis(request),
         "epdk_tariffs": get_epdk_tariffs(request),
@@ -187,7 +187,7 @@ def get_system_timeline(request: Request) -> dict:
                 "recommended_ev_cap_a": round(max(6.0, min(96.0, 99.0 - base_a + solar_a)), 1),
             }
         )
-    return {"version": "3.22.0", "count": len(rows), "timeline": rows}
+    return {"version": APP_VERSION, "count": len(rows), "timeline": rows}
 
 
 @router.get("/api/export/audit")
@@ -208,7 +208,7 @@ def verify_audit_chain(request: Request) -> dict:
 def export_ocpp(request: Request) -> JSONResponse:
     core = request.app.state.core
     return JSONResponse(
-        content={"version": "3.11.0", "count": len(core.ocpp_log), "logs": core.ocpp_log[:100]},
+        content={"version": APP_VERSION, "count": len(core.ocpp_log), "logs": core.ocpp_log[:100]},
         headers={"Content-Disposition": "attachment; filename=gridbalance_ocpp_logs.json"},
     )
 
@@ -216,7 +216,7 @@ def export_ocpp(request: Request) -> JSONResponse:
 @router.get("/api/export/config")
 def export_config(request: Request) -> JSONResponse:
     cfg = get_config(request)
-    cfg.update({"version": "3.11.0", "epdk_co2_factor_kg_per_kwh": 0.42})
+    cfg.update({"version": APP_VERSION, "epdk_co2_factor_kg_per_kwh": 0.42})
     return JSONResponse(
         content=cfg,
         headers={"Content-Disposition": "attachment; filename=gridbalance_config.json"},

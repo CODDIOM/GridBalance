@@ -19,14 +19,8 @@ from backend.load_balancer import LoadBalancer, evse_phases
 from backend.mqtt_worker import MQTTWorker
 from backend.ocpp_mapper import create_evse_command
 from backend.session_manager import SessionManager
-from backend.telemetry_reporter import (
-    build_analytics,
-    build_audit_bundle,
-    build_billing,
-)
-from backend.telemetry_reporter import (
-    format_prometheus_metrics as render_prometheus_metrics,
-)
+from backend.telemetry_reporter import build_analytics, build_audit_bundle, build_billing
+from backend.telemetry_reporter import format_prometheus_metrics as render_prometheus_metrics
 from shared.config import GRID_CONFIG, three_phase_kw
 from shared.models import (
     AlertEvent,
@@ -127,7 +121,8 @@ class ControlCoreState:
         self._last_allocations: dict[str, float] = {}
         self.last_commands: dict[str, dict] = {}
         self._last_load_change_ts: float = time.monotonic()
-
+        self._paused_alert_signature: str = ""
+        self._phase_imbalance_alert_active: bool = False
         self.ws_clients: set[WebSocket] = set()
         self.mqtt: Optional[MQTTWorker] = None
         self.is_leader: bool = True
@@ -145,6 +140,16 @@ class ControlCoreState:
             )
         )
         self.run_control_cycle()
+
+    def set_safety_margin(self, margin_a: float) -> None:
+        """Update the safety margin on both the core and the active load balancer."""
+        self.safety_margin_a = round(max(0.5, min(15.0, margin_a)), 2)
+        self.load_balancer = LoadBalancer(replace(self.load_balancer.config, safety_margin_a=self.safety_margin_a))
+
+    @property
+    def feeder_limit_a(self) -> float:
+        """Configured feeder rating for the currently active site (before derating)."""
+        return self.load_balancer.config.feeder_limit_a
 
     def persist_agent_override(self) -> None:
         if hasattr(self.db, "set_agent_setting"):
@@ -352,7 +357,8 @@ class ControlCoreState:
         changed = False
         for idx, evse in enumerate(evse_list, start=1):
             new_limit = result.allocations[evse.evse_id]
-            if abs(self._last_allocations.get(evse.evse_id, -1.0) - new_limit) >= 0.1:
+            evse_changed = abs(self._last_allocations.get(evse.evse_id, -1.0) - new_limit) >= 0.1
+            if evse_changed:
                 changed = True
             self._last_allocations[evse.evse_id] = new_limit
 
@@ -361,14 +367,19 @@ class ControlCoreState:
                 self.last_commands[evse.evse_id] = cmd.model_dump()
                 self.mqtt.publish_evse_command(cmd)
 
-            self._update_session(evse, new_limit, changed)
+            self._update_session(evse, new_limit, evse_changed)
 
         if result.paused_ids:
-            self.add_alert(
-                "warning",
-                "load-balancer",
-                f"6 A IEC floor active: paused {', '.join(result.paused_ids)} (highest SoC) to protect feeder.",
-            )
+            signature = ",".join(sorted(result.paused_ids))
+            if signature != self._paused_alert_signature:
+                self._paused_alert_signature = signature
+                self.add_alert(
+                    "warning",
+                    "load-balancer",
+                    f"6 A IEC floor active: paused {', '.join(result.paused_ids)} (highest SoC) to protect feeder.",
+                )
+        else:
+            self._paused_alert_signature = ""
 
         actual_ev_a = round(sum(e.current_a for e in evse_list), 2)
         managed_total_a = round(net_base_a + actual_ev_a, 2)
@@ -427,14 +438,18 @@ class ControlCoreState:
         }
         phase_imbalance_a = round(max(phase_loads_a.values()) - min(phase_loads_a.values()), 1)
         if phase_imbalance_a > 20.0:
-            self.add_alert("warning", "phase-monitor", f"3-phase imbalance {phase_imbalance_a:.1f} A (> 20 A).")
+            if not self._phase_imbalance_alert_active:
+                self._phase_imbalance_alert_active = True
+                self.add_alert("warning", "phase-monitor", f"3-phase imbalance {phase_imbalance_a:.1f} A (> 20 A).")
+        else:
+            self._phase_imbalance_alert_active = False
 
         agent_insights = self.ai_agent.tick(self)
 
         snapshot = SystemSnapshot(
             timestamp=utc_now_iso(),
             allocation_mode=self.allocation_mode,
-            feeder_limit_a=GRID_CONFIG.feeder_limit_a,
+            feeder_limit_a=self.feeder_limit_a,
             effective_feeder_limit_a=effective_limit_a,
             voltage_v=round(self.voltage_v, 1),
             grid_quality_status=self._grid_quality_status(),

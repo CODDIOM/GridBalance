@@ -45,11 +45,13 @@ class LoadBalancer:
     ) -> float:
         """Apply thermal derating above 65 C and under-voltage sag derating below 380 V."""
         limit = self.config.feeder_limit_a
+        # Never let the derating floor push a small-site feeder above its configured rating.
+        floor = min(60.0, limit)
         if transformer_temp_c > 65.0:
-            limit = max(60.0, limit - (transformer_temp_c - 65.0))
+            limit = max(floor, limit - (transformer_temp_c - 65.0))
         if voltage_v < 380.0:
             sag_factor = max(0.75, voltage_v / 400.0)
-            limit = max(60.0, limit * sag_factor)
+            limit = max(floor, limit * sag_factor)
         return round(limit, 1)
 
     def compute_allocations(
