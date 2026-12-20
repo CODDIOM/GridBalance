@@ -474,7 +474,7 @@ if (window.IS_STATIC_PAGES) {
             if (body.action === "set_phase") { ev.phases = body.phases; ev.assigned_phase = body.assigned_phase; }
             if (body.action === "set_schedule") { if (body.departure_minutes != null) ev.departure_minutes = Math.max(5, Math.min(1440, Number(body.departure_minutes))); if (body.target_soc_pct != null) ev.target_soc_pct = Math.max(10, Math.min(100, Number(body.target_soc_pct))); }
             if (body.action === "set_soc" && body.soc_pct != null) ev.soc_pct = Math.max(0, Math.min(100, Number(body.soc_pct)));
-            if (body.action === "set_v2g") { const enabled = Boolean(body.v2g_enabled); const raw = body.v2g_discharge_a != null ? Number(body.v2g_discharge_a) : (enabled ? (ev.v2g_discharge_a > 0 ? ev.v2g_discharge_a : 10.0) : 0.0); ev.v2g_enabled = enabled; ev.v2g_discharge_a = enabled ? Math.max(0, Math.min(16, raw)) : 0.0; }
+            if (body.action === "set_v2g") { const enabled = Boolean(body.v2g_enabled); const raw = body.v2g_discharge_a != null ? Number(body.v2g_discharge_a) : (enabled ? (ev.v2g_discharge_a > 0 ? ev.v2g_discharge_a : 10.0) : 0.0); ev.v2g_enabled = enabled; ev.v2g_discharge_a = enabled ? Math.round(Math.max(0, Math.min(16, raw)) * 10) / 10 : 0.0; }
             if (body.action === "set_priority") { ev.priority = Math.max(1, Math.min(5, Number(body.priority || 1))); }
           }
         }
