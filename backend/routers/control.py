@@ -281,6 +281,8 @@ def replay_preset_dataset(request: Request, name: str = "uci_kaggle_24h") -> dic
 
     core = request.app.state.core
     samples = load_dataset_by_name(name)
+    if not samples:
+        raise HTTPException(status_code=404, detail=f"Unknown or empty dataset '{name}'")
     core.dataset_samples = samples
     core.dataset_index = 0
     core.active_scenario = "real_data_replay"
