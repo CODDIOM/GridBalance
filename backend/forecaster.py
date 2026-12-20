@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import deque
 
 
@@ -12,7 +13,13 @@ class LoadForecaster:
         self._samples: deque[float] = deque(maxlen=window_size)
 
     def record(self, net_base_load_a: float) -> None:
-        self._samples.append(max(0.0, float(net_base_load_a)))
+        try:
+            value = float(net_base_load_a)
+        except (TypeError, ValueError):
+            return
+        if not math.isfinite(value):
+            return
+        self._samples.append(max(0.0, value))
 
     def predict(
         self,
@@ -20,6 +27,14 @@ class LoadForecaster:
         effective_limit_a: float = 100.0,
         safety_margin_a: float = 1.0,
     ) -> dict:
+        try:
+            current_base_a = float(current_base_a)
+            effective_limit_a = float(effective_limit_a)
+            safety_margin_a = float(safety_margin_a)
+        except (TypeError, ValueError):
+            current_base_a, effective_limit_a, safety_margin_a = 0.0, 100.0, 1.0
+        if not all(math.isfinite(v) for v in (current_base_a, effective_limit_a, safety_margin_a)):
+            current_base_a, effective_limit_a, safety_margin_a = 0.0, 100.0, 1.0
         if len(self._samples) < 3:
             avg = current_base_a
             slope = 0.0
