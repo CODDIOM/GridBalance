@@ -44,13 +44,21 @@ class LoadBalancer:
         self, transformer_temp_c: float = 45.0, voltage_v: float = 400.0
     ) -> float:
         """Apply thermal derating above 65 C and under-voltage sag derating below 380 V."""
-        limit = self.config.feeder_limit_a
+        import math
+        try:
+            limit = float(self.config.feeder_limit_a)
+            temp = float(transformer_temp_c)
+            volt = float(voltage_v)
+        except (TypeError, ValueError):
+            return round(float(self.config.feeder_limit_a), 1)
+        if not all(math.isfinite(v) for v in (limit, temp, volt)):
+            return round(float(self.config.feeder_limit_a), 1)
         # Never let the derating floor push a small-site feeder above its configured rating.
         floor = min(60.0, limit)
-        if transformer_temp_c > 65.0:
-            limit = max(floor, limit - (transformer_temp_c - 65.0))
-        if voltage_v < 380.0:
-            sag_factor = max(0.75, voltage_v / 400.0)
+        if temp > 65.0:
+            limit = max(floor, limit - (temp - 65.0))
+        if volt < 380.0:
+            sag_factor = max(0.75, volt / 400.0)
             limit = max(floor, limit * sag_factor)
         return round(limit, 1)
 
@@ -61,10 +69,27 @@ class LoadBalancer:
         mode: AllocationMode = AllocationMode.EQUAL,
         feeder_limit_override_a: float | None = None,
     ) -> AllocationResult:
-        limit_a = feeder_limit_override_a if feeder_limit_override_a is not None else self.config.feeder_limit_a
+        if feeder_limit_override_a is None:
+            try:
+                limit_a = float(self.config.feeder_limit_a)
+            except (TypeError, ValueError):
+                limit_a = 100.0
+        else:
+            try:
+                limit_a = float(feeder_limit_override_a)
+            except (TypeError, ValueError):
+                limit_a = float(self.config.feeder_limit_a)
+        try:
+            base_load_a = float(base_load_a)
+        except (TypeError, ValueError):
+            base_load_a = 0.0
+        try:
+            margin = float(self.config.safety_margin_a)
+        except (TypeError, ValueError):
+            margin = 1.0
         headroom_a = max(
             0.0,
-            limit_a - base_load_a - self.config.safety_margin_a,
+            limit_a - base_load_a - margin,
         )
 
         # Eligible EVs: connected, not full, not offline, not discharging V2G
