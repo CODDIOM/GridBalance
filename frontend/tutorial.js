@@ -211,10 +211,14 @@
         </div>
         <div class="gb-tut-track"><div id="gb-tut-fill" class="gb-tut-fill"></div></div>`;
       document.body.appendChild(card);
-      document.getElementById("gb-tut-close").addEventListener("click", stopTutorial);
-      document.getElementById("gb-tut-prev").addEventListener("click", () => idx > 0 && showStep(idx - 1));
-      document.getElementById("gb-tut-next").addEventListener("click", () => (idx + 1 < STEPS.length ? showStep(idx + 1) : stopTutorial()));
-      document.getElementById("gb-tut-auto").addEventListener("click", toggleAuto);
+      const tutClose = document.getElementById("gb-tut-close");
+      if (tutClose) tutClose.addEventListener("click", stopTutorial);
+      const tutPrev = document.getElementById("gb-tut-prev");
+      if (tutPrev) tutPrev.addEventListener("click", () => idx > 0 && showStep(idx - 1));
+      const tutNext = document.getElementById("gb-tut-next");
+      if (tutNext) tutNext.addEventListener("click", () => (idx + 1 < STEPS.length ? showStep(idx + 1) : stopTutorial()));
+      const tutAuto = document.getElementById("gb-tut-auto");
+      if (tutAuto) tutAuto.addEventListener("click", toggleAuto);
       document.addEventListener("keydown", (ev) => {
         if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
         if (ev.key === "Escape" && idx >= 0) stopTutorial();
@@ -273,12 +277,18 @@
     goTab(s.tab);
     document.getElementById("gb-tut-spotlight")?.classList.remove("hidden");
     document.getElementById("gb-tut-card")?.classList.remove("hidden");
-    document.getElementById("gb-tut-badge").textContent = s.badge;
-    document.getElementById("gb-tut-title").textContent = s.title;
-    document.getElementById("gb-tut-body").textContent = s.body;
-    document.getElementById("gb-tut-prev").disabled = idx === 0;
-    document.getElementById("gb-tut-next").textContent = idx === STEPS.length - 1 ? "Bitir ✓" : "İleri ›";
-    document.getElementById("gb-tut-fill").style.width = `${((idx + 1) / STEPS.length) * 100}%`;
+    const tutBadge = document.getElementById("gb-tut-badge");
+    if (tutBadge) tutBadge.textContent = s.badge;
+    const tutTitle = document.getElementById("gb-tut-title");
+    if (tutTitle) tutTitle.textContent = s.title;
+    const tutBody = document.getElementById("gb-tut-body");
+    if (tutBody) tutBody.textContent = s.body;
+    const tutPrevBtn = document.getElementById("gb-tut-prev");
+    if (tutPrevBtn) tutPrevBtn.disabled = idx === 0;
+    const tutNextBtn = document.getElementById("gb-tut-next");
+    if (tutNextBtn) tutNextBtn.textContent = idx === STEPS.length - 1 ? "Bitir ✓" : "İleri ›";
+    const tutFill = document.getElementById("gb-tut-fill");
+    if (tutFill) tutFill.style.width = `${((idx + 1) / STEPS.length) * 100}%`;
 
     const ctaBtn = document.getElementById("gb-tut-cta");
     if (s.ctaLabel && s.cta) {

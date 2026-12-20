@@ -60,12 +60,15 @@
       </form>`;
     document.body.append(btn, drawer);
 
-    document.getElementById("ai-fab-close").addEventListener("click", () => toggleDrawer(false));
-    document.getElementById("ai-fab-clear").addEventListener("click", (ev) => {
+    const fabClose = document.getElementById("ai-fab-close");
+    if (fabClose) fabClose.addEventListener("click", () => toggleDrawer(false));
+    const fabClear = document.getElementById("ai-fab-clear");
+    if (fabClear) fabClear.addEventListener("click", (ev) => {
       if (typeof window.clearAgentChat === "function") window.clearAgentChat(ev);
       syncHistory();
     });
-    document.getElementById("ai-fab-form").addEventListener("submit", submitFab);
+    const fabForm = document.getElementById("ai-fab-form");
+    if (fabForm) fabForm.addEventListener("submit", submitFab);
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape" && isOpen) toggleDrawer(false);
     });
