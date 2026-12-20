@@ -230,7 +230,7 @@ def replay_custom_dataset(request: Request, req: DatasetReplayRequest) -> dict:
     core.dataset_index = 0
     core.active_scenario = "real_data_replay"
     core.add_alert("info", "dataset", f"Replaying uploaded real meter CSV ({len(samples)} rows).")
-    return {"status": "replaying", "count": len(req.samples)}
+    return {"status": "replaying", "count": len(samples)}
 
 
 class GridVoltageRequest(BaseModel):
