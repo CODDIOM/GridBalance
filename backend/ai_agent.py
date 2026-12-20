@@ -189,26 +189,26 @@ class AIOpsAgent:
                 spot_price=core.spot_price_override_tl,
                 voltage_v=core.voltage_v,
             )
+            summary = plan.get("summary") or {}
+            vehicles = plan.get("evses") or []
+            infeasible = [v["evse_id"] for v in vehicles if not v.get("feasible", True)]
+            slots = plan.get("slots") or []
+            peak_slot = max(slots, key=lambda s: s.get("planned_total_a", 0.0)) if slots else None
+            return {
+                "all_feasible": bool(summary.get("all_feasible", True)),
+                "evs_planned": int(summary.get("evs_planned", 0)),
+                "savings_tl": round(float(summary.get("savings_tl", 0.0)), 2),
+                "savings_pct": round(float(summary.get("savings_pct", 0.0)), 2),
+                "planned_cost_tl": round(float(summary.get("planned_cost_tl", 0.0)), 2),
+                "asap_cost_tl": round(float(summary.get("asap_cost_tl", 0.0)), 2),
+                "peak_planned_total_a": round(float(summary.get("peak_planned_total_a", 0.0)), 1),
+                "peak_slot_hour": round(float(peak_slot["hour"]), 2) if peak_slot else None,
+                "limit_a": round(float(limit), 1),
+                "infeasible": infeasible,
+                "shortfall_kwh": round(sum(float(v.get("shortfall_kwh", 0.0)) for v in vehicles), 2),
+            }
         except Exception:  # noqa: BLE001 - advisory path, never break the agent
             return {}
-        summary = plan.get("summary") or {}
-        vehicles = plan.get("evses") or []
-        infeasible = [v["evse_id"] for v in vehicles if not v.get("feasible", True)]
-        slots = plan.get("slots") or []
-        peak_slot = max(slots, key=lambda s: s.get("planned_total_a", 0.0)) if slots else None
-        return {
-            "all_feasible": bool(summary.get("all_feasible", True)),
-            "evs_planned": int(summary.get("evs_planned", 0)),
-            "savings_tl": round(float(summary.get("savings_tl", 0.0)), 2),
-            "savings_pct": round(float(summary.get("savings_pct", 0.0)), 2),
-            "planned_cost_tl": round(float(summary.get("planned_cost_tl", 0.0)), 2),
-            "asap_cost_tl": round(float(summary.get("asap_cost_tl", 0.0)), 2),
-            "peak_planned_total_a": round(float(summary.get("peak_planned_total_a", 0.0)), 1),
-            "peak_slot_hour": round(float(peak_slot["hour"]), 2) if peak_slot else None,
-            "limit_a": round(float(limit), 1),
-            "infeasible": infeasible,
-            "shortfall_kwh": round(sum(float(v.get("shortfall_kwh", 0.0)) for v in vehicles), 2),
-        }
 
     def assess(self, core: "ControlCoreState") -> list[dict[str, Any]]:
         """Run every rule against live telemetry and cache the ranked recommendations."""
