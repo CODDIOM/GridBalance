@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import uuid
 
 from backend.database import TelemetryDatabase
@@ -23,6 +24,15 @@ class SessionManager:
         changed: bool,
         tariff_rate_tl: float,
     ) -> None:
+        try:
+            power_kw = float(evse.power_kw)
+            tariff = float(tariff_rate_tl)
+            limit = float(new_limit)
+            current = float(evse.current_a)
+        except (TypeError, ValueError):
+            return
+        if not all(math.isfinite(v) for v in (power_kw, tariff, limit, current)):
+            return
         if evse.connected_vehicle and evse.status == EVSEStatus.CHARGING:
             sess = self.active_sessions.get(evse.evse_id)
             if sess is None:
@@ -33,21 +43,27 @@ class SessionManager:
                     "ended_at": None,
                     "energy_kwh": 0.0,
                     "cost_tl": 0.0,
-                    "peak_current_a": evse.current_a,
+                    "peak_current_a": current,
                     "throttle_events": 0,
                     "status": "active",
                 }
                 self.active_sessions[evse.evse_id] = sess
 
-            tick_kwh = (evse.power_kw * GRID_CONFIG.control_loop_interval_s) / 3600.0
-            sess["energy_kwh"] = round(sess["energy_kwh"] + tick_kwh, 4)
-            sess["cost_tl"] = round(sess.get("cost_tl", 0.0) + tick_kwh * tariff_rate_tl, 4)
-            sess["peak_current_a"] = max(sess["peak_current_a"], evse.current_a)
-            if new_limit < GRID_CONFIG.evse_max_current_a and changed:
-                sess["throttle_events"] += 1
-            self.db.upsert_session(sess)
+            tick_kwh = (power_kw * GRID_CONFIG.control_loop_interval_s) / 3600.0
+            sess["energy_kwh"] = round(sess.get("energy_kwh", 0.0) + tick_kwh, 4)
+            sess["cost_tl"] = round(sess.get("cost_tl", 0.0) + tick_kwh * tariff, 4)
+            sess["peak_current_a"] = max(sess.get("peak_current_a", current), current)
+            if limit < GRID_CONFIG.evse_max_current_a and changed:
+                sess["throttle_events"] = int(sess.get("throttle_events", 0)) + 1
+            try:
+                self.db.upsert_session(sess)
+            except Exception:  # noqa: BLE001 - session persistence is best-effort
+                return
         elif not evse.connected_vehicle and evse.evse_id in self.active_sessions:
             sess = self.active_sessions.pop(evse.evse_id)
             sess["ended_at"] = utc_now_iso()
             sess["status"] = "completed"
-            self.db.upsert_session(sess)
+            try:
+                self.db.upsert_session(sess)
+            except Exception:  # noqa: BLE001
+                return
