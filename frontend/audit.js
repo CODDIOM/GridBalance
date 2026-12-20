@@ -226,7 +226,7 @@ function inspectTopoNode(node) {
     }, null, 2);
   } else {
     title.textContent = isTr ? "Control Core · 2 sn Kapalı Döngü & IEC 61851-1 PWM" : "Control Core · 2s Closed-Loop & IEC 61851-1 PWM";
-    const pwm = Object.fromEntries((s.evses || []).map((e) => [e.evse_id, { current_a: e.current_a, ocpp_cap_a: e.allocated_limit_a, cp_pwm_duty_pct: e.current_a >= 6 ? Number((e.current_a / 0.6).toFixed(1)) : 0, phase: e.phases === 1 ? e.assigned_phase : "3P" }]));
+    const pwm = Object.fromEntries((s.evses || []).map((e) => [e.evse_id, { current_a: e.current_a, ocpp_cap_a: e.allocated_limit_a, cp_pwm_duty_pct: e.current_a >= 6 ? Math.min(96, Number((e.current_a / 0.6).toFixed(1))) : 0, phase: e.phases === 1 ? e.assigned_phase : "3P" }]));
     body.textContent = JSON.stringify({
       allocation_mode: s.allocation_mode, autopilot: Boolean(window._autopilotEnabled), agent_mode: s.agent_mode || "shadow",
       exceedance_pct: s.kpis?.exceedance_pct, throttle_latency_ms: s.kpis?.last_throttle_latency_ms,
