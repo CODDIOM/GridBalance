@@ -118,6 +118,7 @@ class ControlCoreState:
         self._last_allocations: dict[str, float] = {}
         self.last_commands: dict[str, dict] = {}
         self._last_load_change_ts: float = time.monotonic()
+        self._last_cycle_base_a: float = 0.0
         self._paused_alert_signature: str = ""
         self._phase_imbalance_alert_active: bool = False
         self.ws_clients: set[WebSocket] = set()
@@ -173,7 +174,8 @@ class ControlCoreState:
         if abs(new_base - old_base) >= 1.0:
             self._last_load_change_ts = time.monotonic()
         self.base_load_a = new_base
-        if new_base > old_base + 0.5:
+        # Compare with the last allocated base: a mirrored action can already have moved base_load_a.
+        if new_base > self._last_cycle_base_a + 0.5:
             # Immediate protective throttle on base-load surge (< 50 ms)
             self.run_control_cycle()
 
@@ -318,6 +320,7 @@ class ControlCoreState:
         self.last_cycle_monotonic = time.monotonic()
         self._advance_stress_test_if_active()
         self._check_heartbeats()
+        self._last_cycle_base_a = self.base_load_a
 
         evse_list = [self.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
         effective_limit_a = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)

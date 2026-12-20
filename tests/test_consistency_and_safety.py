@@ -386,6 +386,28 @@ def test_sim_actions_mirror_state_without_live_mqtt() -> None:
         core.db.close()
 
 
+def test_meter_telemetry_after_mirrored_surge_still_throttles() -> None:
+    core = ControlCoreState(db_path=":memory:")
+    try:
+        for i in (1, 2, 3):
+            ev = core.evses[f"evse-{i}"]
+            ev.connected_vehicle = True
+            ev.status = EVSEStatus.CHARGING
+        core.base_load_a = 45.0
+        core.run_control_cycle()
+        assert core._last_allocations["evse-1"] == 18.0
+
+        # A REST / scenario action mirrors the surge locally before meter telemetry arrives.
+        core._send_sim_action({"type": "set_base_load", "base_load_a": 60.0})
+        assert core._last_allocations["evse-1"] == 18.0
+
+        # The meter confirms 60 A: the protective cycle must run and tighten every EVSE.
+        core.on_meter_telemetry({"base_load_a": 60.0})
+        assert core._last_allocations["evse-1"] == 13.0
+    finally:
+        core.db.close()
+
+
 def test_database_serializes_concurrent_request_thread_reads() -> None:
     import threading
 
