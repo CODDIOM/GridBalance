@@ -396,7 +396,8 @@
     const mode = opts.allocation_mode || state.mode || "equal";
     const capRaw = opts.cap_a !== undefined ? opts.cap_a : state.agentCapA;
     const siteLimit = Number(state.feederLimitA || 100);
-    const cap = capRaw == null ? null : round(Math.max(IEC_MIN_A, Math.min(Number(capRaw), siteLimit)), 1);
+    const natural = naturalLimit(state);
+    const cap = capRaw == null ? null : round(Math.max(IEC_MIN_A, Math.min(Number(capRaw), natural)), 1);
     const bess = round(Math.max(0, Math.min(Number(opts.bess_discharge_a != null ? opts.bess_discharge_a : state.bessA || 0), 20)), 1);
 
     const before = evaluate(state, evses, state.agentCapA, Number(state.bessA || 0), state.mode || "equal");
