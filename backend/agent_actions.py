@@ -77,7 +77,10 @@ def apply_plan_to_core(
 
     if trigger_cycle:
         core.run_control_cycle()
-    savings = float((plan.get("summary") or {}).get("savings_tl", 0.0))
+    try:
+        savings = float((plan.get("summary") or {}).get("savings_tl", 0.0))
+    except (TypeError, ValueError):
+        savings = 0.0
     core.add_alert(
         "info",
         "ai-planner",
@@ -94,8 +97,12 @@ def apply_plan_to_core(
 
 def apply_action(core: "ControlCoreState", action: dict[str, Any]) -> tuple[bool, str, dict[str, Any]]:
     """Execute one whitelisted action, clamped to safety bounds. Returns (applied, reason, detail)."""
+    if not isinstance(action, dict):
+        return False, "Invalid action payload.", {}
     kind = str(action.get("kind", ""))
-    params = action.get("params") or {}
+    params = action.get("params")
+    if not isinstance(params, dict):
+        params = {}
     detail: dict[str, Any] = {}
 
     if kind == "set_fleet_cap":
