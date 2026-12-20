@@ -223,12 +223,13 @@ class DatasetReplayRequest(BaseModel):
 @router.post("/api/dataset/replay", dependencies=[Depends(require_api_key)])
 def replay_custom_dataset(request: Request, req: DatasetReplayRequest) -> dict:
     core = request.app.state.core
-    if not req.samples:
+    samples = [s for s in (req.samples or []) if isinstance(s, dict)]
+    if not samples:
         return {"status": "empty", "count": 0}
-    core.dataset_samples = req.samples
+    core.dataset_samples = samples
     core.dataset_index = 0
     core.active_scenario = "real_data_replay"
-    core.add_alert("info", "dataset", f"Replaying uploaded real meter CSV ({len(req.samples)} rows).")
+    core.add_alert("info", "dataset", f"Replaying uploaded real meter CSV ({len(samples)} rows).")
     return {"status": "replaying", "count": len(req.samples)}
 
 

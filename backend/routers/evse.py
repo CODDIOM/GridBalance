@@ -128,7 +128,10 @@ def set_evse_manual_cap(request: Request, evse_id: str, cap_a: Optional[float] =
         core.evses[evse_id].manual_cap_a = None
         core.add_alert("info", evse_id, f"Per-EVSE manual cap cleared on {evse_id}.")
     else:
-        pinned = round(max(6.0, min(32.0, float(cap_a))), 1)
+        try:
+            pinned = round(max(6.0, min(32.0, float(cap_a))), 1)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="cap_a must be a number")
         core.evses[evse_id].manual_cap_a = pinned
         core.add_alert("info", evse_id, f"Per-EVSE manual cap pinned to {pinned:.1f} A on {evse_id}.")
     core.run_control_cycle()
@@ -316,7 +319,7 @@ def ocpp201_set_variables(
     if variable == "MaxCurrentA":
         try:
             limit_a = float(value)
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail="Invalid numeric value for MaxCurrentA") from exc
         if limit_a < 6.0 or limit_a > 32.0:
             raise HTTPException(status_code=400, detail="MaxCurrentA must stay within IEC 61851-1 bounds (6.0-32.0 A)")
