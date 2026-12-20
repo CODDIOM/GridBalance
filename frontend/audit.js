@@ -154,6 +154,7 @@ async function refreshSessions() {
     const q = (document.getElementById("session-search")?.value || "").trim().toLowerCase();
     const rows = q ? rawRows.filter((s) => `${s.session_id} ${s.evse_id} ${s.status}`.toLowerCase().includes(q)) : rawRows;
     const tbody = document.getElementById("sessions-tbody");
+    if (!tbody) return;
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">${typeof t === "function" ? t("no_sessions") : "No matching sessions."}</td></tr>`;
     } else {
