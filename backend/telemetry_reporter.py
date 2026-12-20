@@ -26,9 +26,20 @@ def build_billing(core: ControlCoreState) -> dict:
         for i in range(1, GRID_CONFIG.evse_count + 1)
     }
     for s in sessions:
-        bucket = per_evse.setdefault(s["evse_id"], {"energy_kwh": 0.0, "cost_tl": 0.0, "sessions": 0})
-        bucket["energy_kwh"] = round(bucket["energy_kwh"] + float(s.get("energy_kwh", 0.0)), 3)
-        bucket["cost_tl"] = round(bucket["cost_tl"] + float(s.get("cost_tl", 0.0)), 2)
+        if not isinstance(s, dict):
+            continue
+        evse_id = s.get("evse_id")
+        if not evse_id:
+            continue
+        bucket = per_evse.setdefault(str(evse_id), {"energy_kwh": 0.0, "cost_tl": 0.0, "sessions": 0})
+        try:
+            energy = float(s.get("energy_kwh", 0.0))
+            cost = float(s.get("cost_tl", 0.0))
+        except (TypeError, ValueError):
+            energy = 0.0
+            cost = 0.0
+        bucket["energy_kwh"] = round(bucket["energy_kwh"] + energy, 3)
+        bucket["cost_tl"] = round(bucket["cost_tl"] + cost, 2)
         bucket["sessions"] += 1
     tier, rate = core._tou_tariff()
     return {
@@ -131,16 +142,33 @@ def _ai_plan_snapshot(core: ControlCoreState) -> dict[str, float] | None:
         )
     except Exception:  # noqa: BLE001 - advisory path, never break scraping
         return None
-    summary = plan["summary"]
+    summary = plan.get("summary") if isinstance(plan, dict) else {}
+    if not isinstance(summary, dict):
+        summary = {}
+    evses = plan.get("evses", []) if isinstance(plan, dict) else []
+    if not isinstance(evses, list):
+        evses = []
+    def _f(key: str) -> float:
+        try:
+            return float(summary.get(key, 0.0))
+        except (TypeError, ValueError):
+            return 0.0
+    shortfall = 0.0
+    for v in evses:
+        if isinstance(v, dict):
+            try:
+                shortfall += float(v.get("shortfall_kwh", 0.0))
+            except (TypeError, ValueError):
+                pass
     return {
-        "evs_planned": float(summary["evs_planned"]),
-        "planned_cost_tl": float(summary["planned_cost_tl"]),
-        "asap_cost_tl": float(summary["asap_cost_tl"]),
-        "savings_tl": float(summary["savings_tl"]),
-        "savings_pct": float(summary["savings_pct"]),
-        "peak_planned_total_a": float(summary["peak_planned_total_a"]),
-        "feasible": 1.0 if summary["all_feasible"] else 0.0,
-        "shortfall_kwh": round(sum(float(v.get("shortfall_kwh", 0.0)) for v in plan["evses"]), 2),
+        "evs_planned": _f("evs_planned"),
+        "planned_cost_tl": _f("planned_cost_tl"),
+        "asap_cost_tl": _f("asap_cost_tl"),
+        "savings_tl": _f("savings_tl"),
+        "savings_pct": _f("savings_pct"),
+        "peak_planned_total_a": _f("peak_planned_total_a"),
+        "feasible": 1.0 if summary.get("all_feasible") else 0.0,
+        "shortfall_kwh": round(shortfall, 2),
     }
 
 
@@ -273,9 +301,15 @@ def format_prometheus_metrics(core: ControlCoreState) -> str:
             "# TYPE gridbalance_agent_near_miss_gap gauge",
         ]
         for miss in near:
+            if not isinstance(miss, dict):
+                continue
+            try:
+                gap = float(miss.get("gap", 0.0))
+            except (TypeError, ValueError):
+                gap = 0.0
             lines.append(
-                f'gridbalance_agent_near_miss_gap{{rule="{miss["rule_id"]}",metric="{miss["metric"]}"}} '
-                f'{float(miss["gap"]):.2f}'
+                f'gridbalance_agent_near_miss_gap{{rule="{miss.get("rule_id")}",metric="{miss.get("metric")}"}} '
+                f'{gap:.2f}'
             )
         rule_qualities = [float(rule.get("quality", 0.0)) for rule in memory["rules"]]
         rule_samples = [int(rule["samples"]) for rule in memory["rules"]]
