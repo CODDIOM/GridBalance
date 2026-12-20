@@ -90,7 +90,7 @@ async function refreshSnapshotNow() {
   if (window.IS_STATIC_PAGES || typeof updateDashboard !== "function") return;
   try {
     const snap = await fetch("/api/snapshot").then((r) => r.json());
-    updateDashboard(snap, true);
+    if (snap && typeof snap === "object") updateDashboard(snap, true);
   } catch (_) {}
 }
 

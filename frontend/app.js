@@ -10,6 +10,15 @@ function escapeHtml(value) {
 }
 
 function updateDashboard(snap, skipChart = false) {
+  if (!snap || typeof snap !== "object") return;
+  snap.kpis = snap.kpis || {};
+  snap.kpis.exceedance_pct = Number.isFinite(snap.kpis.exceedance_pct) ? snap.kpis.exceedance_pct : 0;
+  snap.kpis.last_throttle_latency_ms = Number.isFinite(snap.kpis.last_throttle_latency_ms) ? snap.kpis.last_throttle_latency_ms : 0;
+  snap.kpis.night_utilization_pct = Number.isFinite(snap.kpis.night_utilization_pct) ? snap.kpis.night_utilization_pct : 0;
+  snap.kpis.last_offline_recovery_s = Number.isFinite(snap.kpis.last_offline_recovery_s) ? snap.kpis.last_offline_recovery_s : null;
+  snap.kpis.avg_throttle_latency_ms = Number.isFinite(snap.kpis.avg_throttle_latency_ms) ? snap.kpis.avg_throttle_latency_ms : null;
+  snap.evses = Array.isArray(snap.evses) ? snap.evses : [];
+  snap.alerts = Array.isArray(snap.alerts) ? snap.alerts : [];
   window._lastSnapshot = snap;
   if (typeof renderAgentPanel === "function") renderAgentPanel(snap);
   if (typeof renderAgentLab === "function") renderAgentLab(snap);
