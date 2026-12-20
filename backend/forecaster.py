@@ -56,6 +56,14 @@ class LoadForecaster:
             risk = "medium"
         else:
             risk = "low"
+        if len(self._samples) < 3:
+            trend = "stable"
+        elif slope > 0.5:
+            trend = "rising"
+        elif slope < -0.5:
+            trend = "falling"
+        else:
+            trend = "stable"
 
         return {
             "current_net_base_a": round(current_base_a, 1),
@@ -64,5 +72,6 @@ class LoadForecaster:
             "predicted_headroom_5m_a": headroom_5m,
             "predicted_headroom_15m_a": headroom_15m,
             "congestion_risk": risk,
+            "trend": trend,
             "sample_count": len(self._samples),
         }
