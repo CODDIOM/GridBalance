@@ -217,11 +217,10 @@ class ControlCoreState:
             self.kpis.last_offline_recovery_s = round(time.monotonic() - now, 3)
 
     def on_alert(self, payload: dict) -> None:
-        self.add_alert(
-            payload.get("severity", "info"),
-            payload.get("source", "edge"),
-            payload.get("message", "Alert received"),
-        )
+        sev = payload.get("severity", "info")
+        if sev not in ("info", "warning", "critical"):
+            sev = "info"
+        self.add_alert(sev, payload.get("source", "edge"), payload.get("message", "Alert received"))
 
     def _check_heartbeats(self) -> None:
         now = time.monotonic()
