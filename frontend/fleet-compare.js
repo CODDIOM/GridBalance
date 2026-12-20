@@ -29,8 +29,8 @@
     const unmanagedPeak = Math.round(Math.max(base + evCount * 32, snap.unmanaged_total_a || limit * 1.41));
     const exceedPct = Math.max(0, Math.round(((unmanagedPeak - safeCap) / safeCap) * 100));
     const sum = plan.summary || {};
-    const managedCost = Number(sum.planned_cost_tl || 112.11);
-    const baselineCost = Number(sum.baseline_cost_tl || 193.92);
+    const managedCost = Number(sum.planned_cost_tl || 0);
+    const baselineCost = Number(sum.asap_cost_tl || sum.baseline_cost_tl || managedCost);
     const savedTl = Math.max(0, Number((baselineCost - managedCost).toFixed(2)));
     const savedPct = baselineCost > 0 ? Math.round((savedTl / baselineCost) * 100) : 42;
     return { limit, safeCap, unmanagedPeak, exceedPct, managedCost, baselineCost, savedTl, savedPct };
