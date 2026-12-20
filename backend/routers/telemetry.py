@@ -229,13 +229,30 @@ def get_solar_forecast(request: Request) -> dict:
     except (OSError, json.JSONDecodeError):
         samples = []
     idx = core.dataset_index % max(1, len(samples))
-    next_steps = [
-        {"hour": samples[(idx + i) % len(samples)]["hour"], "solar_a": samples[(idx + i) % len(samples)]["solar_a"], "solar_kw": three_phase_kw(samples[(idx + i) % len(samples)]["solar_a"], core.voltage_v)}
-        for i in range(3)
-    ] if samples else []
-    peak: dict[str, Any] = max(samples, key=lambda s: s.get("solar_a", 0.0), default={"hour": "12:00", "solar_a": 27.4})
-    peak_kw = three_phase_kw(float(peak["solar_a"]), core.voltage_v)
-    total_kwh = round(sum(three_phase_kw(s.get("solar_a", 0.0), core.voltage_v) for s in samples), 2)
+    next_steps: list[dict[str, Any]] = []
+    if samples:
+        for i in range(3):
+            try:
+                s = samples[(idx + i) % len(samples)]
+                solar_a = float(s.get("solar_a", 0.0))
+                next_steps.append(
+                    {"hour": s.get("hour"), "solar_a": solar_a, "solar_kw": three_phase_kw(solar_a, core.voltage_v)}
+                )
+            except (TypeError, ValueError, KeyError, IndexError):
+                continue
+    peak: dict[str, Any] = max(samples, key=lambda s: s.get("solar_a", 0.0), default={"hour": "12:00", "solar_a": 27.4}) if samples else {"hour": "12:00", "solar_a": 27.4}
+    try:
+        peak_solar_a = float(peak.get("solar_a", 27.4))
+    except (TypeError, ValueError):
+        peak_solar_a = 27.4
+    peak_kw = three_phase_kw(peak_solar_a, core.voltage_v)
+    total_kwh = 0.0
+    for s in samples:
+        try:
+            total_kwh += three_phase_kw(float(s.get("solar_a", 0.0)), core.voltage_v)
+        except (TypeError, ValueError):
+            continue
+    total_kwh = round(total_kwh, 2)
     return {
         "peak_solar_hour": peak["hour"],
         "peak_solar_a": peak["solar_a"],

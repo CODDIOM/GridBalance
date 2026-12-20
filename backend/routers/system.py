@@ -180,10 +180,13 @@ def get_system_timeline(request: Request) -> dict:
         samples = []
     rows = []
     for s in samples:
-        hour_int = int(str(s.get("hour", "12")).split(":")[0])
+        try:
+            hour_int = int(str(s.get("hour", "12")).split(":")[0])
+            base_a = float(s.get("base_load_a", 40.0))
+            solar_a = float(s.get("solar_a", 0.0))
+        except (TypeError, ValueError, AttributeError):
+            continue
         tier = "off_peak" if (hour_int >= 22 or hour_int < 6) else ("peak" if 17 <= hour_int < 22 else "standard")
-        base_a = float(s.get("base_load_a", 40.0))
-        solar_a = float(s.get("solar_a", 0.0))
         rows.append(
             {
                 "hour": s.get("hour"),
