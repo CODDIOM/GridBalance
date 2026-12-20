@@ -311,8 +311,19 @@ def format_prometheus_metrics(core: ControlCoreState) -> str:
                 f'gridbalance_agent_near_miss_gap{{rule="{miss.get("rule_id")}",metric="{miss.get("metric")}"}} '
                 f'{gap:.2f}'
             )
-        rule_qualities = [float(rule.get("quality", 0.0)) for rule in memory["rules"]]
-        rule_samples = [int(rule["samples"]) for rule in memory["rules"]]
+        rule_qualities = []
+        rule_samples = []
+        for rule in memory.get("rules", []) if isinstance(memory, dict) else []:
+            if not isinstance(rule, dict):
+                continue
+            try:
+                rule_qualities.append(float(rule.get("quality", 0.0)))
+            except (TypeError, ValueError):
+                rule_qualities.append(0.0)
+            try:
+                rule_samples.append(int(rule.get("samples", 0)))
+            except (TypeError, ValueError):
+                rule_samples.append(0)
         lines += [
             "# HELP gridbalance_agent_rule_quality_min Worst learning score across tracked rules (1 when none)",
             "# TYPE gridbalance_agent_rule_quality_min gauge",
@@ -322,7 +333,7 @@ def format_prometheus_metrics(core: ControlCoreState) -> str:
             f"gridbalance_agent_rule_samples_max {max(rule_samples) if rule_samples else 0}",
             "# HELP gridbalance_agent_outcomes_total Recorded agent outcomes (applied + dismissed)",
             "# TYPE gridbalance_agent_outcomes_total counter",
-            f"gridbalance_agent_outcomes_total {int(memory['total_outcomes'])}",
+            f"gridbalance_agent_outcomes_total {int(memory.get('total_outcomes', 0) if isinstance(memory, dict) else 0)}",
             "# HELP gridbalance_agent_rule_quality Multi-objective learning score per rule (-1 bad, 1 good)",
             "# TYPE gridbalance_agent_rule_quality gauge",
             "# HELP gridbalance_agent_rule_samples Recorded outcomes per rule",
@@ -330,10 +341,24 @@ def format_prometheus_metrics(core: ControlCoreState) -> str:
             "# HELP gridbalance_agent_rule_success_rate Measured success rate per rule",
             "# TYPE gridbalance_agent_rule_success_rate gauge",
         ]
-        for rule in memory["rules"]:
-            labels = f'rule="{rule["rule_id"]}"'
-            lines.append(f"gridbalance_agent_rule_quality{{{labels}}} {float(rule.get('quality', 0.0)):.3f}")
-            lines.append(f"gridbalance_agent_rule_samples{{{labels}}} {int(rule['samples'])}")
-            if rule["success_rate"] is not None:
-                lines.append(f"gridbalance_agent_rule_success_rate{{{labels}}} {float(rule['success_rate']):.3f}")
+        for rule in (memory.get("rules", []) if isinstance(memory, dict) else []):
+            if not isinstance(rule, dict):
+                continue
+            try:
+                quality = float(rule.get("quality", 0.0))
+            except (TypeError, ValueError):
+                quality = 0.0
+            try:
+                samples = int(rule.get("samples", 0))
+            except (TypeError, ValueError):
+                samples = 0
+            labels = f'rule="{rule.get("rule_id")}"'
+            lines.append(f"gridbalance_agent_rule_quality{{{labels}}} {quality:.3f}")
+            lines.append(f"gridbalance_agent_rule_samples{{{labels}}} {samples}")
+            success_rate = rule.get("success_rate")
+            if success_rate is not None:
+                try:
+                    lines.append(f"gridbalance_agent_rule_success_rate{{{labels}}} {float(success_rate):.3f}")
+                except (TypeError, ValueError):
+                    pass
     return "\n".join(lines) + "\n"
