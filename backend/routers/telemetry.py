@@ -254,8 +254,8 @@ def get_solar_forecast(request: Request) -> dict:
             continue
     total_kwh = round(total_kwh, 2)
     return {
-        "peak_solar_hour": peak["hour"],
-        "peak_solar_a": peak["solar_a"],
+        "peak_solar_hour": peak.get("hour", "12:00"),
+        "peak_solar_a": peak.get("solar_a", 27.4),
         "peak_solar_kw": peak_kw,
         "total_solar_kwh_24h": total_kwh,
         "next_intervals": next_steps,
@@ -266,8 +266,8 @@ def get_solar_forecast(request: Request) -> dict:
 def get_epdk_tariffs(request: Request) -> dict:
     core = request.app.state.core
     active_tier, active_rate = core._tou_tariff()
-    peak_rate = core.tariff_rates["peak"]
-    off_peak_rate = core.tariff_rates["off_peak"]
+    peak_rate = core.tariff_rates.get("peak", 4.90)
+    off_peak_rate = core.tariff_rates.get("off_peak", 1.85)
     savings_pct = round(((peak_rate - off_peak_rate) / max(0.01, peak_rate)) * 100.0, 1)
     return {
         "reference": "EPDK 3-Time ToU (TR)",
@@ -277,7 +277,7 @@ def get_epdk_tariffs(request: Request) -> dict:
         "peak_vs_off_peak_savings_pct": savings_pct,
         "windows": {
             "off_peak": {"hours": "22:00-06:00", "rate_tl_per_kwh": off_peak_rate},
-            "standard": {"hours": "06:00-17:00", "rate_tl_per_kwh": core.tariff_rates["standard"]},
+            "standard": {"hours": "06:00-17:00", "rate_tl_per_kwh": core.tariff_rates.get("standard", 3.20)},
             "peak": {"hours": "17:00-22:00", "rate_tl_per_kwh": peak_rate},
         },
     }

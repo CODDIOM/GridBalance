@@ -25,6 +25,8 @@ def _clamp(value: Any, low: float, high: float) -> float | None:
 
 def apply_sim_action(core: "ControlCoreState", action: dict[str, Any]) -> None:
     """Apply one simulator action's state effect to ``core`` (idempotent, never raises)."""
+    if not isinstance(action, dict):
+        return
     kind = str(action.get("type") or action.get("action") or "")
     if kind == "set_base_load":
         base = _clamp(action.get("base_load_a"), 0.0, 200.0)

@@ -154,12 +154,17 @@ def localise_answer(intent: str, facts: dict[str, Any], english_body: str) -> st
             f"{facts['evse_id']}: durum {facts.get('status')}, %{_n(facts.get('soc_pct', 0)):.0f} SoC, "
             f"limit {_n(facts.get('allocated_limit_a', 0)):.1f} A, akım {_n(facts.get('current_a', 0)):.1f} A ({_n(facts.get('power_kw', 0)):.1f} kW)."
         )
-    if intent == "action" and facts.get("simulation"):
+    if intent == "action" and isinstance(facts.get("simulation"), dict):
         sim = facts["simulation"]
-        after = sim["after"]
+        after = sim.get("after") if isinstance(sim.get("after"), dict) else {}
+        scenario = sim.get("scenario") if isinstance(sim.get("scenario"), dict) else {}
+        cap_a = _n(scenario.get("cap_a", 0))
+        total_a = _n(after.get("total_a", 0))
+        headroom_a = _n(after.get("headroom_a", 0))
+        verdict = str(sim.get("verdict", ""))
         return (
-            f"{sim['scenario']['cap_a']:.1f} A filo limiti simülasyonu: toplam {after['total_a']:.1f} A, "
-            f"boşluk {after['headroom_a']:.1f} A, sonuç '{sim['verdict']}'."
+            f"{cap_a:.1f} A filo limiti simülasyonu: toplam {total_a:.1f} A, "
+            f"boşluk {headroom_a:.1f} A, sonuç '{verdict}'."
         )
     if intent == "help":
         return "Boşluk durumu, maliyet, güvenlik sınırları, tahmin, tekil şarj cihazı, BESS, gece planı veya 'planı uygula / otopilotu aç' gibi komutlar sorabilirsiniz."

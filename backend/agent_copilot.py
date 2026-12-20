@@ -182,15 +182,15 @@ def _answer_plan(core: "ControlCoreState", window: Optional[str] = None) -> tupl
         spot_price=core.spot_price_override_tl,
         voltage_v=core.voltage_v,
     )
-    summary = plan["summary"]
+    summary = plan.get("summary", {}) if isinstance(plan, dict) else {}
     facts = {
         "summary": summary,
-        "now_hour": plan["now_hour"],
+        "now_hour": plan.get("now_hour") if isinstance(plan, dict) else None,
         "window": window or "asis",
         "limit_a": round(limit, 1),
-        "evses": plan["evses"],
+        "evses": plan.get("evses", []) if isinstance(plan, dict) else [],
     }
-    if not summary["evs_planned"]:
+    if not summary.get("evs_planned"):
         return (
             "No connected vehicle needs more energy right now, so there is nothing to schedule. "
             "Plug a vehicle in and I will spread its charging over the cheapest EPDK windows.",
