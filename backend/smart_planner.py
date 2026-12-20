@@ -119,22 +119,37 @@ def build_plan(
 
     if not isinstance(evses, list):
         evses = []
-    active = [
-        e for e in evses if isinstance(e, dict) and e.get("evse_id") and e.get("connected_vehicle")
-        and e.get("status") != "offline"
-        and float(e.get("soc_pct", 0.0)) < float(e.get("target_soc_pct", 100.0))
-    ]
+    active: list[dict[str, Any]] = []
+    for e in evses:
+        if not isinstance(e, dict) or not e.get("evse_id") or not e.get("connected_vehicle"):
+            continue
+        if e.get("status") == "offline":
+            continue
+        try:
+            if not (float(e.get("soc_pct", 0.0)) < float(e.get("target_soc_pct", 100.0))):
+                continue
+        except (TypeError, ValueError):
+            continue
+        active.append(e)
     evs = []
     for e in active:
+        try:
+            phases = int(e.get("phases", 3))
+            soc_pct = float(e.get("soc_pct", 0.0))
+            target_soc_pct = float(e.get("target_soc_pct", 100.0))
+            departure_minutes = int(e.get("departure_minutes", 120))
+            priority = int(e.get("priority", 1))
+        except (TypeError, ValueError):
+            continue
         evs.append(
             {
                 "evse_id": e.get("evse_id"),
-                "phases": int(e.get("phases", 3)),
-                "soc_pct": float(e.get("soc_pct", 0.0)),
-                "target_soc_pct": float(e.get("target_soc_pct", 100.0)),
-                "departure_minutes": int(e.get("departure_minutes", 120)),
-                "priority": int(e.get("priority", 1)),
-                "need_kwh": (float(e.get("target_soc_pct", 100.0)) - float(e.get("soc_pct", 0.0))) / 100.0 * battery_kwh,
+                "phases": phases,
+                "soc_pct": soc_pct,
+                "target_soc_pct": target_soc_pct,
+                "departure_minutes": departure_minutes,
+                "priority": priority,
+                "need_kwh": (target_soc_pct - soc_pct) / 100.0 * battery_kwh,
             }
         )
     evs.sort(key=lambda x: (cast(int, x["departure_minutes"]), -cast(int, x["priority"]), str(x["evse_id"])))
