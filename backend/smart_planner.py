@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 from backend.ml_forecaster import forecast_curve, load_model
 
@@ -114,25 +114,29 @@ def build_plan(
     headroom = [max(0.0, feeder_limit_a - margin_a - n) for n in net]
     prices = [spot_price if spot_price is not None else tariffs[tariff_tier(c["hour"])] for c in curve]
 
+    if not isinstance(evses, list):
+        evses = []
     active = [
-        e for e in evses if e.get("connected_vehicle") and e.get("status") != "offline" and e["soc_pct"] < e["target_soc_pct"]
+        e for e in evses if isinstance(e, dict) and e.get("evse_id") and e.get("connected_vehicle")
+        and e.get("status") != "offline"
+        and float(e.get("soc_pct", 0.0)) < float(e.get("target_soc_pct", 100.0))
     ]
     evs = []
     for e in active:
         evs.append(
             {
-                "evse_id": e["evse_id"],
+                "evse_id": e.get("evse_id"),
                 "phases": int(e.get("phases", 3)),
-                "soc_pct": float(e["soc_pct"]),
-                "target_soc_pct": float(e["target_soc_pct"]),
+                "soc_pct": float(e.get("soc_pct", 0.0)),
+                "target_soc_pct": float(e.get("target_soc_pct", 100.0)),
                 "departure_minutes": int(e.get("departure_minutes", 120)),
                 "priority": int(e.get("priority", 1)),
-                "need_kwh": (e["target_soc_pct"] - e["soc_pct"]) / 100.0 * battery_kwh,
+                "need_kwh": (float(e.get("target_soc_pct", 100.0)) - float(e.get("soc_pct", 0.0))) / 100.0 * battery_kwh,
             }
         )
-    evs.sort(key=lambda x: (x["departure_minutes"], -x["priority"], x["evse_id"]))
+    evs.sort(key=lambda x: (cast(int, x["departure_minutes"]), -cast(int, x["priority"]), str(x["evse_id"])))
     durations = [
-        [max(0.0, min(float(SLOT_MIN), ev["departure_minutes"] - s * SLOT_MIN)) / 60.0 for s in range(N_SLOTS)] for ev in evs
+        [max(0.0, min(float(SLOT_MIN), cast(int, ev["departure_minutes"]) - s * SLOT_MIN)) / 60.0 for s in range(N_SLOTS)] for ev in evs
     ]
 
     smart = _allocate(evs, headroom, durations, lambda s, p: (p[s], s), prices, voltage_v)
@@ -141,23 +145,24 @@ def build_plan(
     plans = []
     series: dict[str, list[float]] = {}
     for ev in evs:
-        sm = smart[ev["evse_id"]]
-        base = asap[ev["evse_id"]]
+        ev_id = str(ev["evse_id"])
+        sm = smart[ev_id]
+        base = asap[ev_id]
         kwh_total = sum(sm["kwh"])
         used = [s for s in range(N_SLOTS) if sm["amps"][s] > 0]
         finish_min = None
         if used:
             last = max(used)
-            finish_min = int(last * SLOT_MIN + min(SLOT_MIN, ev["departure_minutes"] - last * SLOT_MIN))
-        final_soc = ev["soc_pct"] + kwh_total / battery_kwh * 100.0
-        series[ev["evse_id"]] = [_r2(a) for a in sm["amps"]]
+            finish_min = int(last * SLOT_MIN + min(SLOT_MIN, int(cast(int, ev["departure_minutes"])) - last * SLOT_MIN))
+        final_soc = cast(float, ev["soc_pct"]) + kwh_total / battery_kwh * 100.0
+        series[ev_id] = [_r2(a) for a in sm["amps"]]
         plans.append(
             {
-                "evse_id": ev["evse_id"],
-                "soc_pct": _r2(ev["soc_pct"]),
-                "target_soc_pct": _r2(ev["target_soc_pct"]),
-                "departure_minutes": ev["departure_minutes"],
-                "need_kwh": _r2(ev["need_kwh"]),
+                "evse_id": ev_id,
+                "soc_pct": _r2(cast(float, ev["soc_pct"])),
+                "target_soc_pct": _r2(cast(float, ev["target_soc_pct"])),
+                "departure_minutes": int(cast(int, ev["departure_minutes"])),
+                "need_kwh": _r2(cast(float, ev["need_kwh"])),
                 "planned_kwh": _r2(kwh_total),
                 "final_soc_pct": _r2(min(100.0, final_soc)),
                 "feasible": sm["shortfall"] <= 0.01,
