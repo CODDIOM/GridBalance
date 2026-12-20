@@ -110,6 +110,10 @@
     demoState.activeSiteId = id;
     demoState.feederLimitA = site.feeder_limit_a;
     demoState.safetyMarginA = site.safety_margin_a;
+    if (demoState.agentCapA != null) {
+      const ceiling = Math.min(99, site.feeder_limit_a);
+      demoState.agentCapA = Math.max(6, Math.min(ceiling, Number(demoState.agentCapA)));
+    }
     if (typeof addAlert === "function") {
       addAlert("info", "sites", `Switched active substation to ${id} (${site.feeder_limit_a}A feeder cap, ${site.safety_margin_a}A margin).`);
     }

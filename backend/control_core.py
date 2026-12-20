@@ -65,7 +65,7 @@ class ControlCoreState:
             _stored_cap = self.db.get_agent_setting("agent_cap_a")
             if _stored_cap:
                 try:
-                    self.agent_cap_a = round(max(6.0, min(99.0, float(_stored_cap))), 1)
+                    self.agent_cap_a = round(max(6.0, min(min(99.0, self.load_balancer.config.feeder_limit_a), float(_stored_cap))), 1)
                 except (TypeError, ValueError):
                     pass
         self.ocpp_log: list[dict] = []
@@ -132,6 +132,8 @@ class ControlCoreState:
                 safety_margin_a=safety_margin_a,
             )
         )
+        if self.agent_cap_a is not None:
+            self.agent_cap_a = round(max(6.0, min(min(99.0, feeder_limit_a), self.agent_cap_a)), 1)
         self.run_control_cycle()
     def set_safety_margin(self, margin_a: float) -> None:
         """Update the safety margin on both the core and the active load balancer."""

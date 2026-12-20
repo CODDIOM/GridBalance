@@ -247,7 +247,7 @@ function updateDashboard(snap, skipChart = false) {
   if (obsl) obsl.textContent = `${snap.base_load_a.toFixed(1)} A`;
   if (obs) { obs.max = Math.max(95, feederLim - 5); obs.value = snap.base_load_a; }
   const wCap = document.getElementById("agent-whatif-cap");
-  if (wCap) wCap.max = Math.max(99, feederLim - marginA);
+  if (wCap) wCap.max = Math.max(6, Math.min(99, feederLim - marginA));
 
   const netBase = snap.net_base_load_a !== undefined ? snap.net_base_load_a : snap.base_load_a;
   const basePct = Math.min(100, (netBase / snap.feeder_limit_a) * 100);
