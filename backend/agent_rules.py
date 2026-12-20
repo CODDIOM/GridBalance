@@ -102,7 +102,7 @@ def build_insights(
             make_insight(
                 "R3-thermal-guard",
                 "critical" if float(ctx.get("temp_c", 45.0)) > th.thermal_critical_c else "warning",
-                f"Transformer at {float(ctx['temp_c']):.1f} °C — derating not automated",
+                f"Transformer at {float(ctx.get('temp_c', 45.0)):.1f} °C — derating not automated",
                 (
                     f"Top-oil temperature crossed the {th.thermal_knee_c:.0f} °C derating knee but the thermal drift model is off. "
                     "Enabling it lets the feeder limit follow the IEC 60076 load curve automatically instead "
@@ -164,7 +164,7 @@ def build_insights(
             make_insight(
                 "R5-phase-imbalance",
                 "warning",
-                f"3-phase imbalance {float(ctx['imbalance_a']):.1f} A (> {th.imbalance_a:.0f} A)",
+                f"3-phase imbalance {float(ctx.get('imbalance_a', 0.0)):.1f} A (> {th.imbalance_a:.0f} A)",
                 (
                     "Single-phase vehicles are stacked on the same phase. Round-robin re-assignment across "
                     "L1/L2/L3 cuts neutral current without touching the total energy budget."
@@ -187,7 +187,7 @@ def build_insights(
             make_insight(
                 "R6-bess-peak-shave",
                 "warning",
-                f"Peak tariff {float(ctx['tariff_rate']):.2f} TL/kWh — BESS idle at {float(ctx['bess_soc_pct']):.0f}% SoC",
+                f"Peak tariff {float(ctx.get('tariff_rate', 3.2)):.2f} TL/kWh — BESS idle at {float(ctx.get('bess_soc_pct', 0.0)):.0f}% SoC",
                 (
                     "Discharging the stationary battery during the EPDK peak window shaves the most expensive "
                     "kWh of the day and simultaneously frees feeder headroom for EVs."
@@ -237,7 +237,7 @@ def build_insights(
             make_insight(
                 "R8-release-cap",
                 "info",
-                f"Agent cap {float(ctx['fleet_cap_a']):.1f} A is no longer required",
+                f"Agent cap {float(ctx.get('fleet_cap_a', 0.0)):.1f} A is no longer required",
                 (
                     f"Headroom recovered to {headroom:.1f} A with low congestion risk, so the temporary fleet "
                     "cap can be released to restore full charging speed."
@@ -259,7 +259,7 @@ def build_insights(
             make_insight(
                 "R9-offpeak-priority",
                 "info",
-                f"Off-peak window ({float(ctx['tariff_rate']):.2f} TL/kWh) with {headroom:.1f} A headroom",
+                f"Off-peak window ({float(ctx.get('tariff_rate', 3.2)):.2f} TL/kWh) with {headroom:.1f} A headroom",
                 (
                     "Cheapest energy of the day: switching to SoC-Priority water-filling drains the "
                     "lowest-SoC vehicles first while the tariff is low."
@@ -354,7 +354,7 @@ def build_insights(
                 "ok",
                 "Feeder healthy — no action required",
                 (
-                    f"Headroom {headroom:.1f} A, transformer {float(ctx['temp_c']):.1f} °C, "
+                    f"Headroom {headroom:.1f} A, transformer {float(ctx.get('temp_c', 45.0)):.1f} °C, "
                     f"voltage {voltage:.1f} V, congestion risk {risk}. The 2 s closed loop is already "
                     "inside every KPI target."
                 ),
@@ -380,11 +380,11 @@ def collect_near_misses(
     th = thresholds or THRESHOLDS
     fired = {i["id"] for i in insights}
     margin = th.near_miss_margin
-    headroom = float(ctx["headroom_a"])
-    voltage = float(ctx["voltage_v"])
+    headroom = float(ctx.get("headroom_a", 0.0))
+    voltage = float(ctx.get("voltage_v", 400.0))
     temp = float(ctx.get("temp_c", 45.0))
     imbalance = float(ctx.get("imbalance_a", 0.0))
-    base_load = float(ctx["base_load_a"])
+    base_load = float(ctx.get("base_load_a", 0.0))
     checks: list[dict[str, Any]] = []
 
     if "R1-voltage-sag" not in fired and th.voltage_sag_v <= voltage < th.voltage_sag_v * (1.0 + margin):
