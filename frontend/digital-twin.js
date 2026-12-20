@@ -175,7 +175,7 @@
     const dlg = document.getElementById("digital-twin-modal");
     if (!dlg || !snap) return;
     const base = assetBase();
-    const evMap = Object.fromEntries((snap.evses || []).map((e) => [e.evse_id, e]));
+    const evMap = Object.fromEntries((snap.evses || []).filter((e) => e && e.evse_id).map((e) => [e.evse_id, e]));
     const models = window._evModels || { "evse-1": "Togg T10X", "evse-2": "Tesla Model 3", "evse-3": "Renault Zoe", "evse-4": "BYD Atto 3" };
 
     const totalA = Number(snap.managed_total_a || 0).toFixed(1);

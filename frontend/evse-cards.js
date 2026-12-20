@@ -21,7 +21,7 @@
           (a.soc_pct || 0) - (b.soc_pct || 0)
       );
     const rankMap = Object.fromEntries(rankOrder.map((x, idx) => [x.evse_id, idx + 1]));
-    const cardsHtml = snap.evses.map((e) => {
+    const cardsHtml = (snap.evses || []).map((e) => {
       const isOffline = e.status === "offline";
       const plugText = e.connected_vehicle
         ? typeof t === "function" ? t("unplug_ev") : "Unplug EV"

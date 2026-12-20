@@ -117,8 +117,8 @@ const evseBarChart = barCanvas
 
 function updateEvseBarChart(evses) {
   if (!evseBarChart) return;
-  evseBarChart.data.datasets[0].data = evses.map((e) => e.current_a);
-  evseBarChart.data.datasets[1].data = evses.map((e) => e.allocated_limit_a);
+  evseBarChart.data.datasets[0].data = (evses || []).map((e) => Number(e && e.current_a) || 0);
+  evseBarChart.data.datasets[1].data = (evses || []).map((e) => Number(e && e.allocated_limit_a) || 0);
   evseBarChart.update();
 }
 
@@ -257,23 +257,24 @@ function updatePortalCharts(snap) {
     auditCostChart.update("none");
   }
   if (auditEvseShareChart && snap.evses) {
-    auditEvseShareChart.data.datasets[0].data = snap.evses.map((e) => Number((e.power_kw || 0).toFixed(2)));
+    auditEvseShareChart.data.datasets[0].data = (snap.evses || []).map((e) => Number((e && e.power_kw) || 0).toFixed(2));
     auditEvseShareChart.update("none");
   }
   if (chargersMixChart && snap.phase_loads_a) {
     const eff = snap.effective_feeder_limit_a || snap.feeder_limit_a || 100;
     chargersMixChart.options.scales.x.max = Math.max(105, Math.ceil((eff * 1.06) / 5) * 5);
+    const pl = (snap.phase_loads_a && typeof snap.phase_loads_a === "object") ? snap.phase_loads_a : {};
     chargersMixChart.data.datasets[0].data = [
-      Number(snap.phase_loads_a.L1.toFixed(1)),
-      Number(snap.phase_loads_a.L2.toFixed(1)),
-      Number(snap.phase_loads_a.L3.toFixed(1)),
+      Number((pl.L1 || 0).toFixed(1)),
+      Number((pl.L2 || 0).toFixed(1)),
+      Number((pl.L3 || 0).toFixed(1)),
       Number(eff.toFixed(1)),
     ];
     chargersMixChart.update("none");
   }
   if (portalEvChart && snap.evses) {
-    portalEvChart.data.datasets[0].data = snap.evses.map((e) => Number(e.current_a.toFixed(1)));
-    portalEvChart.data.datasets[1].data = snap.evses.map((e) => Number(e.soc_pct.toFixed(1)));
+    portalEvChart.data.datasets[0].data = (snap.evses || []).map((e) => Number(((e && e.current_a) || 0).toFixed(1)));
+    portalEvChart.data.datasets[1].data = (snap.evses || []).map((e) => Number(((e && e.soc_pct) || 0).toFixed(1)));
     portalEvChart.update("none");
   }
   if (portalDerChart) {
