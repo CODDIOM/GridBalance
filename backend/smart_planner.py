@@ -28,8 +28,11 @@ def current_hour(core: Any) -> float:
     """Wall-clock hour: the replayed dataset hour when the demo/scenario sets one, else the system clock."""
     dataset_hour = getattr(core, "dataset_hour", None)
     if dataset_hour and ":" in str(dataset_hour):
-        hh, mm = str(dataset_hour).split(":")[:2]
-        return (int(hh) + int(mm) / 60.0) % 24.0
+        try:
+            hh, mm = str(dataset_hour).split(":")[:2]
+            return (int(hh) + int(mm) / 60.0) % 24.0
+        except (TypeError, ValueError):
+            pass
     now = datetime.now()
     return now.hour + now.minute / 60.0
 
