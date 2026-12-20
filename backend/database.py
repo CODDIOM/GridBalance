@@ -24,28 +24,23 @@ from shared.models import AlertEvent, SystemSnapshot, utc_now_iso
 
 logger = logging.getLogger("gridbalance.db")
 
-
 def _rounded(value: Any, digits: int) -> float | None:
     """Round a stored number, keeping ``None`` when the column was never written."""
     return None if value is None else round(float(value), digits)
-
 
 class TelemetryDatabase(
     AgentOutcomeStore, AgentSettingsStore, RateLimitStore, RetentionStore, LeaderStore, MigrationStore
 ):
     """Stores time-series feeder snapshots, alerts, and charging sessions."""
-
     def __init__(self, db_path: str = "gridbalance.db", database_url: str | None = None) -> None:
         # FastAPI serves sync endpoints from a thread pool, all sharing this one connection.
         self._lock = threading.RLock()
         self.database_url = database_url if database_url is not None else os.getenv("DATABASE_URL")
         self._is_pg = False
         self._ph = "?"
-
         if self.database_url and self.database_url.startswith("postgresql"):
             try:
                 import psycopg
-
                 self._conn: Any = psycopg.connect(self.database_url, autocommit=True)
                 self._is_pg = True
                 self._ph = "%s"
@@ -57,12 +52,10 @@ class TelemetryDatabase(
                         "refusing to fall back to local SQLite in production."
                     ) from exc
                 logger.warning("TimescaleDB unavailable (%s); falling back to SQLite.", exc)
-
         if not self._is_pg:
             target = ":memory:" if db_path == ":memory:" else str(Path(db_path))
             self.db_path = Path(db_path) if db_path != ":memory:" else None
             self._conn = sqlite3.connect(target, check_same_thread=False)
-
         self._init_schema()
 
     def _q(self, sql: str) -> str:
@@ -237,6 +230,13 @@ class TelemetryDatabase(
         ]
 
     def upsert_site(self, site_id: str, name: str, feeder_limit_a: float, safety_margin_a: float = 1.0) -> None:
+        if not site_id or not name:
+            return
+        try:
+            feeder_limit_a = float(feeder_limit_a)
+            safety_margin_a = float(safety_margin_a)
+        except (TypeError, ValueError):
+            return
         cur = self._conn.cursor()
         cur.execute(
             self._q(
@@ -263,7 +263,21 @@ class TelemetryDatabase(
         if not self._is_pg:
             self._conn.commit()
 
-    def upsert_session(self, session: dict) -> None:
+    def upsert_session(self, session: dict | None) -> None:
+        if not isinstance(session, dict):
+            return
+        session_id = session.get("session_id")
+        evse_id = session.get("evse_id")
+        started_at = session.get("started_at")
+        if session_id is None or evse_id is None or started_at is None:
+            return
+        try:
+            energy_kwh = float(session.get("energy_kwh", 0.0))
+            peak_current_a = float(session.get("peak_current_a", 0.0))
+            throttle_events = int(session.get("throttle_events", 0))
+            cost_tl = float(session.get("cost_tl", 0.0))
+        except (TypeError, ValueError):
+            return
         cur = self._conn.cursor()
         cur.execute(
             self._q(
@@ -282,15 +296,15 @@ class TelemetryDatabase(
                 """
             ),
             (
-                session["session_id"],
-                session["evse_id"],
-                session["started_at"],
+                str(session_id),
+                str(evse_id),
+                str(started_at),
                 session.get("ended_at"),
-                session["energy_kwh"],
-                session.get("cost_tl", 0.0),
-                session["peak_current_a"],
-                session["throttle_events"],
-                session["status"],
+                energy_kwh,
+                cost_tl,
+                peak_current_a,
+                throttle_events,
+                str(session.get("status") or "charging"),
             ),
         )
         self._commit()
@@ -483,7 +497,4 @@ class TelemetryDatabase(
 
     def close(self) -> None:
         self._conn.close()
-
-
-# One SQLite connection is shared by FastAPI worker threads; serialize public store calls.
 lock_store_methods(TelemetryDatabase)
