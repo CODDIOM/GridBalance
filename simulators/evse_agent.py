@@ -53,6 +53,7 @@ class VirtualEVSEAgent:
         self.command_mode = "charge"
         self.last_command_ts = time.monotonic()
         self.network_online = True
+        self.fault_active = False
         self._running = True
 
         self._client = self._build_client()
@@ -131,9 +132,11 @@ class VirtualEVSEAgent:
             elif action == "set_priority" and "priority" in data:
                 self.priority = max(1, min(5, int(data["priority"])))
             elif action == "fault":
-                self.connected_vehicle = False
+                # A tripped contactor cuts output but keeps the session; telemetry reports OFFLINE.
+                self.fault_active = True
             elif action == "clear_fault":
-                self.connected_vehicle = True
+                self.fault_active = False
+                self.last_command_ts = time.monotonic()
             elif action == "disconnect":
                 self._simulate_abrupt_drop()
             elif action == "reconnect":
@@ -172,7 +175,10 @@ class VirtualEVSEAgent:
         else:
             effective_limit = self.allocated_limit_a
 
-        if not self.connected_vehicle:
+        if self.fault_active:
+            status = EVSEStatus.OFFLINE
+            current_a = 0.0
+        elif not self.connected_vehicle:
             status = EVSEStatus.IDLE
             current_a = 0.0
         elif self.v2g_enabled and self.v2g_discharge_a > 0.0 and self.soc_pct > 25.0:

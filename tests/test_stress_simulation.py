@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from backend.agent_actions import apply_action
 from backend.main import ControlCoreState
 from backend.mqtt_worker import MQTTWorker
 from shared.models import EVSEStatus
@@ -154,6 +155,22 @@ async def test_e2e_kpi_targets_and_lwt_recovery(tmp_path: Path, monkeypatch):
         assert state.evses["evse-2"].status == EVSEStatus.OFFLINE
         assert state.kpis.last_offline_recovery_s is not None
         assert state.kpis.last_offline_recovery_s < 6.0
+
+        # 5. A latched fault stays OFFLINE across telemetry ticks and a Reset heals it
+        state._send_sim_action({"type": "fault", "evse_id": "evse-1"})
+        for _ in range(4):
+            await asyncio.sleep(0.75)
+            state.run_control_cycle()
+        assert state.evses["evse-1"].status == EVSEStatus.OFFLINE
+        assert state.evses["evse-1"].current_a == 0.0
+
+        ok, _, _ = apply_action(state, {"kind": "reset_evse", "params": {"evse_id": "evse-1"}})
+        assert ok
+        for _ in range(5):
+            await asyncio.sleep(0.75)
+            state.run_control_cycle()
+        assert state.evses["evse-1"].status == EVSEStatus.CHARGING
+        assert state.evses["evse-1"].current_a > 0.0
 
         # Final KPI Assertions
         assert snap.kpis.exceedance_pct == 0.0

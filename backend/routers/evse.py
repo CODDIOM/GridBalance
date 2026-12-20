@@ -138,11 +138,15 @@ def set_evse_manual_cap(request: Request, evse_id: str, cap_a: Optional[float] =
 @router.post("/api/evse/{evse_id}/reset")
 def reset_evse(request: Request, evse_id: str, reset_type: str = "Soft") -> dict:
     core = request.app.state.core
-    core._send_sim_action({"type": "unplug", "evse_id": evse_id})
+    # Soft reset restores the bay (same result as the static demo): clear a latched fault and
+    # reconnect a dropped MQTT link instead of unplugging the vehicle.
+    core._send_sim_action({"type": "clear_fault", "evse_id": evse_id})
+    core._send_sim_action({"type": "reconnect", "evse_id": evse_id})
     ocpp_cmd = {"action": "Reset", "type": reset_type}
     core.last_commands[evse_id] = ocpp_cmd
     core.log_ocpp(evse_id, "Reset", ocpp_cmd)
     core.add_alert("warning", evse_id, f"OCPP 1.6J Reset ({reset_type}) accepted.")
+    core.run_control_cycle()
     return {"status": "Accepted", "ocpp": ocpp_cmd}
 
 

@@ -386,6 +386,86 @@ def test_sim_actions_mirror_state_without_live_mqtt() -> None:
         core.db.close()
 
 
+def test_virtual_evse_reports_offline_while_fault_is_latched() -> None:
+    import time as _time
+
+    from simulators.evse_agent import VirtualEVSEAgent
+
+    agent = VirtualEVSEAgent("evse-1", initial_connected=True, initial_soc_pct=50.0)
+    agent.allocated_limit_a = 16.0
+    agent.last_command_ts = _time.monotonic()
+    agent.fault_active = True
+    faulted = agent._step_physics(2.0)
+    assert faulted.status == EVSEStatus.OFFLINE and faulted.current_a == 0.0
+    assert faulted.connected_vehicle is True
+
+    agent.fault_active = False
+    restored = agent._step_physics(2.0)
+    assert restored.status == EVSEStatus.CHARGING and restored.current_a == 16.0
+
+
+class _RecordingMqtt:
+    """Minimal MQTT stand-in that records published simulator actions and commands."""
+
+    connected = True
+
+    def __init__(self) -> None:
+        self.sim_actions: list[dict] = []
+        self.commands: list = []
+
+    def publish_sim_control(self, action: dict) -> None:
+        self.sim_actions.append(action)
+
+    def publish_evse_command(self, command) -> None:
+        self.commands.append(command)
+
+
+def test_soft_reset_restores_faulted_evse_and_notifies_edge() -> None:
+    import time as _time
+
+    prev_core = app.state.core
+    core = ControlCoreState(db_path=":memory:")
+    mqtt = _RecordingMqtt()
+    core.mqtt = mqtt  # type: ignore[assignment]
+    app.state.core = core
+    try:
+        client = TestClient(app)
+        ev2 = core.evses["evse-2"]
+        ev2.connected_vehicle = True
+        ev2.status = EVSEStatus.OFFLINE
+        core.offline_detected_at["evse-2"] = _time.monotonic()
+
+        res = client.post("/api/evse/evse-2/reset?reset_type=Soft")
+        assert res.status_code == 200 and res.json()["ocpp"]["action"] == "Reset"
+        assert {"type": "clear_fault", "evse_id": "evse-2"} in mqtt.sim_actions
+        assert {"type": "reconnect", "evse_id": "evse-2"} in mqtt.sim_actions
+        assert core.evses["evse-2"].status == EVSEStatus.CHARGING
+        assert "evse-2" not in core.offline_detected_at
+    finally:
+        core.db.close()
+        app.state.core = prev_core
+
+
+def test_agent_reset_evse_notifies_virtual_edge() -> None:
+    from backend.agent_actions import apply_action
+
+    core = ControlCoreState(db_path=":memory:")
+    mqtt = _RecordingMqtt()
+    core.mqtt = mqtt  # type: ignore[assignment]
+    try:
+        ev2 = core.evses["evse-2"]
+        ev2.connected_vehicle = True
+        ev2.status = EVSEStatus.OFFLINE
+
+        ok, _, detail = apply_action(core, {"kind": "reset_evse", "params": {"evse_id": "evse-2"}})
+        assert ok and detail["evse_id"] == "evse-2"
+        assert {"type": "clear_fault", "evse_id": "evse-2"} in mqtt.sim_actions
+        assert {"type": "reconnect", "evse_id": "evse-2"} in mqtt.sim_actions
+        assert core.evses["evse-2"].status == EVSEStatus.CHARGING
+    finally:
+        core.db.close()
+
+
 def test_meter_telemetry_after_mirrored_surge_still_throttles() -> None:
     core = ControlCoreState(db_path=":memory:")
     try:
