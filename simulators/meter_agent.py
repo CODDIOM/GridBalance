@@ -22,7 +22,10 @@ class VirtualFeederMeter:
 
     def __init__(self, initial_base_load_a: float = 45.0) -> None:
         self.host = os.getenv("MQTT_HOST", "127.0.0.1")
-        self.port = int(os.getenv("MQTT_PORT", "1883"))
+        try:
+            self.port = int(os.getenv("MQTT_PORT", "1883"))
+        except (TypeError, ValueError):
+            self.port = 1883
         self.base_load_a = initial_base_load_a
         self.speed_multiplier: float = 1.0
         self.sim_paused: bool = False
@@ -39,7 +42,7 @@ class VirtualFeederMeter:
 
     def _on_connect(self, client, userdata, flags, reason_code, properties=None) -> None:
         if reason_code == 0:
-            client.subscribe("site1/sim/control", qos=1)
+            client.subscribe(f"{GRID_CONFIG.site_id}/sim/control", qos=1)
             logger.info("Feeder Meter connected to MQTT v5 broker")
 
     def _on_message(self, client, userdata, msg: mqtt.MQTTMessage) -> None:

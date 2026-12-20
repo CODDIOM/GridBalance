@@ -12,6 +12,7 @@ import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
 
 from shared.config import (
+    GRID_CONFIG,
     TOPIC_ALERTS,
     TOPIC_EVSE_STATUS_WILDCARD,
     TOPIC_EVSE_TELEMETRY_WILDCARD,
@@ -35,7 +36,10 @@ class MQTTWorker:
         on_alert: Callable[[dict], None],
     ) -> None:
         self.host = os.getenv("MQTT_HOST", "127.0.0.1")
-        self.port = int(os.getenv("MQTT_PORT", "1883"))
+        try:
+            self.port = int(os.getenv("MQTT_PORT", "1883"))
+        except (TypeError, ValueError):
+            self.port = 1883
 
         self._on_meter = on_meter_telemetry
         self._on_evse = on_evse_telemetry
@@ -128,4 +132,4 @@ class MQTTWorker:
     def publish_sim_control(self, action: dict) -> None:
         if not self.connected:
             return
-        self._client.publish("site1/sim/control", json.dumps(action), qos=1)
+        self._client.publish(f"{GRID_CONFIG.site_id}/sim/control", json.dumps(action), qos=1)

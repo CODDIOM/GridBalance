@@ -36,7 +36,10 @@ class VirtualEVSEAgent:
     ) -> None:
         self.evse_id = evse_id
         self.host = os.getenv("MQTT_HOST", "127.0.0.1")
-        self.port = int(os.getenv("MQTT_PORT", "1883"))
+        try:
+            self.port = int(os.getenv("MQTT_PORT", "1883"))
+        except (TypeError, ValueError):
+            self.port = 1883
 
         self.connected_vehicle = initial_connected
         self.soc_pct = initial_soc_pct
@@ -77,7 +80,7 @@ class VirtualEVSEAgent:
             client.subscribe(
                 [
                     (topic_evse_command(self.evse_id), 1),
-                    ("site1/sim/control", 1),
+                    (f"{GRID_CONFIG.site_id}/sim/control", 1),
                 ]
             )
             online_payload = json.dumps({"evse_id": self.evse_id, "status": "online"})
@@ -101,7 +104,7 @@ class VirtualEVSEAgent:
                 self.command_mode = data.get("mode", "charge") if isinstance(data.get("mode"), str) else "charge"
                 self.last_command_ts = time.monotonic()
 
-            elif msg.topic == "site1/sim/control":
+            elif msg.topic == f"{GRID_CONFIG.site_id}/sim/control":
                 action = data.get("type")
                 if action == "set_sim_speed":
                     try:
