@@ -9,7 +9,7 @@
   const lbl = (en, tr) => (isTr() ? tr : en);
 
   function buildSquareWavePath(dutyPct) {
-    const d = Math.max(0, Math.min(90, Number(dutyPct || 0)));
+    const d = Math.max(0, Math.min(96, Number(dutyPct || 0)));
     const w = 360;
     const cycles = 3;
     const cw = w / cycles;
