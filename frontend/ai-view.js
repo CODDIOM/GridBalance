@@ -136,19 +136,21 @@
   }
 
   function renderStats(plan) {
-    const s = plan.summary, mae = modelCard ? modelCard.validation.mae_overall_a : null;
+    if (!plan || !plan.summary) return;
+    const s = plan.summary, mae = modelCard && modelCard.validation ? modelCard.validation.mae_overall_a : null;
     const gain = mae ? Math.round((1 - mae.hybrid / mae.persistence) * 100) : null;
     const yrSavings = Math.round((s.savings_tl || 0) * 365).toLocaleString();
     const totalKwh = (plan.evses || []).reduce((acc, e) => acc + (e.need_kwh || 0), 0);
     const aiStats = document.getElementById("ai-stats");
     if (aiStats) aiStats.innerHTML =
-      stat(L("Planned cost", "Planlı maliyet"), `${s.planned_cost_tl.toFixed(2)} TL`, `${L("vs", "karşı")} ${s.asap_cost_tl.toFixed(2)} TL ${L("charge-now", "hemen şarj")}`) +
-      stat(L("Savings", "Tasarruf"), `${s.savings_tl.toFixed(2)} TL`, `−${s.savings_pct.toFixed(1)}% · ~${yrSavings} TL/${L("yr", "yıl")}`, "good") +
-      stat(L("Vehicles planned", "Planlanan araç"), String(s.evs_planned), `${totalKwh.toFixed(1)} kWh · ${s.all_feasible ? L("all targets reachable", "tüm hedeflere ulaşılır") : L("some targets unreachable", "bazı hedeflere ulaşılamaz")}`, s.all_feasible ? "" : "warn") +
-      stat(L("Forecast error", "Tahmin hatası"), mae ? `${mae.hybrid.toFixed(1)} A` : "—", mae ? `${gain}% ${L("lower than persistence", "kalıcılığa göre düşük")} (${mae.persistence.toFixed(1)} A)` : "");
+      stat(L("Planned cost", "Planlı maliyet"), `${Number(s.planned_cost_tl || 0).toFixed(2)} TL`, `${L("vs", "karşı")} ${Number(s.asap_cost_tl || 0).toFixed(2)} TL ${L("charge-now", "hemen şarj")}`) +
+      stat(L("Savings", "Tasarruf"), `${Number(s.savings_tl || 0).toFixed(2)} TL`, `−${Number(s.savings_pct || 0).toFixed(1)}% · ~${yrSavings} TL/${L("yr", "yıl")}`, "good") +
+      stat(L("Vehicles planned", "Planlanan araç"), String(s.evs_planned || 0), `${totalKwh.toFixed(1)} kWh · ${s.all_feasible ? L("all targets reachable", "tüm hedeflere ulaşılır") : L("some targets unreachable", "bazı hedeflere ulaşılamaz")}`, s.all_feasible ? "" : "warn") +
+      stat(L("Forecast error", "Tahmin hatası"), mae ? `${Number(mae.hybrid || 0).toFixed(1)} A` : "—", mae ? `${gain}% ${L("lower than persistence", "kalıcılığa göre düşük")} (${Number(mae.persistence || 0).toFixed(1)} A)` : "");
   }
 
   function renderEvs(plan) {
+    if (!plan || !Array.isArray(plan.evses)) return;
     const box = document.getElementById("ai-evs");
     const badgeEl = document.getElementById("ai-evs-badge");
     if (badgeEl) badgeEl.textContent = `${plan.evses.length} ${L("scheduled", "planlandı")}`;
@@ -158,9 +160,9 @@
     const models = window._evModels || {};
     box.innerHTML = plan.evses.map((e, i) => {
       const fin = e.finish_min === null ? "—" : hhmm(plan.now_hour + e.finish_min / 60);
-      const badge = e.feasible ? `<span class="ai-badge ok">${L("target reachable", "hedefe ulaşılır")}</span>` : `<span class="ai-badge bad">${L("short by", "eksik")} ${e.shortfall_kwh.toFixed(1)} kWh</span>`;
+      const badge = e.feasible ? `<span class="ai-badge ok">${L("target reachable", "hedefe ulaşılır")}</span>` : `<span class="ai-badge bad">${L("short by", "eksik")} ${Number(e.shortfall_kwh || 0).toFixed(1)} kWh</span>`;
       const model = models[e.evse_id] ? `<small class="ai-ev-model">${esc(models[e.evse_id])}</small>` : "";
-      const gainPct = Math.max(0, e.final_soc_pct - e.soc_pct);
+      const gainPct = Math.max(0, Number(e.final_soc_pct || 0) - Number(e.soc_pct || 0));
       const tgt = Math.round(e.target_soc_pct);
       const targets = [70, 80, 90, 100];
       if (!targets.includes(tgt)) targets.push(tgt);
@@ -194,6 +196,7 @@
   }
 
   function renderChart(plan) {
+    if (!plan || !Array.isArray(plan.slots) || !plan.series_a) return;
     const canvas = document.getElementById("aiPlanChart");
     if (!canvas || typeof Chart === "undefined") return;
     const labels = plan.slots.map((s) => hhmm(s.hour));
@@ -238,7 +241,8 @@
       const res = await fetch(`/api/ai/apply?window=${encodeURIComponent(parkWindow)}`, { method: "POST", headers });
       const data = await res.json();
       if (data.applied) {
-        const msg = L(`Applied AI plan to ${data.evses_updated.length} EVSE(s)`, `Yapay zekâ planı ${data.evses_updated.length} EVSE'ye uygulandı`);
+        const updated = Array.isArray(data.evses_updated) ? data.evses_updated : [];
+        const msg = L(`Applied AI plan to ${updated.length} EVSE(s)`, `Yapay zekâ planı ${updated.length} EVSE'ye uygulandı`);
         if (badge) { badge.textContent = L("Applied · schedules & OCPP caps synced", "Uygulandı · çizelge & OCPP sınırları eşitlendi"); badge.classList.add("applied"); }
         if (typeof showActionToast === "function") showActionToast(msg);
         await refresh();
