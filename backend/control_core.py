@@ -66,7 +66,7 @@ class ControlCoreState:
             if _stored_cap:
                 try:
                     self.agent_cap_a = round(max(6.0, min(99.0, float(_stored_cap))), 1)
-                except ValueError:
+                except (TypeError, ValueError):
                     pass
         self.ocpp_log: list[dict] = []
         self.voltage_v: float = GRID_CONFIG.voltage_v
