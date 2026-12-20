@@ -332,7 +332,7 @@
           )}')">${esc(tOr("agent_dismiss_btn", "Dismiss"))}</button>
         </div>`;
     }
-    const displayTxt = data.polished || data.answer;
+    const displayTxt = data.polished || data.answer || "";
     const llmTag = data.llm ? `<span class="badge ai-llm-pill">✨ gpt-4o-mini</span>` : "";
     const asked = question ? `<div class="agent-bubble agent-bubble-user">${esc(question)}</div>` : "";
     const turn = document.createElement("div");
