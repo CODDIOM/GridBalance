@@ -74,7 +74,7 @@
         e.connected_vehicle && e.status === "charging" && e.allocated_limit_a < 31.5
           ? `<span class="evse-dlm-pill ${isThermalGuard ? "warn" : ""}">${dlmLabel} ${e.allocated_limit_a.toFixed(1)}A</span>`
           : "";
-      const pwmPct = e.connected_vehicle && e.current_a >= 6 ? Math.round(e.current_a / 0.6) : 0;
+      const pwmPct = e.connected_vehicle && e.current_a >= 6 ? Math.min(96, Math.round(e.current_a / 0.6)) : 0;
       const pwmTag = pwmPct > 0 ? `<small class="pwm-tag">${pwmPct}% PWM</small>` : "";
       const queuePill =
         e.status === "paused_by_lb"
