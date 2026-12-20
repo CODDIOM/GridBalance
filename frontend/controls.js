@@ -184,7 +184,8 @@ async function switchActiveSite(siteId) {
     const data = await res.json().catch(() => ({}));
     await refreshSiteInfo();
     if (typeof showActionToast === "function") {
-      showActionToast(`Substation · ${siteId} (${data.feeder_limit_a || ""} A)`);
+      const siteTr = typeof t === "function" && t("lang_code") === "tr";
+      showActionToast(`${siteTr ? "Trafo merkezi" : "Substation"} · ${siteId} (${data.feeder_limit_a || ""} A)`);
     }
     if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
   }
@@ -215,9 +216,12 @@ async function submitOperatorLogin(event) {
     const btn = document.getElementById("btn-operator-auth");
     if (btn) btn.textContent = `🔒 ${data.role}`;
     document.getElementById("auth-modal")?.close();
-    if (typeof showActionToast === "function") showActionToast(`Signed in: ${data.username} (${data.role})`);
+    if (typeof showActionToast === "function") {
+      const loginTr = typeof t === "function" && t("lang_code") === "tr";
+      showActionToast(`${loginTr ? "Giriş yapıldı" : "Signed in"}: ${data.username} (${data.role})`);
+    }
   } else if (typeof showActionToast === "function") {
-    showActionToast("Authentication failed (401)");
+    showActionToast(typeof t === "function" && t("lang_code") === "tr" ? "Kimlik doğrulama başarısız (401)" : "Authentication failed (401)");
   }
 }
 

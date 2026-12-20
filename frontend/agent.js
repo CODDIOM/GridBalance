@@ -69,7 +69,9 @@
         )}')">${escapeHtml(typeof t === "function" ? t("agent_dismiss_btn") : "Dismiss")}</button>`;
         const evidence = Object.entries(ins.evidence || {})
           .slice(0, 4)
-          .map(([k, v]) => `${escapeHtml(k)}=${escapeHtml(v)}`)
+          .map(([k, v]) => escapeHtml(
+            typeof window.translateEvidenceText === "function" ? window.translateEvidenceText(k, v, isTr()) : `${k}=${v}`
+          ))
           .join(" · ");
         return `
           <li class="agent-insight severity-${escapeHtml(ins.severity)}">
@@ -219,7 +221,7 @@
 
   async function setAgentMode(mode) {
     const res = await postAgent("/api/agent/autonomy", { mode });
-    if (res.ok && typeof showActionToast === "function") showActionToast(`AI Ops Agent mode: ${mode.toUpperCase()}`);
+    if (res.ok && typeof showActionToast === "function") showActionToast(`${isTr() ? "AI Ajanı modu" : "AI Ops Agent mode"}: ${modeMap()[mode] || mode.toUpperCase()}`);
     window._agentSig = null;
     refreshAgentLog();
   }
@@ -269,7 +271,7 @@
 
   async function releaseAgentCap() {
     const res = await postAgent("/api/agent/cap", { cap_a: null });
-    if (res.ok && typeof showActionToast === "function") showActionToast("Agent fleet cap released");
+    if (res.ok && typeof showActionToast === "function") showActionToast(isTr() ? "Ajan filo sınırı serbest bırakıldı" : "Agent fleet cap released");
     window._agentSig = null;
     refreshAgentLog();
   }

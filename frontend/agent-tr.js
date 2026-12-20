@@ -79,7 +79,38 @@
     [/^Outcome memory cleared \((\d+) record\(s\)\)\.$/, "Sonuç belleği temizlendi ($1 kayıt)."],
     [/^Admin override active — final say stays with operator\.$/, "Yönetici müdahalesi aktif — son söz operatörde."],
     [/^Control returned to 100% AI Autopilot\.$/, "Kontrol %100 AI Otopilot'a döndü."],
+
+    // What-if sandbox notes (backend and static demo wording)
+    [/^Plan exceeds the ([\d.]+) A envelope(?: — rejected by the guardrail)?\.$/, "Plan $1 A zarfını aşıyor — güvenlik kuralı reddetti."],
+    [/^Plan lands inside the breaker but eats the safety margin; expect throttling on the next surge\.$/, "Plan şalterin içinde kalıyor ama güvenlik payını yiyor; sonraki sıçramada kısma beklenir."],
+    [/^Temporary cap (?:reduces|narrows) the envelope from ([\d.]+) A to ([\d.]+) A\.$/, "Geçici sınır zarfı $1 A'dan $2 A'ya düşürür."],
+    [/^Rebalancing cuts neutral current by ([\d.]+) A\.$/, "Dengeleme nötr akımını $1 A azaltır."],
+    [/^BESS discharge frees ([\d.]+) A of (?:feeder )?headroom\.$/, "BESS deşarjı $1 A besleme kapasitesi açar."],
   ];
+
+  // Evidence keys and enum values rendered next to an insight (readable in Turkish, raw in English).
+  const EVIDENCE_KEYS = {
+    headroom_a: "boş kapasite (A)", congestion_risk: "tıkanıklık riski", voltage_v: "gerilim (V)",
+    nominal_v: "nominal (V)", transformer_temp_c: "trafo sıcaklığı (°C)", knee_c: "dizin (°C)",
+    predicted_base_5m_a: "5 dk baz yük (A)", imbalance_a: "dengesizlik (A)", tariff_tier: "tarife",
+    tariff_rate_tl: "tarife (TL/kWh)", bess_soc_pct: "BESS SoC (%)", solar_a: "güneş (A)",
+    base_load_a: "baz yük (A)", offline_evses: "çevrimdışı EVSE", infeasible_evses: "ulaşılamayan EVSE",
+    shortfall_kwh: "eksik enerji (kWh)", planned_peak_a: "planlanan pik (A)", savings_tl: "tasarruf (TL)",
+    savings_pct: "tasarruf (%)", peak_slot_hour: "pik saat", active_count: "aktif araç",
+  };
+  const EVIDENCE_VALUES = {
+    low: "düşük", medium: "orta", high: "yüksek",
+    off_peak: "Gece", standard: "Gündüz", peak: "Puant", spot: "Spot",
+    true: "evet", false: "hayır",
+  };
+
+  function translateEvidenceText(key, value, isTr) {
+    const val = Array.isArray(value) ? value.join(", ") : String(value);
+    if (!isTr) return `${key}=${val}`;
+    const k = EVIDENCE_KEYS[key] || key;
+    const v = EVIDENCE_VALUES[val] || val;
+    return `${k}=${v}`;
+  }
 
   // Rationale templates split into two sentences (backend vs static demo wording differs slightly).
   function applyText(text, isTr) {
@@ -108,4 +139,5 @@
   window.translateAgentText = applyText;
   window.translateInsight = translateInsight;
   window.translateAgentLog = translateAgentLog;
+  window.translateEvidenceText = translateEvidenceText;
 })();

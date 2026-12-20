@@ -21,6 +21,8 @@
   const amp = (v) => `${Number(v || 0).toFixed(1)} A`;
   const signedAmp = (v) => `${Number(v || 0) >= 0 ? "+" : ""}${Number(v || 0).toFixed(1)} A`;
   const tOr = (key, fallback) => (typeof t === "function" ? t(key) : fallback);
+  const isTrLab = () => typeof t === "function" && t("lang_code") === "tr";
+  const locNote = (txt) => (typeof window.translateAgentText === "function" ? window.translateAgentText(txt, isTrLab()) : txt);
 
   function syncAgentLabLabels() {
     const cap = document.getElementById("agent-whatif-cap");
@@ -47,18 +49,18 @@
     if (!box) return;
     const verdict = String(result.verdict || "safe");
     if (badge) {
-      badge.textContent = verdict.toUpperCase();
+      badge.textContent = tOr(`verdict_${verdict}`, verdict.toUpperCase());
       badge.className = `badge agent-verdict-badge verdict-${esc(verdict)}`;
     }
     const after = result.after || {};
     const delta = result.delta || {};
     const stats = [
-      ["Total", amp(after.total_a)],
-      ["Headroom", amp(after.headroom_a)],
-      ["Imbalance", amp(after.phase_imbalance_a)],
-      ["Δ Cost/h", `${Number(delta.cost_tl_per_hour || 0).toFixed(2)} TL`],
+      [isTrLab() ? "Toplam" : "Total", amp(after.total_a)],
+      [isTrLab() ? "Boş kapasite" : "Headroom", amp(after.headroom_a)],
+      [isTrLab() ? "Dengesizlik" : "Imbalance", amp(after.phase_imbalance_a)],
+      [`Δ ${isTrLab() ? "Maliyet/sa" : "Cost/h"}`, `${Number(delta.cost_tl_per_hour || 0).toFixed(2)} TL`],
     ];
-    const notes = (result.notes || []).map((n) => `<li>${esc(n)}</li>`).join("");
+    const notes = (result.notes || []).map((n) => `<li>${esc(locNote(n))}</li>`).join("");
     const moved = (result.per_evse || []).filter((e) => Math.abs(e.delta_a) >= 0.1).slice(0, 4);
     const rows = moved
       .map(
@@ -128,10 +130,10 @@
       const data = await res.json();
       renderWhatIf(data);
       if (typeof showActionToast === "function") {
-        showActionToast(`What-if: ${String(data.verdict).toUpperCase()} · ${amp(data.after?.total_a)}`);
+        showActionToast(`What-if: ${tOr(`verdict_${data.verdict}`, String(data.verdict).toUpperCase())} · ${amp(data.after?.total_a)}`);
       }
     } catch (err) {
-      if (typeof showActionToast === "function") showActionToast("What-if simulation unavailable");
+      if (typeof showActionToast === "function") showActionToast(tOr("whatif_unavailable", "What-if simulation unavailable"));
     }
   }
 
@@ -148,7 +150,7 @@
     const overall = data.overall_success_rate;
     const head = `<div class="agent-memory-head">
       <span>${esc(tOr("agent_outcome_success", "success rate"))}</span>
-      <strong>${overall == null ? "—" : `${Math.round(overall * 100)}% of ${data.total_outcomes}`}</strong>
+      <strong>${overall == null ? "—" : isTrLab() ? `%${Math.round(overall * 100)} (${data.total_outcomes} kayıt)` : `${Math.round(overall * 100)}% of ${data.total_outcomes}`}</strong>
     </div>`;
     const rows = rules
       .map((r) => {
@@ -156,7 +158,7 @@
         return `<div class="agent-memory-row">
           <code>${esc(r.rule_id)}</code>
           <span class="agent-memory-bar"><i style="width:${pct}%"></i></span>
-          <span class="agent-memory-pct">${pct}% · n=${r.samples}${r.trusted ? "" : " (prior)"}</span>
+          <span class="agent-memory-pct">${pct}% · n=${r.samples}${r.trusted ? "" : isTrLab() ? " (önsel)" : " (prior)"}</span>
         </div>`;
       })
       .join("");
@@ -362,7 +364,7 @@
     if (res.ok) {
       const data = await res.json();
       renderCopilot(data, "");
-      if (typeof showActionToast === "function") showActionToast(data.answer || "Executed");
+      if (typeof showActionToast === "function") showActionToast(data.answer || (isTrLab() ? "Uygulandı" : "Executed"));
       if (typeof refreshAgentLog === "function") refreshAgentLog();
       if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
     }

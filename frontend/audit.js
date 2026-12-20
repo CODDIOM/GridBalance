@@ -202,7 +202,7 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.90.12"} · ${Math.round(window._lastFeederLimitA || 100)} A ${auditIsTr() ? "3 Fazlı EVSE Denetim Raporu" : "3-Phase EVSE Audit Report"} · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.90.13"} · ${Math.round(window._lastFeederLimitA || 100)} A ${auditIsTr() ? "3 Fazlı EVSE Denetim Raporu" : "3-Phase EVSE Audit Report"} · ${new Date().toLocaleString()}`;
   } catch (_) {}
 }
 
@@ -377,11 +377,11 @@ async function copyModalJson() {
       await navigator.clipboard.writeText(body.textContent || "");
     }
   } catch (_) {}
-  showActionToast("JSON copied to clipboard");
+  showActionToast(auditIsTr() ? "JSON panoya kopyalandı" : "JSON copied to clipboard");
   if (btn) {
     const prev = btn.textContent;
-    btn.textContent = "Copied ✓";
-    setTimeout(() => { btn.textContent = prev || "Copy JSON"; }, 1400);
+    btn.textContent = auditIsTr() ? "Kopyalandı ✓" : "Copied ✓";
+    setTimeout(() => { btn.textContent = prev || (auditIsTr() ? "JSON Kopyala" : "Copy JSON"); }, 1400);
   }
 }
 

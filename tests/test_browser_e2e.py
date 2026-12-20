@@ -238,6 +238,16 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert page.evaluate(
                 "window.translateAgentLog('Assessed 2 insight(s); top: Feeder healthy — no action required.', true)"
             ) == "2 içgörü değerlendirildi; en üst: Besleme sağlıklı — işlem gerekmiyor."
+            # Evidence keys/values and what-if notes/verdicts follow the Turkish UI language.
+            assert "tıkanıklık riski=düşük" in insights_text
+            assert "congestion_risk" not in insights_text
+            assert page.evaluate(
+                "window.translateEvidenceText('congestion_risk', 'low', false)"
+            ) == "congestion_risk=low"
+            assert page.evaluate(
+                "window.translateAgentText('Temporary cap narrows the envelope from 99.0 A to 70.0 A.', true)"
+            ) == "Geçici sınır zarfı 99.0 A'dan 70.0 A'ya düşürür."
+            assert page.evaluate("t('verdict_safe')") == "GÜVENLİ"
             alert_text = page.locator("#alert-list").inner_text()
             assert "Otopilot aktif" in alert_text
             assert "Autopilot active:" not in alert_text

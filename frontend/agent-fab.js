@@ -188,7 +188,7 @@
         if (box.querySelector(".ai-fab-empty")) box.innerHTML = "";
         appendLiveActions(box, data, allowActions ? "" : String(question));
       }
-      if (allowActions && typeof showActionToast === "function") showActionToast(data.answer || "Executed");
+      if (allowActions && typeof showActionToast === "function") showActionToast(data.answer || lbl("Executed", "Uygulandı"));
       if (allowActions && typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
     } catch (_) {
       const box = document.getElementById("ai-fab-messages");
