@@ -37,6 +37,8 @@ class RemoteStartRequest(BaseModel):
 def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
     core = request.app.state.core
     evse = core.evses.get(evse_id)
+    if evse is None:
+        raise HTTPException(status_code=404, detail=f"Unknown EVSE {evse_id}")
     payload: dict = {"type": req.action, "evse_id": evse_id}
     if req.soc_pct is not None:
         soc = round(max(0.0, min(100.0, float(req.soc_pct))), 1)
