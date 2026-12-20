@@ -26,13 +26,27 @@ from backend.agent_rule_utils import (
 )
 
 
+def _f(value: Any, default: float = 0.0) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _i(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def finalise_insight(insight: dict[str, Any]) -> dict[str, Any]:
     """Recompute ``auto_ok`` after confidence has been recalibrated by outcome memory."""
     action = insight.get("action")
     insight["auto_ok"] = bool(
         action
         and action.get("kind") in AUTO_SAFE_ACTIONS
-        and float(insight.get("confidence", 0.0)) >= AUTO_CONFIDENCE_FLOOR
+        and _f(insight.get("confidence", 0.0)) >= AUTO_CONFIDENCE_FLOOR
         and (insight.get("severity") in ("critical", "warning") or action.get("kind") in ("clear_fleet_cap", "enable_auto_bess"))
     )
     return insight
@@ -45,13 +59,13 @@ def build_insights(
     th = thresholds or THRESHOLDS
     ctx = ctx or {}
     insights: list[dict[str, Any]] = []
-    eff_limit = float(ctx.get("eff_limit_a", 100.0))
-    headroom = float(ctx.get("headroom_a", 0.0))
+    eff_limit = _f(ctx.get("eff_limit_a", 100.0))
+    headroom = _f(ctx.get("headroom_a", 0.0))
     forecast = ctx.get("forecast") or {}
-    predicted_5m = float(forecast.get("predicted_base_5m_a", ctx.get("net_base_a", 0.0)))
+    predicted_5m = _f(forecast.get("predicted_base_5m_a", ctx.get("net_base_a", 0.0)))
     risk = str(forecast.get("congestion_risk", "low"))
-    voltage = float(ctx.get("voltage_v", 400.0))
-    base_load = float(ctx.get("base_load_a", 0.0))
+    voltage = _f(ctx.get("voltage_v", 400.0))
+    base_load = _f(ctx.get("base_load_a", 0.0))
 
     # R1 / R2 — Voltage envelope protection.
     if voltage < th.voltage_sag_v:
@@ -76,7 +90,7 @@ def build_insights(
             )
         )
     elif voltage > th.voltage_swell_v:
-        target_cap = round(min(eff_limit, float(ctx.get("net_base_a", 0.0)) + 30.0), 1)
+        target_cap = round(min(eff_limit, _f(ctx.get("net_base_a", 0.0)) + 30.0), 1)
         insights.append(
             make_insight(
                 "R2-voltage-swell",
@@ -97,12 +111,12 @@ def build_insights(
         )
 
     # R3 — Transformer thermal guard automation.
-    if float(ctx.get("temp_c", 45.0)) > th.thermal_knee_c and not ctx.get("auto_thermal", False):
+    if _f(ctx.get("temp_c", 45.0)) > th.thermal_knee_c and not ctx.get("auto_thermal", False):
         insights.append(
             make_insight(
                 "R3-thermal-guard",
-                "critical" if float(ctx.get("temp_c", 45.0)) > th.thermal_critical_c else "warning",
-                f"Transformer at {float(ctx.get('temp_c', 45.0)):.1f} °C — derating not automated",
+                "critical" if _f(ctx.get("temp_c", 45.0)) > th.thermal_critical_c else "warning",
+                f"Transformer at {_f(ctx.get('temp_c', 45.0)):.1f} °C — derating not automated",
                 (
                     f"Top-oil temperature crossed the {th.thermal_knee_c:.0f} °C derating knee but the thermal drift model is off. "
                     "Enabling it lets the feeder limit follow the IEC 60076 load curve automatically instead "
@@ -114,7 +128,7 @@ def build_insights(
                     "label": "Enable Auto Thermal Guard",
                     "params": {"enabled": True},
                 },
-                evidence={"transformer_temp_c": float(ctx.get("temp_c", 45.0)), "knee_c": th.thermal_knee_c},
+                evidence={"transformer_temp_c": _f(ctx.get("temp_c", 45.0)), "knee_c": th.thermal_knee_c},
             )
         )
 
@@ -151,7 +165,7 @@ def build_insights(
                 ),
                 evidence={"headroom_a": headroom, "predicted_base_5m_a": predicted_5m, "congestion_risk": risk},
                 impact_a=(
-                    max(0.0, float(ctx.get("net_base_a", 0.0)) + IEC_MAX_A * int(ctx.get("active_count", 0)) - target_cap)
+                    max(0.0, _f(ctx.get("net_base_a", 0.0)) + IEC_MAX_A * _i(ctx.get("active_count", 0)) - target_cap)
                     if tightens
                     else 0.0
                 ),
@@ -159,19 +173,19 @@ def build_insights(
         )
 
     # R5 — Three-phase imbalance.
-    if float(ctx.get("imbalance_a", 0.0)) > th.imbalance_a:
+    if _f(ctx.get("imbalance_a", 0.0)) > th.imbalance_a:
         insights.append(
             make_insight(
                 "R5-phase-imbalance",
                 "warning",
-                f"3-phase imbalance {float(ctx.get('imbalance_a', 0.0)):.1f} A (> {th.imbalance_a:.0f} A)",
+                f"3-phase imbalance {_f(ctx.get('imbalance_a', 0.0)):.1f} A (> {th.imbalance_a:.0f} A)",
                 (
                     "Single-phase vehicles are stacked on the same phase. Round-robin re-assignment across "
                     "L1/L2/L3 cuts neutral current without touching the total energy budget."
                 ),
                 confidence=0.88,
                 action={"kind": "rebalance_phases", "label": "Auto-balance L1 / L2 / L3", "params": {}},
-                evidence={"imbalance_a": float(ctx.get("imbalance_a", 0.0))},
+                evidence={"imbalance_a": _f(ctx.get("imbalance_a", 0.0))},
             )
         )
 
@@ -179,15 +193,15 @@ def build_insights(
     if (
         ctx.get("tariff_tier", "standard") == "peak"
         and base_load > th.bess_peak_load_a
-        and float(ctx.get("bess_soc_pct", 80.0)) > th.bess_min_soc_pct
-        and float(ctx.get("bess_a", 0.0)) < th.bess_idle_a
+        and _f(ctx.get("bess_soc_pct", 80.0)) > th.bess_min_soc_pct
+        and _f(ctx.get("bess_a", 0.0)) < th.bess_idle_a
         and not ctx.get("auto_bess", False)
     ):
         insights.append(
             make_insight(
                 "R6-bess-peak-shave",
                 "warning",
-                f"Peak tariff {float(ctx.get('tariff_rate', 3.2)):.2f} TL/kWh — BESS idle at {float(ctx.get('bess_soc_pct', 0.0)):.0f}% SoC",
+                f"Peak tariff {_f(ctx.get('tariff_rate', 3.2)):.2f} TL/kWh — BESS idle at {_f(ctx.get('bess_soc_pct', 0.0)):.0f}% SoC",
                 (
                     "Discharging the stationary battery during the EPDK peak window shaves the most expensive "
                     "kWh of the day and simultaneously frees feeder headroom for EVs."
@@ -196,8 +210,8 @@ def build_insights(
                 action={"kind": "set_bess_discharge", "label": "Discharge BESS at 15 A", "params": {"amps": 15.0}},
                 evidence={
                     "tariff_tier": ctx.get("tariff_tier", "standard"),
-                    "tariff_rate_tl": float(ctx.get("tariff_rate", 3.2)),
-                    "bess_soc_pct": float(ctx.get("bess_soc_pct", 80.0)),
+                    "tariff_rate_tl": _f(ctx.get("tariff_rate", 3.2)),
+                    "bess_soc_pct": _f(ctx.get("bess_soc_pct", 80.0)),
                 },
                 impact_a=5.0,
             )
@@ -205,11 +219,11 @@ def build_insights(
 
     # R7 — Solar surplus capture.
     if (
-        float(ctx.get("solar_a", 0.0)) > base_load
-        and float(ctx.get("bess_soc_pct", 80.0)) < 95.0
+        _f(ctx.get("solar_a", 0.0)) > base_load
+        and _f(ctx.get("bess_soc_pct", 80.0)) < 95.0
         and not ctx.get("auto_bess", False)
     ):
-        surplus = float(ctx.get("solar_a", 0.0)) - base_load
+        surplus = _f(ctx.get("solar_a", 0.0)) - base_load
         insights.append(
             make_insight(
                 "R7-solar-capture",
@@ -221,7 +235,7 @@ def build_insights(
                 ),
                 confidence=0.80,
                 action={"kind": "enable_auto_bess", "label": "Enable Auto BESS capture", "params": {"enabled": True}},
-                evidence={"solar_a": float(ctx.get("solar_a", 0.0)), "base_load_a": base_load},
+                evidence={"solar_a": _f(ctx.get("solar_a", 0.0)), "base_load_a": base_load},
             )
         )
 
@@ -231,13 +245,13 @@ def build_insights(
         and not ctx.get("admin_override")
         and headroom > th.release_headroom_a
         and risk == "low"
-        and float(ctx.get("temp_c", 45.0)) <= th.thermal_knee_c
+        and _f(ctx.get("temp_c", 45.0)) <= th.thermal_knee_c
     ):
         insights.append(
             make_insight(
                 "R8-release-cap",
                 "info",
-                f"Agent cap {float(ctx.get('fleet_cap_a', 0.0)):.1f} A is no longer required",
+                f"Agent cap {_f(ctx.get('fleet_cap_a', 0.0)):.1f} A is no longer required",
                 (
                     f"Headroom recovered to {headroom:.1f} A with low congestion risk, so the temporary fleet "
                     "cap can be released to restore full charging speed."
@@ -252,14 +266,14 @@ def build_insights(
     if (
         ctx.get("tariff_tier", "standard") == "off_peak"
         and headroom > th.offpeak_headroom_a
-        and int(ctx.get("active_count", 0)) > 0
+        and _i(ctx.get("active_count", 0)) > 0
         and ctx.get("allocation_mode", "equal") != "soc_priority"
     ):
         insights.append(
             make_insight(
                 "R9-offpeak-priority",
                 "info",
-                f"Off-peak window ({float(ctx.get('tariff_rate', 3.2)):.2f} TL/kWh) with {headroom:.1f} A headroom",
+                f"Off-peak window ({_f(ctx.get('tariff_rate', 3.2)):.2f} TL/kWh) with {headroom:.1f} A headroom",
                 (
                     "Cheapest energy of the day: switching to SoC-Priority water-filling drains the "
                     "lowest-SoC vehicles first while the tariff is low."
@@ -291,9 +305,9 @@ def build_insights(
 
     # R11 — Predictive schedule cannot reach every target SoC before departure.
     plan = ctx.get("plan") or {}
-    if int(plan.get("evs_planned") or 0) > 0 and not bool(plan.get("all_feasible", True)):
+    if _i(plan.get("evs_planned") or 0) > 0 and not bool(plan.get("all_feasible", True)):
         infeasible = plan.get("infeasible") or []
-        shortfall = float(plan.get("shortfall_kwh") or 0.0)
+        shortfall = _f(plan.get("shortfall_kwh") or 0.0)
         insights.append(
             make_insight(
                 "R11-plan-infeasible",
@@ -314,33 +328,33 @@ def build_insights(
                 evidence={
                     "infeasible_evses": infeasible,
                     "shortfall_kwh": round(shortfall, 2),
-                    "planned_peak_a": float(plan.get("peak_planned_total_a") or 0.0),
+                    "planned_peak_a": _f(plan.get("peak_planned_total_a") or 0.0),
                     "headroom_a": headroom,
                 },
             )
         )
 
     # R12 — The forecast says charging can simply wait for a cheaper window.
-    elif float(plan.get("savings_pct") or 0.0) >= th.savings_pct and ctx.get("tariff_tier", "standard") != "off_peak":
+    elif _f(plan.get("savings_pct") or 0.0) >= th.savings_pct and ctx.get("tariff_tier", "standard") != "off_peak":
         peak_hour = plan.get("peak_slot_hour")
-        when = f"{int(peak_hour):02d}:{int(round((float(peak_hour) % 1) * 60)):02d}" if peak_hour is not None else "later"
+        when = f"{_i(peak_hour):02d}:{_i(round((_f(peak_hour) % 1) * 60)):02d}" if peak_hour is not None else "later"
         insights.append(
             make_insight(
                 "R12-plan-savings",
                 "info",
-                f"Shifting EV load saves {float(plan.get('savings_tl') or 0.0):.2f} TL "
-                f"({float(plan.get('savings_pct') or 0.0):.1f}%)",
+                f"Shifting EV load saves {_f(plan.get('savings_tl') or 0.0):.2f} TL "
+                f"({_f(plan.get('savings_pct') or 0.0):.1f}%)",
                 (
-                    f"Charging immediately (peak {when}, {float(plan.get('peak_planned_total_a') or 0.0):.1f} A) "
-                    f"costs {float(plan.get('asap_cost_tl') or 0.0):.2f} TL against "
-                    f"{float(plan.get('planned_cost_tl') or 0.0):.2f} TL when the ML forecast is followed. "
+                    f"Charging immediately (peak {when}, {_f(plan.get('peak_planned_total_a') or 0.0):.1f} A) "
+                    f"costs {_f(plan.get('asap_cost_tl') or 0.0):.2f} TL against "
+                    f"{_f(plan.get('planned_cost_tl') or 0.0):.2f} TL when the ML forecast is followed. "
                     "This is advisory: the 2 s balancer still owns the PWM duty cycle."
                 ),
                 confidence=0.8,
                 evidence={
-                    "savings_tl": float(plan.get("savings_tl") or 0.0),
-                    "savings_pct": float(plan.get("savings_pct") or 0.0),
-                    "planned_peak_a": float(plan.get("peak_planned_total_a") or 0.0),
+                    "savings_tl": _f(plan.get("savings_tl") or 0.0),
+                    "savings_pct": _f(plan.get("savings_pct") or 0.0),
+                    "planned_peak_a": _f(plan.get("peak_planned_total_a") or 0.0),
                     "peak_slot_hour": peak_hour,
                     "tariff_tier": ctx.get("tariff_tier", "standard"),
                 },
@@ -354,7 +368,7 @@ def build_insights(
                 "ok",
                 "Feeder healthy — no action required",
                 (
-                    f"Headroom {headroom:.1f} A, transformer {float(ctx.get('temp_c', 45.0)):.1f} °C, "
+                    f"Headroom {headroom:.1f} A, transformer {_f(ctx.get('temp_c', 45.0)):.1f} °C, "
                     f"voltage {voltage:.1f} V, congestion risk {risk}. The 2 s closed loop is already "
                     "inside every KPI target."
                 ),
@@ -380,11 +394,11 @@ def collect_near_misses(
     th = thresholds or THRESHOLDS
     fired = {i["id"] for i in insights}
     margin = th.near_miss_margin
-    headroom = float(ctx.get("headroom_a", 0.0))
-    voltage = float(ctx.get("voltage_v", 400.0))
-    temp = float(ctx.get("temp_c", 45.0))
-    imbalance = float(ctx.get("imbalance_a", 0.0))
-    base_load = float(ctx.get("base_load_a", 0.0))
+    headroom = _f(ctx.get("headroom_a", 0.0))
+    voltage = _f(ctx.get("voltage_v", 400.0))
+    temp = _f(ctx.get("temp_c", 45.0))
+    imbalance = _f(ctx.get("imbalance_a", 0.0))
+    base_load = _f(ctx.get("base_load_a", 0.0))
     checks: list[dict[str, Any]] = []
 
     if "R1-voltage-sag" not in fired and th.voltage_sag_v <= voltage < th.voltage_sag_v * (1.0 + margin):
