@@ -92,3 +92,34 @@ def _move_slide(prs: Presentation, old_idx: int, new_idx: int) -> None:
     el = sld_id_lst[old_idx]
     sld_id_lst.remove(el)
     sld_id_lst.insert(new_idx, el)
+
+
+def normalize_embedded_fonts(pptx_path) -> None:
+    """Sort p:embeddedFont children into OOXML schema order (font, regular, bold, italic, boldItalic)."""
+    import xml.etree.ElementTree as ET
+    import zipfile
+    from pathlib import Path
+
+    pptx_path = Path(pptx_path)
+    p_ns = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+    order = {"font": 0, "regular": 1, "bold": 2, "italic": 3, "boldItalic": 4}
+    tmp = pptx_path.with_name(pptx_path.name + ".tmp")
+    with zipfile.ZipFile(pptx_path, "r") as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            data = src.read(item.filename)
+            if item.filename == "ppt/presentation.xml":
+                root = ET.fromstring(data)
+                changed = False
+                for entry in root.iter(p_ns + "embeddedFont"):
+                    kids = list(entry)
+                    ordered = sorted(kids, key=lambda el: order.get(el.tag.replace(p_ns, ""), 99))
+                    if [k.tag for k in ordered] != [k.tag for k in kids]:
+                        changed = True
+                        for k in kids:
+                            entry.remove(k)
+                        for k in ordered:
+                            entry.append(k)
+                if changed:
+                    data = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
+            dst.writestr(item, data)
+    tmp.replace(pptx_path)

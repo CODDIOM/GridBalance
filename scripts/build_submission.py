@@ -30,6 +30,7 @@ from scripts.pptx_helpers import (  # noqa: E402
     _move_slide,
     _replace_text,
     _style_light_slide,
+    normalize_embedded_fonts,
 )
 from scripts.submission_assets import generate_all_assets  # noqa: E402
 from scripts.submission_report_html import render_final_report_pdf  # noqa: E402
@@ -407,6 +408,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
 
     out_pptx.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(out_pptx))
+    normalize_embedded_fonts(out_pptx)
     return out_pptx
 
 

@@ -160,6 +160,9 @@ def main() -> None:
     changed = _update_text(prs)
     _add_results_slide(prs, args.chart)
     prs.save(str(args.pptx))
+    from scripts.pptx_helpers import normalize_embedded_fonts
+
+    normalize_embedded_fonts(args.pptx)
     print(f"text runs changed: {changed}; slides now: {len(prs.slides)}")
 
 

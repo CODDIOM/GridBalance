@@ -62,5 +62,5 @@ Source of truth: `scripts/build_submission.py`. The presenter speech for each sl
 - `0.015 ms` average loop latency for 4 EVSEs and `< 50 ms` across 100 mixed EVSEs.
 
 ## Slide 14 — `13` Verified Final Results (dark)
-- `266 / 266` automated tests passing (including 2 env-gated E2E/Docker tests), `0.0%` breaker exceedance, `0.015 ms` control latency, `100.0%` off-peak utilisation, `< 0.5 s` MQTT LWT recovery.
+- `270 / 270` automated tests passing (including 2 env-gated E2E/Docker tests), `0.0%` breaker exceedance, `0.015 ms` control latency, `100.0%` off-peak utilisation, `< 0.5 s` MQTT LWT recovery.
 - Live demo: `https://coddiom.github.io/GridBalance/` · Repo: `https://github.com/CODDIOM/GridBalance`

@@ -30,7 +30,7 @@ def classify(test_id: str) -> str:
         return CATEGORIES[4]
     if any(k in fname for k in ("security_acl", "scale_and_integrity", "production_readiness")):
         return CATEGORIES[2]
-    if "tr_translation_coverage" in fname or "i18n" in fname:
+    if "tr_translation_coverage" in fname or "i18n" in fname or "submission_deliverables" in fname:
         return CATEGORIES[0]
     if any(k in name for k in ("parity", "docs_sync", "_ui_", "syntax_and_docs", "modularity", "theme", "slides_v", "toast_ui", "sync")):
         return CATEGORIES[0]
