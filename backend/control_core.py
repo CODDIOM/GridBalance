@@ -265,14 +265,14 @@ class ControlCoreState:
             try:
                 hr = int(self.dataset_hour.split(":")[0])
                 tier = "off_peak" if (hr >= 22 or hr < 6) else ("peak" if 17 <= hr < 22 else "standard")
-                return tier, self.tariff_rates[tier]
+                return tier, self.tariff_rates.get(tier, 3.20)
             except (TypeError, ValueError):
                 pass
         if self.base_load_a <= 30.0:
-            return "off_peak", self.tariff_rates["off_peak"]
+            return "off_peak", self.tariff_rates.get("off_peak", 1.85)
         if self.base_load_a <= 55.0:
-            return "standard", self.tariff_rates["standard"]
-        return "peak", self.tariff_rates["peak"]
+            return "standard", self.tariff_rates.get("standard", 3.20)
+        return "peak", self.tariff_rates.get("peak", 4.90)
 
     def get_forecast(self) -> dict:
         eff_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)

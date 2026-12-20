@@ -194,7 +194,7 @@ def get_system_timeline(request: Request) -> dict:
                 "solar_a": solar_a,
                 "solar_kw": three_phase_kw(solar_a, core.voltage_v),
                 "epdk_tier": tier,
-                "rate_tl_per_kwh": core.tariff_rates[tier],
+                "rate_tl_per_kwh": core.tariff_rates.get(tier, 3.20),
                 "recommended_ev_cap_a": round(max(6.0, min(96.0, 99.0 - base_a + solar_a)), 1),
             }
         )

@@ -31,7 +31,7 @@ def request_timeout_s() -> float:
     raw = os.getenv("GRIDBALANCE_LLM_TIMEOUT_S", "").strip()
     try:
         value = float(raw)
-    except ValueError:
+    except (TypeError, ValueError):
         return DEFAULT_REQUEST_TIMEOUT_S
     return value if value > 0 else DEFAULT_REQUEST_TIMEOUT_S
 
