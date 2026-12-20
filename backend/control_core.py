@@ -170,9 +170,7 @@ class ControlCoreState:
         if abs(new_base - old_base) >= 1.0:
             self._last_load_change_ts = time.monotonic()
         self.base_load_a = new_base
-        # Compare with the last allocated base: a mirrored action can already have moved base_load_a.
         if new_base > self._last_cycle_base_a + 0.5:
-            # Immediate protective throttle on base-load surge (< 50 ms)
             self.run_control_cycle()
     def on_evse_telemetry(self, evse_id: str, payload: dict) -> None:
         if evse_id not in self.evses:
@@ -266,11 +264,10 @@ class ControlCoreState:
         if self.dataset_hour and ":" in self.dataset_hour:
             try:
                 hr = int(self.dataset_hour.split(":")[0])
-            except (TypeError, ValueError):
-                hr = None
-            if hr is not None:
                 tier = "off_peak" if (hr >= 22 or hr < 6) else ("peak" if 17 <= hr < 22 else "standard")
                 return tier, self.tariff_rates[tier]
+            except (TypeError, ValueError):
+                pass
         if self.base_load_a <= 30.0:
             return "off_peak", self.tariff_rates["off_peak"]
         if self.base_load_a <= 55.0:
