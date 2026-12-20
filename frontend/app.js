@@ -19,8 +19,10 @@ function updateDashboard(snap, skipChart = false) {
     mqttBadge.className = `status-pill ${snap.mqtt_connected ? "online" : "offline"}`;
   }
 
-  document.getElementById("btn-mode-equal").classList.toggle("active", snap.allocation_mode === "equal");
-  document.getElementById("btn-mode-priority").classList.toggle("active", snap.allocation_mode === "soc_priority");
+  const btnModeEqual = document.getElementById("btn-mode-equal");
+  if (btnModeEqual) btnModeEqual.classList.toggle("active", snap.allocation_mode === "equal");
+  const btnModePriority = document.getElementById("btn-mode-priority");
+  if (btnModePriority) btnModePriority.classList.toggle("active", snap.allocation_mode === "soc_priority");
   window._autopilotEnabled = Boolean(
     snap.allocation_mode === "soc_priority" && snap.auto_bess_enabled && snap.auto_thermal_enabled && (snap.agent_mode || "shadow") === "auto"
   );
@@ -48,11 +50,16 @@ function updateDashboard(snap, skipChart = false) {
   }
 
   // Feeder Overview
-  document.getElementById("managed-total").textContent = snap.managed_total_a.toFixed(1);
-  document.getElementById("unmanaged-total").textContent = `${snap.unmanaged_total_a.toFixed(1)} A`;
-  document.getElementById("base-load").textContent = `${snap.base_load_a.toFixed(1)} A`;
-  document.getElementById("ev-load").textContent = `${snap.managed_ev_load_a.toFixed(1)} A`;
-  document.getElementById("headroom").textContent = `${snap.headroom_a.toFixed(1)} A`;
+  const __managed_total = document.getElementById("managed-total");
+  if (__managed_total) __managed_total.textContent = snap.managed_total_a.toFixed(1);
+  const __unmanaged_total = document.getElementById("unmanaged-total");
+  if (__unmanaged_total) __unmanaged_total.textContent = `${snap.unmanaged_total_a.toFixed(1)} A`;
+  const __base_load = document.getElementById("base-load");
+  if (__base_load) __base_load.textContent = `${snap.base_load_a.toFixed(1)} A`;
+  const __ev_load = document.getElementById("ev-load");
+  if (__ev_load) __ev_load.textContent = `${snap.managed_ev_load_a.toFixed(1)} A`;
+  const __headroom = document.getElementById("headroom");
+  if (__headroom) __headroom.textContent = `${snap.headroom_a.toFixed(1)} A`;
   const isTr = typeof t === "function" && t("lang_code") === "tr";
   const feederLim = Math.round(snap.feeder_limit_a || 100);
   const marginA = snap.safety_margin_a != null ? Number(snap.safety_margin_a) : 1.0;
@@ -68,8 +75,10 @@ function updateDashboard(snap, skipChart = false) {
     : { daytime_peak: "Daytime Peak", off_peak_night: "Off-Peak Night", hvac_surge: "HVAC Surge", floor_6a_test: "6A Floor", stress_test_60s: "60s Stress", daily_24h_cycle: "24h Cycle", real_data_replay: "Real Dataset" };
   const TIER_MAP = isTr ? { off_peak: "Gece", standard: "Gündüz", peak: "Puant", spot: "Spot" } : { off_peak: "Off-Peak", standard: "Standard", peak: "Peak", spot: "Spot" };
   const scenText = SCEN_MAP[snap.active_scenario] || snap.active_scenario.replace(/_/g, " ");
-  document.getElementById("scenario-badge").textContent = `${scenText}${snap.dataset_hour ? ` · ${snap.dataset_hour}` : ""}`;
-  document.getElementById("tariff-badge").textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL/kWh)`;
+  const __scenario_badge = document.getElementById("scenario-badge");
+  if (__scenario_badge) __scenario_badge.textContent = `${scenText}${snap.dataset_hour ? ` · ${snap.dataset_hour}` : ""}`;
+  const __tariff_badge = document.getElementById("tariff-badge");
+  if (__tariff_badge) __tariff_badge.textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL/kWh)`;
   const billTariff = document.getElementById("bill-tariff-tier");
   if (billTariff) billTariff.textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL)`;
   const slaCap = document.getElementById("sla-cap-val");
@@ -82,8 +91,10 @@ function updateDashboard(snap, skipChart = false) {
   if (slaUtilBar) slaUtilBar.style.width = `${Math.min(100, snap.kpis.night_utilization_pct).toFixed(0)}%`;
   const slaLwt = document.getElementById("sla-lwt-val");
   if (slaLwt) slaLwt.textContent = snap.kpis.last_offline_recovery_s !== null ? `${snap.kpis.last_offline_recovery_s.toFixed(2)} s` : "0.12 s";
-  document.getElementById("energy-kwh").textContent = `${snap.total_energy_kwh.toFixed(3)} kWh`;
-  document.getElementById("eff-limit").textContent = `${snap.effective_feeder_limit_a.toFixed(1)} A`;
+  const __energy_kwh = document.getElementById("energy-kwh");
+  if (__energy_kwh) __energy_kwh.textContent = `${snap.total_energy_kwh.toFixed(3)} kWh`;
+  const __eff_limit = document.getElementById("eff-limit");
+  if (__eff_limit) __eff_limit.textContent = `${snap.effective_feeder_limit_a.toFixed(1)} A`;
   const costSavedEl = document.getElementById("cost-saved");
   if (costSavedEl) costSavedEl.textContent = `${(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
   const peakShavedEl = document.getElementById("peak-shaved");
@@ -102,7 +113,8 @@ function updateDashboard(snap, skipChart = false) {
   }
   const tempVal = snap.transformer_temp_c || 45.0;
   const effLim = snap.effective_feeder_limit_a || snap.feeder_limit_a || 100.0;
-  document.getElementById("temp-label").textContent = `${tempVal.toFixed(0)}°C`;
+  const __temp_label = document.getElementById("temp-label");
+  if (__temp_label) __temp_label.textContent = `${tempVal.toFixed(0)}°C`;
   const tempSlider = document.getElementById("temp-slider");
   if (tempSlider) tempSlider.value = tempVal;
   const derTemp = document.getElementById("der-live-temp");
@@ -219,8 +231,10 @@ function updateDashboard(snap, skipChart = false) {
   const netBase = snap.net_base_load_a !== undefined ? snap.net_base_load_a : snap.base_load_a;
   const basePct = Math.min(100, (netBase / snap.feeder_limit_a) * 100);
   const evPct = Math.min(100 - basePct, (snap.managed_ev_load_a / snap.feeder_limit_a) * 100);
-  document.getElementById("feeder-base-bar").style.width = `${basePct}%`;
-  document.getElementById("feeder-ev-bar").style.width = `${evPct}%`;
+  const feederBaseBar = document.getElementById("feeder-base-bar");
+  if (feederBaseBar) feederBaseBar.style.width = `${basePct}%`;
+  const feederEvBar = document.getElementById("feeder-ev-bar");
+  if (feederEvBar) feederEvBar.style.width = `${evPct}%`;
 
   const timerEl = document.getElementById("stress-timer");
   const summaryEl = document.getElementById("stress-summary");
