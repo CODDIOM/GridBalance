@@ -176,7 +176,6 @@ class NarrationWorker:
         if future is None or not future.done():
             return False
         self._future = None
-        self._future = None
         self.latency_ms = round((time.monotonic() - self._started_at) * 1000.0, 1)
         try:
             candidate = future.result()
