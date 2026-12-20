@@ -1,5 +1,14 @@
 // Chart.js & theme helpers are loaded from /static/chart.js
 
+function escapeHtml(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function updateDashboard(snap, skipChart = false) {
   window._lastSnapshot = snap;
   if (typeof renderAgentPanel === "function") renderAgentPanel(snap);
@@ -274,7 +283,9 @@ function updateDashboard(snap, skipChart = false) {
         const hint = e.status === "offline" ? (isTr ? "Tıkla: Tekrar Bağla" : "Click: Reconnect")
           : e.connected_vehicle ? (isTr ? "Tıkla: Aracı Ayır" : "Click: Unplug EV")
           : (isTr ? "Tıkla: Araç Bağla" : "Click: Plug EV");
-        return `<button type="button" class="topo-chip ${e.status}" title="${hint}" onclick="toggleTopoEvse('${e.evse_id}', ${e.connected_vehicle}, '${e.status}')">${label}</button>`;
+        const safeId = escapeHtml(e.evse_id);
+        const safeStatus = escapeHtml(e.status);
+        return `<button type="button" class="topo-chip ${safeStatus}" title="${escapeHtml(hint)}" onclick="toggleTopoEvse('${safeId}', ${e.connected_vehicle}, '${safeStatus}')">${escapeHtml(label)}</button>`;
       })
       .join("");
   }
@@ -285,7 +296,7 @@ function updateDashboard(snap, skipChart = false) {
     const activeCnt = snap.evses.filter((e) => e.connected_vehicle).length;
     const totalKw = snap.evses.reduce((s, e) => s + (e.power_kw || 0), 0);
     pFleetBadge.textContent = `${activeCnt} / ${snap.evses.length} ${isTr ? "Bağlı" : "Active"} · ${totalKw.toFixed(1)} kW`;
-    pFleetBody.innerHTML = snap.evses.map((e) => `<span><strong>${e.evse_id.toUpperCase()}</strong> ${e.connected_vehicle ? `${e.current_a.toFixed(0)}A (${e.soc_pct.toFixed(0)}%)` : (isTr ? "Boş" : "Idle")}</span>`).join("");
+    pFleetBody.innerHTML = snap.evses.map((e) => `<span><strong>${escapeHtml(e.evse_id.toUpperCase())}</strong> ${e.connected_vehicle ? `${e.current_a.toFixed(0)}A (${e.soc_pct.toFixed(0)}%)` : (isTr ? "Boş" : "Idle")}</span>`).join("");
   }
   const pDerBadge = document.getElementById("portal-der-badge");
   const pDerBody = document.getElementById("portal-der-body");
@@ -347,7 +358,7 @@ function updateDashboard(snap, skipChart = false) {
       const badge = a.source === "ai-agent" ? `<span class="ai-healed-pill">✨ ${isTr ? "AI Çözdü" : "AI Auto-Healed"}</span>`
         : (a.severity === "warning" || a.severity === "critical") ? `<button type="button" class="badge action-btn ai-solve-btn" onclick="diagnoseWithAi('alert', ${aIdx})">✨ ${isTr ? "AI Çöz" : "AI Solve"}</button>` : "";
       const msg = typeof window.translateAlert === "function" ? window.translateAlert(a.message, isTr) : a.message;
-      return `<li class="alert-item ${a.severity}"><div class="alert-meta-row"><span class="alert-meta">${new Date(a.timestamp).toLocaleTimeString()} · ${a.source}</span>${badge}</div>${msg}</li>`;
+      return `<li class="alert-item ${a.severity}"><div class="alert-meta-row"><span class="alert-meta">${new Date(a.timestamp).toLocaleTimeString()} · ${escapeHtml(a.source)}</span>${badge}</div>${escapeHtml(msg)}</li>`;
     }).join("");
   } else {
     alertList.innerHTML = `<li class="alert-item info">${typeof t === "function" ? t("no_alerts") : "No alerts matching filter"} (${filter}).</li>`;
