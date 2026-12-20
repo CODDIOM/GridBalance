@@ -364,9 +364,12 @@ async function triggerOcpp2Status(evseId = getOcppTargetEvse()) {
 async function inspectOcpp2Model(evseId = getOcppTargetEvse()) {
   const res = await fetch(`/api/evse/${evseId}/ocpp201`);
   const data = await res.json();
-  document.getElementById("ocpp-modal-title").textContent = `${evseId.toUpperCase()} · OCPP 2.0.1 Device Model`;
-  document.getElementById("ocpp-modal-body").textContent = JSON.stringify(data, null, 2);
-  document.getElementById("ocpp-modal").showModal();
+  const auditTitle = document.getElementById("ocpp-modal-title");
+  const auditBody = document.getElementById("ocpp-modal-body");
+  const auditModal = document.getElementById("ocpp-modal");
+  if (auditTitle) auditTitle.textContent = `${evseId.toUpperCase()} · OCPP 2.0.1 Device Model`;
+  if (auditBody) auditBody.textContent = JSON.stringify(data, null, 2);
+  if (auditModal && typeof auditModal.showModal === "function") auditModal.showModal();
 }
 
 async function copyModalJson() {
