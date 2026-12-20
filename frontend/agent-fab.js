@@ -241,8 +241,9 @@
     } else if (alertObj && /volt/i.test(alertObj.message)) {
       q = lbl("What is the headroom right now?", "Şu an ne kadar boşluk var?");
     }
+    const alertMsg = alertObj && typeof window.translateAlert === "function" ? window.translateAlert(alertObj.message, isTr()) : alertObj && alertObj.message;
     const diagSummary = alertObj
-      ? `[${alertObj.source}] ${alertObj.message}`
+      ? `[${alertObj.source}] ${alertMsg}`
       : lbl(
           `OCPP Scan (${logs.length} frames): ${faults} fault/sec frame(s), ${healed} AI auto-healed, offline: ${offlineIds.join(",") || "none"}, 6A-queued: ${pausedIds.join(",") || "none"}.`,
           `OCPP Tarama (${logs.length} çerçeve): ${faults} hata/güvenlik, ${healed} AI otomatik çözüm, çevrimdışı: ${offlineIds.join(",") || "yok"}, 6A sıra: ${pausedIds.join(",") || "yok"}.`

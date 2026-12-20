@@ -204,6 +204,16 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert "boşluk" in page.locator("#agent-copilot-suggestions").inner_text()
             assert "Gece Tarifesi" in page.locator("#tab-panel-scenarios").inner_text()
             assert page.evaluate("feederChart.data.datasets[0].label.includes('Şalter')")
+            # Dynamic alert messages follow the Turkish UI language; EN text stays unchanged.
+            assert page.evaluate(
+                "window.translateAlert('Heartbeat timeout (> 6 s): evse-1 marked OFFLINE.', true)"
+            ) == "Kalp atışı zaman aşımı (> 6 s): evse-1 ÇEVRİMDIŞI işaretlendi."
+            assert page.evaluate(
+                "window.translateAlert('Heartbeat timeout (> 6 s): evse-1 marked OFFLINE.', false)"
+            ) == "Heartbeat timeout (> 6 s): evse-1 marked OFFLINE."
+            alert_text = page.locator("#alert-list").inner_text()
+            assert "Otopilot aktif" in alert_text
+            assert "Autopilot active:" not in alert_text
             page.locator("#btn-lang").click()
             page.wait_for_function("document.getElementById('agent-mode-pill').innerText.includes('AUTO')", timeout=4000)
             assert "Why is this recommended?" in page.locator("#agent-copilot-answer .agent-bubble-user").first.inner_text()

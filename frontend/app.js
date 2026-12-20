@@ -298,7 +298,8 @@ function updateDashboard(snap, skipChart = false) {
     const co2 = (snap.total_energy_kwh * 0.42).toFixed(2);
     const shavedKw = Math.max(0, (snap.unmanaged_power_kw || 0) - (snap.managed_power_kw || 0));
     const shavedTxt = shavedKw > 0.05 ? `−${shavedKw.toFixed(1)} kW` : "0.0 kW";
-    const lastAlert = snap.alerts && snap.alerts[0] ? snap.alerts[0].message : (isTr ? "Sistem kararlı" : "System nominal");
+    const rawLast = snap.alerts && snap.alerts[0] ? snap.alerts[0].message : (isTr ? "Sistem kararlı" : "System nominal");
+    const lastAlert = typeof window.translateAlert === "function" ? window.translateAlert(rawLast, isTr) : rawLast;
     pAuditBody.innerHTML = `<span>${isTr ? "Tasarruf" : "Saved"}: <strong>${(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL</strong></span><span>${isTr ? "Kesilen" : "Shaved"}: <strong>${shavedTxt}</strong></span><span>CO₂: <strong>${co2} kg</strong></span><span class="portal-alert-snip">${lastAlert}</span>`;
   }
   refreshSessions();
@@ -343,7 +344,8 @@ function updateDashboard(snap, skipChart = false) {
       const aIdx = snap.alerts.indexOf(a);
       const badge = a.source === "ai-agent" ? `<span class="ai-healed-pill">✨ ${isTr ? "AI Çözdü" : "AI Auto-Healed"}</span>`
         : (a.severity === "warning" || a.severity === "critical") ? `<button type="button" class="badge action-btn ai-solve-btn" onclick="diagnoseWithAi('alert', ${aIdx})">✨ ${isTr ? "AI Çöz" : "AI Solve"}</button>` : "";
-      return `<li class="alert-item ${a.severity}"><div class="alert-meta-row"><span class="alert-meta">${new Date(a.timestamp).toLocaleTimeString()} · ${a.source}</span>${badge}</div>${a.message}</li>`;
+      const msg = typeof window.translateAlert === "function" ? window.translateAlert(a.message, isTr) : a.message;
+      return `<li class="alert-item ${a.severity}"><div class="alert-meta-row"><span class="alert-meta">${new Date(a.timestamp).toLocaleTimeString()} · ${a.source}</span>${badge}</div>${msg}</li>`;
     }).join("");
   } else {
     alertList.innerHTML = `<li class="alert-item info">${typeof t === "function" ? t("no_alerts") : "No alerts matching filter"} (${filter}).</li>`;

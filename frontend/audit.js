@@ -193,11 +193,15 @@ async function refreshSessions() {
           })
           .join("");
       } else if (logs.length) {
-        ocppList.innerHTML = `<li class="alert-item info">No frames match filter (${actionFilter}).</li>`;
+        const noMatch = typeof t === "function" && t("lang_code") === "tr" ? `Filtreye uyan çerçeve yok (${actionFilter}).` : `No frames match filter (${actionFilter}).`;
+        ocppList.innerHTML = `<li class="alert-item info">${noMatch}</li>`;
+      } else {
+        const waitMsg = typeof t === "function" && t("lang_code") === "tr" ? "OCPP 1.6J çerçeveleri bekleniyor..." : "Waiting for OCPP 1.6J frames...";
+        ocppList.innerHTML = `<li class="alert-item info">${waitMsg}</li>`;
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.90.9"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.90.10"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
 }
 
@@ -274,7 +278,8 @@ function inspectOcppLog(idx) {
 async function clearOcppLogs() {
   await fetch("/api/ocpp/logs", { method: "DELETE" });
   const ocppList = document.getElementById("ocpp-live-list");
-  if (ocppList) ocppList.innerHTML = '<li class="alert-item info">Waiting for OCPP 1.6J frames...</li>';
+  const waitMsg = typeof t === "function" && t("lang_code") === "tr" ? "OCPP 1.6J çerçeveleri bekleniyor..." : "Waiting for OCPP 1.6J frames...";
+  if (ocppList) ocppList.innerHTML = `<li class="alert-item info">${waitMsg}</li>`;
 }
 
 async function triggerOcppMeter(evseId = getOcppTargetEvse()) {

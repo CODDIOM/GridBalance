@@ -9,7 +9,7 @@ window.IS_STATIC_PAGES =
 
 if (window.IS_STATIC_PAGES) {
   (function () {
-    const DEMO_VERSION = "3.90.9";
+    const DEMO_VERSION = "3.90.10";
     window.GRIDBALANCE_VERSION = `v${DEMO_VERSION}`;
     const H = window.GridBalanceDemoHelpers;
     const PHASES = H.PHASES;
