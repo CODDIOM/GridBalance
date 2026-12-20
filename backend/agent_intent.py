@@ -178,7 +178,10 @@ def score_intents(text: str, entities: dict[str, Any], context: dict[str, Any]) 
     # Short follow-ups inherit the previous subject; long questions must stand alone. The bonus is
     # deliberately smaller than one keyword match, so a fresh question always outranks memory.
     previous = str(context.get("last_intent") or "")
-    age_s = float(context.get("age_s") or 0.0)
+    try:
+        age_s = float(context.get("age_s") or 0.0)
+    except (TypeError, ValueError):
+        age_s = 0.0
     follow_up = len(words) <= 5 and age_s <= CONTEXT_TTL_S
     explicit = max((s for i, s in scores.items() if i not in ("status",)), default=0.0) > 0.0
     if follow_up and previous:
