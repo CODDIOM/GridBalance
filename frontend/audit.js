@@ -151,8 +151,9 @@ async function refreshSessions() {
       }
     }
     const rawRows = await res.json();
+    const safeRows = Array.isArray(rawRows) ? rawRows : [];
     const q = (document.getElementById("session-search")?.value || "").trim().toLowerCase();
-    const rows = q ? rawRows.filter((s) => `${s.session_id} ${s.evse_id} ${s.status}`.toLowerCase().includes(q)) : rawRows;
+    const rows = q ? safeRows.filter((s) => `${s?.session_id || ""} ${s?.evse_id || ""} ${s?.status || ""}`.toLowerCase().includes(q)) : safeRows;
     const tbody = document.getElementById("sessions-tbody");
     if (!tbody) return;
     if (!rows.length) {
@@ -164,9 +165,9 @@ async function refreshSessions() {
         <tr>
           <td><code>${s.session_id}</code></td>
           <td>${s.evse_id.toUpperCase()}</td>
-          <td>${s.energy_kwh.toFixed(3)}</td>
-          <td>${(s.cost_tl || 0).toFixed(2)} TL</td>
-          <td>${s.peak_current_a.toFixed(1)} A</td>
+          <td>${Number(s.energy_kwh || 0).toFixed(3)}</td>
+          <td>${Number(s.cost_tl || 0).toFixed(2)} TL</td>
+          <td>${Number(s.peak_current_a || 0).toFixed(1)} A</td>
           <td>${s.throttle_events}</td>
           <td><span class="evse-status ${s.status === "active" ? "status-charging" : "status-idle"}">${typeof t === "function" ? t(`status_${s.status}`) : s.status}</span></td>
         </tr>`
