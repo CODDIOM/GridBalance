@@ -7,11 +7,13 @@ import json
 import logging
 import os
 import sqlite3
+import threading
 from pathlib import Path
 from typing import Any
 
 from backend.agent_outcomes_db import AgentOutcomeStore
 from backend.agent_settings_db import AgentSettingsStore
+from backend.db_lock import lock_store_methods
 from backend.leader_store import LeaderStore
 from backend.migration_store import MigrationStore
 from backend.rate_limit_store import RateLimitStore
@@ -34,6 +36,8 @@ class TelemetryDatabase(
     """Stores time-series feeder snapshots, alerts, and charging sessions."""
 
     def __init__(self, db_path: str = "gridbalance.db", database_url: str | None = None) -> None:
+        # FastAPI serves sync endpoints from a thread pool, all sharing this one connection.
+        self._lock = threading.RLock()
         self.database_url = database_url if database_url is not None else os.getenv("DATABASE_URL")
         self._is_pg = False
         self._ph = "?"
@@ -479,3 +483,7 @@ class TelemetryDatabase(
 
     def close(self) -> None:
         self._conn.close()
+
+
+# One SQLite connection is shared by FastAPI worker threads; serialize public store calls.
+lock_store_methods(TelemetryDatabase)

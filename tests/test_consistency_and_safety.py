@@ -386,6 +386,37 @@ def test_sim_actions_mirror_state_without_live_mqtt() -> None:
         core.db.close()
 
 
+def test_database_serializes_concurrent_request_thread_reads() -> None:
+    import threading
+
+    core = ControlCoreState(db_path=":memory:")
+    try:
+        for i in range(10):
+            core.add_alert("info", "t", f"seed {i}")
+        errors: list[str] = []
+
+        def worker(n: int) -> None:
+            try:
+                for _ in range(60):
+                    core.db.list_sessions(limit=10)
+                    core.db.verify_audit_chain()
+                    core.db.recent_telemetry(limit=5)
+                    core.db.agent_outcome_stats()
+                    core.db.hit_rate_limit(f"key-{n}", 1000, 60)
+            except Exception as exc:  # noqa: BLE001 - the test reports any thread failure
+                errors.append(f"{type(exc).__name__}: {exc}")
+
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        assert errors == []
+        assert core.db.ping() is True
+    finally:
+        core.db.close()
+
+
 def test_sim_actions_ignore_malformed_payloads() -> None:
     from backend.sim_actions import apply_sim_action
 

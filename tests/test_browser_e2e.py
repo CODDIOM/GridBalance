@@ -334,6 +334,14 @@ def test_browser_ui_desktop_and_mobile_smoke():
             page.wait_for_function("document.getElementById('gb-tut-badge').innerText.includes('2 / 9')", timeout=3000)
             page.locator("#gb-tut-close").click()
 
+            # Tablet landscape (1024 px): the topbar wraps onto two rows instead of overflowing sideways.
+            page.set_viewport_size({"width": 1024, "height": 768})
+            page.wait_for_timeout(400)
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            assert page.evaluate(
+                "Array.from(document.querySelectorAll('.topbar *')).every((el) => el.getBoundingClientRect().right <= window.innerWidth + 1)"
+            )
+
             browser.close()
     finally:
         server.should_exit = True
