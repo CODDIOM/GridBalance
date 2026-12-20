@@ -74,6 +74,17 @@
     return Number.isFinite(raw) ? Math.max(0.0, raw) : 1.0;
   }
 
+  function demoNaturalLimit(demoState) {
+    const limit = Number((demoState && demoState.feederLimitA) || 100.0);
+    const temp = Number((demoState && demoState.tempC) || 45.0);
+    const volt = Number((demoState && demoState.voltageV) || 400.0);
+    const floor = Math.min(60.0, limit);
+    let out = limit;
+    if (temp > 65.0) out = Math.max(floor, out - (temp - 65.0));
+    if (volt < 380.0) out = Math.max(floor, out * Math.max(0.75, volt / 400.0));
+    return Number(out.toFixed(1));
+  }
+
   function demoSitesList(demoState) {
     const activeId = (demoState && demoState.activeSiteId) || "site1";
     return Object.keys(DEMO_SITES).map((id) => {
@@ -295,6 +306,7 @@
     PHASES,
     createDemoState,
     demoSafetyMargin,
+    demoNaturalLimit,
     demoSitesList,
     activateDemoSite,
     demoConfig,

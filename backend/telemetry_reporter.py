@@ -56,19 +56,20 @@ def build_analytics(core: ControlCoreState) -> dict:
     sessions = core.db.list_sessions(limit=100)
     evse_list = [core.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
     effective_limit = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
+    v2g_total = sum(e.v2g_discharge_a for e in evse_list if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status != EVSEStatus.OFFLINE)
+    net_base = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a - v2g_total)
     phase_util = {
         p: round(
             min(
                 100.0,
-                ((core.base_load_a + sum(e.current_a for e in evse_list if p in evse_phases(e))) / max(1.0, effective_limit))
+                ((net_base + sum(e.current_a for e in evse_list if p in evse_phases(e))) / max(1.0, effective_limit))
                 * 100.0,
             ),
             1,
         )
         for p in ("L1", "L2", "L3")
     }
-    v2g_total = sum(e.v2g_discharge_a for e in evse_list if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status != EVSEStatus.OFFLINE)
-    managed_total = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a - v2g_total) + sum(
+    managed_total = net_base + sum(
         e.current_a for e in evse_list
     )
     return {

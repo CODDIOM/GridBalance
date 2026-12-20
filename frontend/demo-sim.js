@@ -310,7 +310,7 @@ if (window.IS_STATIC_PAGES) {
           const win = new URLSearchParams(url.split("?")[1] || "").get("window");
           const dep = window.GridBalanceAI.windowMinutes(win, hr);
           const evs = path === "/api/ai/forecast" ? [] : demoState.evses.map((e) => (dep === null ? e : { ...e, departure_minutes: dep }));
-          const plan = window.GridBalanceAI.buildPlan({ evses: evs, nowHour: hr, currentGrossA: demoState.baseLoadA, feederLimitA: demoState.feederLimitA || 100.0, marginA: H.demoSafetyMargin(demoState), spotPrice: demoState.spotPrice });
+          const plan = window.GridBalanceAI.buildPlan({ evses: evs, nowHour: hr, currentGrossA: demoState.baseLoadA, feederLimitA: H.demoNaturalLimit(demoState), marginA: H.demoSafetyMargin(demoState), spotPrice: demoState.spotPrice });
           if (path === "/api/ai/apply") {
             const res = window.GridBalanceAI.applyDemoPlan(demoState, plan, addAlert);
             if (typeof window.updateDashboard === "function") setTimeout(() => window.updateDashboard(stepDemo()), 0);
