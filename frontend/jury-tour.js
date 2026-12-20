@@ -132,7 +132,8 @@
       pHud.style.cssText = "position:fixed;left:1rem;bottom:1rem;z-index:950;max-width:390px;background:#0f172a;color:#f8fafc;border:1px solid rgba(20,184,166,0.5);border-radius:12px;padding:0.75rem 0.9rem;box-shadow:0 12px 30px rgba(15,23,42,0.28);font-size:0.8rem;line-height:1.45;";
       pHud.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;"><strong id="presenter-notes-title" style="color:#5eead4;">🎤 Speaker Notes</strong><button type="button" id="presenter-notes-close" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;">&times;</button></div><p id="presenter-notes-body" style="margin:0;color:#e2e8f0;"></p>`;
       document.body.appendChild(pHud);
-      document.getElementById("presenter-notes-close").addEventListener("click", () => pHud.classList.add("hidden"));
+      const presenterClose = document.getElementById("presenter-notes-close");
+      if (presenterClose) presenterClose.addEventListener("click", () => pHud.classList.add("hidden"));
       document.querySelectorAll(".nav-tab").forEach((tab) => tab.addEventListener("click", () => setTimeout(updatePresenterNotes, 80)));
       if (new URLSearchParams(window.location.search).get("presenter") === "1") pHud.classList.remove("hidden");
     }
@@ -154,8 +155,10 @@
         </div>
         <div class="tour-hud-track"><div id="tour-hud-fill" class="tour-hud-fill"></div></div>`;
       document.body.appendChild(hud);
-      document.getElementById("tour-btn-next").addEventListener("click", nextStep);
-      document.getElementById("tour-btn-stop").addEventListener("click", stopTour);
+      const tourNext = document.getElementById("tour-btn-next");
+      if (tourNext) tourNext.addEventListener("click", nextStep);
+      const tourStop = document.getElementById("tour-btn-stop");
+      if (tourStop) tourStop.addEventListener("click", stopTour);
     }
     syncLabels();
   }
