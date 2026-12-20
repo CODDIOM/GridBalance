@@ -104,10 +104,10 @@ def get_summary(request: Request) -> dict:
         "avg_soc_pct": avg_soc,
         "ready_evs": ready_evs,
         "exceedance_pct": snap.kpis.exceedance_pct,
-        "co2_avoided_kg": analytics["co2_avoided_kg"],
+        "co2_avoided_kg": analytics.get("co2_avoided_kg", 0.0),
         "grid_co2_kg_per_kwh": 0.42,
-        "estimated_cost_saved_tl": analytics["estimated_cost_saved_tl"],
-        "active_chargers": analytics["active_chargers"],
+        "estimated_cost_saved_tl": analytics.get("estimated_cost_saved_tl", 0.0),
+        "active_chargers": analytics.get("active_chargers", 0),
     }
 
 

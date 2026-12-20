@@ -56,14 +56,14 @@ def get_system_overview(request: Request) -> dict:
     return {
         "version": APP_VERSION,
         "health_status": "ok",
-        "active_scenario": summary["active_scenario"],
-        "dataset_hour": summary["dataset_hour"],
+        "active_scenario": summary.get("active_scenario"),
+        "dataset_hour": summary.get("dataset_hour"),
         "epdk_active_tier": epdk["active_tier"],
         "epdk_rate_tl_per_kwh": epdk["active_rate_tl_per_kwh"],
         "peak_shaving_kw": eff["peak_shaving_kw"],
-        "solar_share_pct": summary["solar_share_pct"],
-        "avg_soc_pct": summary["avg_soc_pct"],
-        "co2_avoided_kg": summary["co2_avoided_kg"],
+        "solar_share_pct": summary.get("solar_share_pct", 0.0),
+        "avg_soc_pct": summary.get("avg_soc_pct", 0.0),
+        "co2_avoided_kg": summary.get("co2_avoided_kg", 0.0),
     }
 
 

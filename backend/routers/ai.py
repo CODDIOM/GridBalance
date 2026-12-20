@@ -45,13 +45,19 @@ def _plan(
 @router.get("/api/ai/model")
 def get_ai_model() -> dict:
     m = load_model()
-    return {k: v for k, v in m.items() if k != "weights"} | {"n_weights": len(m["weights"])}
+    weights = m.get("weights", []) if isinstance(m, dict) else []
+    return {k: v for k, v in (m.items() if isinstance(m, dict) else []) if k != "weights"} | {"n_weights": len(weights)}
 
 
 @router.get("/api/ai/forecast")
 def get_ai_forecast(request: Request, hour: Optional[float] = Query(default=None, ge=0.0, le=24.0)) -> dict:
     plan = _plan(request, hour, evses_override=[])
-    return {"model": plan["model"], "now_hour": plan["now_hour"], "slot_minutes": plan["slot_minutes"], "slots": plan["slots"]}
+    return {
+        "model": plan.get("model"),
+        "now_hour": plan.get("now_hour"),
+        "slot_minutes": plan.get("slot_minutes"),
+        "slots": plan.get("slots", []),
+    }
 
 
 @router.get("/api/ai/plan")
