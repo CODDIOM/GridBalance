@@ -152,7 +152,13 @@ def get_dataset_detail(dataset_id: str) -> dict:
     }
     fname = file_map.get(dataset_id, "istanbul_campus_dataset.json")
     ds_path = Path(__file__).resolve().parent.parent.parent / "data" / fname
-    return json.loads(ds_path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(ds_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"error": "dataset not found", "dataset_id": dataset_id}
+    if not isinstance(data, dict):
+        return {"error": "invalid dataset", "dataset_id": dataset_id}
+    return data
 
 
 @router.post("/api/dataset/hour", dependencies=[Depends(require_api_key)])
@@ -195,7 +201,12 @@ def get_fleet_profiles() -> dict:
     from pathlib import Path
 
     ds_path = Path(__file__).resolve().parent.parent.parent / "data" / "istanbul_campus_dataset.json"
-    data = json.loads(ds_path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(ds_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
     return {"site_name": data.get("site_name"), "ev_fleet": data.get("ev_fleet", {}), "catalog": EV_VEHICLE_CATALOG}
 
 
@@ -208,7 +219,15 @@ def get_solar_forecast(request: Request) -> dict:
 
     core = request.app.state.core
     ds_path = Path(__file__).resolve().parent.parent.parent / "data" / "istanbul_campus_dataset.json"
-    samples: list[dict[str, Any]] = json.loads(ds_path.read_text(encoding="utf-8")).get("samples", [])
+    samples: list[dict[str, Any]] = []
+    try:
+        raw = json.loads(ds_path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            raw_samples = raw.get("samples", [])
+            if isinstance(raw_samples, list):
+                samples = [s for s in raw_samples if isinstance(s, dict)]
+    except (OSError, json.JSONDecodeError):
+        samples = []
     idx = core.dataset_index % max(1, len(samples))
     next_steps = [
         {"hour": samples[(idx + i) % len(samples)]["hour"], "solar_a": samples[(idx + i) % len(samples)]["solar_a"], "solar_kw": three_phase_kw(samples[(idx + i) % len(samples)]["solar_a"], core.voltage_v)}
