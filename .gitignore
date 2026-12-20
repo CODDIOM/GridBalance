@@ -14,3 +14,4 @@ infra/mosquitto/passwd
 .pytest_cache/
 .gridbalance-leader.lock
 ~$*
+deliverables/build_assets/
