@@ -189,7 +189,7 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
         "say": (
             "This is the part I am proudest of: the agent panel is a conversation, not a control board. The top "
             "recommendation arrives as a chat bubble with its confidence, its evidence and Apply or Dismiss, and a "
-            "question typed by the operator gets an answer in the same thread. Under it sit 12 ranked rules that "
+            "question typed by the operator gets an answer in the same thread. Under it sit 13 ranked rules that "
             "fuse the forecast, thermal drift, voltage, imbalance, SoC fleet, tariff and the 24-hour plan. Every "
             "action passes one executor clamped to 6-32 A per charger and 99 A on the feeder, and in Autopilot the "
             "agent applies its own safe actions at most once per five minutes and learns from the measured result."

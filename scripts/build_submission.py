@@ -149,7 +149,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     # Slide 12 (originally index 6) -> 60-Second Stress Test & 100-EVSE Scale
     s_stress = prs.slides[6]
     _replace_text(s_stress.shapes[0], "12 • SIMULATION & SCALE PROOF")
-    _add_text(s_stress, 0.67, 6.96, 12.0, 0.3, "Verified 0.015 ms avg loop latency (4-EVSE) and < 50 ms avg cycle across 100 mixed 1P/3P EVSEs (>40× faster than 2s SLA).", size=11.5, bold=True, color=TEAL)
+    _add_text(s_stress, 0.67, 6.62, 12.0, 0.28, "Verified 0.015 ms avg loop latency (4-EVSE) and < 50 ms avg cycle across 100 mixed 1P/3P EVSEs (>40× faster than 2s SLA).", size=10.8, bold=True, color=TEAL)
     s_stress.notes_slide.notes_text_frame.text = (
         "Walk through the 4-stage 60s stress curve: Idle (45 A) -> 3 EVs plugged (141 A avoided) -> "
         "HVAC Surge (+15 A = 156 A avoided) -> 1 EV completes; zero trips and < 50 ms even at 100 EVSEs."
@@ -341,14 +341,14 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
         notes=(
             "Open the agent panel and point out that it is a conversation, not a control board: the top rule "
             "arrives as a chat bubble with its confidence, evidence and Apply/Dismiss buttons, and a typed question "
-            "gets an answer in the same thread. Then explain the three pillars on the left: 12 ranked rules, a "
+            "gets an answer in the same thread. Then explain the three pillars on the left: 13 ranked rules, a "
             "single guardrailed executor (6-32 A per charger, <= 99 A feeder), and Autopilot with outcome-memory learning. "
             "Close with the fact that a 24-hour simulation held 0.0% feeder violations."
         ),
     )
     agent_cards = [
         (
-            "12 RANKED RULES",
+            "13 RANKED RULES",
             "Explainable by construction",
             "Forecast, thermal drift, voltage, imbalance, SoC fleet, tariff and the 24 h plan feed confidence-scored advice with its evidence.",
             TEAL,
@@ -405,6 +405,17 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
     # Move 8..13 before index 6 -> [0..5, sa, sb, sc, sd, se, sf, stress, final]
     for idx in (8, 9, 10, 11, 12, 13):
         _move_slide(prs, idx, idx - 2)
+
+    total_slides = len(prs.slides)
+    for num, slide in enumerate(prs.slides, start=1):
+        has_footer = any(
+            sh.has_text_frame and "COM473 Final Presentation" in sh.text_frame.text
+            for sh in slide.shapes
+        )
+        if has_footer or num in (1, total_slides):
+            continue
+        _add_text(slide, 0.67, 7.05, 9.5, 0.25, "GridBalance-IoT · COM473 Final Presentation", size=9.5, color=MUTED, font="Inter")
+        _add_text(slide, 11.5, 7.05, 1.15, 0.25, f"{num} / {total_slides}", size=9.5, bold=True, color=MUTED, font="Inter", align=PP_ALIGN.RIGHT)
 
     out_pptx.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(out_pptx))
