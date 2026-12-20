@@ -239,7 +239,7 @@ function updateDashboard(snap, skipChart = false) {
   const timerEl = document.getElementById("stress-timer");
   const summaryEl = document.getElementById("stress-summary");
   const stepperEl = document.getElementById("stress-stepper");
-  if (snap.active_scenario === "stress_test_60s" && snap.scenario_elapsed_s !== null) {
+  if (snap.active_scenario === "stress_test_60s" && snap.scenario_elapsed_s !== null && timerEl && stepperEl) {
     const el = snap.scenario_elapsed_s;
     timerEl.classList.remove("hidden");
     stepperEl.classList.remove("hidden");
@@ -247,21 +247,23 @@ function updateDashboard(snap, skipChart = false) {
 
     const activeStep = el < 10 ? 1 : el < 30 ? 2 : el < 45 ? 3 : 4;
     for (let s = 1; s <= 4; s++) {
-      document.getElementById(`step-${s}`).classList.toggle("active", s === activeStep);
+      const stepEl = document.getElementById(`step-${s}`);
+      if (stepEl) stepEl.classList.toggle("active", s === activeStep);
     }
 
-    if (el >= 60.0) {
+    if (el >= 60.0 && summaryEl) {
       summaryEl.classList.remove("hidden");
       const latMs = snap.kpis.avg_throttle_latency_ms ?? snap.kpis.last_throttle_latency_ms ?? 0;
-      document.getElementById("stress-summary-text").textContent =
+      const stressSummaryText = document.getElementById("stress-summary-text");
+      if (stressSummaryText) stressSummaryText.textContent =
         `Exceedance: ${snap.kpis.exceedance_pct.toFixed(1)}% | Avg Throttle Latency: ${latMs.toFixed(1)} ms | Energy Delivered: ${snap.total_energy_kwh.toFixed(3)} kWh | Est. Peak Savings: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`;
     } else {
       summaryEl.classList.add("hidden");
     }
   } else {
-    timerEl.classList.add("hidden");
-    summaryEl.classList.add("hidden");
-    stepperEl.classList.add("hidden");
+    if (timerEl) timerEl.classList.add("hidden");
+    if (summaryEl) summaryEl.classList.add("hidden");
+    if (stepperEl) stepperEl.classList.add("hidden");
   }
 
   // Radial SVG Gauge (arc length = 150.8)
