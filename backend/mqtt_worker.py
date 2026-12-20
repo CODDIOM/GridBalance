@@ -103,10 +103,18 @@ class MQTTWorker:
         if topic == TOPIC_METER_TELEMETRY:
             self._loop.call_soon_threadsafe(self._on_meter, payload)
         elif topic.endswith("/telemetry") and "/evse/" in topic:
-            evse_id = topic.split("/")[2]
+            parts = topic.split("/")
+            evse_id = parts[2] if len(parts) >= 4 else ""
+            if not evse_id:
+                logger.warning("Ignoring telemetry on malformed topic %s", topic)
+                return
             self._loop.call_soon_threadsafe(self._on_evse, evse_id, payload)
         elif topic.endswith("/status") and "/evse/" in topic:
-            evse_id = topic.split("/")[2]
+            parts = topic.split("/")
+            evse_id = parts[2] if len(parts) >= 4 else ""
+            if not evse_id:
+                logger.warning("Ignoring status on malformed topic %s", topic)
+                return
             self._loop.call_soon_threadsafe(self._on_status, evse_id, payload)
         elif topic == TOPIC_ALERTS:
             self._loop.call_soon_threadsafe(self._on_alert, payload)

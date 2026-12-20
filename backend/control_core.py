@@ -180,22 +180,22 @@ class ControlCoreState:
             self.run_control_cycle()
 
     def on_evse_telemetry(self, evse_id: str, payload: dict) -> None:
+        if evse_id not in self.evses:
+            logger.warning("Ignoring telemetry for unknown EVSE %s", evse_id)
+            return
         try:
             telem = EVSETelemetry(**payload)
         except (ValidationError, TypeError, ValueError) as exc:
             logger.warning("Malformed EVSE telemetry from %s: %s", evse_id, exc)
             return
-
         now = time.monotonic()
         if evse_id in self.offline_detected_at:
             recovery_s = round(now - self.offline_detected_at.pop(evse_id), 2)
             self.kpis.last_offline_recovery_s = recovery_s
             self.add_alert("info", evse_id, f"{evse_id} reconnected and re-synced in {recovery_s:.2f} s.")
-
         prev = self.evses.get(evse_id)
         if prev and prev.connected_vehicle != telem.connected_vehicle:
             self._last_load_change_ts = now
-
         self.evses[evse_id] = telem
         self.last_seen[evse_id] = now
 
@@ -225,8 +225,11 @@ class ControlCoreState:
 
     def _check_heartbeats(self) -> None:
         now = time.monotonic()
-        for evse_id, last_ts in self.last_seen.items():
-            evse = self.evses[evse_id]
+        for evse_id, last_ts in list(self.last_seen.items()):
+            evse = self.evses.get(evse_id)
+            if evse is None:
+                del self.last_seen[evse_id]
+                continue
             if evse.status != EVSEStatus.OFFLINE and (now - last_ts) > GRID_CONFIG.heartbeat_timeout_s:
                 self.offline_detected_at[evse_id] = last_ts
                 evse.status = EVSEStatus.OFFLINE
@@ -240,14 +243,12 @@ class ControlCoreState:
 
     def load_default_dataset(self) -> int:
         from backend.scenario_orchestrator import load_default_campus_dataset
-
         self.dataset_samples = load_default_campus_dataset()
         self.dataset_index = 0
         return len(self.dataset_samples)
 
     def _advance_stress_test_if_active(self) -> None:
         from backend.scenario_orchestrator import advance_active_scenario
-
         advance_active_scenario(self)
 
     def _send_sim_action(self, action: dict) -> None:
@@ -446,7 +447,6 @@ class ControlCoreState:
             self._phase_imbalance_alert_active = False
 
         agent_insights = self.ai_agent.tick(self)
-
         snapshot = SystemSnapshot(
             timestamp=utc_now_iso(),
             allocation_mode=self.allocation_mode,
