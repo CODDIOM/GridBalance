@@ -36,12 +36,17 @@ def apply_plan_to_core(
 
     updated: list[dict[str, Any]] = []
     for item in planned_evs:
-        ev_id = item["evse_id"]
+        if not isinstance(item, dict):
+            continue
+        ev_id = item.get("evse_id")
         if ev_id not in core.evses:
             continue
         ev = core.evses[ev_id]
-        dep_min = max(5, min(1440, int(item["departure_minutes"])))
-        now_a = float(item["now_current_a"])
+        try:
+            dep_min = max(5, min(1440, int(item["departure_minutes"])))
+            now_a = float(item["now_current_a"])
+        except (TypeError, ValueError, KeyError):
+            continue
         prio = 3 if now_a >= 16.0 else (2 if now_a >= IEC_MIN_A else 1)
         safe_cap_a = round(clamp(now_a if now_a >= IEC_MIN_A else IEC_MIN_A, IEC_MIN_A, IEC_MAX_A), 1)
 
@@ -94,7 +99,10 @@ def apply_action(core: "ControlCoreState", action: dict[str, Any]) -> tuple[bool
     detail: dict[str, Any] = {}
 
     if kind == "set_fleet_cap":
-        requested = float(params.get("cap_a", FEEDER_HARD_CAP_A))
+        try:
+            requested = float(params.get("cap_a", FEEDER_HARD_CAP_A))
+        except (TypeError, ValueError):
+            return False, "Invalid fleet cap value.", {}
         natural_limit = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
         ceiling = min(FEEDER_HARD_CAP_A, natural_limit)
         cap = round(clamp(requested, IEC_MIN_A, ceiling), 1)
@@ -108,7 +116,10 @@ def apply_action(core: "ControlCoreState", action: dict[str, Any]) -> tuple[bool
     elif kind == "set_bess_discharge":
         if core.bess_soc_pct <= 15.0:
             return False, "BESS SoC below 15% — discharge blocked by guardrail.", {}
-        amps = clamp(float(params.get("amps", 15.0)), 0.0, BESS_MAX_DISCHARGE_A)
+        try:
+            amps = clamp(float(params.get("amps", 15.0)), 0.0, BESS_MAX_DISCHARGE_A)
+        except (TypeError, ValueError):
+            return False, "Invalid BESS discharge value.", {}
         core.bess_discharge_a = round(amps, 1)
         detail = {"bess_discharge_a": core.bess_discharge_a}
 
@@ -162,7 +173,13 @@ def apply_action(core: "ControlCoreState", action: dict[str, Any]) -> tuple[bool
         enabled = bool(params.get("enabled", False))
         if enabled and ev.soc_pct <= 25.0:
             return False, "EV SoC <= 25% — V2G discharge blocked by battery protection floor.", {}
-        amps = round(clamp(float(params.get("amps", 10.0)), 0.0, 16.0), 1) if enabled else 0.0
+        if enabled:
+            try:
+                amps = round(clamp(float(params.get("amps", 10.0)), 0.0, 16.0), 1)
+            except (TypeError, ValueError):
+                return False, "Invalid V2G discharge value.", {}
+        else:
+            amps = 0.0
         ev.v2g_enabled = enabled
         ev.v2g_discharge_a = amps
         core._send_sim_action({"type": "set_v2g", "evse_id": evse_id, "v2g_enabled": enabled, "v2g_discharge_a": amps})
@@ -170,7 +187,9 @@ def apply_action(core: "ControlCoreState", action: dict[str, Any]) -> tuple[bool
         detail = {"evse_id": evse_id, "v2g_enabled": enabled, "v2g_discharge_a": amps}
 
     elif kind == "apply_ai_schedule":
-        plan = params.get("plan") or {}
+        plan = params.get("plan")
+        if not isinstance(plan, dict):
+            return False, "Invalid AI schedule payload.", {}
         res = apply_plan_to_core(core, plan, operator="ai-agent", trigger_cycle=False)
         if not res.get("applied"):
             return False, str(res.get("reason") or "No plugged EVs require charging."), {}
