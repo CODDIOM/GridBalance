@@ -227,6 +227,17 @@ def test_browser_ui_desktop_and_mobile_smoke():
             # Modules listening for the langchange event (fleet flow, A/B compare, PWM scope) refresh on toggle.
             assert "Filo Akışı" in (page.locator("#btn-fleet-flow").text_content() or "")
             assert "Karşılaştır" in (page.locator("#btn-ab-compare").text_content() or "")
+            # AI Ops Agent insights (title, rationale, action label) follow the Turkish UI language.
+            insights_text = page.locator("#agent-insight-list").inner_text()
+            assert "Besleme sağlıklı — işlem gerekmiyor" in insights_text
+            assert "Boş kapasite" in insights_text
+            assert "Feeder healthy" not in insights_text
+            assert page.evaluate(
+                "window.translateInsight({title: 'Grid voltage sag at 365.0 V', rationale: 'r', action: {label: 'Cap feeder at 99.0 A'}}, true).action.label"
+            ) == "Beslemeyi 99.0 A'da sınırla"
+            assert page.evaluate(
+                "window.translateAgentLog('Assessed 2 insight(s); top: Feeder healthy — no action required.', true)"
+            ) == "2 içgörü değerlendirildi; en üst: Besleme sağlıklı — işlem gerekmiyor."
             alert_text = page.locator("#alert-list").inner_text()
             assert "Otopilot aktif" in alert_text
             assert "Autopilot active:" not in alert_text

@@ -219,7 +219,8 @@
     const llmEl = document.getElementById("ai-fab-llm");
     if (llmEl) llmEl.classList.toggle("hidden", !(window._llmNarrationEnabled));
     const st = document.getElementById("ai-fab-status");
-    if (st) st.textContent = top ? top.title : lbl("Feeder telemetry live", "Şebeke telemetrisi canlı");
+    const topTitle = top && typeof window.translateInsight === "function" ? window.translateInsight(top, isTr()).title : top && top.title;
+    if (st) st.textContent = topTitle || lbl("Feeder telemetry live", "Şebeke telemetrisi canlı");
   }
 
   window._syncFabChat = () => { if (!skipSync && !document.querySelector("#ai-fab-messages .agent-copilot-actions")) syncHistory(); };

@@ -4,6 +4,8 @@
  */
 (function () {
   const isTr = () => typeof t === "function" && t("lang_code") === "tr";
+  const locInsight = (ins) => (typeof window.translateInsight === "function" ? window.translateInsight(ins, isTr()) : ins);
+  const locAgentText = (txt) => (typeof window.translateAgentText === "function" ? window.translateAgentText(txt, isTr()) : txt);
   const sevMap = () => (isTr()
     ? { critical: "KRİTİK", warning: "UYARI", info: "BİLGİ", ok: "SAĞLIKLI" }
     : { critical: "CRITICAL", warning: "WARNING", info: "INFO", ok: "HEALTHY" });
@@ -55,6 +57,7 @@
       return;
     }
     list.innerHTML = insights
+      .map(locInsight)
       .map((ins) => {
         const action = ins.action
           ? `<button type="button" class="badge action-btn agent-apply-btn" onclick="applyAgentInsight('${escapeHtml(
@@ -138,7 +141,7 @@
     if (snap.agent_apply_count != null) updateActionsPill(snap.agent_apply_count);
     renderAllocationReadout(snap);
     const mode = snap.agent_mode || "shadow";
-    const insights = snap.agent_insights || [];
+    const insights = (snap.agent_insights || []).map(locInsight);
     const top = insights[0];
     const signature = JSON.stringify([mode, snap.agent_cap_a, insights.map((i) => `${i.id}:${i.title}`)]);
     setActiveModeButtons(mode);
@@ -196,7 +199,9 @@
       list.innerHTML = entries.length
         ? entries
             .slice(0, 8)
-            .map((e) => `<li><span>${isoTime(e.timestamp)}</span> <strong>${escapeHtml(e.kind)}</strong> ${escapeHtml(e.message)}</li>`)
+            .map((e) => `<li><span>${isoTime(e.timestamp)}</span> <strong>${escapeHtml(e.kind)}</strong> ${escapeHtml(
+              typeof window.translateAgentLog === "function" ? window.translateAgentLog(e.message, isTr()) : e.message
+            )}</li>`)
             .join("")
         : `<li>${escapeHtml(typeof t === "function" ? t("agent_no_log") : "No agent decisions yet.")}</li>`;
     } catch (err) {
@@ -224,7 +229,7 @@
     if (res.ok) {
       const data = await res.json();
       const top = (data.insights || [])[0];
-      if (typeof showActionToast === "function") showActionToast(top ? `AI: ${top.title}` : "AI analysis complete");
+      if (typeof showActionToast === "function") showActionToast(top ? `AI: ${locInsight(top).title}` : (isTr() ? "AI analizi tamamlandı" : "AI analysis complete"));
       if (top) renderInsights(data.insights);
     }
     refreshAgentLog();
@@ -237,13 +242,13 @@
       const outcome = data.outcome || {};
       const suffix =
         outcome.success === true
-          ? ` · headroom ${Number(outcome.headroom_before_a || 0).toFixed(1)}→${Number(outcome.headroom_after_a || 0).toFixed(1)} A`
+          ? ` · ${isTr() ? "boş kapasite" : "headroom"} ${Number(outcome.headroom_before_a || 0).toFixed(1)}→${Number(outcome.headroom_after_a || 0).toFixed(1)} A`
           : "";
-      if (typeof showActionToast === "function") showActionToast(`Applied: ${data.action}${suffix}`);
+      if (typeof showActionToast === "function") showActionToast(`${isTr() ? "Uygulandı" : "Applied"}: ${locAgentText(data.action)}${suffix}`);
       if (typeof refreshAgentMemory === "function") refreshAgentMemory(true);
     } else {
       const body = await res.json().catch(() => ({}));
-      if (typeof showActionToast === "function") showActionToast(`Rejected: ${body.detail || "guardrail"}`);
+      if (typeof showActionToast === "function") showActionToast(`${isTr() ? "Reddedildi" : "Rejected"}: ${body.detail || (isTr() ? "güvenlik kuralı" : "guardrail")}`);
     }
     refreshAgentLog();
   }
