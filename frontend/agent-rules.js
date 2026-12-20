@@ -277,13 +277,15 @@
     const site = Number(state.feederLimitA || 100);
     const temp = Number(state.tempC || 45);
     const voltage = Number(state.voltageV || 400);
-    let limit = temp > 65 ? Math.max(60, site - (temp - 65)) : site;
-    if (voltage < 380) limit = Math.max(60, limit * Math.max(0.75, voltage / 400));
+    const floor = Math.min(60, site);
+    let limit = temp > 65 ? Math.max(floor, site - (temp - 65)) : site;
+    if (voltage < 380) limit = Math.max(floor, limit * Math.max(0.75, voltage / 400));
     return round(limit, 1);
   }
 
-  function allocate(evses, netBase, effective, mode) {
-    const headroom = Math.max(0, effective - netBase - 1.0);
+  function allocate(evses, netBase, effective, mode, marginA) {
+    const margin = marginA != null ? Number(marginA) : 1.0;
+    const headroom = Math.max(0, effective - netBase - margin);
     let active = evses.filter(
       (e) => e.connected_vehicle && e.status !== "offline" && !(e.v2g_enabled && e.v2g_discharge_a > 0)
     );
@@ -346,7 +348,8 @@
       0
     );
     const netBase = round(Math.max(0, Number(state.baseLoadA || 0) - Number(state.solarA || 0) - bessA - v2g), 2);
-    const { alloc, paused } = allocate(evses, netBase, effective, mode);
+    const margin = state.safetyMarginA != null ? Number(state.safetyMarginA) : 1.0;
+    const { alloc, paused } = allocate(evses, netBase, effective, mode, margin);
     const evLoad = round(Object.values(alloc).reduce((s, v) => s + v, 0), 2);
     const total = round(netBase + evLoad, 2);
     const phaseLoads = {};
@@ -361,7 +364,7 @@
     const unmanagedTotal = round(Number(state.baseLoadA || 0) + unmanagedEv, 2);
     const rate = Number(state.tariffRate || 3.2);
     const kwh = round((1.7320508 * Number(state.voltageV || 400) * total) / 1000, 2);
-    const breach = total > effective - 1.0 + 0.05;
+    const breach = total > effective - margin + 0.05;
     return {
       verdict: total > effective ? "violation" : breach ? "tight" : "safe",
       effective_limit_a: effective,
@@ -369,7 +372,7 @@
       net_base_a: netBase,
       managed_ev_load_a: evLoad,
       total_a: total,
-      headroom_a: round(Math.max(0, effective - 1.0 - total), 2),
+      headroom_a: round(Math.max(0, effective - margin - total), 2),
       exceedance: breach,
       bess_discharge_a: round(bessA, 1),
       bess_soc_after_1h_pct: round(Math.max(15, Number(state.bessSoc || 80) - bessA / 100), 1),
@@ -392,7 +395,8 @@
     const evses = (state.evses || []).map((e) => ({ ...e }));
     const mode = opts.allocation_mode || state.mode || "equal";
     const capRaw = opts.cap_a !== undefined ? opts.cap_a : state.agentCapA;
-    const cap = capRaw == null ? null : round(Math.max(IEC_MIN_A, Math.min(Number(capRaw), 100)), 1);
+    const siteLimit = Number(state.feederLimitA || 100);
+    const cap = capRaw == null ? null : round(Math.max(IEC_MIN_A, Math.min(Number(capRaw), siteLimit)), 1);
     const bess = round(Math.max(0, Math.min(Number(opts.bess_discharge_a != null ? opts.bess_discharge_a : state.bessA || 0), 20)), 1);
 
     const before = evaluate(state, evses, state.agentCapA, Number(state.bessA || 0), state.mode || "equal");

@@ -22,7 +22,6 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 MIN_A = GRID_CONFIG.evse_min_current_a
 MAX_A = GRID_CONFIG.evse_max_current_a
-FEEDER_A = GRID_CONFIG.feeder_limit_a
 
 
 def _net_base(core: "ControlCoreState", bess_a: float, evses: list[Any]) -> float:
@@ -50,7 +49,7 @@ def _evaluate(
 ) -> dict[str, Any]:
     """Simulate one plan and return load, safety and cost metrics."""
     natural = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
-    ceiling = min(FEEDER_A, natural)
+    ceiling = min(core.feeder_limit_a, natural)
     effective = round(min(ceiling, cap_a), 1) if cap_a is not None else natural
     net_base = _net_base(core, bess_a, evses)
     tariff_tier, rate = core._tou_tariff()  # noqa: SLF001 - read-only tariff probe
@@ -147,7 +146,7 @@ def simulate(core: "ControlCoreState", options: dict[str, Any]) -> dict[str, Any
 
     cap = options.get("cap_a", core.agent_cap_a)
     if cap is not None:
-        cap = round(max(MIN_A, min(float(cap), FEEDER_A)), 1)
+        cap = round(max(MIN_A, min(float(cap), core.feeder_limit_a)), 1)
     bess = float(options.get("bess_discharge_a", core.bess_discharge_a))
     bess = round(max(0.0, min(bess, 20.0)), 1)
 

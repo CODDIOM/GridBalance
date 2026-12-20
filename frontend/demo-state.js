@@ -8,6 +8,10 @@
   function createDemoState() {
     return {
       mode: "soc_priority",
+      activeSiteId: "site1",
+      feederLimitA: 100.0,
+      safetyMarginA: 1.0,
+      tariffRates: { off_peak: 1.85, standard: 3.2, peak: 4.9 },
       baseLoadA: 45.0,
       solarA: 0.0,
       bessA: 0.0,
@@ -57,6 +61,87 @@
         { evse_id: "evse-4", status: "idle", current_a: 0.0, peak_a: 0.0, power_kw: 0.0, soc_pct: 50.0, target_soc_pct: 80.0, departure_minutes: 120, priority: 1, phases: 3, assigned_phase: "L1", v2g_enabled: false, v2g_discharge_a: 0.0, allocated_limit_a: 32.0, connected_vehicle: false },
       ],
     };
+  }
+
+
+  const DEMO_SITES = {
+    site1: { name: "GitHub Pages Interactive Demo · Istanbul Aydın Univ.", feeder_limit_a: 100.0, safety_margin_a: 1.0 },
+    site2: { name: "Engineering Block B Substation", feeder_limit_a: 160.0, safety_margin_a: 2.0 },
+  };
+
+  function demoSafetyMargin(demoState) {
+    const raw = demoState && demoState.safetyMarginA != null ? Number(demoState.safetyMarginA) : 1.0;
+    return Number.isFinite(raw) ? Math.max(0.0, raw) : 1.0;
+  }
+
+  function demoSitesList(demoState) {
+    const activeId = (demoState && demoState.activeSiteId) || "site1";
+    return Object.keys(DEMO_SITES).map((id) => {
+      const row = DEMO_SITES[id];
+      const active = id === activeId;
+      const limit = active ? Number(demoState.feederLimitA || row.feeder_limit_a) : row.feeder_limit_a;
+      const margin = active ? demoSafetyMargin(demoState) : row.safety_margin_a;
+      return {
+        site_id: id,
+        name: row.name,
+        feeder_limit_a: limit,
+        effective_feeder_limit_a: limit,
+        safety_margin_a: margin,
+        active,
+        status: active ? "online" : "registered",
+      };
+    });
+  }
+
+  function activateDemoSite(demoState, siteId, addAlert) {
+    const id = siteId === "site2" ? "site2" : "site1";
+    const site = DEMO_SITES[id];
+    demoState.activeSiteId = id;
+    demoState.feederLimitA = site.feeder_limit_a;
+    demoState.safetyMarginA = site.safety_margin_a;
+    if (typeof addAlert === "function") {
+      addAlert("info", "sites", `Switched active substation to ${id} (${site.feeder_limit_a}A feeder cap, ${site.safety_margin_a}A margin).`);
+    }
+    return site;
+  }
+
+  function demoConfig(demoState, version) {
+    const activeId = (demoState && demoState.activeSiteId) || "site1";
+    const payload = {
+      site_id: activeId,
+      feeder_limit_a: Number((demoState && demoState.feederLimitA) || 100.0),
+      safety_margin_a: demoSafetyMargin(demoState),
+      allocation_mode: (demoState && demoState.mode) || "soc_priority",
+      tariff_rates: (demoState && demoState.tariffRates) || { off_peak: 1.85, standard: 3.2, peak: 4.9 },
+      sim_speed_multiplier: Number((demoState && demoState.simSpeedMultiplier) || 1.0),
+      sim_paused: Boolean(demoState && demoState.simPaused),
+    };
+    return version ? { ...payload, version, epdk_co2_factor_kg_per_kwh: 0.42 } : payload;
+  }
+
+  function applyDemoOcppSetVariables(demoState, url, addAlert) {
+    const id = url.split("/")[3];
+    const qs = new URLSearchParams(url.split("?")[1] || "");
+    const variable = qs.get("variable") || "MaxCurrentA";
+    const value = qs.get("value") || "16.0";
+    const ev = demoState.evses.find((x) => x.evse_id === id);
+    if (variable === "MaxCurrentA") {
+      const limitA = Number(value);
+      if (!Number.isFinite(limitA)) {
+        return { status: 400, body: { detail: "Invalid numeric value for MaxCurrentA" } };
+      }
+      if (limitA < 6.0 || limitA > 32.0) {
+        return { status: 400, body: { detail: "MaxCurrentA must stay within IEC 61851-1 bounds (6.0-32.0 A)" } };
+      }
+      if (ev) ev.allocated_limit_a = limitA;
+    }
+    const p = {
+      setVariableResult: [{ attributeStatus: "Accepted", component: "SmartChargingCtrlr", variable, attributeValue: value }],
+    };
+    demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "SetVariables", payload: p });
+    demoState.ocppLog = demoState.ocppLog.slice(0, 25);
+    if (typeof addAlert === "function") addAlert("info", id, "OCPP 2.0.1 SetVariables applied.");
+    return { status: 200, body: { status: "Accepted", evse_id: id, protocol: "ocpp2.0.1", payload: p } };
   }
 
   function evsePhases(e) {
@@ -207,6 +292,11 @@
   window.GridBalanceDemoHelpers = {
     PHASES,
     createDemoState,
+    demoSafetyMargin,
+    demoSitesList,
+    activateDemoSite,
+    demoConfig,
+    applyDemoOcppSetVariables,
     evsePhases,
     computePowerKw,
     addDemoAlert,

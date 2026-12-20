@@ -44,10 +44,12 @@ function updateDashboard(snap, skipChart = false) {
   document.getElementById("headroom").textContent = `${snap.headroom_a.toFixed(1)} A`;
   const isTr = typeof t === "function" && t("lang_code") === "tr";
   const feederLim = Math.round(snap.feeder_limit_a || 100);
+  const marginA = snap.safety_margin_a != null ? Number(snap.safety_margin_a) : 1.0;
   const fHdr = document.querySelector(".feeder-card .card-header h2");
   if (fHdr) fHdr.textContent = `${feederLim} A ${isTr ? "Bina Ana Besleyicisi" : "Building Feeder"}`;
   window._lastFeederLimitA = feederLim;
-  const safeCap = feederLim - 1;
+  window._lastSafetyMarginA = marginA;
+  const safeCap = Math.max(6, Math.round(feederLim - marginA));
   document.querySelectorAll("[data-i18n='live_loop_badge']").forEach((el) => { el.textContent = isTr ? `● Canlı 2sn Döngü · ≤ ${safeCap} A` : `● Live 2s Loop · ≤ ${safeCap} A`; });
   document.querySelectorAll("[data-i18n='sla_cap']").forEach((el) => { el.textContent = isTr ? `Şebeke Sınırı (≤ ${safeCap} A)` : `Feeder Cap Guard (≤ ${safeCap} A)`; });
   const SCEN_MAP = isTr
@@ -201,7 +203,7 @@ function updateDashboard(snap, skipChart = false) {
   if (obsl) obsl.textContent = `${snap.base_load_a.toFixed(1)} A`;
   if (obs) { obs.max = Math.max(95, feederLim - 5); obs.value = snap.base_load_a; }
   const wCap = document.getElementById("agent-whatif-cap");
-  if (wCap) wCap.max = Math.max(99, feederLim - 1);
+  if (wCap) wCap.max = Math.max(99, feederLim - marginA);
 
   const netBase = snap.net_base_load_a !== undefined ? snap.net_base_load_a : snap.base_load_a;
   const basePct = Math.min(100, (netBase / snap.feeder_limit_a) * 100);

@@ -48,6 +48,9 @@
     return m ? `evse-${Number(m[1])}` : null;
   }
 
+  const marginOf = (state) => Number(state && state.safetyMarginA != null ? state.safetyMarginA : 1.0);
+  const siteLimitOf = (state) => Number(state && state.feederLimitA ? state.feederLimitA : 100);
+
   function top(state) {
     return (state.agentInsights || [])[0] || null;
   }
@@ -64,7 +67,7 @@
     const rules = window.GridBalanceAgentRules;
     const eff = state.agentCapA != null ? Math.min(rules.naturalLimit(state), state.agentCapA) : rules.naturalLimit(state);
     const load = netBase(state) + (state.evses || []).reduce((s, e) => s + Number(e.current_a || 0), 0);
-    const headroom = Math.max(0, eff - 1.0 - load);
+    const headroom = Math.max(0, eff - marginOf(state) - load);
     const connected = (state.evses || []).filter((e) => e.connected_vehicle).length;
     const t = top(state);
     return {
@@ -104,20 +107,22 @@
 
   function safetyAnswer(state) {
     const rules = window.GridBalanceAgentRules;
+    const limit = siteLimitOf(state);
+    const hardCap = Math.min(99, limit);
     const eff = rules.naturalLimit(state);
     return {
       answer:
-        `Hard envelope: 100 A breaker, the agent may never exceed 99 A, and thermal/sag derating currently allows ` +
+        `Hard envelope: ${num(limit)} A breaker, the agent may never exceed ${num(hardCap)} A, and thermal/sag derating currently allows ` +
         `${round(eff)} A. Every EVSE is clamped to IEC 61851-1 6–32 A. Live diagnostic: transformer ${num(state.tempC)} °C, ` +
         `voltage ${num(state.voltageV)} V.`,
-      facts: { feeder_limit_a: 100, agent_hard_cap_a: 99, effective_limit_a: round(eff), evse_bounds_a: [6, 32] },
+      facts: { feeder_limit_a: limit, agent_hard_cap_a: hardCap, effective_limit_a: round(eff), evse_bounds_a: [6, 32] },
     };
   }
 
   function forecastAnswer(state) {
     const base = netBase(state);
     const eff = window.GridBalanceAgentRules.naturalLimit(state);
-    const headroom = Math.max(0, eff - 1.0 - base);
+    const headroom = Math.max(0, eff - marginOf(state) - base);
     const risk = headroom < 18 ? "high" : headroom < 36 ? "medium" : "low";
     return {
       answer: `Five-minute forecaster projects ${round(base)} A of base load with '${risk}' congestion risk.` +
@@ -142,8 +147,8 @@
       evses,
       nowHour: datasetHour,
       currentGrossA: Number(state.baseLoadA || 0),
-      feederLimitA: rules ? rules.naturalLimit(state) : Number(state.feederLimitA || 100),
-      marginA: 1.0,
+      feederLimitA: rules ? rules.naturalLimit(state) : siteLimitOf(state),
+      marginA: marginOf(state),
     });
     const s = plan.summary;
     const facts = { summary: s, now_hour: plan.now_hour, window: wantsOvernight ? "overnight" : "asis", evses: plan.evses };
@@ -309,7 +314,7 @@
     }
     if (intent === "status") return `Ana besleyici ${num(facts.feeder_limit_a)} A sınırında ${num(facts.managed_total_a)} A çekiyor; ${num(facts.headroom_a)} A boşluk var (ajan: ${facts.agent_mode}).`;
     if (intent === "cost") return `Tarife '${facts.tariff_tier}' (${num(facts.tariff_rate_per_kwh, 2)} TL/kWh). ${num(facts.total_energy_kwh, 2)} kWh sağlandı, ${num(facts.estimated_cost_saved_tl, 2)} TL tasarruf edildi.`;
-    if (intent === "safety") return `100 A şalter, ajan tavanı <= 99 A (etkin ${num(facts.effective_limit_a)} A) ve EVSE başına 6–32 A IEC sınırı korunur.`;
+    if (intent === "safety") return `${num(facts.feeder_limit_a)} A şalter, ajan tavanı <= ${num(facts.agent_hard_cap_a)} A (etkin ${num(facts.effective_limit_a)} A) ve EVSE başına 6–32 A IEC sınırı korunur.`;
     if (intent === "bess") return `BESS SoC %${num(facts.bess_soc_pct, 0)}, deşarj ${num(facts.bess_discharge_a)} A (Oto-BESS ${facts.auto_bess_enabled ? "açık" : "kapalı"}).`;
     if (intent === "offline") return (facts.offline_evses || []).length ? `Çevrimdışı: ${facts.offline_evses.join(", ")}.` : "Tüm şarj cihazları çevrimiçi.";
     if (intent === "forecast") return `5 dk tahmin ${num(facts.predicted_base_5m_a)} A baz yük, risk '${facts.congestion_risk}'.`;
@@ -336,7 +341,8 @@
       const hr = state.datasetHour && state.datasetHour.includes(":") ? Number(state.datasetHour.split(":")[0]) + Number(state.datasetHour.split(":")[1]) / 60 : new Date().getHours() + new Date().getMinutes() / 60;
       const dep = window.GridBalanceAI.windowMinutes("overnight", hr);
       const evses = (state.evses || []).map((e) => ({ ...e, departure_minutes: dep }));
-      const plan = window.GridBalanceAI.buildPlan({ evses, nowHour: hr, currentGrossA: Number(state.baseLoadA || 0), feederLimitA: Number(state.feederLimitA || 100), marginA: 1.0 });
+      const rules = window.GridBalanceAgentRules;
+      const plan = window.GridBalanceAI.buildPlan({ evses, nowHour: hr, currentGrossA: Number(state.baseLoadA || 0), feederLimitA: rules ? rules.naturalLimit(state) : siteLimitOf(state), marginA: marginOf(state) });
       const res = window.GridBalanceAI.applyDemoPlan(state, plan, (hooks && hooks.addAlert) || (() => {}));
       return {
         answer: res.applied ? (tr ? `AI gece planı ${res.evses_updated.length} cihaza uygulandı (${num(plan.summary.savings_tl, 2)} TL tasarruf).` : `Applied AI overnight schedule to ${res.evses_updated.length} EVSE(s) (est. saving ${num(plan.summary.savings_tl, 2)} TL).`) : (res.reason || "No charging needed."),

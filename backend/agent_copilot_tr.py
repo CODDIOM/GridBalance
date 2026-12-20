@@ -125,7 +125,9 @@ def localise_answer(intent: str, facts: dict[str, Any], english_body: str) -> st
         )
     if intent == "safety":
         return (
-            f"Güvenlik sınırı: 100 A ana şalter, ajan tavanı <= 99 A (etkin limit {float(facts.get('effective_limit_a', 99)):.1f} A) "
+            f"Güvenlik sınırı: {float(facts.get('feeder_limit_a', 100)):.1f} A ana şalter, "
+            f"ajan tavanı <= {float(facts.get('agent_hard_cap_a', 99)):.1f} A "
+            f"(etkin limit {float(facts.get('effective_limit_a', 99)):.1f} A) "
             "ve her EVSE IEC 61851-1 6–32 A aralığında kilitlidir."
         )
     if intent == "bess":

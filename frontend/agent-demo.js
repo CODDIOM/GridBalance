@@ -58,7 +58,8 @@
     const eff = state.agentCapA != null ? Math.min(natural, state.agentCapA) : natural;
     const ev = (state.evses || []).reduce((s, e) => s + Number(e.current_a || 0), 0);
     const total = net + ev;
-    return { headroom: Math.max(0, eff - 1.0 - total), total, effective: eff, exceeded: total > eff - 1.0 + 0.05 };
+    const margin = state.safetyMarginA != null ? Number(state.safetyMarginA) : 1.0;
+    return { headroom: Math.max(0, eff - margin - total), total, effective: eff, exceeded: total > eff - margin + 0.05 };
   }
 
   function recordOutcome(state, insight, hooks) {

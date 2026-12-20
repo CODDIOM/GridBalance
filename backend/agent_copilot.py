@@ -133,17 +133,19 @@ def _answer_cost(core: "ControlCoreState") -> tuple[str, dict[str, Any], list[st
 
 
 def _answer_safety(core: "ControlCoreState") -> tuple[str, dict[str, Any], list[str]]:
+    limit = core.feeder_limit_a
+    hard_cap = min(99.0, limit)
     eff = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
     text = (
-        f"Hard envelope: {GRID_CONFIG.feeder_limit_a:.0f} A breaker, the agent may never exceed 99 A, "
+        f"Hard envelope: {limit:.1f} A breaker, the agent may never exceed {hard_cap:.1f} A, "
         f"and thermal/sag derating currently allows {eff:.1f} A. Every EVSE is clamped to IEC 61851-1 "
         f"{GRID_CONFIG.evse_min_current_a:.0f}–{GRID_CONFIG.evse_max_current_a:.0f} A. "
         f"Live diagnostic: transformer {core.transformer_temp_c:.1f} °C, voltage {core.voltage_v:.1f} V, "
         f"safety margin {core.safety_margin_a:.1f} A."
     )
     return text, {
-        "feeder_limit_a": GRID_CONFIG.feeder_limit_a,
-        "agent_hard_cap_a": 99.0,
+        "feeder_limit_a": limit,
+        "agent_hard_cap_a": hard_cap,
         "effective_limit_a": eff,
         "evse_bounds_a": [GRID_CONFIG.evse_min_current_a, GRID_CONFIG.evse_max_current_a],
         "transformer_temp_c": round(core.transformer_temp_c, 1),

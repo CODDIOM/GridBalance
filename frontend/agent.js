@@ -161,10 +161,12 @@
         .join(" · ");
       const tot = Number(snap.managed_total_a || 0).toFixed(1);
       const lim = Number(snap.effective_feeder_limit_a || snap.feeder_limit_a || 100).toFixed(0);
+      const margin = snap.safety_margin_a != null ? Number(snap.safety_margin_a) : 1.0;
+      const validCap = Math.max(6, Math.round(Number(snap.feeder_limit_a || 100) - margin));
       const prefix = top ? `${sevMap()[top.severity] || ""}` : (isTr() ? "SAĞLIKLI" : "HEALTHY");
       const detail = top && top.severity !== "ok"
         ? top.title
-        : (evSummary ? `${evSummary} (${tot}/${lim} A · ≤ 99 A OK)` : (top ? top.title : "—"));
+        : (evSummary ? `${evSummary} (${tot}/${lim} A · ≤ ${validCap} A OK)` : (top ? top.title : "—"));
       verdict.textContent = `${prefix} · ${detail}`;
       verdict.className = `agent-strip-verdict sev-${top ? top.severity : "ok"}`;
     }

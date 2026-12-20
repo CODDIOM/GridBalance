@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import re
+import shutil
+import subprocess
+import textwrap
 from dataclasses import replace
 from pathlib import Path
 
@@ -11,6 +15,7 @@ from fastapi.testclient import TestClient
 from backend.control_core import ControlCoreState
 from backend.load_balancer import LoadBalancer
 from backend.main import app
+from backend.whatif_engine import simulate
 from shared.config import APP_VERSION, GRID_CONFIG
 from shared.models import EVSEStatus
 
@@ -178,3 +183,156 @@ def test_static_demo_version_endpoints_and_migrations_match_backend() -> None:
 
     migration_line = next(line for line in demo.splitlines() if 'url === "/api/schema/migrations"' in line)
     assert re.findall(r'name: "([^"]+)"', migration_line) == backend_migrations
+
+
+def test_evse_actions_and_remote_start_keep_local_state_in_sync() -> None:
+    prev_core = app.state.core
+    core = ControlCoreState(db_path=":memory:")
+    app.state.core = core
+    try:
+        client = TestClient(app)
+        soc_res = client.post("/api/evse/evse-1/action", json={"action": "set_soc", "soc_pct": 150.0})
+        assert soc_res.status_code == 200
+        assert soc_res.json()["payload"]["soc_pct"] == 100.0
+        assert core.evses["evse-1"].soc_pct == 100.0
+
+        v2g = client.post(
+            "/api/evse/evse-2/action",
+            json={"action": "set_v2g", "v2g_enabled": True, "v2g_discharge_a": 25.0},
+        )
+        assert v2g.status_code == 200
+        assert v2g.json()["payload"]["v2g_discharge_a"] == 16.0
+        assert core.evses["evse-2"].v2g_enabled is True
+        assert core.evses["evse-2"].v2g_discharge_a == 16.0
+
+        off = client.post(
+            "/api/evse/evse-2/action",
+            json={"action": "set_v2g", "v2g_enabled": False, "v2g_discharge_a": 10.0},
+        )
+        assert off.json()["payload"]["v2g_discharge_a"] == 0.0
+        assert core.evses["evse-2"].v2g_enabled is False
+        assert core.evses["evse-2"].v2g_discharge_a == 0.0
+
+        assert core.evses["evse-3"].connected_vehicle is False
+        rs = client.post("/api/evse/evse-3/remote-start", json={"idTag": "RFID-1", "connectorId": 1})
+        assert rs.status_code == 200
+        assert core.evses["evse-3"].connected_vehicle is True
+    finally:
+        core.db.close()
+        app.state.core = prev_core
+
+
+def test_active_site_reporting_copilot_and_whatif_use_site_limit() -> None:
+    from backend.agent_copilot import answer as copilot_answer
+
+    prev_core = app.state.core
+    core = ControlCoreState(db_path=":memory:")
+    app.state.core = core
+    try:
+        client = TestClient(app)
+        core.db.upsert_site("site2", "Substation B", 150.0, 2.0)
+        core.activate_site("site2", 150.0, 2.0)
+        core.base_load_a = 30.0
+        sites = client.get("/api/sites").json()
+        site2 = next(s for s in sites if s["site_id"] == "site2")
+        assert site2["feeder_limit_a"] == 150.0
+        assert site2["effective_feeder_limit_a"] == 150.0
+        assert site2["safety_margin_a"] == 2.0
+
+        core.transformer_temp_c = 85.0
+        site2_derated = next(s for s in client.get("/api/sites").json() if s["site_id"] == "site2")
+        assert site2_derated["feeder_limit_a"] == 150.0
+        assert site2_derated["effective_feeder_limit_a"] == 130.0
+        core.transformer_temp_c = 45.0
+
+        audit = client.get("/api/export/audit").json()
+        assert audit["site_config"]["site_id"] == "site2"
+        assert audit["site_config"]["feeder_limit_a"] == 150.0
+        assert audit["site_config"]["safety_margin_a"] == 2.0
+        metrics = client.get("/metrics").text
+        assert "gridbalance_feeder_limit_a 150.00" in metrics
+
+        sim = simulate(core, {"cap_a": 140.0})
+        assert sim["scenario"]["cap_a"] == 140.0
+        assert sim["after"]["effective_limit_a"] == 140.0
+        safety = copilot_answer(core, "show me the safety limits")
+        assert safety["facts"]["feeder_limit_a"] == 150.0
+        assert safety["facts"]["agent_hard_cap_a"] == 99.0
+
+        core.db.upsert_site("mini", "Mini Site", 32.0, 1.0)
+        core.activate_site("mini", 32.0, 1.0)
+        low_sim = simulate(core, {"cap_a": 90.0})
+        assert low_sim["scenario"]["cap_a"] == 32.0
+        low_safety = copilot_answer(core, "show me the safety limits")
+        assert low_safety["facts"]["feeder_limit_a"] == 32.0
+        assert low_safety["facts"]["agent_hard_cap_a"] == 32.0
+    finally:
+        core.db.close()
+        app.state.core = prev_core
+
+
+def test_static_demo_site_margin_and_ocpp_validation_parity() -> None:
+    demo = (ROOT / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
+    for needle in ('"/api/config"', '"/api/snapshot"', "demoSafetyMargin", "applyDemoOcppSetVariables"):
+        assert needle in demo, needle
+    if shutil.which("node") is None:
+        return
+    script = textwrap.dedent(
+        f"""
+        const fs = require("fs");
+        const vm = require("vm");
+        const ctx = {{
+          window: {{}}, console, URLSearchParams, Date, Number, Math, JSON, Boolean, Object, Array, String,
+        }};
+        vm.createContext(ctx);
+        for (const file of ["demo-state.js", "agent-rules.js", "agent-copilot.js"]) {{
+          vm.runInContext(fs.readFileSync("{ROOT / "frontend"}" + "/" + file, "utf8"), ctx);
+        }}
+        const H = ctx.window.GridBalanceDemoHelpers;
+        const st = H.createDemoState();
+        const ok = H.applyDemoOcppSetVariables(
+          st, "/api/evse/evse-1/ocpp201/set-variables?variable=MaxCurrentA&value=24.0", null
+        );
+        const bad = H.applyDemoOcppSetVariables(
+          st, "/api/evse/evse-1/ocpp201/set-variables?variable=MaxCurrentA&value=40.0", null
+        );
+        const invalid = H.applyDemoOcppSetVariables(
+          st, "/api/evse/evse-1/ocpp201/set-variables?variable=MaxCurrentA&value=abc", null
+        );
+        H.activateDemoSite(st, "site2", null);
+        const sites = H.demoSitesList(st);
+        const cfg = H.demoConfig(st, "v");
+        const rules = ctx.window.GridBalanceAgentRules;
+        const base = {{ ...st, baseLoadA: 50, solarA: 0, tempC: 45, voltageV: 400 }};
+        const tight = rules.simulatePlan({{ ...base, safetyMarginA: 4.0 }}, {{}});
+        const normal = rules.simulatePlan({{ ...base, safetyMarginA: 1.0 }}, {{}});
+        const safety = ctx.window.GridBalanceAgentCopilot.answer(base, "show me the safety limits");
+        const trSafety = ctx.window.GridBalanceAgentCopilot.answer(base, "güvenlik limitleri nedir");
+        console.log(JSON.stringify({{
+          okStatus: ok.status,
+          okLimit: st.evses[0].allocated_limit_a,
+          okValue: ok.body.payload.setVariableResult[0].attributeValue,
+          badStatus: bad.status,
+          invalidStatus: invalid.status,
+          advisory: st.evses[0].allocated_limit_a,
+          site2: [st.feederLimitA, st.safetyMarginA],
+          list: sites.map((s) => [s.site_id, s.feeder_limit_a, s.safety_margin_a, s.active]),
+          cfg: [cfg.feeder_limit_a, cfg.safety_margin_a, cfg.version],
+          headroomDelta: Number((normal.before.headroom_a - tight.before.headroom_a).toFixed(2)),
+          safetyFacts: safety.facts,
+          trFacts: trSafety.facts,
+        }}));
+        """
+    )
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
+    payload = json.loads(out)
+    assert payload["okStatus"] == 200 and payload["okValue"] == "24.0"
+    assert payload["okLimit"] == 24.0 and payload["advisory"] == 24.0
+    assert payload["badStatus"] == 400 and payload["invalidStatus"] == 400
+    assert payload["site2"] == [160.0, 2.0]
+    assert payload["list"][1] == ["site2", 160.0, 2.0, True]
+    assert payload["cfg"] == [160.0, 2.0, "v"]
+    assert payload["headroomDelta"] == 3.0
+    assert payload["safetyFacts"]["feeder_limit_a"] == 160
+    assert payload["safetyFacts"]["agent_hard_cap_a"] == 99
+    assert payload["trFacts"]["agent_hard_cap_a"] == 99

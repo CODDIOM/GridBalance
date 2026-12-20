@@ -402,7 +402,7 @@ class ControlCoreState:
             )
 
         self.kpis.total_cycles += 1
-        if allocated_total_a > (effective_limit_a - GRID_CONFIG.safety_margin_a + 0.05):
+        if allocated_total_a > (effective_limit_a - self.safety_margin_a + 0.05):
             if result.managed_ev_load_a > 0:
                 self.kpis.exceedance_count += 1
         self.kpis.exceedance_pct = round(

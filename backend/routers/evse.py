@@ -36,33 +36,47 @@ class RemoteStartRequest(BaseModel):
 @router.post("/api/evse/{evse_id}/action")
 def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
     core = request.app.state.core
+    evse = core.evses.get(evse_id)
     payload: dict = {"type": req.action, "evse_id": evse_id}
     if req.soc_pct is not None:
-        payload["soc_pct"] = req.soc_pct
+        soc = round(max(0.0, min(100.0, float(req.soc_pct))), 1)
+        payload["soc_pct"] = soc
+        if evse is not None:
+            evse.soc_pct = soc
     if req.target_soc_pct is not None:
         payload["target_soc_pct"] = req.target_soc_pct
-        if evse_id in core.evses:
-            core.evses[evse_id].target_soc_pct = max(10.0, min(100.0, float(req.target_soc_pct)))
+        if evse is not None:
+            evse.target_soc_pct = max(10.0, min(100.0, float(req.target_soc_pct)))
     if req.departure_minutes is not None:
         payload["departure_minutes"] = req.departure_minutes
-        if evse_id in core.evses:
-            core.evses[evse_id].departure_minutes = max(5, min(1440, int(req.departure_minutes)))
+        if evse is not None:
+            evse.departure_minutes = max(5, min(1440, int(req.departure_minutes)))
     if req.priority is not None:
         payload["priority"] = max(1, min(5, req.priority))
-        if evse_id in core.evses:
-            core.evses[evse_id].priority = payload["priority"]
+        if evse is not None:
+            evse.priority = payload["priority"]
     if req.phases is not None:
         payload["phases"] = 1 if int(req.phases) == 1 else 3
-        if evse_id in core.evses:
-            core.evses[evse_id].phases = payload["phases"]
+        if evse is not None:
+            evse.phases = payload["phases"]
     if req.assigned_phase is not None:
         payload["assigned_phase"] = req.assigned_phase
-        if evse_id in core.evses and req.assigned_phase in ("L1", "L2", "L3"):
-            core.evses[evse_id].assigned_phase = req.assigned_phase
-    if req.v2g_enabled is not None:
-        payload["v2g_enabled"] = req.v2g_enabled
-    if req.v2g_discharge_a is not None:
-        payload["v2g_discharge_a"] = req.v2g_discharge_a
+        if evse is not None and req.assigned_phase in ("L1", "L2", "L3"):
+            evse.assigned_phase = req.assigned_phase
+    if req.action == "set_v2g":
+        enabled = bool(req.v2g_enabled) if req.v2g_enabled is not None else False
+        raw_discharge = req.v2g_discharge_a
+        if raw_discharge is None:
+            if enabled and evse is not None and evse.v2g_discharge_a > 0:
+                raw_discharge = evse.v2g_discharge_a
+            else:
+                raw_discharge = 10.0 if enabled else 0.0
+        discharge = round(max(0.0, min(16.0, float(raw_discharge))), 1) if enabled else 0.0
+        payload["v2g_enabled"] = enabled
+        payload["v2g_discharge_a"] = discharge
+        if evse is not None:
+            evse.v2g_enabled = enabled
+            evse.v2g_discharge_a = discharge
     core._send_sim_action(payload)
     core.add_alert("info", evse_id, f"Operator action '{req.action}' sent to {evse_id}.")
     return {"status": "sent", "payload": payload}
@@ -77,7 +91,8 @@ def remote_start_transaction(request: Request, evse_id: str, req: RemoteStartReq
         plug_payload["soc_pct"] = soc
         if evse_id in core.evses:
             core.evses[evse_id].soc_pct = soc
-            core.evses[evse_id].connected_vehicle = True
+    if evse_id in core.evses:
+        core.evses[evse_id].connected_vehicle = True
     core._send_sim_action(plug_payload)
     ocpp_cmd = {
         "action": "RemoteStartTransaction",

@@ -80,7 +80,9 @@ def list_sites(request: Request) -> list[dict]:
             {
                 "site_id": row["site_id"],
                 "name": row["name"],
-                "feeder_limit_a": snap.effective_feeder_limit_a if is_active else row["feeder_limit_a"],
+                "feeder_limit_a": row["feeder_limit_a"],
+                "effective_feeder_limit_a": snap.effective_feeder_limit_a if is_active else row["feeder_limit_a"],
+                "safety_margin_a": row["safety_margin_a"],
                 "managed_total_a": snap.managed_total_a if is_active else 0.0,
                 "active_evses": active_evses if is_active else 0,
                 "v2g_total_a": snap.v2g_total_a if is_active else 0.0,

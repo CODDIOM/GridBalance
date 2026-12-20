@@ -80,8 +80,8 @@ def build_audit_bundle(core: ControlCoreState) -> dict:
     return {
         "generated_at": utc_now_iso(),
         "site_config": {
-            "site_id": GRID_CONFIG.site_id,
-            "feeder_limit_a": GRID_CONFIG.feeder_limit_a,
+            "site_id": core.active_site_id,
+            "feeder_limit_a": core.feeder_limit_a,
             "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v),
             "safety_margin_a": core.safety_margin_a,
             "allocation_mode": core.allocation_mode.value,
@@ -201,7 +201,7 @@ def format_prometheus_metrics(core: ControlCoreState) -> str:
         f"gridbalance_active_evses {sum(1 for e in evse_list if e.connected_vehicle)}",
         "# HELP gridbalance_feeder_limit_a Configured per-phase feeder limit in Amperes",
         "# TYPE gridbalance_feeder_limit_a gauge",
-        f"gridbalance_feeder_limit_a {GRID_CONFIG.feeder_limit_a:.2f}",
+        f"gridbalance_feeder_limit_a {core.feeder_limit_a:.2f}",
         "# HELP gridbalance_feeder_effective_limit_a Derated feeder limit after temperature and voltage",
         "# TYPE gridbalance_feeder_effective_limit_a gauge",
         f"gridbalance_feeder_effective_limit_a {eff_limit:.2f}",
