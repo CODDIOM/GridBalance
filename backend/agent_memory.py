@@ -26,6 +26,20 @@ HEADROOM_SATURATION_A = 5.0
 COST_SATURATION_TL_PER_H = 5.0
 
 
+def _int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return default
+
+
+def _float(value: Any, default: float = 0.0) -> float:
+    try:
+        return float(value or 0.0)
+    except (TypeError, ValueError):
+        return default
+
+
 def quality_score(headroom_gain_a: float, cost_delta_tl_per_h: float) -> float:
     """Map measured feeder improvements to ``[-1, 1]`` so confidence moves by at most 5 points.
 
@@ -40,8 +54,10 @@ def quality_score(headroom_gain_a: float, cost_delta_tl_per_h: float) -> float:
 def calibrate(rule_id: str, base_confidence: float, stats: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Blend the rule's static confidence with its measured success rate and quality."""
     bucket = stats.get(rule_id) or {}
-    samples = int(bucket.get("samples", 0) or 0)
-    successes = int(bucket.get("successes", 0) or 0)
+    if not isinstance(bucket, dict):
+        bucket = {}
+    samples = _int(bucket.get("samples", 0))
+    successes = _int(bucket.get("successes", 0))
     if samples <= 0:
         return {
             "confidence": round(base_confidence, 2),
@@ -49,8 +65,8 @@ def calibrate(rule_id: str, base_confidence: float, stats: dict[str, dict[str, A
             "memory": {"samples": 0, "success_rate": None, "trusted": False},
         }
 
-    gain = float(bucket.get("avg_headroom_gain_a", 0.0) or 0.0)
-    cost_delta = float(bucket.get("avg_cost_delta_tl", 0.0) or 0.0)
+    gain = _float(bucket.get("avg_headroom_gain_a", 0.0))
+    cost_delta = _float(bucket.get("avg_cost_delta_tl", 0.0))
     quality = quality_score(gain, cost_delta)
     rate = successes / samples
     posterior = (successes + PRIOR_STRENGTH * base_confidence) / (samples + PRIOR_STRENGTH)
@@ -73,10 +89,12 @@ def summarise(stats: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Aggregate per-rule stats into a status payload for the Web UI / REST."""
     rules: list[dict[str, Any]] = []
     for rule_id, bucket in stats.items():
-        samples = int(bucket.get("samples", 0) or 0)
-        successes = int(bucket.get("successes", 0) or 0)
-        gain = float(bucket.get("avg_headroom_gain_a", 0.0) or 0.0)
-        cost_delta = float(bucket.get("avg_cost_delta_tl", 0.0) or 0.0)
+        if not isinstance(bucket, dict):
+            bucket = {}
+        samples = _int(bucket.get("samples", 0))
+        successes = _int(bucket.get("successes", 0))
+        gain = _float(bucket.get("avg_headroom_gain_a", 0.0))
+        cost_delta = _float(bucket.get("avg_cost_delta_tl", 0.0))
         rules.append(
             {
                 "rule_id": rule_id,
