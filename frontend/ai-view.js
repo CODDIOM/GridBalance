@@ -18,7 +18,7 @@
     const btn = document.createElement("button");
     btn.className = "nav-tab";
     btn.id = "nav-ai-tab";
-    btn.textContent = `🧠 ${L("AI Planner", "Yapay Zekâ Planlayıcı")}`;
+    btn.textContent = `🧠 ${L("AI Planner", "Yapay Zekâ")}`;
     btn.onclick = () => window.switchPage("ai", btn);
     nav.appendChild(btn);
     const view = document.createElement("div");
@@ -121,7 +121,7 @@
 
   function syncLabels() {
     const btn = document.getElementById("nav-ai-tab");
-    if (btn) btn.textContent = `🧠 ${L("AI Planner", "Yapay Zekâ Planlayıcı")}`;
+    if (btn) btn.textContent = `🧠 ${L("AI Planner", "Yapay Zekâ")}`;
     const view = document.getElementById("view-ai");
     if (!view) return;
     if (chart) { chart.destroy(); chart = null; }

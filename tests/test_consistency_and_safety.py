@@ -336,3 +336,73 @@ def test_static_demo_site_margin_and_ocpp_validation_parity() -> None:
     assert payload["safetyFacts"]["feeder_limit_a"] == 160
     assert payload["safetyFacts"]["agent_hard_cap_a"] == 99
     assert payload["trFacts"]["agent_hard_cap_a"] == 99
+
+
+def test_sim_actions_mirror_state_without_live_mqtt() -> None:
+    core = ControlCoreState(db_path=":memory:")
+    try:
+        assert core.mqtt is None
+        core._send_sim_action({"type": "set_base_load", "base_load_a": 250.0})
+        assert core.base_load_a == 200.0
+
+        core._send_sim_action({"type": "set_sim_speed", "speed_multiplier": 50.0, "paused": True})
+        assert core.sim_speed_multiplier == 10.0 and core.sim_paused is True
+
+        core.evses["evse-4"].status = EVSEStatus.IDLE
+        core._send_sim_action({"type": "plug", "evse_id": "evse-4", "soc_pct": 150.0})
+        ev4 = core.evses["evse-4"]
+        assert ev4.connected_vehicle is True and ev4.status == EVSEStatus.CHARGING and ev4.soc_pct == 95.0
+
+        core._send_sim_action({"type": "unplug", "evse_id": "evse-4"})
+        assert ev4.connected_vehicle is False and ev4.status == EVSEStatus.IDLE
+        assert ev4.current_a == 0.0 and ev4.power_kw == 0.0
+
+        core._send_sim_action({"type": "set_phase", "evse_id": "evse-2", "phases": 1, "assigned_phase": "L2"})
+        core._send_sim_action({"type": "set_phase", "evse_id": "evse-2", "assigned_phase": "L9"})
+        ev2 = core.evses["evse-2"]
+        assert ev2.phases == 1 and ev2.assigned_phase == "L2"
+
+        core._send_sim_action({"type": "set_priority", "evse_id": "evse-2", "priority": 9})
+        assert ev2.priority == 5
+
+        core._send_sim_action({"type": "set_v2g", "evse_id": "evse-2", "v2g_enabled": True, "v2g_discharge_a": 40.0})
+        assert ev2.v2g_enabled is True and ev2.v2g_discharge_a == 16.0
+        core._send_sim_action({"type": "set_v2g", "evse_id": "evse-2", "v2g_enabled": False, "v2g_discharge_a": 12.0})
+        assert ev2.v2g_enabled is False and ev2.v2g_discharge_a == 0.0
+
+        core._send_sim_action({"type": "set_schedule", "evse_id": "evse-2", "departure_minutes": 9999, "target_soc_pct": 5.0})
+        assert ev2.departure_minutes == 1440 and ev2.target_soc_pct == 10.0
+
+        core._send_sim_action({"type": "set_soc", "evse_id": "evse-2", "soc_pct": 120.0})
+        assert ev2.soc_pct == 100.0
+
+        ev3 = core.evses["evse-3"]
+        ev3.connected_vehicle = True
+        core._send_sim_action({"type": "fault", "evse_id": "evse-3"})
+        assert ev3.status == EVSEStatus.OFFLINE and ev3.current_a == 0.0 and ev3.power_kw == 0.0
+        core._send_sim_action({"type": "clear_fault", "evse_id": "evse-3"})
+        assert ev3.status == EVSEStatus.CHARGING
+    finally:
+        core.db.close()
+
+
+def test_sim_actions_ignore_malformed_payloads() -> None:
+    from backend.sim_actions import apply_sim_action
+
+    core = ControlCoreState(db_path=":memory:")
+    try:
+        ev1 = core.evses["evse-1"]
+        before = (core.base_load_a, ev1.soc_pct, ev1.priority, ev1.v2g_discharge_a)
+        for action in (
+            {},
+            {"type": None, "evse_id": "evse-1"},
+            {"type": "set_base_load", "base_load_a": "not-a-number"},
+            {"type": "set_priority", "evse_id": "evse-1", "priority": None},
+            {"type": "set_soc", "evse_id": "unknown-9", "soc_pct": 50.0},
+            {"type": "set_v2g", "evse_id": "evse-1", "v2g_enabled": True, "v2g_discharge_a": "bad"},
+        ):
+            apply_sim_action(core, action)
+        assert (core.base_load_a, ev1.soc_pct, ev1.priority) == before[:3]
+        assert ev1.v2g_discharge_a == 10.0
+    finally:
+        core.db.close()

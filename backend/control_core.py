@@ -19,6 +19,7 @@ from backend.load_balancer import LoadBalancer, evse_phases
 from backend.mqtt_worker import MQTTWorker
 from backend.ocpp_mapper import create_evse_command
 from backend.session_manager import SessionManager
+from backend.sim_actions import apply_sim_action
 from backend.telemetry_reporter import build_analytics, build_audit_bundle, build_billing
 from backend.telemetry_reporter import format_prometheus_metrics as render_prometheus_metrics
 from shared.config import GRID_CONFIG, three_phase_kw
@@ -73,11 +74,7 @@ class ControlCoreState:
         self.voltage_v: float = GRID_CONFIG.voltage_v
         self.transformer_temp_c: float = 45.0
         self.safety_margin_a: float = GRID_CONFIG.safety_margin_a
-        self.tariff_rates: dict[str, float] = {
-            "off_peak": 1.85,
-            "standard": 3.20,
-            "peak": 4.90,
-        }
+        self.tariff_rates: dict[str, float] = {"off_peak": 1.85, "standard": 3.20, "peak": 4.90}
         self.spot_price_override_tl: Optional[float] = None
         self.forecaster = LoadForecaster()
         self.created_monotonic: float = time.monotonic()
@@ -252,6 +249,7 @@ class ControlCoreState:
         advance_active_scenario(self)
 
     def _send_sim_action(self, action: dict) -> None:
+        apply_sim_action(self, action)
         if self.mqtt:
             self.mqtt.publish_sim_control(action)
 

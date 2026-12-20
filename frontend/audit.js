@@ -197,7 +197,7 @@ async function refreshSessions() {
       }
     }
     const pm = document.getElementById("print-report-meta");
-    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.90.5"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
+    if (pm) pm.textContent = `GridBalance-IoT ${window.GRIDBALANCE_VERSION || "v3.90.6"} · ${Math.round(window._lastFeederLimitA || 100)} A 3-Phase EVSE Audit Report · ${new Date().toLocaleString()}`;
   } catch (_) {}
 }
 
@@ -448,7 +448,8 @@ async function updateSolarShareBadge() {
     if (res.ok) {
       const s = await res.json();
       if (el) el.textContent = `${Number(s.solar_share_pct || 0).toFixed(1)}%`;
-      if (fs) fs.textContent = `${Number(s.avg_soc_pct || 0).toFixed(1)}% (${s.ready_evs || 0} ready)`;
+      const readyWord = typeof t === "function" && t("lang_code") === "tr" ? "hazır" : "ready";
+      if (fs) fs.textContent = `${Number(s.avg_soc_pct || 0).toFixed(1)}% (${s.ready_evs || 0} ${readyWord})`;
     }
     const epdkPill = document.getElementById("epdk-live-pill");
     if (epdkRes.ok && epdkPill) {
