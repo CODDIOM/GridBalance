@@ -185,7 +185,7 @@ if (window.IS_STATIC_PAGES) {
             evses: demoState.evses,
             nowHour: hr !== null ? hr : new Date().getHours() + new Date().getMinutes() / 60,
             currentGrossA: liveBase,
-            feederLimitA: siteLimit,
+            feederLimitA: naturalLimit,
             marginA,
             voltageV: vGrid,
           })
