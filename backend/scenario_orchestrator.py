@@ -46,7 +46,13 @@ def advance_active_scenario(core: ControlCoreState) -> None:
             core.dataset_index += 1
             return
         core.dataset_index += 1
-        core.dataset_hour = str(sample.get("hour", "")) or None
+        raw_hour = str(sample.get("hour", "")) or ""
+        if raw_hour and ":" in raw_hour:
+            try:
+                int(raw_hour.split(":")[0])
+            except (TypeError, ValueError):
+                raw_hour = ""
+        core.dataset_hour = raw_hour or None
         try:
             base_a = float(sample.get("base_load_a", 45.0))
             solar_a = float(sample.get("solar_a", 0.0))
