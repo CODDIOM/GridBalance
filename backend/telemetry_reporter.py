@@ -67,7 +67,8 @@ def build_analytics(core: ControlCoreState) -> dict:
         )
         for p in ("L1", "L2", "L3")
     }
-    managed_total = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a) + sum(
+    v2g_total = sum(e.v2g_discharge_a for e in evse_list if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status != EVSEStatus.OFFLINE)
+    managed_total = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a - v2g_total) + sum(
         e.current_a for e in evse_list
     )
     return {
@@ -174,7 +175,8 @@ def _ai_plan_snapshot(core: ControlCoreState) -> dict[str, float] | None:
 
 def format_prometheus_metrics(core: ControlCoreState) -> str:
     evse_list = [core.evses[f"evse-{i}"] for i in range(1, GRID_CONFIG.evse_count + 1)]
-    net_base = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a)
+    v2g_total = sum(e.v2g_discharge_a for e in evse_list if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status != EVSEStatus.OFFLINE)
+    net_base = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a - v2g_total)
     actual_ev = sum(e.current_a for e in evse_list)
     managed_total = net_base + actual_ev
     eff_limit = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)

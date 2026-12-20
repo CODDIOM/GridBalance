@@ -41,7 +41,8 @@ def maybe_auto_v2g(agent: "AIOpsAgent", core: "ControlCoreState", now: float, co
 
     # 2. Discharge 10 A temporarily when peak tariff or tight feeder headroom hits and a donor EV (>= 65% SoC, >= 180m) exists.
     eff = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
-    net_base = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a)
+    v2g_total = sum(e.v2g_discharge_a for e in core.evses.values() if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status != EVSEStatus.OFFLINE)
+    net_base = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a - v2g_total)
     headroom = max(0.0, eff - core.safety_margin_a - net_base)
     if not (tier == "peak" or (core.base_load_a >= 65.0 and headroom < 24.0)):
         return None

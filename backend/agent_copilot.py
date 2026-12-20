@@ -236,11 +236,13 @@ def _answer_evse(core: "ControlCoreState", evse_id: str) -> tuple[str, dict[str,
 
 
 def _answer_bess(core: "ControlCoreState") -> tuple[str, dict[str, Any], list[str]]:
+    v2g = sum(e.v2g_discharge_a for e in core.evses.values() if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status.value != "offline")
+    net = max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a - v2g)
     text = (
         f"BESS is at {core.bess_soc_pct:.0f}% SoC, discharging {core.bess_discharge_a:.1f} A "
         f"(Auto-BESS {'on' if core.auto_bess_enabled else 'off'}). Solar PV is contributing "
         f"{core.solar_generation_a:.1f} A and net base load is "
-        f"{max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a):.1f} A."
+        f"{net:.1f} A."
     )
     if core.bess_soc_pct <= 15.0:
         text += " Discharge is blocked by the 15% SoC guardrail."
