@@ -21,8 +21,14 @@ _DATASET_FILES = {
 def load_dataset_by_name(name: str = "istanbul_campus") -> list[dict]:
     fname = _DATASET_FILES.get(name, "istanbul_campus_dataset.json")
     ds_path = Path(__file__).resolve().parent.parent / "data" / fname
-    data = json.loads(ds_path.read_text(encoding="utf-8"))
-    return data.get("samples", [])
+    try:
+        data = json.loads(ds_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    if not isinstance(data, dict):
+        return []
+    samples = data.get("samples", [])
+    return [s for s in samples if isinstance(s, dict)] if isinstance(samples, list) else []
 
 
 def load_default_campus_dataset() -> list[dict]:
@@ -32,12 +38,21 @@ def load_default_campus_dataset() -> list[dict]:
 def advance_active_scenario(core: ControlCoreState) -> None:
     """Advance stress_test_60s, daily_24h_cycle, or real_data_replay."""
     if core.active_scenario == "real_data_replay" and core.dataset_samples:
-        sample = core.dataset_samples[core.dataset_index % len(core.dataset_samples)]
+        try:
+            sample = core.dataset_samples[core.dataset_index % len(core.dataset_samples)]
+        except (IndexError, TypeError, ValueError):
+            return
+        if not isinstance(sample, dict):
+            core.dataset_index += 1
+            return
         core.dataset_index += 1
         core.dataset_hour = str(sample.get("hour", "")) or None
-        base_a = float(sample.get("base_load_a", 45.0))
-        solar_a = float(sample.get("solar_a", 0.0))
-        evs_conn = int(sample.get("evs_connected", 3))
+        try:
+            base_a = float(sample.get("base_load_a", 45.0))
+            solar_a = float(sample.get("solar_a", 0.0))
+            evs_conn = int(sample.get("evs_connected", 3))
+        except (TypeError, ValueError):
+            return
         core.base_load_a = base_a
         core.solar_generation_a = solar_a
         core._send_sim_action({"type": "set_base_load", "base_load_a": base_a})
