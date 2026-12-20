@@ -34,7 +34,10 @@ def build_telemetry_payload(
 ) -> dict:
     """Build a GridBalance-IoT compliant EVSETelemetry JSON payload."""
     clamped = max(0.0, min(32.0, round(current_a, 1)))
-    power_kw = round((1.7320508075688772 * 400.0 * clamped) / 1000.0, 2)
+    if phases == 1:
+        power_kw = round((400.0 / 1.7320508075688772) * clamped / 1000.0, 2)
+    else:
+        power_kw = round((1.7320508075688772 * 400.0 * clamped) / 1000.0, 2)
     return {
         "evse_id": evse_id,
         "status": "charging" if clamped >= 6.0 else "paused_by_lb",
