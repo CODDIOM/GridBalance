@@ -324,8 +324,11 @@ def _answer_apply(
     facts.update({"applied": True, "outcome": result.get("outcome"), "requires_confirmation": False})
     headroom = (result.get("outcome") or {}).get("headroom_after_a")
     text = f"Applied '{action['label']}' through the safety executor."
-    if headroom is not None:
-        text += f" Headroom is now {float(headroom):.1f} A."
+    try:
+        if headroom is not None:
+            text += f" Headroom is now {float(headroom):.1f} A."
+    except (TypeError, ValueError):
+        pass
     if (result.get("outcome") or {}).get("success") is False:
         text += " The measured outcome did not improve headroom, so the rule will lose confidence."
     return text, facts, ["/api/agent/status", "/api/agent/memory"]
