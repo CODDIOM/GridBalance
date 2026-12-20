@@ -130,12 +130,14 @@ def _rebalanced(core: "ControlCoreState", evses: list[Any]) -> list[Any]:
     return copies
 
 
-def simulate(core: "ControlCoreState", options: dict[str, Any]) -> dict[str, Any]:
+def simulate(core: "ControlCoreState", options: dict[str, Any] | None = None) -> dict[str, Any]:
     """Evaluate a proposed plan against the current live state.
 
     ``options`` keys: ``cap_a`` (None = no temporary cap), ``bess_discharge_a``,
     ``allocation_mode`` and ``rebalance_phases``.
     """
+    if not isinstance(options, dict):
+        options = {}
     evses = [core.evses[f"evse-{i}"].model_copy() for i in range(1, GRID_CONFIG.evse_count + 1)]
     mode_name = str(options.get("allocation_mode") or core.allocation_mode.value)
     try:
@@ -146,8 +148,14 @@ def simulate(core: "ControlCoreState", options: dict[str, Any]) -> dict[str, Any
 
     cap = options.get("cap_a", core.agent_cap_a)
     if cap is not None:
-        cap = round(max(MIN_A, min(float(cap), core.feeder_limit_a)), 1)
-    bess = float(options.get("bess_discharge_a", core.bess_discharge_a))
+        try:
+            cap = round(max(MIN_A, min(float(cap), core.feeder_limit_a)), 1)
+        except (TypeError, ValueError):
+            cap = core.agent_cap_a
+    try:
+        bess = float(options.get("bess_discharge_a", core.bess_discharge_a))
+    except (TypeError, ValueError):
+        bess = core.bess_discharge_a
     bess = round(max(0.0, min(bess, 20.0)), 1)
 
     before = _evaluate(core, evses, core.agent_cap_a, core.bess_discharge_a, core.allocation_mode)
