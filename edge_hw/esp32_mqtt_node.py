@@ -66,9 +66,12 @@ def run_hardware_node(evse_id: str = "evse-1", broker_host: str = "127.0.0.1", b
         nonlocal allocated_limit_a
         try:
             data = json.loads(msg.payload.decode("utf-8"))
-            allocated_limit_a = float(data.get("allocated_limit_a", allocated_limit_a))
+            if not isinstance(data, dict):
+                return
+            raw = data.get("allocated_limit_a", allocated_limit_a)
+            allocated_limit_a = float(raw)
             print(f"[PWM Pilot] {evse_id} -> {allocated_limit_a:.1f} A")
-        except Exception:
+        except (TypeError, ValueError, json.JSONDecodeError):
             pass
 
     client = mqtt.Client(
