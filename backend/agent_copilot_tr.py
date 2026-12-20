@@ -16,6 +16,13 @@ _TR_CHARS = re.compile(r"[çğıöşü]")
 _TR_WORDS = {"nedir", "nasıl", "kadar", "tüm", "veya", "aç", "kapat", "durum", "gece", "maliyet", "planı", "plani", "hemen"}
 
 
+def _n(value: Any, default: float = 0.0) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def is_turkish(question: str) -> bool:
     """Return True when the operator wrote in Turkish."""
     q = str(question or "").lower()
@@ -74,7 +81,7 @@ def execute_command(
         if not res.get("applied"):
             msg = "Şarj bekleyen bağlı araç bulunmadığından plan uygulanamadı." if tr else str(res.get("reason"))
             return msg, facts, ["/api/ai/apply"]
-        sav = float((plan.get("summary") or {}).get("savings_tl", 0.0))
+        sav = _n((plan.get("summary") or {}).get("savings_tl", 0.0))
         msg = (
             f"AI gece şarj planı {len(res['evses_updated'])} cihaza uygulandı (tahmini tasarruf {sav:.2f} TL)."
             if tr
@@ -109,9 +116,9 @@ def localise_answer(intent: str, facts: dict[str, Any], english_body: str) -> st
             return "Şu anda şarj ihtiyacı olan bağlı araç yok; bir araç bağlandığında en ucuz EPDK dilimlerine göre planlarım (0 TL)."
         tail = "Tüm araçlar hedef SoC'ye ulaşıyor." if s.get("all_feasible") else "Bazı araçlar mevcut boşlukta hedefe yetişemeyebilir; SoC-Priority erken kalkana öncelik verir."
         return (
-            f"Maliyet odaklı plan: {s['evs_planned']} araç, {float(s['planned_cost_tl']):.2f} TL planlı maliyet "
-            f"(hemen şarjda {float(s['asap_cost_tl']):.2f} TL, %{float(s['savings_pct']):.1f} tasarruf, "
-            f"pik {float(s['peak_planned_total_a']):.1f} A). {tail}"
+            f"Maliyet odaklı plan: {s['evs_planned']} araç, {_n(s['planned_cost_tl']):.2f} TL planlı maliyet "
+            f"(hemen şarjda {_n(s['asap_cost_tl']):.2f} TL, %{_n(s['savings_pct']):.1f} tasarruf, "
+            f"pik {_n(s['peak_planned_total_a']):.1f} A). {tail}"
         )
     if intent == "status":
         return (
@@ -120,32 +127,32 @@ def localise_answer(intent: str, facts: dict[str, Any], english_body: str) -> st
         )
     if intent == "cost":
         return (
-            f"EPDK tarife kademesi '{facts.get('tariff_tier', 'standard')}' ({float(facts.get('tariff_rate_per_kwh', 3.2)):.2f} TL/kWh). "
-            f"Bugün {float(facts.get('total_energy_kwh', 0)):.2f} kWh enerji sağlandı ve {float(facts.get('estimated_cost_saved_tl', 0)):.2f} TL tasarruf edildi."
+            f"EPDK tarife kademesi '{facts.get('tariff_tier', 'standard')}' ({_n(facts.get('tariff_rate_per_kwh', 3.2)):.2f} TL/kWh). "
+            f"Bugün {_n(facts.get('total_energy_kwh', 0)):.2f} kWh enerji sağlandı ve {_n(facts.get('estimated_cost_saved_tl', 0)):.2f} TL tasarruf edildi."
         )
     if intent == "safety":
         return (
-            f"Güvenlik sınırı: {float(facts.get('feeder_limit_a', 100)):.1f} A ana şalter, "
-            f"ajan tavanı <= {float(facts.get('agent_hard_cap_a', 99)):.1f} A "
-            f"(etkin limit {float(facts.get('effective_limit_a', 99)):.1f} A) "
+            f"Güvenlik sınırı: {_n(facts.get('feeder_limit_a', 100)):.1f} A ana şalter, "
+            f"ajan tavanı <= {_n(facts.get('agent_hard_cap_a', 99)):.1f} A "
+            f"(etkin limit {_n(facts.get('effective_limit_a', 99)):.1f} A) "
             "ve her EVSE IEC 61851-1 6–32 A aralığında kilitlidir."
         )
     if intent == "bess":
         return (
-            f"BESS doluluk %{float(facts.get('bess_soc_pct', 0)):.0f}, deşarj {float(facts.get('bess_discharge_a', 0)):.1f} A "
-            f"(Oto-BESS {'açık' if facts.get('auto_bess_enabled') else 'kapalı'}), güneş PV {float(facts.get('solar_generation_a', 0)):.1f} A."
+            f"BESS doluluk %{_n(facts.get('bess_soc_pct', 0)):.0f}, deşarj {_n(facts.get('bess_discharge_a', 0)):.1f} A "
+            f"(Oto-BESS {'açık' if facts.get('auto_bess_enabled') else 'kapalı'}), güneş PV {_n(facts.get('solar_generation_a', 0)):.1f} A."
         )
     if intent == "offline":
         off = facts.get("offline_evses") or []
         return "Tüm şarj cihazları çevrimiçi." if not off else f"Çevrimdışı cihaz(lar): {', '.join(off)}. Yumuşak OCPP sıfırlaması önerilir."
     if intent == "forecast":
         return (
-            f"5 dakikalık tahmin {float(facts.get('predicted_base_5m_a', 0)):.1f} A baz yük ve '{facts.get('congestion_risk', 'low')}' sıkışıklık riski öngörüyor."
+            f"5 dakikalık tahmin {_n(facts.get('predicted_base_5m_a', 0)):.1f} A baz yük ve '{facts.get('congestion_risk', 'low')}' sıkışıklık riski öngörüyor."
         )
     if intent == "evse" and facts.get("evse_id"):
         return (
-            f"{facts['evse_id']}: durum {facts.get('status')}, %{float(facts.get('soc_pct', 0)):.0f} SoC, "
-            f"limit {float(facts.get('allocated_limit_a', 0)):.1f} A, akım {float(facts.get('current_a', 0)):.1f} A ({float(facts.get('power_kw', 0)):.1f} kW)."
+            f"{facts['evse_id']}: durum {facts.get('status')}, %{_n(facts.get('soc_pct', 0)):.0f} SoC, "
+            f"limit {_n(facts.get('allocated_limit_a', 0)):.1f} A, akım {_n(facts.get('current_a', 0)):.1f} A ({_n(facts.get('power_kw', 0)):.1f} kW)."
         )
     if intent == "action" and facts.get("simulation"):
         sim = facts["simulation"]
