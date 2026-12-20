@@ -140,7 +140,8 @@
     const gain = mae ? Math.round((1 - mae.hybrid / mae.persistence) * 100) : null;
     const yrSavings = Math.round((s.savings_tl || 0) * 365).toLocaleString();
     const totalKwh = (plan.evses || []).reduce((acc, e) => acc + (e.need_kwh || 0), 0);
-    document.getElementById("ai-stats").innerHTML =
+    const aiStats = document.getElementById("ai-stats");
+    if (aiStats) aiStats.innerHTML =
       stat(L("Planned cost", "Planlı maliyet"), `${s.planned_cost_tl.toFixed(2)} TL`, `${L("vs", "karşı")} ${s.asap_cost_tl.toFixed(2)} TL ${L("charge-now", "hemen şarj")}`) +
       stat(L("Savings", "Tasarruf"), `${s.savings_tl.toFixed(2)} TL`, `−${s.savings_pct.toFixed(1)}% · ~${yrSavings} TL/${L("yr", "yıl")}`, "good") +
       stat(L("Vehicles planned", "Planlanan araç"), String(s.evs_planned), `${totalKwh.toFixed(1)} kWh · ${s.all_feasible ? L("all targets reachable", "tüm hedeflere ulaşılır") : L("some targets unreachable", "bazı hedeflere ulaşılamaz")}`, s.all_feasible ? "" : "warn") +
@@ -151,6 +152,7 @@
     const box = document.getElementById("ai-evs");
     const badgeEl = document.getElementById("ai-evs-badge");
     if (badgeEl) badgeEl.textContent = `${plan.evses.length} ${L("scheduled", "planlandı")}`;
+    if (!box) return;
     if (!plan.evses.length) { box.innerHTML = `<p class="ai-empty">${L("Plug in a vehicle on Chargers & Control to see its plan.", "Planı görmek için Şarj & Kontrol sayfasında bir araç takın.")}</p>`; return; }
     if (box.contains(document.activeElement) && document.activeElement.tagName === "SELECT") return;
     const models = window._evModels || {};
@@ -179,6 +181,7 @@
 
   function renderModel() {
     const el = document.getElementById("ai-model");
+    if (!el) return;
     if (!modelCard) { el.textContent = "—"; return; }
     const v = modelCard.validation, hs = v.horizons_h, rows = [["persistence", L("Persistence (hold last value)", "Kalıcılık (son değer)")], ["ridge", L("Ridge (time-of-day only)", "Ridge (yalnız saat)")], ["hybrid", L("Hybrid (ridge + live correction)", "Hibrit (ridge + canlı düzeltme)")]];
     const gain = Math.round((1 - v.mae_overall_a.hybrid / v.mae_overall_a.persistence) * 100);
