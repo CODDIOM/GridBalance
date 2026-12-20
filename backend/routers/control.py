@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.routers.security import get_operator, require_api_key
@@ -99,7 +99,9 @@ def set_mode(request: Request, req: ModeRequest) -> dict:
 @router.post("/api/scenario")
 def trigger_scenario(request: Request, req: ScenarioRequest) -> dict:
     core = request.app.state.core
-    sc = req.scenario
+    sc = (req.scenario or "").strip()
+    if not sc:
+        raise HTTPException(status_code=400, detail="scenario is required")
     core.active_scenario = sc
     core.scenario_started_at = time.monotonic()
     core.stress_stage = -1
