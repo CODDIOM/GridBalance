@@ -230,7 +230,7 @@ class ControlCoreState:
                 del self.last_seen[evse_id]
                 continue
             if evse.status != EVSEStatus.OFFLINE and (now - last_ts) > GRID_CONFIG.heartbeat_timeout_s:
-                self.offline_detected_at[evse_id] = last_ts
+                self.offline_detected_at.setdefault(evse_id, last_ts)
                 evse.status = EVSEStatus.OFFLINE
                 evse.current_a = 0.0
                 evse.power_kw = 0.0
