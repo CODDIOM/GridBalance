@@ -75,7 +75,7 @@ def _evaluate(
         and e.status not in (EVSEStatus.IDLE, EVSEStatus.FULL, EVSEStatus.OFFLINE)
     ]
     unmanaged_ev = len(eligible) * MAX_A
-    unmanaged_total = round(core.base_load_a + unmanaged_ev, 2)
+    unmanaged_total = round(net_base + unmanaged_ev, 2)
     shaved = round(max(0.0, unmanaged_total - max(total, effective)), 2)
 
     if total > effective:
