@@ -408,7 +408,7 @@ def collect_near_misses(
         checks.append(_near_miss("R2-voltage-swell", "voltage_v", voltage, th.voltage_swell_v, "above"))
 
     if "R3-thermal-guard" not in fired and not ctx.get("auto_thermal", False) and th.thermal_knee_c * (1.0 - margin) < temp <= th.thermal_knee_c:
-        checks.append(_near_miss("R3-thermal-guard", "transformer_temp_c", temp, th.thermal_knee_c, "headroom"))
+        checks.append(_near_miss("R3-thermal-guard", "transformer_temp_c", temp, th.thermal_knee_c, "above"))
 
     if "R4-congestion" not in fired and headroom < th.headroom_warn_a * (1.0 + margin):
         checks.append(_near_miss("R4-congestion", "headroom_a", headroom, th.headroom_warn_a, "headroom"))
