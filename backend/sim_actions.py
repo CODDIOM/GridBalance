@@ -63,6 +63,7 @@ def apply_sim_action(core: "ControlCoreState", action: dict[str, Any]) -> None:
         evse.status = EVSEStatus.OFFLINE
         evse.current_a = 0.0
         evse.power_kw = 0.0
+        core.offline_detected_at.setdefault(evse_id, time.monotonic())
     elif kind == "reconnect":
         evse.status = EVSEStatus.CHARGING if evse.connected_vehicle else EVSEStatus.IDLE
         core.last_seen[evse_id] = time.monotonic()
