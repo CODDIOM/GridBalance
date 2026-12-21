@@ -451,6 +451,16 @@
     });
     return { version, count: timeline.length, timeline };
   }
+  function demoDatasetDetail(id, data) {
+    const meta = { istanbul_campus: { site_name: "Istanbul Aydin Univ. Campus Feeder (Real Meter Profile)", interval_label: "30-min metered intervals (replayed at 2s/step)" }, uci_kaggle_24h: { dataset_id: "uci_kaggle_24h", site_name: "UCI / Kaggle Electric Power + Solar Plant 1 (24h Real Aggregate)", source: "uciml/electric-power-consumption-data-set + anikannal/solar-power-generation-data", co2_factor_kg_per_kwh: 0.42 }, smart_home_24h: { dataset_id: "smart_home_24h", site_name: "Kaggle Smart Home + Weather PV Cluster (24h Real Aggregate)", source: "taranvee/smart-home-dataset-with-weather-information", co2_factor_kg_per_kwh: 0.42 } };
+    const key = data && data[id] ? id : "istanbul_campus";
+    return { ...meta[key], samples: (data && data[key]) || [] };
+  }
+  function demoForecast(demoState, snap) {
+    const s = snap || demoState.lastSnapshot || {}, ef = Number(s.effective_feeder_limit_a || demoNaturalLimit(demoState)), net = Number(s.net_base_load_a || 0), mg = Number(s.safety_margin_a ?? demoSafetyMargin(demoState)), f = s.forecast || {};
+    const p5 = Number(f.predicted_base_5m_a ?? net), p15 = Number(f.predicted_base_15m_a ?? net), h5 = Number(Math.max(0, ef - p5 - mg).toFixed(1)), h15 = Number(Math.max(0, ef - p15 - mg).toFixed(1));
+    return { current_net_base_a: Number(net.toFixed(1)), predicted_base_5m_a: Number(p5.toFixed(1)), predicted_base_15m_a: Number(p15.toFixed(1)), predicted_headroom_5m_a: h5, predicted_headroom_15m_a: h15, congestion_risk: h5 < 18 ? "high" : h5 < 36 ? "medium" : "low", trend: f.trend || "stable", sample_count: Math.min(30, Number((s.kpis && s.kpis.total_cycles) || demoState.cycles || 0)) };
+  }
   window.GridBalanceDemoHelpers = {
     PHASES,
     createDemoState,
@@ -472,6 +482,8 @@
     demoKpis,
     demoSolarForecast,
     demoTimeline,
+    demoDatasetDetail,
+    demoForecast,
     evsePhases,
     computePowerKw,
     addDemoAlert,

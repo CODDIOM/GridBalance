@@ -738,7 +738,7 @@ def test_static_demo_endpoint_clamps_match_backend() -> None:
             margin: cfg.safety_margin_a, rates: cfg.tariff_rates,
             capNeg: capNeg.manual_cap_a, capBad: capBad.status,
             speed: [speedRes.speed_multiplier, speedRes.paused, cfgSpeed.sim_speed_multiplier, cfgSpeed.sim_paused],
-            scenario: [scenarioRes.status, afterScenario], reset: resetRes.status, activeCostMatch,
+                            scenario: [scenarioRes.scenario, afterScenario], reset: resetRes.status, activeCostMatch,
           }}));
         }})();
         """
@@ -755,7 +755,7 @@ def test_static_demo_endpoint_clamps_match_backend() -> None:
     assert payload["rates"] == {"off_peak": 1.85, "standard": 3.2, "peak": 0.1}
     assert payload["capNeg"] == 6.0 and payload["capBad"] == 400
     assert payload["speed"] == [10.0, True, 10.0, True]
-    assert payload["scenario"][0] == "ok"
+    assert payload["scenario"][0] == "hvac_surge"
     assert payload["scenario"][1] == [["evse-1", 30.0, True], ["evse-2", 50.0, True], ["evse-3", 70.0, True], ["evse-4", 50.0, False]]
     assert payload["reset"] == "reset"
     assert payload["activeCostMatch"] is True
@@ -920,3 +920,75 @@ def test_billing_reports_total_session_cost() -> None:
     finally:
         core.db.close()
         app.state.core = prev_core
+
+
+def test_demo_forecast_datasets_and_input_validation_match_backend() -> None:
+    if shutil.which("node") is None:
+        return
+    script = textwrap.dedent(
+        f"""
+        const fs = require("fs");
+        const vm = require("vm");
+        const ctx = {{
+          window: {{}}, console, URLSearchParams, Date, Number, Math, JSON, Boolean, Object, Array, String, Response, setTimeout,
+          location: {{ hostname: "localhost", protocol: "http:", search: "?demo=1" }},
+          document: {{ addEventListener() {{}} }},
+        }};
+        ctx.window.fetch = () => Promise.reject(new Error("network disabled"));
+        vm.createContext(ctx);
+        for (const file of ["demo-state.js", "demo-sim.js"]) {{
+          vm.runInContext(fs.readFileSync("{ROOT / "frontend"}" + "/" + file, "utf8"), ctx);
+        }}
+        (async () => {{
+          const f = (u, b) => ctx.window.fetch(u, b === undefined ? {{}} : {{ method: "POST", body: JSON.stringify(b) }});
+          const fc = await (await f("/api/forecast")).json();
+          const dsList = await (await f("/api/datasets")).json();
+          const dsDetail = await (await f("/api/datasets/uci_kaggle_24h")).json();
+          const dsUnknown = await (await f("/api/datasets/bogus")).json();
+          await f("/api/mode", {{ mode: "equal" }});
+          const badMode = await f("/api/mode", {{ mode: "bogus" }});
+          const modeAfterBad = (await (await f("/api/snapshot")).json()).allocation_mode;
+          const okMode = await (await f("/api/mode", {{ mode: "soc_priority" }})).json();
+          const emptyScenario = await f("/api/scenario", {{ scenario: "  " }});
+          const emptyDetail = (await emptyScenario.json()).detail;
+          const missingScenario = await f("/api/scenario", {{}});
+          const scRes = await (await f("/api/scenario", {{ scenario: " hvac_surge " }})).json();
+          console.log(JSON.stringify({{
+            fcKeys: Object.keys(fc).sort(), fcRisk: fc.congestion_risk, fcHeadroom: [fc.predicted_headroom_5m_a, fc.predicted_headroom_15m_a],
+            dsNames: dsList.datasets.map((d) => [d.id, d.name, d.file]),
+            detail: [dsDetail.dataset_id, dsDetail.samples.length, dsDetail.co2_factor_kg_per_kwh],
+            unknown: dsUnknown.samples.length,
+            badMode: [badMode.status, modeAfterBad],
+            okMode: okMode.allocation_mode,
+            emptyScenario: [emptyScenario.status, emptyDetail],
+            missingScenario: missingScenario.status,
+            scRes,
+          }}));
+        }})();
+        """
+    )
+    payload = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert payload["fcKeys"] == [
+        "congestion_risk",
+        "current_net_base_a",
+        "predicted_base_15m_a",
+        "predicted_base_5m_a",
+        "predicted_headroom_15m_a",
+        "predicted_headroom_5m_a",
+        "sample_count",
+        "trend",
+    ]
+    assert payload["fcRisk"] in ("low", "medium", "high")
+    assert all(h >= 0 for h in payload["fcHeadroom"])
+    assert payload["dsNames"] == [
+        ["istanbul_campus", "Istanbul Aydin Univ. Campus Feeder (24h)", "data/istanbul_campus_dataset.json"],
+        ["uci_kaggle_24h", "UCI / Kaggle Electric Power + Solar Plant 1 (24h)", "data/uci_kaggle_24h.json"],
+        ["smart_home_24h", "Kaggle Smart Home + Weather PV Cluster (24h)", "data/smart_home_24h.json"],
+    ]
+    assert payload["detail"] == ["uci_kaggle_24h", 12, 0.42]
+    assert payload["unknown"] == 24
+    assert payload["badMode"] == [422, "equal"]
+    assert payload["okMode"] == "soc_priority"
+    assert payload["emptyScenario"] == [400, "scenario is required"]
+    assert payload["missingScenario"] == 400
+    assert payload["scRes"] == {"scenario": "hvac_surge"}

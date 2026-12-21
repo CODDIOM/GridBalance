@@ -349,7 +349,8 @@ if (window.IS_STATIC_PAGES) {
           }), { status: 200 });
         }
         if (url === "/api/fleet/profiles") { return new Response(JSON.stringify({ site_name: "Istanbul Aydin Univ. Campus Feeder (Real Meter Profile)", ev_fleet: { "evse-1": { vehicle: "Togg T10X LR", battery_kwh: 88.5, phases: 3, initial_soc_pct: 24.0 }, "evse-2": { vehicle: "Tesla Model 3", battery_kwh: 60.0, phases: 3, initial_soc_pct: 38.0 }, "evse-3": { vehicle: "Renault Zoe R135", battery_kwh: 52.0, phases: 3, initial_soc_pct: 54.0 }, "evse-4": { vehicle: "BYD Atto 3", battery_kwh: 60.4, phases: 1, initial_soc_pct: 46.0 } }, catalog: (typeof window !== "undefined" && window.EV_VEHICLE_CATALOG) ? window.EV_VEHICLE_CATALOG : {} }), { status: 200 }); }
-        if (url.startsWith("/api/datasets")) { return new Response(JSON.stringify({ co2_factor_kg_per_kwh: 0.42, tariff_reference: "EPDK 3-Time ToU (TR)", datasets: [{ id: "istanbul_campus" }, { id: "uci_kaggle_24h" }, { id: "smart_home_24h" }] }), { status: 200 }); }
+        if (url === "/api/datasets") { return new Response(JSON.stringify({ co2_factor_kg_per_kwh: 0.42, tariff_reference: "EPDK 3-Time ToU (TR)", datasets: [{ id: "istanbul_campus", name: "Istanbul Aydin Univ. Campus Feeder (24h)", file: "data/istanbul_campus_dataset.json" }, { id: "uci_kaggle_24h", name: "UCI / Kaggle Electric Power + Solar Plant 1 (24h)", file: "data/uci_kaggle_24h.json" }, { id: "smart_home_24h", name: "Kaggle Smart Home + Weather PV Cluster (24h)", file: "data/smart_home_24h.json" }] }), { status: 200 }); }
+        if (url.startsWith("/api/datasets/")) { return new Response(JSON.stringify(H.demoDatasetDetail(url.split("/")[3], { istanbul_campus: CAMPUS_DATASET, uci_kaggle_24h: UCI_KAGGLE_DATASET, smart_home_24h: SMART_HOME_DATASET })), { status: 200 }); }
         if (url === "/api/ocpp/logs") {
           if (opts.method === "DELETE") { demoState.ocppLog = []; return new Response(JSON.stringify({ cleared: true }), { status: 200 }); }
           return new Response(JSON.stringify(demoState.ocppLog.slice(0, 25)), { status: 200 });
@@ -365,7 +366,7 @@ if (window.IS_STATIC_PAGES) {
           const ev = demoState.evses.find((x) => x.evse_id === id) || demoState.evses[0];
           return new Response(JSON.stringify({ evse_id: id, allocated_limit_a: ev.allocated_limit_a, ocpp_profile: { action: "SetChargingProfile", limit: ev.allocated_limit_a } }), { status: 200 });
         }
-        if (url === "/api/mode") { if (["equal", "soc_priority"].includes(body.mode)) demoState.mode = body.mode; }
+        if (url === "/api/mode") { if (!["equal", "soc_priority"].includes(body.mode)) return new Response(JSON.stringify({ detail: "Invalid allocation mode" }), { status: 422 }); demoState.mode = body.mode; addAlert("info", "operator", `Allocation mode switched to ${body.mode.toUpperCase()}.`); }
         if (url === "/api/sim/base-load") {
           if (demoState.scenario === "real_data_replay") demoState.scenario = "daytime_peak";
           demoState.baseLoadA = H.demoClampNumber(body.base_load_a, 5.0, 95.0, 45.0, 1);
@@ -412,19 +413,21 @@ if (window.IS_STATIC_PAGES) {
         }
         if (url.startsWith("/api/dataset/hour")) { const h = Math.max(0, Math.min(23, Number(new URLSearchParams(url.split("?")[1] || "").get("hour") || 12))); demoState.scenario = "real_data_replay"; demoState.datasetIdx = h; demoState.datasetHour = `${String(h).padStart(2, "0")}:00`; return new Response(JSON.stringify({ status: "scrubbed", hour: demoState.datasetHour, dataset_index: demoState.datasetIdx }), { status: 200 }); }
         if (url === "/api/scenario") {
-          demoState.scenario = body.scenario;
+          const sc = String(body.scenario || "").trim();
+          if (!sc) return new Response(JSON.stringify({ detail: "scenario is required" }), { status: 400 });
+          demoState.scenario = sc;
           demoState.scenarioStart = Date.now();
           demoState.stressStage = -1;
-          if (body.scenario === "real_data_replay") {
+          if (sc === "real_data_replay") {
             demoState.customDataset = null;
             demoState.datasetIdx = 0;
             addAlert("info", "dataset", "Replaying Istanbul Campus 24h real meter dataset.");
           }
-          if (body.scenario === "off_peak_night") { demoState.baseLoadA = 20; [[0, 25], [1, 40]].forEach(([i, soc]) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); [2, 3].forEach((i) => { archiveSessionIfNeeded(demoState.evses[i]); demoState.evses[i].connected_vehicle = false; }); addAlert("info", "scenario", "Off-Peak Night activated: 20 A base, 2 EVs @ full 32 A (84 A total)."); }
-          if (body.scenario === "daytime_peak") { demoState.baseLoadA = 45; [[0, 30], [1, 45], [2, 60]].forEach(([i, soc]) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; addAlert("info", "scenario", "Campus Daytime Peak activated: 45 A base, 3 EVs (Unmanaged = 141 A Trip)."); }
-          if (body.scenario === "hvac_surge") { demoState.baseLoadA = 60; [[0, 30], [1, 50], [2, 70]].forEach(([i, soc]) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; addAlert("critical", "scenario", "Peak + HVAC Surge activated: 60 A base, 3 EVs (13 A safe throttle)."); }
-          if (body.scenario === "floor_6a_test") { demoState.baseLoadA = 80; [20, 45, 70, 88].forEach((soc, i) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); addAlert("warning", "scenario", "6 A IEC Floor Test: 80 A base + 4 EVs -> highest-SoC EVSE paused."); }
-          if (body.scenario === "daily_24h_cycle") addAlert("info", "daily-cycle", "Started 24-Hour Accelerated Daily Cycle.");
+          if (sc === "off_peak_night") { demoState.baseLoadA = 20; [[0, 25], [1, 40]].forEach(([i, soc]) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); [2, 3].forEach((i) => { archiveSessionIfNeeded(demoState.evses[i]); demoState.evses[i].connected_vehicle = false; }); addAlert("info", "scenario", "Off-Peak Night activated: 20 A base, 2 EVs @ full 32 A (84 A total)."); }
+          if (sc === "daytime_peak") { demoState.baseLoadA = 45; [[0, 30], [1, 45], [2, 60]].forEach(([i, soc]) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; addAlert("info", "scenario", "Campus Daytime Peak activated: 45 A base, 3 EVs (Unmanaged = 141 A Trip)."); }
+          if (sc === "hvac_surge") { demoState.baseLoadA = 60; [[0, 30], [1, 50], [2, 70]].forEach(([i, soc]) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; addAlert("critical", "scenario", "Peak + HVAC Surge activated: 60 A base, 3 EVs (13 A safe throttle)."); }
+          if (sc === "floor_6a_test") { demoState.baseLoadA = 80; [20, 45, 70, 88].forEach((soc, i) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); addAlert("warning", "scenario", "6 A IEC Floor Test: 80 A base + 4 EVs -> highest-SoC EVSE paused."); }
+          if (sc === "daily_24h_cycle") addAlert("info", "daily-cycle", "Started 24-Hour Accelerated Daily Cycle.");
         }
         if (url.endsWith("/remote-start")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
@@ -448,6 +451,7 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/health") { return new Response(JSON.stringify({ status: "ok", version: DEMO_VERSION, environment: "demo", database_ok: true, mqtt_connected: false, total_cycles: demoState.cycles, active_evses: demoState.evses.filter((e) => e.connected_vehicle).length, active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, feeder_limit_a: demoState.feederLimitA || 100.0, safety_margin_a: H.demoSafetyMargin(demoState) }), { status: 200 }); }
         if (url === "/api/export/ocpp") { return new Response(JSON.stringify({ version: DEMO_VERSION, count: demoState.ocppLog.length, logs: demoState.ocppLog }), { status: 200 }); }
         if (url === "/api/export/config") { return new Response(JSON.stringify(H.demoConfig(demoState, DEMO_VERSION)), { status: 200 }); }
+        if (url === "/api/forecast") { return new Response(JSON.stringify(H.demoForecast(demoState, demoState.lastSnapshot || stepDemo())), { status: 200 }); }
         if (url === "/api/analytics/efficiency") { const ef = H.demoEfficiency(demoState, demoState.lastSnapshot || stepDemo()); return new Response(JSON.stringify({ version: DEMO_VERSION, peak_shaving_kw: ef.peak_shaving_kw, load_factor_pct: ef.load_factor_pct, solar_share_pct: ef.solar_share_pct, epdk_peak_savings_pct: ef.epdk_peak_savings_pct }), { status: 200 }); }
         if (url === "/api/system/overview") { const ov = H.demoOverview(demoState, demoState.lastSnapshot || stepDemo(), DEMO_VERSION); return new Response(JSON.stringify({ version: DEMO_VERSION, health_status: ov.health_status, active_scenario: ov.active_scenario, dataset_hour: ov.dataset_hour, epdk_active_tier: ov.epdk_active_tier, epdk_rate_tl_per_kwh: ov.epdk_rate_tl_per_kwh, peak_shaving_kw: ov.peak_shaving_kw, solar_share_pct: ov.solar_share_pct, avg_soc_pct: ov.avg_soc_pct, co2_avoided_kg: ov.co2_avoided_kg }), { status: 200 }); }
         if (url === "/api/system/endpoints") { return new Response(JSON.stringify({ version: DEMO_VERSION, architecture: "4-Tier IoT (Edge <-> MQTT v5 <-> FastAPI <-> Web UI)", agent: "AI Ops Agent (rule-based, explainable, guardrailed)", endpoints: ["/api/health", "/api/health/ready", "/api/summary", "/api/system/overview", "/api/system/endpoints", "/api/system/kpis", "/api/system/report", "/api/system/timeline", "/api/tariffs/epdk", "/api/solar/forecast", "/api/datasets", "/api/fleet/profiles", "/api/analytics/efficiency", "/api/audit/verify", "/api/ai/model", "/api/ai/forecast", "/api/ai/plan", "/api/ai/apply", "/api/sites", "/api/evse/{evse_id}/ocpp201", "/api/evse/{evse_id}/ocpp201/boot-notification", "/api/evse/{evse_id}/ocpp201/heartbeat", "/api/evse/{evse_id}/ocpp201/status-notification", "/api/evse/{evse_id}/ocpp201/security-event", "/api/evse/{evse_id}/ocpp201/transaction-event", "/api/evse/{evse_id}/ocpp201/get-variables", "/api/evse/{evse_id}/ocpp201/set-variables", "/api/evse/{evse_id}/ocpp201/notify-report", "/api/export/csv", "/api/export/audit", "/api/export/ocpp", "/api/export/config", "/api/agent/status", "/api/agent/run", "/api/agent/apply", "/api/agent/autonomy", "/api/agent/cap", "/api/agent/whatif", "/api/agent/ask", "/api/agent/dismiss", "/api/agent/memory", "/api/agent/log", "/api/system/backup", "/api/system/backups", "/api/system/backup/offsite", "/api/system/backup/s3", "/api/system/backup/sync", "/api/system/backups/sync", "/api/system/backup/upload", "/metrics"] }), { status: 200 }); }
@@ -480,7 +484,7 @@ if (window.IS_STATIC_PAGES) {
         if ((opts.method === "POST" || opts.method === "DELETE") && typeof window.updateDashboard === "function") {
           setTimeout(() => window.updateDashboard(stepDemo()), 0);
         }
-        return new Response(JSON.stringify({ status: url === "/api/reset-demo" ? "reset" : "ok" }), { status: 200 });
+        return new Response(JSON.stringify(url === "/api/reset-demo" ? { status: "reset" } : url === "/api/mode" ? { allocation_mode: demoState.mode } : url === "/api/scenario" ? { scenario: demoState.scenario } : { status: "ok" }), { status: 200 });
       }
       return origFetch(url, opts);
     };
