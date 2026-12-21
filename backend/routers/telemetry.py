@@ -326,9 +326,12 @@ def export_csv(request: Request, limit: int = 300, mode: Optional[str] = None):
 
 @router.get("/api/evse/{evse_id}/ocpp")
 def get_evse_ocpp(request: Request, evse_id: str) -> dict:
-    return request.app.state.core.last_commands.get(
+    command = request.app.state.core.last_commands.get(
         evse_id, {"evse_id": evse_id, "status": "no_command_dispatched_yet"}
     )
+    if isinstance(command, dict) and isinstance(command.get("ocpp_profile"), dict):
+        return command["ocpp_profile"]
+    return command
 
 
 @router.get("/api/ocpp/logs")

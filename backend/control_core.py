@@ -363,10 +363,11 @@ class ControlCoreState:
                 changed = True
             self._last_allocations[evse.evse_id] = new_limit
 
-            if evse.status != EVSEStatus.OFFLINE and self.mqtt:
+            if evse.status != EVSEStatus.OFFLINE:
                 cmd = create_evse_command(evse.evse_id, idx, new_limit, phases=evse.phases)
                 self.last_commands[evse.evse_id] = cmd.model_dump()
-                self.mqtt.publish_evse_command(cmd)
+                if self.mqtt:
+                    self.mqtt.publish_evse_command(cmd)
 
             self._update_session(evse, new_limit, evse_changed)
 

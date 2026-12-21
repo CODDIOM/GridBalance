@@ -38,7 +38,7 @@
       tariffRate: 3.2,
       bessSoc: 80.0,
       ocppLog: [
-        { timestamp: new Date().toISOString(), evse_id: "evse-1", action: "SetChargingProfile", payload: { stackLevel: 1, chargingSchedule: { chargingRateUnit: "A", limit: 21.0 } } },
+        { timestamp: new Date().toISOString(), evse_id: "evse-1", action: "SetChargingProfile", payload: { connectorId: 1, csChargingProfiles: { stackLevel: 1, chargingSchedule: { chargingRateUnit: "A", chargingSchedulePeriod: [{ startPeriod: 0, limit: 21.0, numberPhases: 3 }] } } } },
         { timestamp: new Date().toISOString(), evse_id: "evse-2", action: "BootNotification", payload: { protocol: "OCPP 2.0.1", reason: "PowerUp", status: "Accepted" } },
         { timestamp: new Date().toISOString(), evse_id: "evse-3", action: "StatusNotification", payload: { connectorStatus: "Occupied", phases: 3 } },
         { timestamp: new Date().toISOString(), evse_id: "evse-1", action: "MeterValues", payload: { voltage_v: 400.0, current_a: 21.0, soc_pct: 32.0 } },
