@@ -52,7 +52,6 @@ class ControlCoreState:
         self.agent_cap_a: Optional[float] = None
         self.admin_override: bool = False
         self.ai_agent = AIOpsAgent()
-        # An operator choice made in the UI outranks the environment default after a restart.
         _stored_mode = self.db.get_agent_setting("mode") if hasattr(self.db, "get_agent_setting") else None
         if _stored_mode:
             try:
@@ -185,10 +184,11 @@ class ControlCoreState:
             return
         now = time.monotonic()
         if evse_id in self.offline_detected_at:
-            recovery_s = round(now - self.offline_detected_at.pop(evse_id), 2)
-            self.kpis.last_offline_recovery_s = recovery_s
-            self.add_alert("info", evse_id, f"{evse_id} reconnected and re-synced in {recovery_s:.2f} s.")
+            self.kpis.last_offline_recovery_s = round(now - self.offline_detected_at.pop(evse_id), 2)
+            self.add_alert("info", evse_id, f"{evse_id} reconnected and re-synced in {self.kpis.last_offline_recovery_s:.2f} s.")
         prev = self.evses.get(evse_id)
+        if telem.manual_cap_a is None and prev is not None:
+            telem.manual_cap_a = prev.manual_cap_a
         if prev and prev.connected_vehicle != telem.connected_vehicle:
             self._last_load_change_ts = now
         self.evses[evse_id] = telem
