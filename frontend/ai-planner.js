@@ -134,7 +134,7 @@
         timestamp: new Date().toISOString(),
         evse_id: ev.evse_id,
         action: "SetChargingProfile",
-        payload: { stackLevel: 2, chargingRateUnit: "A", limit: safeCap, source: "ai-planner" },
+        payload: { action: "SetChargingProfile", stackLevel: 2, chargingRateUnit: "A", limit: safeCap, source: "ai-planner" },
       });
       demoState.ocppLog = demoState.ocppLog.slice(0, 25);
       updated.push({ evse_id: ev.evse_id, departure_minutes: dep, priority: prio, slot0_cap_a: safeCap, deferred: nowA < MIN_A });
