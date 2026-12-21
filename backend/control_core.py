@@ -343,10 +343,7 @@ class ControlCoreState:
             ),
             2,
         )
-        net_base_a = round(
-            max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a - v2g_total_a),
-            2,
-        )
+        net_base_a = round(max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a - v2g_total_a), 2)
         self.forecaster.record(net_base_a)
         result = self.load_balancer.compute_allocations(
             base_load_a=net_base_a,
@@ -368,6 +365,8 @@ class ControlCoreState:
                 self.last_commands[evse.evse_id] = cmd.model_dump()
                 if self.mqtt:
                     self.mqtt.publish_evse_command(cmd)
+            if evse.evse_id in result.paused_ids:
+                evse.status = EVSEStatus.PAUSED_BY_LB
 
             self._update_session(evse, new_limit, evse_changed)
 
