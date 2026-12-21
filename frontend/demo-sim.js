@@ -332,7 +332,8 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/sites") { return new Response(JSON.stringify(H.demoSitesList(demoState)), { status: 200 }); }
         if (url.startsWith("/api/history")) { const lim = Math.max(1, Math.min(500, Number(new URLSearchParams(url.split("?")[1] || "").get("limit") || 60))); return new Response(JSON.stringify(demoState.telemetryHistory.slice(-lim)), { status: 200 }); }
         if (url.startsWith("/api/sessions")) {
-          return new Response(JSON.stringify(buildSessionsList(url)), { status: 200 });
+          const lim = Math.max(1, Math.min(500, Number(new URLSearchParams(url.split("?")[1] || "").get("limit") || 20)));
+          return new Response(JSON.stringify(buildSessionsList(url).slice(0, lim)), { status: 200 });
         }
         if (url === "/api/billing") {
           const all = buildSessionsList("/api/sessions");
