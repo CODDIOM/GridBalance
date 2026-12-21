@@ -390,6 +390,7 @@
     } else if (action === "clear_fault") {
       ev.status = ev.connected_vehicle ? "charging" : "idle";
     }
+    return { type: action, evse_id: ev.evse_id, ...(body.soc_pct != null ? { soc_pct: ev.soc_pct } : {}), ...(body.target_soc_pct != null ? { target_soc_pct: ev.target_soc_pct } : {}), ...(body.departure_minutes != null ? { departure_minutes: ev.departure_minutes } : {}), ...(body.priority != null ? { priority: ev.priority } : {}), ...(body.phases != null ? { phases: ev.phases } : {}), ...(body.assigned_phase != null && ["L1", "L2", "L3"].includes(body.assigned_phase) ? { assigned_phase: ev.assigned_phase } : {}), ...(action === "set_v2g" ? { v2g_enabled: ev.v2g_enabled, v2g_discharge_a: ev.v2g_discharge_a } : {}) };
   }
 
   function demoEpdkTariffs(demoState) {

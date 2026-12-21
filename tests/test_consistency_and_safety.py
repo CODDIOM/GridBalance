@@ -1034,9 +1034,13 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
           const av = await p("/api/evse/evse-2/availability?type=Inoperative");
           const badPreset = ctx.window.fetch("/api/dataset/preset?name=bogus", {{ method: "POST" }});
           const okPreset = await p("/api/dataset/preset?name=smart_home_24h");
+          const act = await p("/api/evse/evse-1/action", {{ action: "set_priority", priority: 9 }});
+          const unknownEvse = await ctx.window.fetch("/api/evse/nope/action", {{ method: "POST", body: JSON.stringify({{ action: "plug" }}) }});
+          const cleared = await (await ctx.window.fetch("/api/alerts", {{ method: "DELETE" }})).json();
           console.log(JSON.stringify({{
-            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset,
+            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared,
             badPreset: (await badPreset).status,
+            unknownEvse: unknownEvse.status,
           }}));
         }})();
         """
@@ -1062,3 +1066,6 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
     assert payload["av"] == {"status": "Accepted", "evse_id": "evse-2", "type": "Inoperative"}
     assert payload["badPreset"] == 404
     assert payload["okPreset"] == {"status": "replaying", "dataset": "smart_home_24h", "count": 24}
+    assert payload["act"]["status"] == "sent" and payload["act"]["payload"]["priority"] == 5
+    assert payload["unknownEvse"] == 404
+    assert payload["cleared"] == {"status": "cleared"}

@@ -390,7 +390,7 @@ if (window.IS_STATIC_PAGES) {
         if (url.startsWith("/api/derating/auto")) { demoState.autoThermalEnabled = url.includes("enabled=true"); addAlert("info", "thermal", `Auto transformer thermal physics ${demoState.autoThermalEnabled ? "enabled" : "disabled"}.`); return jsonOk({ auto_thermal_enabled: demoState.autoThermalEnabled }); }
         if (url === "/api/phases/auto-balance") { const reassigned = {}; let idx = 0; demoState.evses.forEach((e) => { if (e.phases === 1) { reassigned[e.evse_id] = PHASES[idx % 3]; e.assigned_phase = PHASES[idx % 3]; idx += 1; } }); addAlert("info", "phase-monitor", `Auto-balanced 1-phase EVSEs across L1/L2/L3: ${Object.keys(reassigned).length ? JSON.stringify(reassigned) : "all 3-phase"}.`); return jsonOk({ reassigned }); }
         if (url === "/api/tariff/spot") { demoState.spotPrice = body.spot_price_tl == null ? null : H.demoClampNumber(body.spot_price_tl, 0.1, 25.0, 3.2, 2); const ep = H.demoEpdkTariffs(demoState); addAlert("info", "tariff", demoState.spotPrice === null ? "Restored automatic ToU tariff schedule." : `Dynamic spot tariff active: ${demoState.spotPrice.toFixed(2)} TL/kWh.`); if (typeof window.updateDashboard === "function") setTimeout(() => window.updateDashboard(stepDemo()), 0); return jsonOk({ tariff_tier: ep.active_tier, tariff_rate_per_kwh: ep.active_rate_tl_per_kwh }); }
-        if (url === "/api/alerts" && opts.method === "DELETE") demoState.alerts = [];
+        if (url === "/api/alerts" && opts.method === "DELETE") { demoState.alerts = []; return jsonOk({ status: "cleared" }); }
         if (url === "/api/dataset/replay") {
           demoState.customDataset = body.samples || []; demoState.datasetIdx = 0; demoState.scenario = "real_data_replay";
           addAlert("info", "dataset", `Replaying uploaded real meter CSV (${demoState.customDataset.length} rows).`);
@@ -461,10 +461,8 @@ if (window.IS_STATIC_PAGES) {
         if (url.endsWith("/ocpp201/boot-notification")) { const id = url.split("/")[3]; const p = { reason: "PowerUp", interval: 10, currentTime: new Date().toISOString(), chargingStation: { model: "GridBalance-AC32", vendorName: "GridBalance-IoT", firmwareVersion: "v3.29.0" } }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "BootNotification", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); addAlert("info", id, "OCPP 2.0.1 BootNotification Accepted."); }
         if (url.endsWith("/ocpp201/heartbeat")) { const id = url.split("/")[3]; const p = { currentTime: new Date().toISOString(), interval: 6 }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "Heartbeat", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
         if (url.endsWith("/ocpp201/status-notification")) { const id = url.split("/")[3]; const ev = demoState.evses.find((x) => x.evse_id === id); const cs = ev && ev.status === "offline" ? "Faulted" : (ev && ev.connected_vehicle ? "Occupied" : "Available"); const p = { timestamp: new Date().toISOString(), connectorStatus: cs, evseId: id, connectorId: 1 }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "StatusNotification", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
-        if (url.endsWith("/action")) { // actions: plug, unplug, disconnect, reconnect, set_phase, set_schedule, set_soc, set_v2g, set_priority, fault, clear_fault
-          const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
-          if (ev) H.applyDemoEvseAction(ev, body, archiveSessionIfNeeded);
-        }
+        // actions: plug, unplug, disconnect, reconnect, set_phase, set_schedule, set_soc, set_v2g, set_priority, fault, clear_fault
+        if (url.endsWith("/action")) { const id = url.split("/")[3], ev = demoState.evses.find((x) => x.evse_id === id); if (!ev) return new Response(JSON.stringify({ detail: `Unknown EVSE ${id}` }), { status: 404 }); const sent = H.applyDemoEvseAction(ev, body, archiveSessionIfNeeded); addAlert("info", id, `Operator action '${body.action}' sent to ${id}.`); return jsonOk({ status: "sent", payload: sent }); }
         if ((opts.method === "POST" || opts.method === "DELETE") && typeof window.updateDashboard === "function") {
           setTimeout(() => window.updateDashboard(stepDemo()), 0);
         }
