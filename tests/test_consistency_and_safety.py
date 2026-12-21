@@ -1042,11 +1042,18 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
           const hist = await (await ctx.window.fetch("/api/history?limit=5")).json();
           const badSite = await ctx.window.fetch("/api/sites/nope/activate", {{ method: "POST" }});
           const actSite = await (await ctx.window.fetch("/api/sites/site2/activate", {{ method: "POST" }})).json();
+          const dm = await (await ctx.window.fetch("/api/evse/evse-1/ocpp201")).json();
+          const dmBad = await ctx.window.fetch("/api/evse/nope/ocpp201");
+          const sec = await p("/api/evse/evse-1/ocpp201/security-event");
+          const gv = await p("/api/evse/evse-1/ocpp201/get-variables");
+          const nr = await p("/api/evse/evse-1/ocpp201/notify-report");
+          const hb = await p("/api/evse/evse-1/ocpp201/heartbeat");
           console.log(JSON.stringify({{
-            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite,
+            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite, dm, sec, gv, nr, hb,
             badPreset: (await badPreset).status,
             unknownEvse: unknownEvse.status,
             badSite: badSite.status,
+            dmBad: dmBad.status,
           }}));
         }})();
         """
@@ -1091,3 +1098,9 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
     }
     assert payload["badSite"] == 404
     assert payload["actSite"] == {"status": "activated", "active_site_id": "site2", "feeder_limit_a": 160.0}
+    assert payload["dmBad"] == 404 and payload["dm"]["protocol"] == "ocpp2.0.1" and "last_command" in payload["dm"]
+    assert payload["sec"]["status"] == "Accepted" and payload["sec"]["protocol"] == "ocpp2.0.1"
+    assert payload["sec"]["payload"]["type"] == "FirmwareUpdated"
+    assert payload["gv"]["payload"]["getVariableResult"][0]["attributeStatus"] == "Accepted"
+    assert payload["nr"]["payload"]["reportData"][0]["variable"]["name"] == "DeviceModelState"
+    assert payload["hb"]["status"] == "Accepted" and payload["hb"]["payload"]["interval"] == 6
