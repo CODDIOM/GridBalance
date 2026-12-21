@@ -391,9 +391,11 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/tariff/spot") { demoState.spotPrice = body.spot_price_tl == null ? null : H.demoClampNumber(body.spot_price_tl, 0.1, 25.0, 3.2, 2); const ep = H.demoEpdkTariffs(demoState); addAlert("info", "tariff", demoState.spotPrice === null ? "Restored automatic ToU tariff schedule." : `Dynamic spot tariff active: ${demoState.spotPrice.toFixed(2)} TL/kWh.`); if (typeof window.updateDashboard === "function") setTimeout(() => window.updateDashboard(stepDemo()), 0); return jsonOk({ tariff_tier: ep.active_tier, tariff_rate_per_kwh: ep.active_rate_tl_per_kwh }); }
         if (url === "/api/alerts" && opts.method === "DELETE") { demoState.alerts = []; return jsonOk({ status: "cleared" }); }
         if (url === "/api/dataset/replay") {
-          demoState.customDataset = body.samples || []; demoState.datasetIdx = 0; demoState.scenario = "real_data_replay";
-          addAlert("info", "dataset", `Replaying uploaded real meter CSV (${demoState.customDataset.length} rows).`);
-          return new Response(JSON.stringify({ status: "replaying", count: demoState.customDataset.length }), { status: 200 });
+          const samples = Array.isArray(body && body.samples) ? body.samples.filter((s) => s && typeof s === "object" && !Array.isArray(s)) : [];
+          if (!samples.length) return jsonOk({ status: "empty", count: 0 });
+          demoState.customDataset = samples; demoState.datasetIdx = 0; demoState.scenario = "real_data_replay";
+          addAlert("info", "dataset", `Replaying uploaded real meter CSV (${samples.length} rows).`);
+          return jsonOk({ status: "replaying", count: samples.length });
         }
         if (url.startsWith("/api/dataset/preset")) {
           const name = new URLSearchParams(url.split("?")[1] || "").get("name") || "uci_kaggle_24h";

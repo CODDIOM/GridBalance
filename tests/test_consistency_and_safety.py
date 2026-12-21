@@ -1035,6 +1035,9 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
           const cc = await p("/api/evse/evse-1/clear-cache");
           const bulk = await p("/api/evses/bulk?action=plug");
           const av = await p("/api/evse/evse-2/availability?type=Inoperative");
+          const replayEmpty = await p("/api/dataset/replay", {{ samples: [] }});
+          const replayBad = await p("/api/dataset/replay", {{ samples: "x" }});
+          const replayOk = await p("/api/dataset/replay", {{ samples: [{{ base_load_a: 30 }}, "bad"] }});
           const badPreset = ctx.window.fetch("/api/dataset/preset?name=bogus", {{ method: "POST" }});
           const okPreset = await p("/api/dataset/preset?name=smart_home_24h");
           const act = await p("/api/evse/evse-1/action", {{ action: "set_priority", priority: 9 }});
@@ -1062,6 +1065,7 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
           const metricsText = await (await ctx.window.fetch("/metrics")).text();
           console.log(JSON.stringify({{
             solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite, dm, sec, gv, nr, hb, hist0, ocpp2, ocppNone, tl2, ready, backups, backupDetail, metricsText,
+            replayEmpty, replayBad, replayOk,
             badPreset: (await badPreset).status,
             unknownEvse: unknownEvse.status,
             badSite: badSite.status,
@@ -1090,6 +1094,9 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
     assert payload["cc"] == {"status": "Accepted", "evse_id": "evse-1"}
     assert payload["bulk"] == {"action": "plug", "evse_count": 4}
     assert payload["av"] == {"status": "Accepted", "evse_id": "evse-2", "type": "Inoperative"}
+    assert payload["replayEmpty"] == {"status": "empty", "count": 0}
+    assert payload["replayBad"] == {"status": "empty", "count": 0}
+    assert payload["replayOk"] == {"status": "replaying", "count": 1}
     assert payload["badPreset"] == 404
     assert payload["okPreset"] == {"status": "replaying", "dataset": "smart_home_24h", "count": 24}
     assert payload["act"]["status"] == "sent" and payload["act"]["payload"]["priority"] == 5
