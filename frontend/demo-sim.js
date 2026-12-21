@@ -328,7 +328,7 @@ if (window.IS_STATIC_PAGES) {
           const hr = hourParam !== null ? Number(hourParam) % 24 : demoState.datasetHour && demoState.datasetHour.includes(":") ? Number(demoState.datasetHour.split(":")[0]) + Number(demoState.datasetHour.split(":")[1]) / 60 : new Date().getHours() + new Date().getMinutes() / 60;
           const dep = window.GridBalanceAI.windowMinutes(win, hr);
           const evs = path === "/api/ai/forecast" ? [] : demoState.evses.map((e) => (dep === null ? e : { ...e, departure_minutes: dep }));
-          const plan = window.GridBalanceAI.buildPlan({ evses: evs, nowHour: hr, currentGrossA: demoState.baseLoadA, feederLimitA: H.demoNaturalLimit(demoState), marginA: H.demoSafetyMargin(demoState), spotPrice: demoState.spotPrice });
+          const plan = window.GridBalanceAI.buildPlan({ evses: evs, nowHour: hr, currentGrossA: demoState.baseLoadA, feederLimitA: H.demoNaturalLimit(demoState), marginA: H.demoSafetyMargin(demoState), tariffs: demoState.tariffRates, spotPrice: demoState.spotPrice, voltageV: demoState.voltageV });
           if (path === "/api/ai/apply") {
             const res = window.GridBalanceAI.applyDemoPlan(demoState, plan, addAlert);
             if (typeof window.updateDashboard === "function") setTimeout(() => window.updateDashboard(stepDemo()), 0);
