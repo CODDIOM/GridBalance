@@ -1056,8 +1056,9 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
           const backups = await (await ctx.window.fetch("/api/system/backups")).json();
           const backupPost = await ctx.window.fetch("/api/system/backup", {{ method: "POST" }});
           const backupDetail = (await backupPost.json()).detail;
+          const metricsText = await (await ctx.window.fetch("/metrics")).text();
           console.log(JSON.stringify({{
-            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite, dm, sec, gv, nr, hb, hist0, ocpp2, ocppNone, tl2, ready, backups, backupDetail,
+            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite, dm, sec, gv, nr, hb, hist0, ocpp2, ocppNone, tl2, ready, backups, backupDetail, metricsText,
             badPreset: (await badPreset).status,
             unknownEvse: unknownEvse.status,
             badSite: badSite.status,
@@ -1120,6 +1121,7 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
     assert payload["ready"]["status"] == "ok" and payload["ready"]["checks"]["database"] is True
     assert payload["backups"] == {"configured": False, "directory": None, "backups": []}
     assert payload["backupPost"] == 400 and "not configured" in payload["backupDetail"]
+    assert "gridbalance_up 1" in payload["metricsText"] and "gridbalance_total_cycles " in payload["metricsText"]
 
 
 def test_db_list_limits_are_clamped() -> None:
