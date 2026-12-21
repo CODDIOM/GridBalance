@@ -161,7 +161,7 @@ if (window.IS_STATIC_PAGES) {
         const stepC = managedTotal > 75.0 ? 0.4 : -0.25;
         demoState.tempC = Number(Math.max(35, Math.min(95, demoState.tempC + stepC)).toFixed(1));
       }
-      const unmanagedTotal = Number((liveBase + eligible.length * 32.0).toFixed(1));
+      const unmanagedTotal = Number((netBase + eligible.length * 32.0).toFixed(1));
       if (headroom > 0 && eligible.length * 32.0 > 0) {
         const maxPossible = Math.min(headroom, eligible.length * 32.0);
         const util = Math.min(100.0, (evLoad / Math.max(0.1, maxPossible)) * 100.0);
