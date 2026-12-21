@@ -212,6 +212,7 @@ class ControlCoreState:
             recovery_s = round(now - self.offline_detected_at.pop(evse_id), 2)
             self.kpis.last_offline_recovery_s = recovery_s
             self.last_seen[evse_id] = now
+            self.evses[evse_id].status = EVSEStatus.CHARGING if self.evses[evse_id].connected_vehicle else EVSEStatus.IDLE
             self.add_alert("info", evse_id, f"{evse_id} reconnected and re-synced in {recovery_s:.2f} s.")
 
     def on_alert(self, payload: dict) -> None:
