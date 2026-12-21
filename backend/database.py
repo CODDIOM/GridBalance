@@ -309,12 +309,8 @@ class TelemetryDatabase(
         )
         self._commit()
 
-    def list_sessions(
-        self,
-        limit: int = 20,
-        evse_id: str | None = None,
-        status: str | None = None,
-    ) -> list[dict]:
+    def list_sessions(self, limit: int = 20, evse_id: str | None = None, status: str | None = None) -> list[dict]:
+        limit = max(1, min(500, int(limit)))
         cur = self._conn.cursor()
         clauses: list[str] = []
         params: list[Any] = []
@@ -458,6 +454,7 @@ class TelemetryDatabase(
         }
 
     def recent_telemetry(self, limit: int = 60) -> list[dict]:
+        limit = max(1, min(500, int(limit)))
         cur = self._conn.cursor()
         cur.execute(
             self._q(

@@ -361,11 +361,7 @@ if (window.IS_STATIC_PAGES) {
           if (ev) { ev.status = ev.connected_vehicle ? "charging" : "idle"; ev.allocated_limit_a = 32; addAlert("warning", id, "OCPP 1.6J Reset (Soft) accepted."); }
           return jsonOk({ status: "Accepted", ocpp: { action: "Reset", type: "Soft" } });
         }
-        if (url.endsWith("/ocpp")) {
-          const id = url.split("/")[3];
-          const ev = demoState.evses.find((x) => x.evse_id === id) || demoState.evses[0];
-          return new Response(JSON.stringify({ evse_id: id, allocated_limit_a: ev.allocated_limit_a, ocpp_profile: { action: "SetChargingProfile", limit: ev.allocated_limit_a } }), { status: 200 });
-        }
+        if (url.endsWith("/ocpp")) { const id = url.split("/")[3], row = demoState.ocppLog.find((l) => l.evse_id === id); return jsonOk(row ? { action: row.action, ...row.payload } : { evse_id: id, status: "no_command_dispatched_yet" }); }
         if (url === "/api/mode") { if (!["equal", "soc_priority"].includes(body.mode)) return new Response(JSON.stringify({ detail: "Invalid allocation mode" }), { status: 422 }); demoState.mode = body.mode; addAlert("info", "operator", `Allocation mode switched to ${body.mode.toUpperCase()}.`); }
         if (url === "/api/sim/base-load") { if (demoState.scenario === "real_data_replay") demoState.scenario = "daytime_peak"; demoState.baseLoadA = H.demoClampNumber(body.base_load_a, 5.0, 95.0, 45.0, 1); addAlert("info", "operator", `Building base load adjusted to ${demoState.baseLoadA.toFixed(1)} A.`); return jsonOk({ base_load_a: demoState.baseLoadA }); }
         if (url === "/api/sim/speed") { demoState.simSpeedMultiplier = H.demoClampNumber(body.speed_multiplier, 0.5, 10.0, 1.0); demoState.simPaused = Boolean(body.paused); addAlert("info", "simulator", `Simulation speed set to ${demoState.simSpeedMultiplier.toFixed(1)}x (${demoState.simPaused ? "paused" : "running"}).`); return jsonOk({ speed_multiplier: demoState.simSpeedMultiplier, paused: demoState.simPaused }); }

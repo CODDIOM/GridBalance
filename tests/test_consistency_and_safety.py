@@ -1048,8 +1048,11 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
           const gv = await p("/api/evse/evse-1/ocpp201/get-variables");
           const nr = await p("/api/evse/evse-1/ocpp201/notify-report");
           const hb = await p("/api/evse/evse-1/ocpp201/heartbeat");
+          const hist0 = await (await ctx.window.fetch("/api/history?limit=0")).json();
+          const ocpp2 = await (await ctx.window.fetch("/api/evse/evse-2/ocpp")).json();
+          const ocppNone = await (await ctx.window.fetch("/api/evse/nope/ocpp")).json();
           console.log(JSON.stringify({{
-            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite, dm, sec, gv, nr, hb,
+            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite, dm, sec, gv, nr, hb, hist0, ocpp2, ocppNone,
             badPreset: (await badPreset).status,
             unknownEvse: unknownEvse.status,
             badSite: badSite.status,
@@ -1104,3 +1107,38 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
     assert payload["gv"]["payload"]["getVariableResult"][0]["attributeStatus"] == "Accepted"
     assert payload["nr"]["payload"]["reportData"][0]["variable"]["name"] == "DeviceModelState"
     assert payload["hb"]["status"] == "Accepted" and payload["hb"]["payload"]["interval"] == 6
+    assert 1 <= len(payload["hist0"]) <= 5
+    assert payload["ocpp2"]["action"] == "ChangeAvailability" and payload["ocpp2"]["type"] == "Inoperative"
+    assert payload["ocppNone"] == {"evse_id": "nope", "status": "no_command_dispatched_yet"}
+
+
+def test_db_list_limits_are_clamped() -> None:
+    prev_core = app.state.core
+    core = ControlCoreState(db_path=":memory:")
+    app.state.core = core
+    try:
+        core.run_control_cycle()
+        core.db.upsert_session(
+            {
+                "session_id": "lim-1",
+                "evse_id": "evse-1",
+                "started_at": "2030-01-01T00:00:00Z",
+                "ended_at": None,
+                "energy_kwh": 1.0,
+                "cost_tl": 3.2,
+                "peak_current_a": 16.0,
+                "throttle_events": 0,
+                "status": "completed",
+            }
+        )
+        client = TestClient(app)
+        for limit in ("-5", "0"):
+            assert len(client.get(f"/api/history?limit={limit}").json()) == 1
+            sessions = client.get(f"/api/sessions?limit={limit}").json()
+            assert len(sessions) == 1 and sessions[0]["session_id"] == "lim-1"
+        assert len(client.get("/api/history?limit=100000").json()) <= 500
+        assert client.get("/api/export/csv?limit=-1").status_code == 200
+        assert client.get("/api/sessions/export?limit=-1").status_code == 200
+    finally:
+        core.db.close()
+        app.state.core = prev_core
