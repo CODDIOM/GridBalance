@@ -39,12 +39,15 @@ def get_efficiency_analytics(request: Request) -> dict:
     analytics = core.get_analytics()
     gross_load_a = max(0.1, snap.base_load_a + snap.managed_ev_load_a)
     peak_shaving_kw = round(max(0.0, snap.unmanaged_power_kw - snap.managed_power_kw), 2)
+    peak_rate = float(core.tariff_rates.get("peak", 4.90))
+    off_peak_rate = float(core.tariff_rates.get("off_peak", 1.85))
+    savings_pct = round(((peak_rate - off_peak_rate) / max(0.01, peak_rate)) * 100.0, 1)
     return {
         "version": APP_VERSION,
         "peak_shaving_kw": peak_shaving_kw,
-        "load_factor_pct": analytics.get("load_factor_pct", 0.0),
+        "load_factor_pct": analytics.get("feeder_load_factor_pct", 0.0),
         "solar_share_pct": round(min(100.0, (snap.solar_generation_a / gross_load_a) * 100.0), 1),
-        "epdk_peak_savings_pct": 62.2,
+        "epdk_peak_savings_pct": savings_pct,
     }
 
 
@@ -179,6 +182,7 @@ def get_system_timeline(request: Request) -> dict:
     except (OSError, json.JSONDecodeError):
         samples = []
     rows = []
+    budget_a = core.feeder_limit_a - core.safety_margin_a
     for s in samples:
         try:
             hour_int = int(str(s.get("hour", "12")).split(":")[0])
@@ -195,7 +199,7 @@ def get_system_timeline(request: Request) -> dict:
                 "solar_kw": three_phase_kw(solar_a, core.voltage_v),
                 "epdk_tier": tier,
                 "rate_tl_per_kwh": core.tariff_rates.get(tier, 3.20),
-                "recommended_ev_cap_a": round(max(6.0, min(96.0, 99.0 - base_a + solar_a)), 1),
+                "recommended_ev_cap_a": round(max(6.0, min(96.0, budget_a - base_a + solar_a)), 1),
             }
         )
     return {"version": APP_VERSION, "count": len(rows), "timeline": rows}

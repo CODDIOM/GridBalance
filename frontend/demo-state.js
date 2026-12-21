@@ -392,6 +392,65 @@
     }
   }
 
+  function demoEpdkTariffs(demoState) {
+    const rates = (demoState && demoState.tariffRates) || { off_peak: 1.85, standard: 3.2, peak: 4.9 };
+    const tier = demoState && demoState.spotPrice !== null ? "spot" : ((demoState && demoState.tariffTier) || "standard");
+    const activeRate = demoState && demoState.spotPrice !== null ? demoState.spotPrice : ((demoState && demoState.tariffRate) || rates.standard || 3.2);
+    const peakRate = Number(rates.peak ?? 4.9), offRate = Number(rates.off_peak ?? 1.85);
+    return { reference: "EPDK 3-Time ToU (TR)", co2_factor_kg_per_kwh: 0.42, active_tier: tier, active_rate_tl_per_kwh: activeRate,
+      peak_vs_off_peak_savings_pct: Math.round((((peakRate - offRate) / Math.max(0.01, peakRate)) * 100) * 10) / 10,
+      windows: { off_peak: { hours: "22:00-06:00", rate_tl_per_kwh: offRate }, standard: { hours: "06:00-17:00", rate_tl_per_kwh: Number(rates.standard ?? 3.2) }, peak: { hours: "17:00-22:00", rate_tl_per_kwh: peakRate } } };
+  }
+  function demoSummary(demoState, snap, version) {
+    const s = snap || demoState.lastSnapshot || {}, evses = s.evses || demoState.evses || [], conn = evses.filter((e) => e.connected_vehicle);
+    const avgSoc = conn.length ? Number((conn.reduce((a, e) => a + e.soc_pct, 0) / conn.length).toFixed(1)) : 0;
+    const ready = conn.filter((e) => e.soc_pct >= (e.target_soc_pct || 80)).length, gross = Math.max(0.1, Number(s.base_load_a || 0) + Number(s.managed_ev_load_a || 0));
+    const volt = Number(s.voltage_v || demoState.voltageV || 400), kw = (a) => Number(((1.7320508075688772 * volt * Number(a || 0)) / 1000).toFixed(2));
+    return { version, active_scenario: s.active_scenario || demoState.scenario, dataset_hour: s.dataset_hour || demoState.datasetHour || null,
+      allocation_mode: s.allocation_mode || demoState.mode, feeder_limit_a: Number(s.feeder_limit_a || demoState.feederLimitA || 100),
+      effective_feeder_limit_a: Number(s.effective_feeder_limit_a || demoNaturalLimit(demoState)), managed_total_a: Number(s.managed_total_a || 0),
+      managed_power_kw: Number(s.managed_power_kw || 0), unmanaged_power_kw: Number(s.unmanaged_power_kw || 0), solar_kw: kw(s.solar_generation_a), net_base_kw: kw(s.net_base_load_a),
+      solar_share_pct: Number(Math.min(100, (Number(s.solar_generation_a || 0) / gross) * 100).toFixed(1)), avg_soc_pct: avgSoc, ready_evs: ready,
+      exceedance_pct: Number((s.kpis && s.kpis.exceedance_pct) || 0), co2_avoided_kg: Number((Number(s.total_energy_kwh || demoState.energyKwh || 0) * 0.42).toFixed(2)),
+      grid_co2_kg_per_kwh: 0.42, estimated_cost_saved_tl: Number(Number(s.estimated_cost_saved_tl ?? demoState.costSavedTl ?? 0).toFixed(2)),
+      active_chargers: evses.filter((e) => e.status === "charging").length };
+  }
+  function demoEfficiency(demoState, snap, version) {
+    const s = snap || demoState.lastSnapshot || {}, rates = demoState.tariffRates || { off_peak: 1.85, standard: 3.2, peak: 4.9 };
+    const peakRate = Number(rates.peak ?? 4.9), offRate = Number(rates.off_peak ?? 1.85), gross = Math.max(0.1, Number(s.base_load_a || 0) + Number(s.managed_ev_load_a || 0));
+    const shaved = Math.max(0, Number(s.unmanaged_power_kw || 0) - Number(s.managed_power_kw || 0));
+    const lf = Math.min(100, (Number(s.managed_total_a || 0) / Math.max(1.0, demoNaturalLimit(demoState))) * 100);
+    return { version, peak_shaving_kw: Number(shaved.toFixed(2)), load_factor_pct: Number(lf.toFixed(1)),
+      solar_share_pct: Number(Math.min(100, (Number(s.solar_generation_a || 0) / gross) * 100).toFixed(1)),
+      epdk_peak_savings_pct: Math.round((((peakRate - offRate) / Math.max(0.01, peakRate)) * 100) * 10) / 10 };
+  }
+  function demoOverview(demoState, snap, version) {
+    const summary = demoSummary(demoState, snap, version), eff = demoEfficiency(demoState, snap, version), epdk = demoEpdkTariffs(demoState);
+    return { version, health_status: "ok", active_scenario: summary.active_scenario, dataset_hour: summary.dataset_hour,
+      epdk_active_tier: epdk.active_tier, epdk_rate_tl_per_kwh: epdk.active_rate_tl_per_kwh, peak_shaving_kw: eff.peak_shaving_kw,
+      solar_share_pct: summary.solar_share_pct, avg_soc_pct: summary.avg_soc_pct, co2_avoided_kg: summary.co2_avoided_kg };
+  }
+  function demoKpis(snap, version) {
+    const k = (snap && snap.kpis) || {}, exceed = Number(k.exceedance_pct || 0), avgMs = Number(k.avg_throttle_latency_ms || 0);
+    return { version, targets: { exceedance_pct: "<= 0.0%", throttle_latency_ms: "< 2000 ms", off_peak_utilization_pct: "> 90%", lwt_recovery_s: "< 6.0 s" },
+      measured: { exceedance_pct: exceed, avg_throttle_latency_ms: avgMs, off_peak_utilization_pct: Number(k.night_utilization_pct || 0), lwt_recovery_s: Number(k.last_offline_recovery_s || 0) },
+      all_targets_met: exceed === 0 && avgMs < 2000 };
+  }
+  function demoSolarForecast(demoState, samples) {
+    const list = Array.isArray(samples) && samples.length ? samples : [], volt = Number((demoState && demoState.voltageV) || 400);
+    const kw = (a) => Number(((1.7320508075688772 * volt * Number(a || 0)) / 1000).toFixed(2)), idx = Number((demoState && demoState.datasetIdx) || 0) % Math.max(1, list.length);
+    const peak = list.reduce((a, b) => (b.solar_a > a.solar_a ? b : a), list[0] || { hour: "12:00", solar_a: 27.4 });
+    const next = [0, 1, 2].map((i) => { const r = list[(idx + i) % Math.max(1, list.length)] || { hour: "12:00", solar_a: 27.4 }; return { hour: r.hour, solar_a: r.solar_a, solar_kw: kw(r.solar_a) }; });
+    return { peak_solar_hour: peak.hour, peak_solar_a: peak.solar_a, peak_solar_kw: kw(peak.solar_a), total_solar_kwh_24h: Number(list.reduce((a, r) => a + kw(r.solar_a), 0).toFixed(2)), next_intervals: next };
+  }
+  function demoTimeline(demoState, samples, version) {
+    const rates = (demoState && demoState.tariffRates) || { off_peak: 1.85, standard: 3.2, peak: 4.9 }, volt = Number((demoState && demoState.voltageV) || 400), list = Array.isArray(samples) ? samples : [];
+    const timeline = list.map((s) => {
+      const hr = Number(String(s.hour || "12").split(":")[0]), tier = hr >= 22 || hr < 6 ? "off_peak" : hr >= 17 && hr < 22 ? "peak" : "standard";
+      return { hour: s.hour, base_load_a: s.base_load_a, solar_a: s.solar_a, solar_kw: Number(((1.7320508075688772 * volt * s.solar_a) / 1000).toFixed(2)), epdk_tier: tier, rate_tl_per_kwh: Number(rates[tier] ?? 3.2), recommended_ev_cap_a: Number(Math.max(6, Math.min(96, 99 - s.base_load_a + s.solar_a)).toFixed(1)) };
+    });
+    return { version, count: timeline.length, timeline };
+  }
   window.GridBalanceDemoHelpers = {
     PHASES,
     createDemoState,
@@ -406,6 +465,13 @@
     applyDemoTariffUpdate,
     applyDemoEvseCap,
     applyDemoEvseAction,
+    demoEpdkTariffs,
+    demoSummary,
+    demoEfficiency,
+    demoOverview,
+    demoKpis,
+    demoSolarForecast,
+    demoTimeline,
     evsePhases,
     computePowerKw,
     addDemoAlert,

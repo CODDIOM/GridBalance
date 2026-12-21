@@ -719,6 +719,11 @@ def test_static_demo_endpoint_clamps_match_backend() -> None:
           const cfg = await (await f("/api/config", {{ safety_margin_a: 99, tariff_rates: {{ peak: 0.01, bogus: 5 }} }})).json();
           const capNeg = await (await f("/api/evse/evse-1/cap?cap_a=-4")).json();
           const capBad = await f("/api/evse/evse-1/cap?cap_a=abc");
+          const speedRes = await (await f("/api/sim/speed", {{ speed_multiplier: 99, paused: true }})).json();
+          const cfgSpeed = await (await f("/api/config")).json();
+          const scenarioRes = await (await f("/api/scenario", {{ scenario: "hvac_surge" }})).json();
+          const afterScenario = (await (await f("/api/snapshot")).json()).evses.map((e) => [e.evse_id, e.soc_pct, e.connected_vehicle]);
+          const resetRes = await (await f("/api/reset-demo")).json();
           const ev1 = snap.evses.find((e) => e.evse_id === "evse-1");
           console.log(JSON.stringify({{
             voltage: snap.voltage_v, temp: snap.transformer_temp_c, solar: snap.solar_generation_a,
@@ -729,6 +734,8 @@ def test_static_demo_endpoint_clamps_match_backend() -> None:
             epdkTier: epdk.active_tier, epdkRate: epdk.active_rate_tl_per_kwh, epdkSavings: epdk.peak_vs_off_peak_savings_pct,
             margin: cfg.safety_margin_a, rates: cfg.tariff_rates,
             capNeg: capNeg.manual_cap_a, capBad: capBad.status,
+            speed: [speedRes.speed_multiplier, speedRes.paused, cfgSpeed.sim_speed_multiplier, cfgSpeed.sim_paused],
+            scenario: [scenarioRes.status, afterScenario], reset: resetRes.status,
           }}));
         }})();
         """
@@ -744,6 +751,117 @@ def test_static_demo_endpoint_clamps_match_backend() -> None:
     assert payload["margin"] == 15.0
     assert payload["rates"] == {"off_peak": 1.85, "standard": 3.2, "peak": 0.1}
     assert payload["capNeg"] == 6.0 and payload["capBad"] == 400
+    assert payload["speed"] == [10.0, True, 10.0, True]
+    assert payload["scenario"][0] == "ok"
+    assert payload["scenario"][1] == [["evse-1", 30.0, True], ["evse-2", 50.0, True], ["evse-3", 70.0, True], ["evse-4", 50.0, False]]
+    assert payload["reset"] == "reset"
+
+
+def test_efficiency_and_timeline_use_live_analytics_and_site_limits() -> None:
+    prev_core = app.state.core
+    core = ControlCoreState(db_path=":memory:")
+    app.state.core = core
+    try:
+        client = TestClient(app)
+        core.base_load_a = 40.0
+        core.evses["evse-1"].connected_vehicle = True
+        core.evses["evse-1"].status = EVSEStatus.CHARGING
+        eff = client.get("/api/analytics/efficiency").json()
+        analytics = client.get("/api/analytics").json()
+        assert eff["load_factor_pct"] == analytics["feeder_load_factor_pct"] > 0.0
+
+        core.tariff_rates["peak"] = 6.0
+        eff_rate = client.get("/api/analytics/efficiency").json()
+        assert eff_rate["epdk_peak_savings_pct"] == 69.2
+
+        core.db.upsert_site("mini", "Mini Site", 50.0, 2.0)
+        core.activate_site("mini", 50.0, 2.0)
+        timeline = client.get("/api/system/timeline").json()
+        first = timeline["timeline"][0]
+        assert first["hour"] == "00:00"
+        assert first["recommended_ev_cap_a"] == 28.6
+    finally:
+        core.db.close()
+        app.state.core = prev_core
+
+
+def test_demo_summary_efficiency_forecast_timeline_and_v2g_match_backend() -> None:
+    if shutil.which("node") is None:
+        return
+    prev_core = app.state.core
+    core = ControlCoreState(db_path=":memory:")
+    app.state.core = core
+    try:
+        client = TestClient(app)
+        backend = {
+            "summary_keys": sorted(client.get("/api/summary").json().keys()),
+            "eff_keys": sorted(client.get("/api/analytics/efficiency").json().keys()),
+            "overview_keys": sorted(client.get("/api/system/overview").json().keys()),
+            "kpi_keys": sorted(client.get("/api/system/kpis").json().keys()),
+            "report_keys": sorted(client.get("/api/system/report").json().keys()),
+            "solar": client.get("/api/solar/forecast").json(),
+            "timeline": client.get("/api/system/timeline").json(),
+        }
+    finally:
+        core.db.close()
+        app.state.core = prev_core
+
+    script = textwrap.dedent(
+        f"""
+        const fs = require("fs");
+        const vm = require("vm");
+        const ctx = {{
+          window: {{}}, console, URLSearchParams, Date, Number, Math, JSON, Boolean, Object, Array, String, Response, setTimeout,
+          location: {{ hostname: "localhost", protocol: "http:", search: "?demo=1" }},
+          document: {{ addEventListener() {{}} }},
+        }};
+        ctx.window.fetch = () => Promise.reject(new Error("network disabled"));
+        vm.createContext(ctx);
+        for (const file of ["demo-state.js", "demo-sim.js"]) {{
+          vm.runInContext(fs.readFileSync("{ROOT / "frontend"}" + "/" + file, "utf8"), ctx);
+        }}
+        (async () => {{
+          const f = (u, b) => ctx.window.fetch(u, b === undefined ? {{}} : {{ method: "POST", body: JSON.stringify(b) }});
+          await f("/api/snapshot");
+          const j = async (u) => (await f(u)).json();
+          const summary = await j("/api/summary");
+          const eff = await j("/api/analytics/efficiency");
+          const overview = await j("/api/system/overview");
+          const kpis = await j("/api/system/kpis");
+          const report = await j("/api/system/report");
+          const solar = await j("/api/solar/forecast");
+          const timeline = await j("/api/system/timeline");
+          const snap = await j("/api/snapshot");
+          const before = snap.evses.find((e) => e.evse_id === "evse-2").soc_pct;
+          await f("/api/evse/evse-2/action", {{ action: "set_v2g", v2g_enabled: true, v2g_discharge_a: 16 }});
+          const v2gSnap = await j("/api/snapshot");
+          const ev2 = v2gSnap.evses.find((e) => e.evse_id === "evse-2");
+          console.log(JSON.stringify({{
+            summary_keys: Object.keys(summary).sort(),
+            eff_keys: Object.keys(eff).sort(),
+            overview_keys: Object.keys(overview).sort(),
+            kpi_keys: Object.keys(kpis).sort(),
+            report_keys: Object.keys(report).sort(),
+            solar, timeline,
+            snapshotEffMatch: eff.load_factor_pct === Number((snap.managed_total_a / Math.max(1, snap.effective_feeder_limit_a) * 100).toFixed(1)),
+            v2g: [before, ev2.soc_pct, ev2.status, ev2.current_a, v2gSnap.v2g_total_a],
+          }}));
+        }})();
+        """
+    )
+    payload = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert payload["summary_keys"] == backend["summary_keys"]
+    assert payload["eff_keys"] == backend["eff_keys"]
+    assert payload["overview_keys"] == backend["overview_keys"]
+    assert payload["kpi_keys"] == backend["kpi_keys"]
+    assert payload["report_keys"] == backend["report_keys"]
+    assert payload["solar"] == backend["solar"]
+    assert payload["timeline"] == backend["timeline"]
+    assert payload["snapshotEffMatch"] is True
+    assert payload["v2g"][0] == 46.0
+    assert 25.0 < payload["v2g"][1] < 46.0
+    assert payload["v2g"][2] == "charging" and payload["v2g"][3] == 0
+    assert payload["v2g"][4] == 16.0
 
 
 def test_billing_reports_total_session_cost() -> None:

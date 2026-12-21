@@ -20,12 +20,10 @@ if (window.IS_STATIC_PAGES) {
     const buildSessionsList = (url) => H.buildDemoSessionsList(demoState, url);
     const downloadBlob = H.downloadDemoBlob;
 
-    function stepDemo() {
-      H.advanceDemoScenario(demoState);
-
-      const CAMPUS_DATASET = [
-        { hour: "00:00", base_load_a: 19.4, solar_a: 0.0, evs_connected: 2 }, { hour: "02:00", base_load_a: 17.8, solar_a: 0.0, evs_connected: 2 }, { hour: "04:00", base_load_a: 19.1, solar_a: 0.0, evs_connected: 2 }, { hour: "06:00", base_load_a: 28.4, solar_a: 1.8, evs_connected: 2 }, { hour: "08:00", base_load_a: 43.2, solar_a: 12.1, evs_connected: 3 }, { hour: "10:00", base_load_a: 52.1, solar_a: 22.3, evs_connected: 4 },
-        { hour: "12:00", base_load_a: 58.3, solar_a: 27.4, evs_connected: 4 }, { hour: "14:00", base_load_a: 59.4, solar_a: 23.5, evs_connected: 3 }, { hour: "16:00", base_load_a: 63.5, solar_a: 11.4, evs_connected: 3 }, { hour: "17:00", base_load_a: 65.2, solar_a: 4.9, evs_connected: 3 }, { hour: "19:00", base_load_a: 57.4, solar_a: 0.0, evs_connected: 3 }, { hour: "21:00", base_load_a: 41.2, solar_a: 0.0, evs_connected: 2 }, { hour: "23:00", base_load_a: 24.3, solar_a: 0.0, evs_connected: 2 },
+    const CAMPUS_DATASET = [
+        { hour: "00:00", base_load_a: 19.4, solar_a: 0.0, evs_connected: 2 }, { hour: "01:00", base_load_a: 18.2, solar_a: 0.0, evs_connected: 2 }, { hour: "02:00", base_load_a: 17.8, solar_a: 0.0, evs_connected: 2 }, { hour: "03:00", base_load_a: 18.5, solar_a: 0.0, evs_connected: 2 }, { hour: "04:00", base_load_a: 19.1, solar_a: 0.0, evs_connected: 2 }, { hour: "05:00", base_load_a: 22.6, solar_a: 0.0, evs_connected: 2 }, { hour: "06:00", base_load_a: 28.4, solar_a: 1.8, evs_connected: 2 }, { hour: "07:00", base_load_a: 35.9, solar_a: 6.4, evs_connected: 3 },
+        { hour: "08:00", base_load_a: 43.2, solar_a: 12.1, evs_connected: 3 }, { hour: "09:00", base_load_a: 48.7, solar_a: 17.5, evs_connected: 3 }, { hour: "10:00", base_load_a: 52.1, solar_a: 22.3, evs_connected: 4 }, { hour: "11:00", base_load_a: 54.6, solar_a: 25.8, evs_connected: 4 }, { hour: "12:00", base_load_a: 58.3, solar_a: 27.4, evs_connected: 4 }, { hour: "13:00", base_load_a: 56.9, solar_a: 26.9, evs_connected: 4 }, { hour: "14:00", base_load_a: 59.4, solar_a: 23.5, evs_connected: 3 }, { hour: "15:00", base_load_a: 61.8, solar_a: 18.2, evs_connected: 3 },
+        { hour: "16:00", base_load_a: 63.5, solar_a: 11.4, evs_connected: 3 }, { hour: "17:00", base_load_a: 65.2, solar_a: 4.9, evs_connected: 3 }, { hour: "18:00", base_load_a: 62.7, solar_a: 0.8, evs_connected: 3 }, { hour: "19:00", base_load_a: 57.4, solar_a: 0.0, evs_connected: 3 }, { hour: "20:00", base_load_a: 49.8, solar_a: 0.0, evs_connected: 2 }, { hour: "21:00", base_load_a: 41.2, solar_a: 0.0, evs_connected: 2 }, { hour: "22:00", base_load_a: 31.6, solar_a: 0.0, evs_connected: 2 }, { hour: "23:00", base_load_a: 24.3, solar_a: 0.0, evs_connected: 2 },
       ];
       const UCI_KAGGLE_DATASET = [
         { hour: "00:00", base_load_a: 23.8, solar_a: 0.0, evs_connected: 2 }, { hour: "02:00", base_load_a: 17.3, solar_a: 0.0, evs_connected: 2 }, { hour: "04:00", base_load_a: 16.0, solar_a: 0.0, evs_connected: 2 }, { hour: "06:00", base_load_a: 28.6, solar_a: 1.7, evs_connected: 2 },
@@ -40,7 +38,10 @@ if (window.IS_STATIC_PAGES) {
         { hour: "16:00", base_load_a: 57.8, solar_a: 4.5, evs_connected: 4 }, { hour: "17:00", base_load_a: 64.4, solar_a: 1.3, evs_connected: 4 }, { hour: "18:00", base_load_a: 65.1, solar_a: 0.2, evs_connected: 3 }, { hour: "19:00", base_load_a: 61.5, solar_a: 0.0, evs_connected: 3 },
         { hour: "20:00", base_load_a: 62.9, solar_a: 0.0, evs_connected: 3 }, { hour: "21:00", base_load_a: 59.7, solar_a: 0.0, evs_connected: 3 }, { hour: "22:00", base_load_a: 51.5, solar_a: 0.0, evs_connected: 2 }, { hour: "23:00", base_load_a: 40.5, solar_a: 0.0, evs_connected: 2 },
       ];
-      const PRESET_MAP = { uci_kaggle_24h: UCI_KAGGLE_DATASET, smart_home_24h: SMART_HOME_DATASET, istanbul_campus: CAMPUS_DATASET };
+    const PRESET_MAP = { uci_kaggle_24h: UCI_KAGGLE_DATASET, smart_home_24h: SMART_HOME_DATASET, istanbul_campus: CAMPUS_DATASET };
+
+    function stepDemo() {
+      H.advanceDemoScenario(demoState);
 
       if (demoState.scenario === "real_data_replay") {
         const list = demoState.customDataset || PRESET_MAP[demoState.presetDataset] || CAMPUS_DATASET;
@@ -129,9 +130,10 @@ if (window.IS_STATIC_PAGES) {
           e.current_a = 0;
           e.power_kw = 0;
         } else if (e.v2g_enabled && e.v2g_discharge_a > 0) {
-          e.status = "charging";
+          e.status = e.soc_pct > 25.0 ? "charging" : "paused_by_lb";
           e.current_a = 0;
           e.power_kw = 0;
+          if (e.soc_pct > 25.0) { const sp = demoState.simPaused ? 0 : Number(demoState.simSpeedMultiplier || 1); const d = (H.computePowerKw(e, e.v2g_discharge_a) * 2 / 3600 / 60) * 100 * 10 * sp; e.soc_pct = Math.max(25.0, Number((e.soc_pct - d).toFixed(2))); }
         } else if (e.status === "full" && e.soc_pct >= 100) {
           e.current_a = 0;
           e.power_kw = 0;
@@ -143,7 +145,7 @@ if (window.IS_STATIC_PAGES) {
           e.current_a = share;
           e.peak_a = Math.max(e.peak_a || 0, share);
           e.power_kw = H.computePowerKw(e, share);
-          e.soc_pct = Math.min(100, Number((e.soc_pct + 0.05).toFixed(1)));
+          const sp = demoState.simPaused ? 0 : Number(demoState.simSpeedMultiplier || 1); e.soc_pct = Math.min(100, Number((e.soc_pct + 0.05 * sp).toFixed(1)));
           if (e.soc_pct >= 100) { e.status = "full"; e.current_a = 0; e.power_kw = 0; e.allocated_limit_a = 0; }
         }
       });
@@ -244,7 +246,7 @@ if (window.IS_STATIC_PAGES) {
         window.GridBalanceAgentDemo.tickAuto(demoState, aiPlan, { addAlert });
       }
 
-      return {
+      const snapshot = {
         ...row,
         feeder_limit_a: siteLimit,
         effective_feeder_limit_a: effLimit,
@@ -291,6 +293,8 @@ if (window.IS_STATIC_PAGES) {
         agent_apply_count: (demoState.agentLog || []).filter((l) => l.kind === "action").length,
         agent_insights: agentInsights.slice(0, 4),
       };
+      demoState.lastSnapshot = snapshot;
+      return snapshot;
     }
 
     function jsonOk(payload) {
@@ -366,8 +370,9 @@ if (window.IS_STATIC_PAGES) {
           if (demoState.scenario === "real_data_replay") demoState.scenario = "daytime_peak";
           demoState.baseLoadA = H.demoClampNumber(body.base_load_a, 5.0, 95.0, 45.0, 1);
         }
+        if (url === "/api/sim/speed") { demoState.simSpeedMultiplier = H.demoClampNumber(body.speed_multiplier, 0.5, 10.0, 1.0); demoState.simPaused = Boolean(body.paused); addAlert("info", "simulator", `Simulation speed set to ${demoState.simSpeedMultiplier.toFixed(1)}x (${demoState.simPaused ? "paused" : "running"}).`); return jsonOk({ speed_multiplier: demoState.simSpeedMultiplier, paused: demoState.simPaused }); }
         if (url === "/api/reset-demo") {
-          Object.assign(demoState, { alerts: [], energyKwh: 0, costSavedTl: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null, agentCapA: null, adminOverride: false });
+          Object.assign(demoState, { alerts: [], energyKwh: 0, costSavedTl: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null, agentCapA: null, adminOverride: false, cycles: 0, agentLog: [], agentOutcomes: [], lastSnapshot: null });
           demoState.evses.forEach((e) => { e.manual_cap_a = null; });
           addAlert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.");
         }
@@ -400,12 +405,12 @@ if (window.IS_STATIC_PAGES) {
         }
         if (url.startsWith("/api/dataset/preset")) {
           demoState.presetDataset = url.includes("smart_home_24h") ? "smart_home_24h" : (url.includes("uci_kaggle_24h") ? "uci_kaggle_24h" : "istanbul_campus");
-          const presetCounts = { uci_kaggle_24h: 12, smart_home_24h: 24, istanbul_campus: 13 };
+          const presetCounts = { uci_kaggle_24h: 12, smart_home_24h: 24, istanbul_campus: 24 };
           demoState.customDataset = null; demoState.datasetIdx = 0; demoState.scenario = "real_data_replay";
           addAlert("info", "dataset", `Replaying ${demoState.presetDataset} real dataset (${presetCounts[demoState.presetDataset]} intervals).`);
           return new Response(JSON.stringify({ status: "replaying", dataset: demoState.presetDataset, count: presetCounts[demoState.presetDataset] }), { status: 200 });
         }
-        if (url.startsWith("/api/dataset/hour")) { const h = Math.max(0, Math.min(23, Number(new URLSearchParams(url.split("?")[1] || "").get("hour") || 12))); demoState.scenario = "real_data_replay"; demoState.datasetIdx = h % 12; demoState.datasetHour = `${String(h).padStart(2, "0")}:00`; return new Response(JSON.stringify({ status: "scrubbed", hour: demoState.datasetHour, dataset_index: demoState.datasetIdx }), { status: 200 }); }
+        if (url.startsWith("/api/dataset/hour")) { const h = Math.max(0, Math.min(23, Number(new URLSearchParams(url.split("?")[1] || "").get("hour") || 12))); demoState.scenario = "real_data_replay"; demoState.datasetIdx = h; demoState.datasetHour = `${String(h).padStart(2, "0")}:00`; return new Response(JSON.stringify({ status: "scrubbed", hour: demoState.datasetHour, dataset_index: demoState.datasetIdx }), { status: 200 }); }
         if (url === "/api/scenario") {
           demoState.scenario = body.scenario;
           demoState.scenarioStart = Date.now();
@@ -415,10 +420,10 @@ if (window.IS_STATIC_PAGES) {
             demoState.datasetIdx = 0;
             addAlert("info", "dataset", "Replaying Istanbul Campus 24h real meter dataset.");
           }
-          if (body.scenario === "off_peak_night") { demoState.baseLoadA = 20; [0, 1].forEach((i) => (demoState.evses[i].connected_vehicle = true)); [2, 3].forEach((i) => { archiveSessionIfNeeded(demoState.evses[i]); demoState.evses[i].connected_vehicle = false; }); }
-          if (body.scenario === "daytime_peak") { demoState.baseLoadA = 45; [0, 1, 2].forEach((i) => (demoState.evses[i].connected_vehicle = true)); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; }
-          if (body.scenario === "hvac_surge") { demoState.baseLoadA = 60; [0, 1, 2].forEach((i) => (demoState.evses[i].connected_vehicle = true)); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; }
-          if (body.scenario === "floor_6a_test") { demoState.baseLoadA = 80; demoState.evses.forEach((e) => (e.connected_vehicle = true)); }
+          if (body.scenario === "off_peak_night") { demoState.baseLoadA = 20; [[0, 25], [1, 40]].forEach(([i, soc]) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); [2, 3].forEach((i) => { archiveSessionIfNeeded(demoState.evses[i]); demoState.evses[i].connected_vehicle = false; }); addAlert("info", "scenario", "Off-Peak Night activated: 20 A base, 2 EVs @ full 32 A (84 A total)."); }
+          if (body.scenario === "daytime_peak") { demoState.baseLoadA = 45; [[0, 30], [1, 45], [2, 60]].forEach(([i, soc]) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; addAlert("info", "scenario", "Campus Daytime Peak activated: 45 A base, 3 EVs (Unmanaged = 141 A Trip)."); }
+          if (body.scenario === "hvac_surge") { demoState.baseLoadA = 60; [[0, 30], [1, 50], [2, 70]].forEach(([i, soc]) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); archiveSessionIfNeeded(demoState.evses[3]); demoState.evses[3].connected_vehicle = false; addAlert("critical", "scenario", "Peak + HVAC Surge activated: 60 A base, 3 EVs (13 A safe throttle)."); }
+          if (body.scenario === "floor_6a_test") { demoState.baseLoadA = 80; [20, 45, 70, 88].forEach((soc, i) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); addAlert("warning", "scenario", "6 A IEC Floor Test: 80 A base + 4 EVs -> highest-SoC EVSE paused."); }
           if (body.scenario === "daily_24h_cycle") addAlert("info", "daily-cycle", "Started 24-Hour Accelerated Daily Cycle.");
         }
         if (url.endsWith("/remote-start")) {
@@ -440,18 +445,18 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/snapshot") { return new Response(JSON.stringify(stepDemo()), { status: 200 }); }
         if (url === "/api/config") { if (opts.method === "POST") { if (body.safety_margin_a != null) demoState.safetyMarginA = H.demoClampNumber(body.safety_margin_a, 0.5, 15.0, 1.0, 2);
  if (body.tariff_rates) demoState.tariffRates = H.applyDemoTariffUpdate(demoState.tariffRates, body.tariff_rates); addAlert("info", "config", "Site configuration updated."); } return new Response(JSON.stringify(H.demoConfig(demoState)), { status: 200 }); }
-        if (url === "/api/health") { return new Response(JSON.stringify({ status: "ok", version: DEMO_VERSION, mqtt_connected: false, total_cycles: demoState.cycles, active_evses: demoState.evses.filter((e) => e.connected_vehicle).length, active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, feeder_limit_a: demoState.feederLimitA || 100.0, safety_margin_a: H.demoSafetyMargin(demoState) }), { status: 200 }); }
+        if (url === "/api/health") { return new Response(JSON.stringify({ status: "ok", version: DEMO_VERSION, environment: "demo", database_ok: true, mqtt_connected: false, total_cycles: demoState.cycles, active_evses: demoState.evses.filter((e) => e.connected_vehicle).length, active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, feeder_limit_a: demoState.feederLimitA || 100.0, safety_margin_a: H.demoSafetyMargin(demoState) }), { status: 200 }); }
         if (url === "/api/export/ocpp") { return new Response(JSON.stringify({ version: DEMO_VERSION, count: demoState.ocppLog.length, logs: demoState.ocppLog }), { status: 200 }); }
         if (url === "/api/export/config") { return new Response(JSON.stringify(H.demoConfig(demoState, DEMO_VERSION)), { status: 200 }); }
-        if (url === "/api/analytics/efficiency") { const g = Math.max(0.1, demoState.baseLoadA + demoState.evses.reduce((s, e) => s + e.current_a, 0)); return new Response(JSON.stringify({ version: DEMO_VERSION, peak_shaving_kw: Number((demoState.energyKwh * 0.8).toFixed(2)), load_factor_pct: 84.5, solar_share_pct: Number(Math.min(100, (demoState.solarA / g) * 100).toFixed(1)), epdk_peak_savings_pct: 62.2 }), { status: 200 }); }
-        if (url === "/api/system/overview") { const tier = demoState.spotPrice !== null ? "spot" : (demoState.tariffTier || "standard"); const rate = demoState.spotPrice !== null ? demoState.spotPrice : (demoState.tariffRate || 3.2); return new Response(JSON.stringify({ version: DEMO_VERSION, health_status: "ok", active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, epdk_active_tier: tier, epdk_rate_tl_per_kwh: rate, peak_shaving_kw: Number((demoState.energyKwh * 0.8).toFixed(2)), co2_avoided_kg: Number((demoState.energyKwh * 0.42).toFixed(2)) }), { status: 200 }); }
+        if (url === "/api/analytics/efficiency") { const ef = H.demoEfficiency(demoState, demoState.lastSnapshot || stepDemo()); return new Response(JSON.stringify({ version: DEMO_VERSION, peak_shaving_kw: ef.peak_shaving_kw, load_factor_pct: ef.load_factor_pct, solar_share_pct: ef.solar_share_pct, epdk_peak_savings_pct: ef.epdk_peak_savings_pct }), { status: 200 }); }
+        if (url === "/api/system/overview") { const ov = H.demoOverview(demoState, demoState.lastSnapshot || stepDemo(), DEMO_VERSION); return new Response(JSON.stringify({ version: DEMO_VERSION, health_status: ov.health_status, active_scenario: ov.active_scenario, dataset_hour: ov.dataset_hour, epdk_active_tier: ov.epdk_active_tier, epdk_rate_tl_per_kwh: ov.epdk_rate_tl_per_kwh, peak_shaving_kw: ov.peak_shaving_kw, solar_share_pct: ov.solar_share_pct, avg_soc_pct: ov.avg_soc_pct, co2_avoided_kg: ov.co2_avoided_kg }), { status: 200 }); }
         if (url === "/api/system/endpoints") { return new Response(JSON.stringify({ version: DEMO_VERSION, architecture: "4-Tier IoT (Edge <-> MQTT v5 <-> FastAPI <-> Web UI)", agent: "AI Ops Agent (rule-based, explainable, guardrailed)", endpoints: ["/api/health", "/api/health/ready", "/api/summary", "/api/system/overview", "/api/system/endpoints", "/api/system/kpis", "/api/system/report", "/api/system/timeline", "/api/tariffs/epdk", "/api/solar/forecast", "/api/datasets", "/api/fleet/profiles", "/api/analytics/efficiency", "/api/audit/verify", "/api/ai/model", "/api/ai/forecast", "/api/ai/plan", "/api/ai/apply", "/api/sites", "/api/evse/{evse_id}/ocpp201", "/api/evse/{evse_id}/ocpp201/boot-notification", "/api/evse/{evse_id}/ocpp201/heartbeat", "/api/evse/{evse_id}/ocpp201/status-notification", "/api/evse/{evse_id}/ocpp201/security-event", "/api/evse/{evse_id}/ocpp201/transaction-event", "/api/evse/{evse_id}/ocpp201/get-variables", "/api/evse/{evse_id}/ocpp201/set-variables", "/api/evse/{evse_id}/ocpp201/notify-report", "/api/export/csv", "/api/export/audit", "/api/export/ocpp", "/api/export/config", "/api/agent/status", "/api/agent/run", "/api/agent/apply", "/api/agent/autonomy", "/api/agent/cap", "/api/agent/whatif", "/api/agent/ask", "/api/agent/dismiss", "/api/agent/memory", "/api/agent/log", "/api/system/backup", "/api/system/backups", "/api/system/backup/offsite", "/api/system/backup/s3", "/api/system/backup/sync", "/api/system/backups/sync", "/api/system/backup/upload", "/metrics"] }), { status: 200 }); }
-        if (url === "/api/system/kpis") { return new Response(JSON.stringify({ version: DEMO_VERSION, targets: { exceedance_pct: "<= 0.0%", throttle_latency_ms: "< 2000 ms", off_peak_utilization_pct: "> 90%", lwt_recovery_s: "< 6.0 s" }, measured: { exceedance_pct: 0.0, avg_throttle_latency_ms: 42.0, off_peak_utilization_pct: 96.4, lwt_recovery_s: 0.4 }, all_targets_met: true }), { status: 200 }); }
-        if (url === "/api/system/report") { return new Response(JSON.stringify({ version: DEMO_VERSION, overview: { health_status: "ok", active_scenario: demoState.scenario }, kpis: { all_targets_met: true }, epdk_tariffs: { reference: "EPDK 3-Time ToU (TR)" }, solar_forecast: { peak_solar_hour: "12:00" } }), { status: 200 }); }
-        if (url === "/api/system/timeline") { return new Response(JSON.stringify({ version: DEMO_VERSION, count: 3, timeline: [{ hour: "03:00", epdk_tier: "off_peak", rate_tl_per_kwh: 1.85, recommended_ev_cap_a: 74.0 }, { hour: "12:00", epdk_tier: "standard", rate_tl_per_kwh: 3.2, recommended_ev_cap_a: 86.4 }, { hour: "19:00", epdk_tier: "peak", rate_tl_per_kwh: 4.9, recommended_ev_cap_a: 54.0 }] }), { status: 200 }); }
-        if (url === "/api/summary") { const conn = demoState.evses.filter((e) => e.connected_vehicle); const avgSoc = conn.length ? Number((conn.reduce((s, e) => s + e.soc_pct, 0) / conn.length).toFixed(1)) : 0; const ready = conn.filter((e) => e.soc_pct >= (e.target_soc_pct || 80)).length; const g = Math.max(0.1, demoState.baseLoadA + demoState.evses.reduce((s, e) => s + e.current_a, 0)); return new Response(JSON.stringify({ version: DEMO_VERSION, active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, solar_kw: Number(((1.7320508 * (demoState.voltageV || 400) * demoState.solarA) / 1000).toFixed(2)), solar_share_pct: Number(Math.min(100, (demoState.solarA / g) * 100).toFixed(1)), avg_soc_pct: avgSoc, ready_evs: ready, allocation_mode: demoState.mode, co2_avoided_kg: Number((demoState.energyKwh * 0.42).toFixed(2)), grid_co2_kg_per_kwh: 0.42, estimated_cost_saved_tl: Number(demoState.costSavedTl.toFixed(2)) }), { status: 200 }); }
-        if (url === "/api/solar/forecast") { return new Response(JSON.stringify({ peak_solar_hour: "12:00", peak_solar_a: 27.4, peak_solar_kw: 18.6, total_solar_kwh_24h: 132.4, next_intervals: [] }), { status: 200 }); }
-        if (url === "/api/tariffs/epdk") { const rates = demoState.tariffRates || { off_peak: 1.85, standard: 3.2, peak: 4.9 }; const tier = demoState.spotPrice !== null ? "spot" : (demoState.tariffTier || "standard"); const activeRate = demoState.spotPrice !== null ? demoState.spotPrice : (demoState.tariffRate || rates.standard || 3.2); const peakRate = Number(rates.peak ?? 4.9); const offRate = Number(rates.off_peak ?? 1.85); const savingsPct = Math.round((((peakRate - offRate) / Math.max(0.01, peakRate)) * 100) * 10) / 10; return new Response(JSON.stringify({ reference: "EPDK 3-Time ToU (TR)", co2_factor_kg_per_kwh: 0.42, active_tier: tier, active_rate_tl_per_kwh: activeRate, peak_vs_off_peak_savings_pct: savingsPct, windows: { off_peak: { hours: "22:00-06:00", rate_tl_per_kwh: Number(rates.off_peak ?? 1.85) }, standard: { hours: "06:00-17:00", rate_tl_per_kwh: Number(rates.standard ?? 3.2) }, peak: { hours: "17:00-22:00", rate_tl_per_kwh: Number(rates.peak ?? 4.9) } } }), { status: 200 }); }
+        if (url === "/api/system/kpis") { const kp = H.demoKpis(demoState.lastSnapshot || stepDemo(), DEMO_VERSION); return new Response(JSON.stringify({ version: DEMO_VERSION, targets: kp.targets, measured: kp.measured, all_targets_met: kp.all_targets_met }), { status: 200 }); }
+        if (url === "/api/system/report") { const snap = demoState.lastSnapshot || stepDemo(); return new Response(JSON.stringify({ version: DEMO_VERSION, overview: H.demoOverview(demoState, snap, DEMO_VERSION), kpis: H.demoKpis(snap, DEMO_VERSION), epdk_tariffs: H.demoEpdkTariffs(demoState), solar_forecast: H.demoSolarForecast(demoState, CAMPUS_DATASET) }), { status: 200 }); }
+        if (url === "/api/system/timeline") { const tl = H.demoTimeline(demoState, CAMPUS_DATASET, DEMO_VERSION); return new Response(JSON.stringify({ version: DEMO_VERSION, count: tl.count, timeline: tl.timeline }), { status: 200 }); }
+        if (url === "/api/summary") { const sm = H.demoSummary(demoState, demoState.lastSnapshot || stepDemo(), DEMO_VERSION); return new Response(JSON.stringify({ version: DEMO_VERSION, active_scenario: sm.active_scenario, dataset_hour: sm.dataset_hour, allocation_mode: sm.allocation_mode, feeder_limit_a: sm.feeder_limit_a, effective_feeder_limit_a: sm.effective_feeder_limit_a, managed_total_a: sm.managed_total_a, managed_power_kw: sm.managed_power_kw, unmanaged_power_kw: sm.unmanaged_power_kw, solar_kw: sm.solar_kw, net_base_kw: sm.net_base_kw, solar_share_pct: sm.solar_share_pct, avg_soc_pct: sm.avg_soc_pct, ready_evs: sm.ready_evs, exceedance_pct: sm.exceedance_pct, co2_avoided_kg: sm.co2_avoided_kg, grid_co2_kg_per_kwh: 0.42, estimated_cost_saved_tl: sm.estimated_cost_saved_tl, active_chargers: sm.active_chargers }), { status: 200 }); }
+        if (url === "/api/solar/forecast") { const sf = H.demoSolarForecast(demoState, CAMPUS_DATASET); return new Response(JSON.stringify({ peak_solar_hour: sf.peak_solar_hour, peak_solar_a: sf.peak_solar_a, peak_solar_kw: sf.peak_solar_kw, total_solar_kwh_24h: sf.total_solar_kwh_24h, next_intervals: sf.next_intervals }), { status: 200 }); }
+        if (url === "/api/tariffs/epdk") { const ep = H.demoEpdkTariffs(demoState); return new Response(JSON.stringify({ reference: ep.reference, co2_factor_kg_per_kwh: ep.co2_factor_kg_per_kwh, active_tier: ep.active_tier, active_rate_tl_per_kwh: ep.active_rate_tl_per_kwh, peak_vs_off_peak_savings_pct: ep.peak_vs_off_peak_savings_pct, windows: ep.windows }), { status: 200 }); }
         if (url === "/api/benchmark") { return new Response(JSON.stringify({ version: DEMO_VERSION, overall_status: "PASS", checks: { exceedance_zero: true, latency_under_2s: true, lwt_under_6s: true } }), { status: 200 }); }
         if (url === "/api/audit/verify") { return new Response(JSON.stringify({ valid: true, entries_checked: demoState.alerts.length, head_hash: "demo-sha256-chain", broken_index: null }), { status: 200 }); }
         if (url === "/api/schema/migrations") { return new Response(JSON.stringify({ count: 6, migrations: [{ version: 1, name: "001_session_cost_tl" }, { version: 2, name: "002_audit_hash_chain" }, { version: 3, name: "003_sites_registry" }, { version: 4, name: "004_agent_outcomes" }, { version: 5, name: "005_rate_limit_windows" }, { version: 6, name: "006_leader_election" }] }), { status: 200 }); }
@@ -475,7 +480,7 @@ if (window.IS_STATIC_PAGES) {
         if ((opts.method === "POST" || opts.method === "DELETE") && typeof window.updateDashboard === "function") {
           setTimeout(() => window.updateDashboard(stepDemo()), 0);
         }
-        return new Response(JSON.stringify({ status: "ok" }), { status: 200 });
+        return new Response(JSON.stringify({ status: url === "/api/reset-demo" ? "reset" : "ok" }), { status: 200 });
       }
       return origFetch(url, opts);
     };
