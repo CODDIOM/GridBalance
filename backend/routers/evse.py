@@ -163,6 +163,7 @@ def inject_evse_fault(request: Request, evse_id: str, active: bool = True) -> di
             core.evses[evse_id].status = EVSEStatus.OFFLINE
             core.evses[evse_id].current_a = 0.0
             core.evses[evse_id].power_kw = 0.0
+        core.offline_detected_at.setdefault(evse_id, time.monotonic())
         core.add_alert("critical", evse_id, f"Ground-fault / contactor trip on {evse_id} — output cut to 0 A.")
     else:
         core._send_sim_action({"type": "clear_fault", "evse_id": evse_id})
@@ -410,6 +411,7 @@ def ocpp201_boot_notification(request: Request, evse_id: str) -> dict:
 def ocpp201_heartbeat(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
     core.last_seen[evse_id] = time.monotonic()
+    core.offline_detected_at.pop(evse_id, None)
     payload = {"currentTime": utc_now_iso(), "interval": 6}
     core.last_commands[evse_id] = payload
     core.log_ocpp(evse_id, "Heartbeat", payload)
@@ -445,6 +447,7 @@ def ocpp201_status_notification(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
     ev = core.evses.get(evse_id)
     core.last_seen[evse_id] = time.monotonic()
+    core.offline_detected_at.pop(evse_id, None)
     connector_status = "Available"
     if ev is not None:
         if ev.status == EVSEStatus.OFFLINE:
