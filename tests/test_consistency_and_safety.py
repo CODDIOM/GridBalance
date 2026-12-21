@@ -1052,12 +1052,17 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
           const ocpp2 = await (await ctx.window.fetch("/api/evse/evse-2/ocpp")).json();
           const ocppNone = await (await ctx.window.fetch("/api/evse/nope/ocpp")).json();
           const tl2 = await (await ctx.window.fetch("/api/system/timeline")).json();
+          const ready = await (await ctx.window.fetch("/api/health/ready")).json();
+          const backups = await (await ctx.window.fetch("/api/system/backups")).json();
+          const backupPost = await ctx.window.fetch("/api/system/backup", {{ method: "POST" }});
+          const backupDetail = (await backupPost.json()).detail;
           console.log(JSON.stringify({{
-            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite, dm, sec, gv, nr, hb, hist0, ocpp2, ocppNone, tl2,
+            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite, dm, sec, gv, nr, hb, hist0, ocpp2, ocppNone, tl2, ready, backups, backupDetail,
             badPreset: (await badPreset).status,
             unknownEvse: unknownEvse.status,
             badSite: badSite.status,
             dmBad: dmBad.status,
+            backupPost: backupPost.status,
           }}));
         }})();
         """
@@ -1112,6 +1117,9 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
     assert payload["ocpp2"]["action"] == "ChangeAvailability" and payload["ocpp2"]["type"] == "Inoperative"
     assert payload["ocppNone"] == {"evse_id": "nope", "status": "no_command_dispatched_yet"}
     assert payload["tl2"]["count"] == 24 and payload["tl2"]["timeline"][0]["recommended_ev_cap_a"] == 96.0
+    assert payload["ready"]["status"] == "ok" and payload["ready"]["checks"]["database"] is True
+    assert payload["backups"] == {"configured": False, "directory": None, "backups": []}
+    assert payload["backupPost"] == 400 and "not configured" in payload["backupDetail"]
 
 
 def test_db_list_limits_are_clamped() -> None:
