@@ -281,7 +281,7 @@ if (window.IS_STATIC_PAGES) {
           avg_throttle_latency_ms: 0.4,
           last_throttle_latency_ms: 0.4,
           night_utilization_pct: 100.0,
-          last_offline_recovery_s: 0.12,
+          last_offline_recovery_s: null,
           total_cycles: demoState.cycles,
         },
         alerts: demoState.alerts.slice(0, 15),
