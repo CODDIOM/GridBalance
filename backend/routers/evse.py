@@ -275,6 +275,8 @@ def clear_ocpp_cache(request: Request, evse_id: str) -> dict:
 @router.post("/api/evse/{evse_id}/ocpp201/security-event")
 def ocpp201_security_event(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    core.last_seen[evse_id] = time.monotonic()
+    core.offline_detected_at.pop(evse_id, None)
     payload = {"type": "FirmwareUpdated", "techInfo": "OCPP 2.0.1 TLS 1.3 security verification"}
     core.last_commands[evse_id] = payload
     core.log_ocpp(evse_id, "SecurityEventNotification", payload)
@@ -285,6 +287,8 @@ def ocpp201_security_event(request: Request, evse_id: str) -> dict:
 @router.post("/api/evse/{evse_id}/ocpp201/transaction-event")
 def ocpp201_transaction_event(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    core.last_seen[evse_id] = time.monotonic()
+    core.offline_detected_at.pop(evse_id, None)
     ev = core.evses.get(evse_id)
     payload = {
         "eventType": "Updated",
@@ -300,6 +304,8 @@ def ocpp201_transaction_event(request: Request, evse_id: str) -> dict:
 @router.post("/api/evse/{evse_id}/ocpp201/get-variables")
 def ocpp201_get_variables(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    core.last_seen[evse_id] = time.monotonic()
+    core.offline_detected_at.pop(evse_id, None)
     ev = core.evses.get(evse_id)
     payload = {
         "getVariableResult": [
@@ -317,6 +323,8 @@ def ocpp201_set_variables(
     request: Request, evse_id: str, variable: str = "MaxCurrentA", value: str = "16.0"
 ) -> dict:
     core = request.app.state.core
+    core.last_seen[evse_id] = time.monotonic()
+    core.offline_detected_at.pop(evse_id, None)
     if variable == "MaxCurrentA":
         try:
             limit_a = float(value)
@@ -346,6 +354,8 @@ def ocpp201_set_variables(
 @router.post("/api/evse/{evse_id}/ocpp201/notify-report")
 def ocpp201_notify_report(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    core.last_seen[evse_id] = time.monotonic()
+    core.offline_detected_at.pop(evse_id, None)
     ev = core.evses.get(evse_id)
     payload = {
         "requestId": 1,
@@ -377,6 +387,8 @@ def ocpp201_notify_report(request: Request, evse_id: str) -> dict:
 @router.post("/api/evse/{evse_id}/ocpp201/boot-notification")
 def ocpp201_boot_notification(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    core.last_seen[evse_id] = time.monotonic()
+    core.offline_detected_at.pop(evse_id, None)
     payload = {
         "reason": "PowerUp",
         "interval": 10,
