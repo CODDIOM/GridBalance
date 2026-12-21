@@ -1207,7 +1207,7 @@ def test_db_list_limits_are_clamped() -> None:
 def test_demo_and_backend_key_parity_for_support_endpoints() -> None:
     if shutil.which("node") is None:
         return
-    paths = ["/api/health", "/api/billing", "/api/analytics", "/api/export/ocpp", "/api/agent/status"]
+    paths = ["/api/health", "/api/billing", "/api/analytics", "/api/export/ocpp", "/api/agent/status", "/api/leader"]
     prev_core = app.state.core
     core = ControlCoreState(db_path=":memory:")
     app.state.core = core
