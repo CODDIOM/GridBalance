@@ -1124,6 +1124,44 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
     assert "gridbalance_up 1" in payload["metricsText"] and "gridbalance_total_cycles " in payload["metricsText"]
 
 
+def test_demo_ai_endpoints_validate_query_and_match_forecast_shape() -> None:
+    if shutil.which("node") is None:
+        return
+    script = textwrap.dedent(
+        f"""
+        const fs = require("fs");
+        const vm = require("vm");
+        const ctx = {{
+          window: {{}}, console, URLSearchParams, Date, Number, Math, JSON, Boolean, Object, Array, String, Response, setTimeout,
+          location: {{ hostname: "localhost", protocol: "http", search: "?demo=1" }},
+          document: {{ addEventListener() {{}} }},
+        }};
+        ctx.window.fetch = () => Promise.reject(new Error("network disabled"));
+        vm.createContext(ctx);
+        for (const file of ["ai-model.js", "ai-planner.js", "demo-state.js", "demo-sim.js"]) {{
+          vm.runInContext(fs.readFileSync("{ROOT / "frontend"}" + "/" + file, "utf8"), ctx);
+        }}
+        (async () => {{
+          const badHour = await ctx.window.fetch("/api/ai/plan?hour=25");
+          const badHourText = await ctx.window.fetch("/api/ai/plan?hour=abc");
+          const badWin = await ctx.window.fetch("/api/ai/plan?window=../etc");
+          const fc = await (await ctx.window.fetch("/api/ai/forecast?hour=8")).json();
+          const plan = await (await ctx.window.fetch("/api/ai/plan?hour=17&window=overnight")).json();
+          console.log(JSON.stringify({{
+            badHour: badHour.status, badHourText: badHourText.status, badWin: badWin.status,
+            fcKeys: Object.keys(fc).sort(), fcHour: fc.now_hour, slots: fc.slots.length,
+            planHour: plan.now_hour, planSummary: Object.keys(plan.summary).length > 0,
+          }}));
+        }})();
+        """
+    )
+    payload = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert payload["badHour"] == 422 and payload["badHourText"] == 422 and payload["badWin"] == 422
+    assert payload["fcKeys"] == ["model", "now_hour", "slot_minutes", "slots"]
+    assert payload["fcHour"] == 8.0 and payload["slots"] == 48
+    assert payload["planHour"] == 17.0 and payload["planSummary"] is True
+
+
 def test_db_list_limits_are_clamped() -> None:
     prev_core = app.state.core
     core = ControlCoreState(db_path=":memory:")

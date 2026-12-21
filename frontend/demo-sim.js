@@ -314,9 +314,10 @@ if (window.IS_STATIC_PAGES) {
         }
         if (url.split("?")[0] === "/api/ai/model") { const { weights, ...card } = window.GridBalanceAIModel; return new Response(JSON.stringify({ ...card, n_weights: weights.length }), { status: 200 }); }
         if (url.split("?")[0] === "/api/ai/plan" || url.split("?")[0] === "/api/ai/forecast" || url.split("?")[0] === "/api/ai/apply") {
-          const path = url.split("?")[0];
-          const hr = demoState.datasetHour && demoState.datasetHour.includes(":") ? Number(demoState.datasetHour.split(":")[0]) + Number(demoState.datasetHour.split(":")[1]) / 60 : new Date().getHours() + new Date().getMinutes() / 60;
-          const win = new URLSearchParams(url.split("?")[1] || "").get("window");
+          const path = url.split("?")[0], params = new URLSearchParams(url.split("?")[1] || ""), hourParam = params.get("hour"), win = params.get("window");
+          if (hourParam !== null && (hourParam.trim() === "" || Number.isNaN(Number(hourParam)) || Number(hourParam) < 0 || Number(hourParam) > 24)) return new Response(JSON.stringify({ detail: "hour must be between 0 and 24" }), { status: 422 });
+          if (win !== null && !/^(asis|overnight|\d{1,2}(\.\d)?)$/.test(win)) return new Response(JSON.stringify({ detail: "invalid window" }), { status: 422 });
+          const hr = hourParam !== null ? Number(hourParam) % 24 : demoState.datasetHour && demoState.datasetHour.includes(":") ? Number(demoState.datasetHour.split(":")[0]) + Number(demoState.datasetHour.split(":")[1]) / 60 : new Date().getHours() + new Date().getMinutes() / 60;
           const dep = window.GridBalanceAI.windowMinutes(win, hr);
           const evs = path === "/api/ai/forecast" ? [] : demoState.evses.map((e) => (dep === null ? e : { ...e, departure_minutes: dep }));
           const plan = window.GridBalanceAI.buildPlan({ evses: evs, nowHour: hr, currentGrossA: demoState.baseLoadA, feederLimitA: H.demoNaturalLimit(demoState), marginA: H.demoSafetyMargin(demoState), spotPrice: demoState.spotPrice });
@@ -325,7 +326,7 @@ if (window.IS_STATIC_PAGES) {
             if (typeof window.updateDashboard === "function") setTimeout(() => window.updateDashboard(stepDemo()), 0);
             return new Response(JSON.stringify(res), { status: 200 });
           }
-          return new Response(JSON.stringify(plan), { status: 200 });
+          return new Response(JSON.stringify(path === "/api/ai/forecast" ? { model: plan.model, now_hour: plan.now_hour, slot_minutes: plan.slot_minutes, slots: plan.slots || [] } : plan), { status: 200 });
         }
         if (url === "/api/sites") { return new Response(JSON.stringify(H.demoSitesList(demoState)), { status: 200 }); }
         if (url.startsWith("/api/history")) { const lim = Math.max(1, Math.min(500, Number(new URLSearchParams(url.split("?")[1] || "").get("limit") || 60))); return new Response(JSON.stringify(demoState.telemetryHistory.slice(-lim)), { status: 200 }); }
