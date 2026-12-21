@@ -24,7 +24,7 @@
     const limit = Math.round(snap.feeder_limit_a || 100);
     const margin = snap.safety_margin_a != null ? Number(snap.safety_margin_a) : 1.0;
     const safeCap = Math.max(6, Math.round(limit - margin));
-    const base = Number(snap.base_load_a || 45);
+    const base = Number(snap.net_base_load_a || snap.base_load_a || 45);
     const evCount = Math.max(3, (snap.evses || []).filter((e) => e.connected_vehicle).length || 3);
     const unmanagedPeak = Math.round(Math.max(base + evCount * 32, snap.unmanaged_total_a || limit * 1.41));
     const exceedPct = Math.max(0, Math.round(((unmanagedPeak - safeCap) / safeCap) * 100));
