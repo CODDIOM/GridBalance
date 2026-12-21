@@ -77,12 +77,9 @@ def health_ready(request: Request) -> JSONResponse:
     )
 
 
-@router.get("/api/summary")
-def get_summary(request: Request) -> dict:
+def build_summary_payload(core: Any, snap: SystemSnapshot) -> dict:
     from shared.config import three_phase_kw
 
-    core = request.app.state.core
-    snap = core.run_control_cycle()
     analytics = core.get_analytics()
     gross_load_a = max(0.1, snap.base_load_a + snap.managed_ev_load_a)
     conn_evs = [e for e in snap.evses if e.connected_vehicle]
@@ -109,6 +106,12 @@ def get_summary(request: Request) -> dict:
         "estimated_cost_saved_tl": analytics.get("estimated_cost_saved_tl", 0.0),
         "active_chargers": analytics.get("active_chargers", 0),
     }
+
+
+@router.get("/api/summary")
+def get_summary(request: Request) -> dict:
+    core = request.app.state.core
+    return build_summary_payload(core, core.run_control_cycle())
 
 
 @router.get("/api/benchmark")

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -16,10 +17,10 @@ from backend.backup import (
 )
 from backend.routers.security import get_operator, require_admin
 from backend.routers.telemetry import (
+    build_summary_payload,
     get_config,
     get_epdk_tariffs,
     get_solar_forecast,
-    get_summary,
 )
 from backend.settings import (
     backup_compressed,
@@ -28,14 +29,12 @@ from backend.settings import (
     backup_offsite_enabled,
 )
 from shared.config import APP_VERSION, three_phase_kw
+from shared.models import SystemSnapshot
 
 router = APIRouter()
 
 
-@router.get("/api/analytics/efficiency")
-def get_efficiency_analytics(request: Request) -> dict:
-    core = request.app.state.core
-    snap = core.run_control_cycle()
+def _efficiency_payload(core: Any, snap: SystemSnapshot) -> dict:
     analytics = core.get_analytics()
     gross_load_a = max(0.1, snap.base_load_a + snap.managed_ev_load_a)
     peak_shaving_kw = round(max(0.0, snap.unmanaged_power_kw - snap.managed_power_kw), 2)
@@ -51,11 +50,17 @@ def get_efficiency_analytics(request: Request) -> dict:
     }
 
 
-@router.get("/api/system/overview")
-def get_system_overview(request: Request) -> dict:
-    summary = get_summary(request)
+@router.get("/api/analytics/efficiency")
+def get_efficiency_analytics(request: Request) -> dict:
+    core = request.app.state.core
+    return _efficiency_payload(core, core.run_control_cycle())
+
+
+def _overview_payload(request: Request, snap: SystemSnapshot) -> dict:
+    core = request.app.state.core
+    summary = build_summary_payload(core, snap)
     epdk = get_epdk_tariffs(request)
-    eff = get_efficiency_analytics(request)
+    eff = _efficiency_payload(core, snap)
     return {
         "version": APP_VERSION,
         "health_status": "ok",
@@ -68,6 +73,12 @@ def get_system_overview(request: Request) -> dict:
         "avg_soc_pct": summary.get("avg_soc_pct", 0.0),
         "co2_avoided_kg": summary.get("co2_avoided_kg", 0.0),
     }
+
+
+@router.get("/api/system/overview")
+def get_system_overview(request: Request) -> dict:
+    core = request.app.state.core
+    return _overview_payload(request, core.run_control_cycle())
 
 
 @router.get("/api/system/endpoints")
@@ -131,9 +142,7 @@ def get_system_endpoints() -> dict:
     }
 
 
-@router.get("/api/system/kpis")
-def get_system_kpis(request: Request) -> dict:
-    snap = request.app.state.core.run_control_cycle()
+def _kpis_payload(snap: SystemSnapshot) -> dict:
     k = snap.kpis
     return {
         "version": APP_VERSION,
@@ -153,12 +162,18 @@ def get_system_kpis(request: Request) -> dict:
     }
 
 
+@router.get("/api/system/kpis")
+def get_system_kpis(request: Request) -> dict:
+    return _kpis_payload(request.app.state.core.run_control_cycle())
+
+
 @router.get("/api/system/report")
 def get_system_report(request: Request) -> JSONResponse:
+    snap = request.app.state.core.run_control_cycle()
     report = {
         "version": APP_VERSION,
-        "overview": get_system_overview(request),
-        "kpis": get_system_kpis(request),
+        "overview": _overview_payload(request, snap),
+        "kpis": _kpis_payload(snap),
         "epdk_tariffs": get_epdk_tariffs(request),
         "solar_forecast": get_solar_forecast(request),
     }

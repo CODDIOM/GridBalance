@@ -719,6 +719,9 @@ def test_static_demo_endpoint_clamps_match_backend() -> None:
           const cfg = await (await f("/api/config", {{ safety_margin_a: 99, tariff_rates: {{ peak: 0.01, bogus: 5 }} }})).json();
           const capNeg = await (await f("/api/evse/evse-1/cap?cap_a=-4")).json();
           const capBad = await f("/api/evse/evse-1/cap?cap_a=abc");
+          const sessions = await (await f("/api/sessions")).json();
+          const activeRow = sessions.find((r) => r.status === "active");
+          const activeCostMatch = !activeRow || Math.abs(activeRow.cost_tl - Number((activeRow.energy_kwh * 25).toFixed(2))) < 0.05;
           const speedRes = await (await f("/api/sim/speed", {{ speed_multiplier: 99, paused: true }})).json();
           const cfgSpeed = await (await f("/api/config")).json();
           const scenarioRes = await (await f("/api/scenario", {{ scenario: "hvac_surge" }})).json();
@@ -735,7 +738,7 @@ def test_static_demo_endpoint_clamps_match_backend() -> None:
             margin: cfg.safety_margin_a, rates: cfg.tariff_rates,
             capNeg: capNeg.manual_cap_a, capBad: capBad.status,
             speed: [speedRes.speed_multiplier, speedRes.paused, cfgSpeed.sim_speed_multiplier, cfgSpeed.sim_paused],
-            scenario: [scenarioRes.status, afterScenario], reset: resetRes.status,
+            scenario: [scenarioRes.status, afterScenario], reset: resetRes.status, activeCostMatch,
           }}));
         }})();
         """
@@ -755,6 +758,29 @@ def test_static_demo_endpoint_clamps_match_backend() -> None:
     assert payload["scenario"][0] == "ok"
     assert payload["scenario"][1] == [["evse-1", 30.0, True], ["evse-2", 50.0, True], ["evse-3", 70.0, True], ["evse-4", 50.0, False]]
     assert payload["reset"] == "reset"
+    assert payload["activeCostMatch"] is True
+
+
+def test_overview_and_report_advance_one_control_cycle() -> None:
+    prev_core = app.state.core
+    core = ControlCoreState(db_path=":memory:")
+    app.state.core = core
+    try:
+        client = TestClient(app)
+        for path in (
+            "/api/system/overview",
+            "/api/system/report",
+            "/api/analytics/efficiency",
+            "/api/system/kpis",
+            "/api/summary",
+        ):
+            before = core.kpis.total_cycles
+            res = client.get(path)
+            assert res.status_code == 200, path
+            assert core.kpis.total_cycles == before + 1, path
+    finally:
+        core.db.close()
+        app.state.core = prev_core
 
 
 def test_efficiency_and_timeline_use_live_analytics_and_site_limits() -> None:
@@ -822,8 +848,8 @@ def test_demo_summary_efficiency_forecast_timeline_and_v2g_match_backend() -> No
         }}
         (async () => {{
           const f = (u, b) => ctx.window.fetch(u, b === undefined ? {{}} : {{ method: "POST", body: JSON.stringify(b) }});
-          await f("/api/snapshot");
           const j = async (u) => (await f(u)).json();
+          const snap = await j("/api/snapshot");
           const summary = await j("/api/summary");
           const eff = await j("/api/analytics/efficiency");
           const overview = await j("/api/system/overview");
@@ -831,7 +857,6 @@ def test_demo_summary_efficiency_forecast_timeline_and_v2g_match_backend() -> No
           const report = await j("/api/system/report");
           const solar = await j("/api/solar/forecast");
           const timeline = await j("/api/system/timeline");
-          const snap = await j("/api/snapshot");
           const before = snap.evses.find((e) => e.evse_id === "evse-2").soc_pct;
           await f("/api/evse/evse-2/action", {{ action: "set_v2g", v2g_enabled: true, v2g_discharge_a: 16 }});
           const v2gSnap = await j("/api/snapshot");
@@ -843,7 +868,7 @@ def test_demo_summary_efficiency_forecast_timeline_and_v2g_match_backend() -> No
             kpi_keys: Object.keys(kpis).sort(),
             report_keys: Object.keys(report).sort(),
             solar, timeline,
-            snapshotEffMatch: eff.load_factor_pct === Number((snap.managed_total_a / Math.max(1, snap.effective_feeder_limit_a) * 100).toFixed(1)),
+            snapshotEffMatch: eff.load_factor_pct === Number((summary.managed_total_a / Math.max(1, summary.effective_feeder_limit_a) * 100).toFixed(1)),
             v2g: [before, ev2.soc_pct, ev2.status, ev2.current_a, v2gSnap.v2g_total_a],
           }}));
         }})();
@@ -858,8 +883,8 @@ def test_demo_summary_efficiency_forecast_timeline_and_v2g_match_backend() -> No
     assert payload["solar"] == backend["solar"]
     assert payload["timeline"] == backend["timeline"]
     assert payload["snapshotEffMatch"] is True
-    assert payload["v2g"][0] == 46.0
-    assert 25.0 < payload["v2g"][1] < 46.0
+    assert 46.0 <= payload["v2g"][0] < 47.0
+    assert 25.0 < payload["v2g"][1] < payload["v2g"][0]
     assert payload["v2g"][2] == "charging" and payload["v2g"][3] == 0
     assert payload["v2g"][4] == 16.0
 

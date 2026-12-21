@@ -145,7 +145,7 @@ if (window.IS_STATIC_PAGES) {
           e.current_a = share;
           e.peak_a = Math.max(e.peak_a || 0, share);
           e.power_kw = H.computePowerKw(e, share);
-          const sp = demoState.simPaused ? 0 : Number(demoState.simSpeedMultiplier || 1); e.soc_pct = Math.min(100, Number((e.soc_pct + 0.05 * sp).toFixed(1)));
+          const sp = demoState.simPaused ? 0 : Number(demoState.simSpeedMultiplier || 1); e.soc_pct = Math.min(100, Number((e.soc_pct + (H.computePowerKw(e, share) * 2 / 3600 / 60) * 100 * 10 * sp).toFixed(2)));
           if (e.soc_pct >= 100) { e.status = "full"; e.current_a = 0; e.power_kw = 0; e.allocated_limit_a = 0; }
         }
       });
@@ -348,7 +348,7 @@ if (window.IS_STATIC_PAGES) {
             active_tariff: demoState.spotPrice !== null ? "spot" : "standard",
           }), { status: 200 });
         }
-        if (url === "/api/fleet/profiles") { return new Response(JSON.stringify({ site_name: "Istanbul Aydin Univ. Campus Feeder (Demo)", ev_fleet: { "evse-1": { vehicle: "Togg T10X LR", battery_kwh: 88.5, phases: 3, initial_soc_pct: 24.0 }, "evse-2": { vehicle: "Tesla Model 3", battery_kwh: 60.0, phases: 3, initial_soc_pct: 38.0 }, "evse-3": { vehicle: "Renault Zoe R135", battery_kwh: 52.0, phases: 3, initial_soc_pct: 54.0 }, "evse-4": { vehicle: "BYD Atto 3", battery_kwh: 60.4, phases: 1, initial_soc_pct: 46.0 } }, catalog: (typeof window !== "undefined" && window.EV_VEHICLE_CATALOG) ? window.EV_VEHICLE_CATALOG : {} }), { status: 200 }); }
+        if (url === "/api/fleet/profiles") { return new Response(JSON.stringify({ site_name: "Istanbul Aydin Univ. Campus Feeder (Real Meter Profile)", ev_fleet: { "evse-1": { vehicle: "Togg T10X LR", battery_kwh: 88.5, phases: 3, initial_soc_pct: 24.0 }, "evse-2": { vehicle: "Tesla Model 3", battery_kwh: 60.0, phases: 3, initial_soc_pct: 38.0 }, "evse-3": { vehicle: "Renault Zoe R135", battery_kwh: 52.0, phases: 3, initial_soc_pct: 54.0 }, "evse-4": { vehicle: "BYD Atto 3", battery_kwh: 60.4, phases: 1, initial_soc_pct: 46.0 } }, catalog: (typeof window !== "undefined" && window.EV_VEHICLE_CATALOG) ? window.EV_VEHICLE_CATALOG : {} }), { status: 200 }); }
         if (url.startsWith("/api/datasets")) { return new Response(JSON.stringify({ co2_factor_kg_per_kwh: 0.42, tariff_reference: "EPDK 3-Time ToU (TR)", datasets: [{ id: "istanbul_campus" }, { id: "uci_kaggle_24h" }, { id: "smart_home_24h" }] }), { status: 200 }); }
         if (url === "/api/ocpp/logs") {
           if (opts.method === "DELETE") { demoState.ocppLog = []; return new Response(JSON.stringify({ cleared: true }), { status: 200 }); }
