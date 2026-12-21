@@ -120,7 +120,7 @@ function updateDashboard(snap, skipChart = false) {
   if (costSavedEl) costSavedEl.textContent = `${(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
   const peakShavedEl = document.getElementById("peak-shaved");
   if (peakShavedEl) {
-    const shaved = Math.max(0, snap.unmanaged_total_a - snap.managed_total_a);
+    const shaved = Math.max(0, snap.unmanaged_total_a - Math.max(snap.managed_total_a, snap.effective_feeder_limit_a || 100));
     peakShavedEl.textContent = `${shaved.toFixed(1)} A`;
   }
   if (snap.forecast && snap.forecast.predicted_base_5m_a !== undefined) {
