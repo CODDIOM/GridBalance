@@ -17,6 +17,7 @@ import os
 import re
 import time
 import urllib.request
+from urllib.parse import urlparse
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Optional
 
@@ -82,6 +83,9 @@ def _chat(system_prompt: str, user_content: str, max_tokens: int, temperature: f
     base_url = os.getenv("GRIDBALANCE_LLM_BASE_URL")
     if not base_url:
         return None
+    parsed = urlparse(base_url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        return None
     payload = {
         "model": os.getenv("GRIDBALANCE_LLM_MODEL", "gpt-4o-mini"),
         "messages": [
@@ -95,14 +99,14 @@ def _chat(system_prompt: str, user_content: str, max_tokens: int, temperature: f
     api_key = (os.getenv("GRIDBALANCE_LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or "").strip()
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 - scheme validated above
         f"{base_url.rstrip('/')}/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
         headers=headers,
         method="POST",
     )
     try:  # pragma: no cover - network path, exercised with a fake transport in tests
-        with urllib.request.urlopen(request, timeout=request_timeout_s()) as response:
+        with urllib.request.urlopen(request, timeout=request_timeout_s()) as response:  # noqa: S310 - scheme validated above
             body = json.loads(response.read().decode("utf-8"))
         answer = body["choices"][0]["message"].get("content")
         # Reasoning-only models leave ``content`` empty when the token budget runs out.
