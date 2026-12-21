@@ -199,10 +199,7 @@ if (window.IS_STATIC_PAGES) {
             nowHour: hr !== null ? hr : new Date().getHours() + new Date().getMinutes() / 60,
             currentGrossA: liveBase,
             feederLimitA: naturalLimit,
-            marginA,
-            tariffs: demoState.tariffRates,
-            spotPrice: demoState.spotPrice,
-            voltageV: vGrid,
+            marginA, tariffs: demoState.tariffRates, spotPrice: demoState.spotPrice, voltageV: vGrid,
           })
         : null;
       const planCtx = demoState.aiPlanApplied ? {} : (aiPlan
