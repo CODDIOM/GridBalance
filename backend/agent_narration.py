@@ -17,9 +17,9 @@ import os
 import re
 import time
 import urllib.request
-from urllib.parse import urlparse
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Optional
+from urllib.parse import urlparse
 
 NUMBER_TOKEN = re.compile(r"\d+(?:\.\d+)?")
 DEFAULT_TTL_S = 30.0
