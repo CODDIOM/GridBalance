@@ -162,6 +162,8 @@ if (window.IS_STATIC_PAGES) {
         demoState.tempC = Number(Math.max(35, Math.min(95, demoState.tempC + stepC)).toFixed(1));
       }
       const unmanagedTotal = Number((liveBase + eligible.length * 32.0).toFixed(1));
+      const shavedA = Math.max(0.0, unmanagedTotal - Math.max(managedTotal, effLimit));
+      demoState.peakShavedA = Math.max(Number(demoState.peakShavedA || 0), Number(shavedA.toFixed(2)));
       demoState.cycles += 1;
       demoState.energyKwh = Number((demoState.energyKwh + (evLoad * 0.692 * 2) / 3600).toFixed(3));
       const hr = demoState.datasetHour && demoState.datasetHour.includes(":") ? Number(demoState.datasetHour.split(":")[0]) : null;
