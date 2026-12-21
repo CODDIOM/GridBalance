@@ -194,9 +194,10 @@
 
     if (url === "/api/agent/run") {
       if (hooks && typeof hooks.stepDemo === "function") hooks.stepDemo();
+      let executed = null;
       if (demoState.agentMode === "auto") {
         const target = (demoState.agentInsights || []).find((i) => i.auto_ok);
-        if (target) apply(demoState, target.id, hooks);
+        if (target) executed = apply(demoState, target.id, hooks);
       }
       logDecision(demoState, "assess", `Assessed ${(demoState.agentInsights || []).length} insight(s).`);
       return json({
@@ -204,6 +205,7 @@
         narrative: demoState.agentNarrative,
         mode: demoState.agentMode || "shadow",
         fleet_cap_a: demoState.agentCapA,
+        executed,
       });
     }
 

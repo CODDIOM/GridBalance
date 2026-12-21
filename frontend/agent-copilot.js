@@ -75,7 +75,7 @@
         `Feeder is drawing ${round(load)} A of a ${round(eff)} A envelope with ${round(headroom)} A headroom ` +
         `(${connected}/${(state.evses || []).length} EVs connected, tariff ${state.tariffTier || "standard"}). ` +
         (t ? `Agent: ${t.title}.` : "Agent has not assessed the feeder yet."),
-      facts: { feeder_limit_a: round(eff), managed_total_a: round(load), headroom_a: round(headroom), connected_evses: connected, agent_mode: state.agentMode, agent_cap_a: state.agentCapA },
+      facts: { feeder_limit_a: round(eff), managed_total_a: round(load), headroom_a: round(headroom), connected_evses: connected, agent_mode: state.agentMode, agent_cap_a: state.agentCapA, near_misses: [] },
     };
   }
 
@@ -271,7 +271,12 @@
     if (scores[best] <= 0) best = "status";
     const sorted = Object.values(scores).sort((a, b) => b - a);
     const margin = sorted[1] ? (sorted[0] - sorted[1]) / Math.max(1, sorted[0]) : 1;
-    return { intent: best, confidence: Math.min(0.97, 0.78 + 0.18 * Math.max(0, margin)) };
+    return {
+      intent: best,
+      confidence: Math.min(0.97, 0.78 + 0.18 * Math.max(0, margin)),
+      scores,
+      entities: { amps: ampsOf(text), evse_id: evseOf(text), mentions_cost: mentionsCost(text) },
+    };
   }
 
   function applyAnswer(state, session) {
@@ -405,8 +410,10 @@
       facts: body.facts || {},
       sources: ["/api/agent/status"],
       confidence: decision.confidence,
+      scores: decision.scores,
+      entities: { amps: ampsOf(text), evse_id: evseOf(text), mentions_cost: mentionsCost(text) },
       requires_confirmation: Boolean((body.facts || {}).requires_confirmation),
-      session: { turns: memory.turns, last_intent: memory.lastIntent, last_cap_a: memory.lastCap, last_evse_id: memory.lastEvse },
+      session: { session_id: "demo", age_s: 0, turns: memory.turns, last_intent: memory.lastIntent, last_question: null, last_cap_a: memory.lastCap, last_evse_id: memory.lastEvse, last_insight_id: null, history: [] },
       suggestions: SUGGESTED,
       llm: false,
     };
