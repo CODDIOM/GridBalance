@@ -27,7 +27,7 @@ def predict_gross_a(hour: float, model: dict | None = None) -> float:
     """Gross building base load (A, per phase) predicted for a wall-clock hour (0-24)."""
     m = model or load_model()
     h = hour % 24.0
-    return max(0.0, sum(w * f for w, f in zip(m["weights"], _features(h, m["harmonics"]))))
+    return max(0.0, sum(w * f for w, f in zip(m["weights"], _features(h, m["harmonics"]), strict=False)))
 
 
 def solar_a(hour: float, model: dict | None = None) -> float:

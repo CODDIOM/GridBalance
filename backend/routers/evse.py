@@ -132,7 +132,7 @@ def set_evse_manual_cap(request: Request, evse_id: str, cap_a: Optional[float] =
         try:
             pinned = round(max(6.0, min(32.0, float(cap_a))), 1)
         except (TypeError, ValueError):
-            raise HTTPException(status_code=400, detail="cap_a must be a number")
+            raise HTTPException(status_code=400, detail="cap_a must be a number") from None
         core.evses[evse_id].manual_cap_a = pinned
         core.add_alert("info", evse_id, f"Per-EVSE manual cap pinned to {pinned:.1f} A on {evse_id}.")
     core.run_control_cycle()
