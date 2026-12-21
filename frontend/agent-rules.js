@@ -384,7 +384,7 @@
         !(e.v2g_enabled && e.v2g_discharge_a > 0)
     );
     const unmanagedEv = eligible.length * IEC_MAX_A;
-    const unmanagedTotal = round(Number(state.baseLoadA || 0) + unmanagedEv, 2);
+    const unmanagedTotal = round(netBase + unmanagedEv, 2);
     const rate = Number(state.tariffRate || 3.2);
     const kwh = round((1.7320508 * Number(state.voltageV || 400) * total) / 1000, 2);
     const breach = total > effective - margin + 0.05;
