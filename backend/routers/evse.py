@@ -169,6 +169,8 @@ def inject_evse_fault(request: Request, evse_id: str, active: bool = True) -> di
         core._send_sim_action({"type": "clear_fault", "evse_id": evse_id})
         if evse_id in core.evses:
             core.evses[evse_id].status = EVSEStatus.CHARGING if core.evses[evse_id].connected_vehicle else EVSEStatus.IDLE
+        core.last_seen[evse_id] = time.monotonic()
+        core.offline_detected_at.pop(evse_id, None)
         core.add_alert("info", evse_id, f"Fault cleared on {evse_id}; charger restored.")
     core.run_control_cycle()
     return {"evse_id": evse_id, "fault_active": active}
