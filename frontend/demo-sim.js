@@ -177,7 +177,7 @@ if (window.IS_STATIC_PAGES) {
       demoState.tariffTier = tier;
       demoState.tariffRate = rate;
       if (unmanagedTotal > effLimit && evLoad > 0) {
-        demoState.costSavedTl = Number((demoState.costSavedTl + ((unmanagedTotal - effLimit) * 0.692 * 2 * rate) / 3600).toFixed(2));
+        demoState.costSavedTl = Number((demoState.costSavedTl + (shavedA * 0.692 * 2 * rate) / 3600).toFixed(2));
       }
 
       const row = {
