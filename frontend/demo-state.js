@@ -279,7 +279,7 @@
       downloadBlob("gridbalance_telemetry.csv", [header, ...lines].join("\n"), "text/csv");
     } else if (href === "/api/export/audit") {
       ev.preventDefault();
-      downloadBlob("gridbalance_audit.json", JSON.stringify({ generated_at: new Date().toISOString(), mode: demoState.mode, alerts: demoState.alerts, sessions: buildSessionsList("/api/sessions") }, null, 2), "application/json");
+      (async () => { try { const r = await window.fetch("/api/export/audit"); const d = await r.json(); downloadBlob("gridbalance_audit.json", JSON.stringify(d, null, 2), "application/json"); } catch (e) { downloadBlob("gridbalance_audit.json", JSON.stringify({ generated_at: new Date().toISOString(), mode: demoState.mode, alerts: demoState.alerts, sessions: buildSessionsList("/api/sessions") }, null, 2), "application/json"); } })();
     } else if (href === "/api/sessions/export") {
       ev.preventDefault();
       const csvRows = buildSessionsList("/api/sessions").map((r) => [r.session_id, r.evse_id, r.energy_kwh, r.cost_tl || 0, r.peak_current_a, r.throttle_events, r.status].join(","));
