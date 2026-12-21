@@ -1037,10 +1037,16 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
           const act = await p("/api/evse/evse-1/action", {{ action: "set_priority", priority: 9 }});
           const unknownEvse = await ctx.window.fetch("/api/evse/nope/action", {{ method: "POST", body: JSON.stringify({{ action: "plug" }}) }});
           const cleared = await (await ctx.window.fetch("/api/alerts", {{ method: "DELETE" }})).json();
+          await ctx.window.fetch("/api/snapshot");
+          const sites = await (await ctx.window.fetch("/api/sites")).json();
+          const hist = await (await ctx.window.fetch("/api/history?limit=5")).json();
+          const badSite = await ctx.window.fetch("/api/sites/nope/activate", {{ method: "POST" }});
+          const actSite = await (await ctx.window.fetch("/api/sites/site2/activate", {{ method: "POST" }})).json();
           console.log(JSON.stringify({{
-            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared,
+            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite,
             badPreset: (await badPreset).status,
             unknownEvse: unknownEvse.status,
+            badSite: badSite.status,
           }}));
         }})();
         """
@@ -1069,3 +1075,19 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
     assert payload["act"]["status"] == "sent" and payload["act"]["payload"]["priority"] == 5
     assert payload["unknownEvse"] == 404
     assert payload["cleared"] == {"status": "cleared"}
+    s1, s2 = payload["sites"]
+    assert s1["site_id"] == "site1" and s1["active"] is True and s1["status"] == "online"
+    assert s1["feeder_limit_a"] == 100.0 and 60.0 <= s1["effective_feeder_limit_a"] <= 80.0
+    assert s1["managed_total_a"] >= 0.0 and isinstance(s1["active_evses"], int) and 0 <= s1["active_evses"] <= 4 and s1["v2g_total_a"] == 0.0
+    assert s2["active"] is False and s2["effective_feeder_limit_a"] == 160.0 and s2["active_evses"] == 0
+    assert 1 <= len(payload["hist"]) <= 5 and set(payload["hist"][0]) == {
+        "timestamp",
+        "allocation_mode",
+        "base_load_a",
+        "managed_ev_load_a",
+        "managed_total_a",
+        "unmanaged_total_a",
+        "headroom_a",
+    }
+    assert payload["badSite"] == 404
+    assert payload["actSite"] == {"status": "activated", "active_site_id": "site2", "feeder_limit_a": 160.0}

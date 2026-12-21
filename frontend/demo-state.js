@@ -86,21 +86,10 @@
   }
 
   function demoSitesList(demoState) {
-    const activeId = (demoState && demoState.activeSiteId) || "site1";
+    const activeId = (demoState && demoState.activeSiteId) || "site1", snap = (demoState && demoState.lastSnapshot) || {}, activeEvses = ((demoState && demoState.evses) || []).filter((e) => e.connected_vehicle).length;
     return Object.keys(DEMO_SITES).map((id) => {
-      const row = DEMO_SITES[id];
-      const active = id === activeId;
-      const limit = active ? Number(demoState.feederLimitA || row.feeder_limit_a) : row.feeder_limit_a;
-      const margin = active ? demoSafetyMargin(demoState) : row.safety_margin_a;
-      return {
-        site_id: id,
-        name: row.name,
-        feeder_limit_a: limit,
-        effective_feeder_limit_a: limit,
-        safety_margin_a: margin,
-        active,
-        status: active ? "online" : "registered",
-      };
+      const row = DEMO_SITES[id], active = id === activeId, limit = active ? Number(demoState.feederLimitA || row.feeder_limit_a) : row.feeder_limit_a, margin = active ? demoSafetyMargin(demoState) : row.safety_margin_a;
+      return { site_id: id, name: row.name, feeder_limit_a: limit, effective_feeder_limit_a: active ? demoNaturalLimit(demoState) : limit, safety_margin_a: margin, managed_total_a: active ? Number(snap.managed_total_a || 0) : 0.0, active_evses: active ? activeEvses : 0, v2g_total_a: active ? Number(snap.v2g_total_a || 0) : 0.0, active, status: active ? (snap.mqtt_connected ? "online" : "standby") : "registered" };
     });
   }
 
