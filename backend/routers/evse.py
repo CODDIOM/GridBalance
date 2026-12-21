@@ -41,30 +41,29 @@ def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
         raise HTTPException(status_code=404, detail=f"Unknown EVSE {evse_id}")
     payload: dict = {"type": req.action, "evse_id": evse_id}
     if req.soc_pct is not None:
-        soc = round(max(0.0, min(100.0, float(req.soc_pct))), 1)
+        low, high = (5.0, 95.0) if req.action == "plug" else (0.0, 100.0)
+        soc = round(max(low, min(high, float(req.soc_pct))), 1)
         payload["soc_pct"] = soc
-        if evse is not None:
-            evse.soc_pct = soc
+        evse.soc_pct = soc
     if req.target_soc_pct is not None:
-        payload["target_soc_pct"] = req.target_soc_pct
-        if evse is not None:
-            evse.target_soc_pct = max(10.0, min(100.0, float(req.target_soc_pct)))
+        target = round(max(10.0, min(100.0, float(req.target_soc_pct))), 1)
+        payload["target_soc_pct"] = target
+        evse.target_soc_pct = target
     if req.departure_minutes is not None:
-        payload["departure_minutes"] = req.departure_minutes
-        if evse is not None:
-            evse.departure_minutes = max(5, min(1440, int(req.departure_minutes)))
+        departure = max(5, min(1440, int(req.departure_minutes)))
+        payload["departure_minutes"] = departure
+        evse.departure_minutes = departure
     if req.priority is not None:
-        payload["priority"] = max(1, min(5, req.priority))
-        if evse is not None:
-            evse.priority = payload["priority"]
+        priority = max(1, min(5, req.priority))
+        payload["priority"] = priority
+        evse.priority = priority
     if req.phases is not None:
-        payload["phases"] = 1 if int(req.phases) == 1 else 3
-        if evse is not None:
-            evse.phases = payload["phases"]
-    if req.assigned_phase is not None:
+        phases = 1 if int(req.phases) == 1 else 3
+        payload["phases"] = phases
+        evse.phases = phases
+    if req.assigned_phase is not None and req.assigned_phase in ("L1", "L2", "L3"):
         payload["assigned_phase"] = req.assigned_phase
-        if evse is not None and req.assigned_phase in ("L1", "L2", "L3"):
-            evse.assigned_phase = req.assigned_phase
+        evse.assigned_phase = req.assigned_phase
     if req.action == "set_v2g":
         enabled = bool(req.v2g_enabled) if req.v2g_enabled is not None else False
         raw_discharge = req.v2g_discharge_a

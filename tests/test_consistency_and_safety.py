@@ -539,3 +539,196 @@ def test_sim_actions_ignore_malformed_payloads() -> None:
         assert ev1.v2g_discharge_a == 10.0
     finally:
         core.db.close()
+
+
+def test_evse_action_payload_matches_clamped_state() -> None:
+    prev_core = app.state.core
+    core = ControlCoreState(db_path=":memory:")
+    app.state.core = core
+    try:
+        client = TestClient(app)
+        sched = client.post(
+            "/api/evse/evse-1/action",
+            json={"action": "set_schedule", "target_soc_pct": 5.0, "departure_minutes": 9999},
+        ).json()["payload"]
+        assert sched["target_soc_pct"] == 10.0 and sched["departure_minutes"] == 1440
+        assert core.evses["evse-1"].target_soc_pct == 10.0
+        assert core.evses["evse-1"].departure_minutes == 1440
+
+        phase = client.post(
+            "/api/evse/evse-2/action",
+            json={"action": "set_phase", "phases": 2, "assigned_phase": "L9"},
+        ).json()["payload"]
+        assert phase["phases"] == 3 and "assigned_phase" not in phase
+        assert core.evses["evse-2"].assigned_phase == "L1"
+
+        prio = client.post("/api/evse/evse-1/action", json={"action": "set_priority", "priority": 9}).json()["payload"]
+        assert prio["priority"] == 5 and core.evses["evse-1"].priority == 5
+
+        plug = client.post("/api/evse/evse-4/action", json={"action": "plug", "soc_pct": 150.0}).json()["payload"]
+        assert plug["soc_pct"] == 95.0 and core.evses["evse-4"].soc_pct == 95.0
+        low = client.post("/api/evse/evse-4/action", json={"action": "plug", "soc_pct": 1.0}).json()["payload"]
+        assert low["soc_pct"] == 5.0 and core.evses["evse-4"].soc_pct == 5.0
+
+        soc = client.post("/api/evse/evse-1/action", json={"action": "set_soc", "soc_pct": 150.0}).json()["payload"]
+        assert soc["soc_pct"] == 100.0 and core.evses["evse-1"].soc_pct == 100.0
+    finally:
+        core.db.close()
+        app.state.core = prev_core
+
+
+def test_static_demo_helpers_and_whatif_match_backend_limits() -> None:
+    if shutil.which("node") is None:
+        return
+    script = textwrap.dedent(
+        f"""
+        const fs = require("fs");
+        const vm = require("vm");
+        const ctx = {{
+          window: {{}}, console, URLSearchParams, Date, Number, Math, JSON, Boolean, Object, Array, String,
+        }};
+        vm.createContext(ctx);
+        for (const file of ["demo-state.js", "agent-rules.js"]) {{
+          vm.runInContext(fs.readFileSync("{ROOT / "frontend"}" + "/" + file, "utf8"), ctx);
+        }}
+        const H = ctx.window.GridBalanceDemoHelpers;
+        const rules = ctx.window.GridBalanceAgentRules;
+        const st = H.createDemoState();
+        const ev4 = st.evses[3];
+        H.applyDemoEvseAction(ev4, {{ action: "disconnect" }}, null);
+        const afterDisconnect = [ev4.status, ev4.current_a, ev4.power_kw];
+        H.applyDemoEvseAction(ev4, {{ action: "reconnect" }}, null);
+        const idleReconnect = [ev4.connected_vehicle, ev4.status];
+        H.applyDemoEvseAction(ev4, {{ action: "plug", soc_pct: 150 }}, null);
+        const plugged = [ev4.connected_vehicle, ev4.status, ev4.soc_pct];
+        H.applyDemoEvseAction(ev4, {{ action: "plug", soc_pct: 1 }}, null);
+        const lowSoc = ev4.soc_pct;
+        const ev2 = st.evses[1];
+        H.applyDemoEvseAction(ev2, {{ action: "set_phase", phases: 2, assigned_phase: "L9" }}, null);
+        const badPhase = [ev2.phases, ev2.assigned_phase];
+        H.applyDemoEvseAction(ev2, {{ action: "set_phase", phases: 1, assigned_phase: "L2" }}, null);
+        const goodPhase = [ev2.phases, ev2.assigned_phase];
+        H.applyDemoEvseAction(ev2, {{ action: "set_schedule", target_soc_pct: 5, departure_minutes: 9999 }}, null);
+        const sched = [ev2.target_soc_pct, ev2.departure_minutes];
+        H.applyDemoEvseAction(ev2, {{ action: "set_schedule", target_soc_pct: 80.26, departure_minutes: 22.9 }}, null);
+        const schedRound = [ev2.target_soc_pct, ev2.departure_minutes];
+        H.applyDemoEvseAction(ev2, {{ action: "set_priority", priority: 9 }}, null);
+        const prioHigh = ev2.priority;
+        H.applyDemoEvseAction(ev2, {{ action: "set_priority", priority: 0 }}, null);
+        const prioLow = ev2.priority;
+        H.applyDemoEvseAction(ev2, {{ action: "set_soc", soc_pct: 150 }}, null);
+        const socHigh = ev2.soc_pct;
+        H.applyDemoEvseAction(ev2, {{ action: "set_soc", soc_pct: -5 }}, null);
+        const socLow = ev2.soc_pct;
+        H.applyDemoEvseAction(ev2, {{ action: "set_v2g", v2g_enabled: true, v2g_discharge_a: 40 }}, null);
+        const v2gOn = [ev2.v2g_enabled, ev2.v2g_discharge_a];
+        H.applyDemoEvseAction(ev2, {{ action: "set_v2g", v2g_enabled: false, v2g_discharge_a: 12 }}, null);
+        const v2gOff = [ev2.v2g_enabled, ev2.v2g_discharge_a];
+        H.applyDemoEvseAction(ev2, {{ action: "fault" }}, null);
+        const faulted = ev2.status;
+        H.applyDemoEvseAction(ev2, {{ action: "clear_fault" }}, null);
+        const healed = ev2.status;
+        const capNeg = H.applyDemoEvseCap(st, "/api/evse/evse-1/cap?cap_a=-4", null);
+        const capHigh = H.applyDemoEvseCap(st, "/api/evse/evse-1/cap?cap_a=99", null);
+        const capBad = H.applyDemoEvseCap(st, "/api/evse/evse-1/cap?cap_a=abc", null);
+        const capClear = H.applyDemoEvseCap(st, "/api/evse/evse-1/cap", null);
+        const unknown = H.applyDemoEvseCap(st, "/api/evse/evse-9/cap?cap_a=12", null);
+        const rates = H.applyDemoTariffUpdate(st.tariffRates, {{ peak: 0.01, bogus: 5 }});
+        const clampChecks = [
+          H.demoClampNumber(999, 360, 420, 400, 1),
+          H.demoClampNumber(0, 5, 95, 45, 1),
+          H.demoClampNumber("bad", 0, 10, 7, 1),
+          H.demoClampNumber(16.26, 6, 32, 6, 1),
+        ];
+        const urgencyEv = {{ evse_id: "evse-1", soc_pct: 40, target_soc_pct: 90, departure_minutes: 30, priority: 1 }};
+        const weights = [H.demoAllocWeight(urgencyEv, "soc_priority"), H.demoAllocWeight(urgencyEv, "equal")];
+        const base = {{ ...st, baseLoadA: 60, solarA: 0, bessA: 0, tempC: 45, voltageV: 400, feederLimitA: 100, safetyMarginA: 1, mode: "soc_priority", bessSoc: 80,
+          evses: [
+            {{ evse_id: "evse-1", connected_vehicle: true, status: "charging", soc_pct: 40, target_soc_pct: 90, departure_minutes: 30, priority: 1, phases: 3, assigned_phase: "L1" }},
+            {{ evse_id: "evse-2", connected_vehicle: true, status: "charging", soc_pct: 40, target_soc_pct: 80, departure_minutes: 240, priority: 1, phases: 3, assigned_phase: "L1" }},
+          ] }};
+        const urgent = rules.simulatePlan(base, {{}});
+        const capEvses = base.evses.map((e) => (e.evse_id === "evse-1" ? {{ ...e, manual_cap_a: 16 }} : {{ ...e }}));
+        const capped = rules.simulatePlan({{ ...base, baseLoadA: 30, mode: "equal", evses: capEvses }}, {{ bess_discharge_a: 15 }});
+        console.log(JSON.stringify({{
+          afterDisconnect, idleReconnect, plugged, lowSoc, badPhase, goodPhase, sched, schedRound,
+          prioHigh, prioLow, socHigh, socLow, v2gOn, v2gOff, faulted, healed,
+          capNeg: [capNeg.status, capNeg.body.manual_cap_a],
+          capHigh: [capHigh.status, capHigh.body.manual_cap_a],
+          capBad: capBad.status,
+          capClear: [capClear.status, capClear.body.manual_cap_a],
+          unknown: unknown.status,
+          tariff: [rates.peak, rates.bogus],
+          clampChecks, weights,
+          urgentAlloc: [urgent.after.allocations["evse-1"], urgent.after.allocations["evse-2"]],
+          cappedAlloc: [capped.after.allocations["evse-1"], capped.after.allocations["evse-2"]],
+          bessSoc: capped.after.bess_soc_after_1h_pct,
+        }}));
+        """
+    )
+    payload = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert payload["afterDisconnect"] == ["offline", 0, 0]
+    assert payload["idleReconnect"] == [False, "idle"]
+    assert payload["plugged"] == [True, "charging", 95.0] and payload["lowSoc"] == 5.0
+    assert payload["badPhase"] == [3, "L1"] and payload["goodPhase"] == [1, "L2"]
+    assert payload["sched"] == [10.0, 1440] and payload["schedRound"] == [80.3, 22]
+    assert payload["prioHigh"] == 5 and payload["prioLow"] == 1
+    assert payload["socHigh"] == 100.0 and payload["socLow"] == 0.0
+    assert payload["v2gOn"] == [True, 16.0] and payload["v2gOff"] == [False, 0.0]
+    assert payload["faulted"] == "offline" and payload["healed"] == "charging"
+    assert payload["capNeg"] == [200, 6.0] and payload["capHigh"] == [200, 32.0]
+    assert payload["capBad"] == 400 and payload["capClear"] == [200, None] and payload["unknown"] == 404
+    assert payload["tariff"] == [0.1, None]
+    assert payload["clampChecks"] == [420, 5, 7, 16.3]
+    assert payload["weights"] == [1690.0, 1.0]
+    assert payload["urgentAlloc"][0] > payload["urgentAlloc"][1]
+    assert payload["cappedAlloc"] == [16.0, 32.0]
+    assert payload["bessSoc"] == 65.0
+
+
+def test_static_demo_endpoint_clamps_match_backend() -> None:
+    if shutil.which("node") is None:
+        return
+    script = textwrap.dedent(
+        f"""
+        const fs = require("fs");
+        const vm = require("vm");
+        const ctx = {{
+          window: {{}}, console, URLSearchParams, Date, Number, Math, JSON, Boolean, Object, Array, String, Response, setTimeout,
+          location: {{ hostname: "localhost", protocol: "http:", search: "?demo=1" }},
+          document: {{ addEventListener() {{}} }},
+        }};
+        ctx.window.fetch = () => Promise.reject(new Error("network disabled"));
+        vm.createContext(ctx);
+        for (const file of ["demo-state.js", "demo-sim.js"]) {{
+          vm.runInContext(fs.readFileSync("{ROOT / "frontend"}" + "/" + file, "utf8"), ctx);
+        }}
+        (async () => {{
+          const f = (u, b) => ctx.window.fetch(u, b === undefined ? {{}} : {{ method: "POST", body: JSON.stringify(b) }});
+          await f("/api/bess/auto?enabled=false");
+          await f("/api/derating/auto?enabled=false");
+          await f("/api/grid/voltage", {{ voltage_v: 999 }});
+          await f("/api/derating", {{ transformer_temp_c: 999 }});
+          await f("/api/solar", {{ solar_generation_a: 999 }});
+          await f("/api/bess", {{ bess_discharge_a: 999, bess_soc_pct: 150 }});
+          await f("/api/tariff/spot", {{ spot_price_tl: 99.999 }});
+          const snap = await (await f("/api/snapshot")).json();
+          const cfg = await (await f("/api/config", {{ safety_margin_a: 99, tariff_rates: {{ peak: 0.01, bogus: 5 }} }})).json();
+          const capNeg = await (await f("/api/evse/evse-1/cap?cap_a=-4")).json();
+          const capBad = await f("/api/evse/evse-1/cap?cap_a=abc");
+          console.log(JSON.stringify({{
+            voltage: snap.voltage_v, temp: snap.transformer_temp_c, solar: snap.solar_generation_a,
+            bess: snap.bess_discharge_a, bessSoc: snap.bess_soc_pct, spot: snap.tariff_rate_per_kwh,
+            margin: cfg.safety_margin_a, rates: cfg.tariff_rates,
+            capNeg: capNeg.manual_cap_a, capBad: capBad.status,
+          }}));
+        }})();
+        """
+    )
+    payload = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert payload["voltage"] == 420.0 and payload["temp"] == 105.0
+    assert payload["solar"] == 40.0 and payload["bess"] == 20.0 and payload["bessSoc"] == 100.0
+    assert payload["spot"] == 25.0
+    assert payload["margin"] == 15.0
+    assert payload["rates"] == {"off_peak": 1.85, "standard": 3.2, "peak": 0.1}
+    assert payload["capNeg"] == 6.0 and payload["capBad"] == 400

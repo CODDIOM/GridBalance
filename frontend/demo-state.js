@@ -306,6 +306,92 @@
     }
   }
 
+  function demoClampNumber(value, low, high, fallback, digits) {
+    if (value === null || value === undefined || value === "") return fallback;
+    const raw = Number(value);
+    if (!Number.isFinite(raw)) return fallback;
+    const clamped = Math.max(low, Math.min(high, raw));
+    if (digits == null) return clamped;
+    const factor = Math.pow(10, digits);
+    return Math.round(clamped * factor) / factor;
+  }
+
+  function demoAllocWeight(e, mode) {
+    if (mode === "equal") return 1.0;
+    const soc = Number(e.soc_pct || 0);
+    const target = e.target_soc_pct != null ? Number(e.target_soc_pct) : 80.0;
+    const departure = e.departure_minutes != null ? Number(e.departure_minutes) : 120;
+    const neededSoc = Math.max(5.0, target - soc);
+    const urgency = (neededSoc / Math.max(15, departure)) * 60.0;
+    return Math.max(1.0, (105.0 - soc) * Number(e.priority || 1) * (1.0 + urgency * 0.25));
+  }
+
+  function applyDemoTariffUpdate(rates, update) {
+    const next = { ...(rates || {}) };
+    ["off_peak", "standard", "peak"].forEach((k) => {
+      if (update && update[k] != null && Number.isFinite(Number(update[k]))) next[k] = Math.max(0.1, Number(update[k]));
+    });
+    return next;
+  }
+
+  function applyDemoEvseCap(demoState, url, addAlert) {
+    const id = url.split("/")[3];
+    const ev = demoState.evses.find((x) => x.evse_id === id);
+    if (!ev) return { status: 404, body: { detail: `Unknown EVSE ${id}` } };
+    const qs = new URLSearchParams(url.split("?")[1] || "");
+    if (!qs.has("cap_a")) {
+      ev.manual_cap_a = null;
+      if (typeof addAlert === "function") addAlert("info", id, `Per-EVSE manual cap cleared on ${id}.`);
+      return { status: 200, body: { evse_id: id, manual_cap_a: null } };
+    }
+    const raw = qs.get("cap_a");
+    if (raw == null || raw.trim() === "" || !Number.isFinite(Number(raw))) {
+      return { status: 400, body: { detail: "cap_a must be a number" } };
+    }
+    const pinned = demoClampNumber(raw, 6.0, 32.0, 6.0, 1);
+    ev.manual_cap_a = pinned;
+    if (typeof addAlert === "function") addAlert("info", id, `Per-EVSE manual cap pinned to ${pinned.toFixed(1)} A on ${id}.`);
+    return { status: 200, body: { evse_id: id, manual_cap_a: pinned } };
+  }
+
+  function applyDemoEvseAction(ev, body, archive) {
+    const action = body.action;
+    if (body.soc_pct != null && action !== "plug") ev.soc_pct = demoClampNumber(body.soc_pct, 0.0, 100.0, ev.soc_pct, 1);
+    if (body.target_soc_pct != null) ev.target_soc_pct = demoClampNumber(body.target_soc_pct, 10.0, 100.0, ev.target_soc_pct, 1);
+    if (body.departure_minutes != null) ev.departure_minutes = Math.trunc(demoClampNumber(body.departure_minutes, 5, 1440, ev.departure_minutes));
+    if (body.priority != null) ev.priority = Math.trunc(demoClampNumber(body.priority, 1, 5, ev.priority));
+    if (body.phases != null) ev.phases = Number(body.phases) === 1 ? 1 : 3;
+    if (["L1", "L2", "L3"].includes(body.assigned_phase)) ev.assigned_phase = body.assigned_phase;
+    if (action === "plug") {
+      ev.connected_vehicle = true;
+      if (body.soc_pct != null) ev.soc_pct = demoClampNumber(body.soc_pct, 5.0, 95.0, ev.soc_pct, 1);
+      if (ev.status === "idle") ev.status = "charging";
+    } else if (action === "unplug") {
+      if (typeof archive === "function") archive(ev);
+      ev.connected_vehicle = false;
+      if (["charging", "paused_by_lb", "full"].includes(ev.status)) ev.status = "idle";
+      ev.current_a = 0;
+      ev.power_kw = 0;
+    } else if (action === "disconnect") {
+      ev.status = "offline";
+      ev.current_a = 0;
+      ev.power_kw = 0;
+    } else if (action === "reconnect") {
+      ev.status = ev.connected_vehicle ? "charging" : "idle";
+    } else if (action === "set_v2g") {
+      const enabled = Boolean(body.v2g_enabled);
+      const raw = body.v2g_discharge_a != null ? Number(body.v2g_discharge_a) : (enabled ? (ev.v2g_discharge_a > 0 ? ev.v2g_discharge_a : 10.0) : 0.0);
+      ev.v2g_enabled = enabled;
+      ev.v2g_discharge_a = enabled ? demoClampNumber(raw, 0.0, 16.0, 10.0, 1) : 0.0;
+    } else if (action === "fault") {
+      ev.status = "offline";
+      ev.current_a = 0;
+      ev.power_kw = 0;
+    } else if (action === "clear_fault") {
+      ev.status = ev.connected_vehicle ? "charging" : "idle";
+    }
+  }
+
   window.GridBalanceDemoHelpers = {
     PHASES,
     createDemoState,
@@ -315,6 +401,11 @@
     activateDemoSite,
     demoConfig,
     applyDemoOcppSetVariables,
+    demoClampNumber,
+    demoAllocWeight,
+    applyDemoTariffUpdate,
+    applyDemoEvseCap,
+    applyDemoEvseAction,
     evsePhases,
     computePowerKw,
     addDemoAlert,

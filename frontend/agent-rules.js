@@ -270,7 +270,8 @@
   }
 
   function bmsCap(soc) {
-    return soc <= 80 ? IEC_MAX_A : Math.max(IEC_MIN_A, IEC_MAX_A - ((soc - 80) / 20) * (IEC_MAX_A - IEC_MIN_A));
+    if (soc <= 80) return IEC_MAX_A;
+    return Math.round(Math.max(IEC_MIN_A, IEC_MAX_A - ((soc - 80) / 20) * (IEC_MAX_A - IEC_MIN_A)) * 10) / 10;
   }
 
   function naturalLimit(state) {
@@ -287,7 +288,10 @@
     const margin = marginA != null ? Number(marginA) : 1.0;
     const headroom = Math.max(0, effective - netBase - margin);
     let active = evses.filter(
-      (e) => e.connected_vehicle && e.status !== "offline" && !(e.v2g_enabled && e.v2g_discharge_a > 0)
+      (e) =>
+        e.connected_vehicle &&
+        !["offline", "idle", "full"].includes(e.status) &&
+        !(e.v2g_enabled && e.v2g_discharge_a > 0)
     );
     const paused = [];
     const alloc = {};
@@ -299,7 +303,12 @@
       if (!overloaded) break;
       const victim = active
         .filter((e) => evsePhasesOf(e).includes(overloaded))
-        .sort((a, b) => b.soc_pct - a.soc_pct)[0];
+        .sort(
+          (a, b) =>
+            b.soc_pct - a.soc_pct ||
+            (a.priority || 1) - (b.priority || 1) ||
+            String(b.evse_id).localeCompare(String(a.evse_id))
+        )[0];
       active = active.filter((e) => e !== victim);
       paused.push(victim.evse_id);
     }
@@ -309,7 +318,10 @@
       rem[p] = Math.max(0, headroom - active.filter((e) => evsePhasesOf(e).includes(p)).length * IEC_MIN_A);
     });
     const caps = {};
-    active.forEach((e) => (caps[e.evse_id] = Math.min(IEC_MAX_A, bmsCap(e.soc_pct))));
+    active.forEach((e) => {
+      const manual = e.manual_cap_a != null ? Math.max(IEC_MIN_A, Number(e.manual_cap_a)) : IEC_MAX_A;
+      caps[e.evse_id] = Math.min(IEC_MAX_A, bmsCap(e.soc_pct), manual);
+    });
     for (let iter = 0; iter < 6; iter++) {
       const unsat = active.filter(
         (e) => alloc[e.evse_id] < caps[e.evse_id] - 0.05 && Math.min(...evsePhasesOf(e).map((p) => rem[p])) > 0.05
@@ -317,7 +329,15 @@
       if (!unsat.length) break;
       const weights = {};
       unsat.forEach((e) => {
-        weights[e.evse_id] = mode === "equal" ? 1.0 : Math.max(1.0, (105 - e.soc_pct) * (e.priority || 1));
+        if (mode === "equal") {
+          weights[e.evse_id] = 1.0;
+          return;
+        }
+        const target = e.target_soc_pct != null ? Number(e.target_soc_pct) : 80.0;
+        const departure = e.departure_minutes != null ? Number(e.departure_minutes) : 120;
+        const neededSoc = Math.max(5.0, target - e.soc_pct);
+        const urgency = (neededSoc / Math.max(15, departure)) * 60.0;
+        weights[e.evse_id] = Math.max(1.0, (105 - e.soc_pct) * (e.priority || 1) * (1.0 + urgency * 0.25));
       });
       const phaseW = {};
       ["L1", "L2", "L3"].forEach((p) => {
@@ -358,7 +378,10 @@
     });
     const imbalance = round(Math.max(...Object.values(phaseLoads)) - Math.min(...Object.values(phaseLoads)), 1);
     const eligible = evses.filter(
-      (e) => e.connected_vehicle && e.status !== "offline" && !(e.v2g_enabled && e.v2g_discharge_a > 0)
+      (e) =>
+        e.connected_vehicle &&
+        !["offline", "idle", "full"].includes(e.status) &&
+        !(e.v2g_enabled && e.v2g_discharge_a > 0)
     );
     const unmanagedEv = eligible.length * IEC_MAX_A;
     const unmanagedTotal = round(Number(state.baseLoadA || 0) + unmanagedEv, 2);
@@ -375,7 +398,7 @@
       headroom_a: round(Math.max(0, effective - margin - total), 2),
       exceedance: breach,
       bess_discharge_a: round(bessA, 1),
-      bess_soc_after_1h_pct: round(Math.max(15, Number(state.bessSoc || 80) - bessA / 100), 1),
+      bess_soc_after_1h_pct: round(Math.max(15, Number(state.bessSoc || 80) - bessA), 1),
       allocation_mode: mode,
       phase_loads_a: phaseLoads,
       phase_imbalance_a: imbalance,

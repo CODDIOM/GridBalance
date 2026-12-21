@@ -77,7 +77,7 @@ if (window.IS_STATIC_PAGES) {
       while (active.length > 0) {
         const overloaded = PHASES.find((p) => active.filter((e) => evsePhases(e).includes(p)).length * 6.0 > headroom + 1e-6);
         if (!overloaded) break;
-        const onPhase = active.filter((e) => evsePhases(e).includes(overloaded)).sort((a, b) => (b.soc_pct - a.soc_pct) || ((a.priority || 1) - (b.priority || 1)));
+        const onPhase = active.filter((e) => evsePhases(e).includes(overloaded)).sort((a, b) => (b.soc_pct - a.soc_pct) || ((a.priority || 1) - (b.priority || 1)) || String(b.evse_id).localeCompare(String(a.evse_id)));
         const victim = onPhase[0];
         active.splice(active.indexOf(victim), 1);
         victim.allocated_limit_a = 0;
@@ -86,7 +86,7 @@ if (window.IS_STATIC_PAGES) {
         victim.status = "paused_by_lb";
       }
 
-      const bmsCap = (soc) => (soc <= 80 ? 32.0 : Math.max(6.0, 32.0 - ((soc - 80) / 20) * 26.0));
+      const bmsCap = (soc) => (soc <= 80 ? 32.0 : Math.round(Math.max(6.0, 32.0 - ((soc - 80) / 20) * 26.0) * 10) / 10);
       const caps = {};
       active.forEach((e) => (caps[e.evse_id] = Math.min(bmsCap(e.soc_pct), e.manual_cap_a != null ? Math.max(6.0, Number(e.manual_cap_a)) : 32.0)));
 
@@ -101,7 +101,7 @@ if (window.IS_STATIC_PAGES) {
         if (!unsat.length) break;
         const weights = {};
         unsat.forEach((e) => {
-          weights[e.evse_id] = demoState.mode === "equal" ? 1.0 : Math.max(1.0, (105 - e.soc_pct) * e.priority);
+          weights[e.evse_id] = H.demoAllocWeight(e, demoState.mode);
         });
         const phaseW = {};
         PHASES.forEach((p) => {
@@ -351,10 +351,10 @@ if (window.IS_STATIC_PAGES) {
           const ev = demoState.evses.find((x) => x.evse_id === id) || demoState.evses[0];
           return new Response(JSON.stringify({ evse_id: id, allocated_limit_a: ev.allocated_limit_a, ocpp_profile: { action: "SetChargingProfile", limit: ev.allocated_limit_a } }), { status: 200 });
         }
-        if (url === "/api/mode") demoState.mode = body.mode || "equal";
+        if (url === "/api/mode") { if (["equal", "soc_priority"].includes(body.mode)) demoState.mode = body.mode; }
         if (url === "/api/sim/base-load") {
           if (demoState.scenario === "real_data_replay") demoState.scenario = "daytime_peak";
-          demoState.baseLoadA = Number(body.base_load_a || 45);
+          demoState.baseLoadA = H.demoClampNumber(body.base_load_a, 5.0, 95.0, 45.0, 1);
         }
         if (url === "/api/reset-demo") {
           Object.assign(demoState, { alerts: [], energyKwh: 0, costSavedTl: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null, agentCapA: null, adminOverride: false });
@@ -362,17 +362,11 @@ if (window.IS_STATIC_PAGES) {
           addAlert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.");
         }
         if (url.startsWith("/api/evse/") && url.includes("/cap")) {
-          const id = url.split("/")[3];
-          const ev = demoState.evses.find((x) => x.evse_id === id);
-          if (ev) {
-            const m = url.match(/cap_a=([0-9.]+)/);
-            ev.manual_cap_a = m ? Math.max(6, Math.min(32, Number(m[1]))) : null;
-            addAlert("info", id, ev.manual_cap_a != null ? `Per-EVSE manual cap pinned to ${ev.manual_cap_a.toFixed(1)} A on ${id}.` : `Per-EVSE manual cap cleared on ${id}.`);
-            return new Response(JSON.stringify({ evse_id: id, manual_cap_a: ev.manual_cap_a }), { status: 200 });
-          }
+          const capRes = H.applyDemoEvseCap(demoState, url, addAlert);
+          return new Response(JSON.stringify(capRes.body), { status: capRes.status });
         }
-        if (url === "/api/derating") demoState.tempC = Number(body.transformer_temp_c || 45);
-        if (url === "/api/grid/voltage") { demoState.voltageV = Number(body.voltage_v || 400); if (demoState.voltageV < 380 || demoState.voltageV > 415) addAlert("warning", "grid-meter", `Grid voltage anomaly: ${demoState.voltageV.toFixed(1)} V.`); }
+        if (url === "/api/derating") demoState.tempC = H.demoClampNumber(body.transformer_temp_c, 20.0, 105.0, 45.0);
+        if (url === "/api/grid/voltage") { demoState.voltageV = H.demoClampNumber(body.voltage_v, 360.0, 420.0, 400.0, 1); if (demoState.voltageV < 380 || demoState.voltageV > 415) addAlert("warning", "grid-meter", `Grid voltage anomaly: ${demoState.voltageV.toFixed(1)} V.`); }
         if (url.includes("/fault")) {
           const id = url.split("/")[3];
           const active = url.includes("active=true");
@@ -382,12 +376,12 @@ if (window.IS_STATIC_PAGES) {
             if (active) { ev.current_a = 0; ev.power_kw = 0; addAlert("critical", id, `Ground-fault on ${id} — output cut to 0 A.`); }
           }
         }
-        if (url === "/api/solar") demoState.solarA = Number(body.solar_generation_a || 0);
-        if (url === "/api/bess") demoState.bessA = Number(body.bess_discharge_a || 0);
+        if (url === "/api/solar") demoState.solarA = H.demoClampNumber(body.solar_generation_a, 0.0, 40.0, 0.0, 1);
+        if (url === "/api/bess") { demoState.bessA = H.demoClampNumber(body.bess_discharge_a, 0.0, 20.0, 0.0, 1); if (body.bess_soc_pct != null) demoState.bessSoc = H.demoClampNumber(body.bess_soc_pct, 0.0, 100.0, demoState.bessSoc, 1); }
         if (url.startsWith("/api/bess/auto")) { demoState.autoBessEnabled = url.includes("enabled=true"); addAlert("info", "bess", `Auto-BESS ${demoState.autoBessEnabled ? "enabled" : "disabled"}.`); }
         if (url.startsWith("/api/derating/auto")) { demoState.autoThermalEnabled = url.includes("enabled=true"); addAlert("info", "thermal", `Auto Thermal ${demoState.autoThermalEnabled ? "enabled" : "disabled"}.`); }
         if (url === "/api/phases/auto-balance") { let idx = 0; demoState.evses.forEach((e) => { if (e.phases === 1) { e.assigned_phase = PHASES[idx % 3]; idx += 1; } }); addAlert("info", "phase-monitor", "Auto-balanced 1-phase EVSEs across L1/L2/L3."); }
-        if (url === "/api/tariff/spot") demoState.spotPrice = body.spot_price_tl == null ? null : Math.max(0.1, Math.min(25.0, Number(body.spot_price_tl)));
+        if (url === "/api/tariff/spot") demoState.spotPrice = body.spot_price_tl == null ? null : H.demoClampNumber(body.spot_price_tl, 0.1, 25.0, 3.2, 2);
         if (url === "/api/alerts" && opts.method === "DELETE") demoState.alerts = [];
         if (url === "/api/dataset/replay") {
           demoState.customDataset = body.samples || []; demoState.datasetIdx = 0; demoState.scenario = "real_data_replay";
@@ -419,11 +413,11 @@ if (window.IS_STATIC_PAGES) {
         }
         if (url.endsWith("/remote-start")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
-          if (ev) { ev.connected_vehicle = true; if (body && body.initial_soc != null) ev.soc_pct = Math.max(5, Math.min(95, Number(body.initial_soc))); demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: ev.evse_id, action: "RemoteStartTransaction", payload: body || {} }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
+          if (ev) { ev.connected_vehicle = true; if (ev.status === "idle") ev.status = "charging"; if (body && body.initial_soc != null) ev.soc_pct = H.demoClampNumber(body.initial_soc, 5.0, 95.0, ev.soc_pct, 1); demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: ev.evse_id, action: "RemoteStartTransaction", payload: body || {} }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
         }
         if (url.endsWith("/remote-stop")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
-          if (ev) { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: ev.evse_id, action: "RemoteStopTransaction", payload: { transactionId: 1 } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
+          if (ev) { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; if (["charging", "paused_by_lb", "full"].includes(ev.status)) ev.status = "idle"; ev.current_a = 0; ev.power_kw = 0; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: ev.evse_id, action: "RemoteStopTransaction", payload: { transactionId: 1 } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
         }
         if (url.endsWith("/trigger-meter")) {
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
@@ -434,8 +428,8 @@ if (window.IS_STATIC_PAGES) {
         if (url.startsWith("/api/evses/bulk")) { const plug = url.includes("action=plug"); demoState.evses.forEach((e) => { if (!plug) archiveSessionIfNeeded(e); e.connected_vehicle = plug; }); addAlert("info", "fleet", `Bulk ${plug ? "plug" : "unplug"} applied to all EVSEs.`); }
         if (url.includes("/availability")) { const id = url.split("/")[3]; const inop = url.toLowerCase().includes("inoperative"); const ev = demoState.evses.find((x) => x.evse_id === id); if (ev) { ev.status = inop ? "offline" : (ev.connected_vehicle ? "charging" : "idle"); if (inop) { ev.current_a = 0; ev.power_kw = 0; } } demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "ChangeAvailability", payload: { type: inop ? "Inoperative" : "Operative" } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
         if (url === "/api/snapshot") { return new Response(JSON.stringify(stepDemo()), { status: 200 }); }
-        if (url === "/api/config") { if (opts.method === "POST") { if (body.safety_margin_a != null) demoState.safetyMarginA = Math.max(0.5, Math.min(15.0, Number(body.safety_margin_a)));
- if (body.tariff_rates) demoState.tariffRates = { ...demoState.tariffRates, ...body.tariff_rates }; addAlert("info", "config", "Site configuration updated."); } return new Response(JSON.stringify(H.demoConfig(demoState)), { status: 200 }); }
+        if (url === "/api/config") { if (opts.method === "POST") { if (body.safety_margin_a != null) demoState.safetyMarginA = H.demoClampNumber(body.safety_margin_a, 0.5, 15.0, 1.0, 2);
+ if (body.tariff_rates) demoState.tariffRates = H.applyDemoTariffUpdate(demoState.tariffRates, body.tariff_rates); addAlert("info", "config", "Site configuration updated."); } return new Response(JSON.stringify(H.demoConfig(demoState)), { status: 200 }); }
         if (url === "/api/health") { return new Response(JSON.stringify({ status: "ok", version: DEMO_VERSION, mqtt_connected: false, total_cycles: demoState.cycles, active_evses: demoState.evses.filter((e) => e.connected_vehicle).length, active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, feeder_limit_a: demoState.feederLimitA || 100.0, safety_margin_a: H.demoSafetyMargin(demoState) }), { status: 200 }); }
         if (url === "/api/export/ocpp") { return new Response(JSON.stringify({ version: DEMO_VERSION, count: demoState.ocppLog.length, logs: demoState.ocppLog }), { status: 200 }); }
         if (url === "/api/export/config") { return new Response(JSON.stringify(H.demoConfig(demoState, DEMO_VERSION)), { status: 200 }); }
@@ -464,19 +458,9 @@ if (window.IS_STATIC_PAGES) {
         if (url.endsWith("/ocpp201/boot-notification")) { const id = url.split("/")[3]; const p = { reason: "PowerUp", interval: 10, currentTime: new Date().toISOString(), chargingStation: { model: "GridBalance-AC32", vendorName: "GridBalance-IoT", firmwareVersion: "v3.29.0" } }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "BootNotification", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); addAlert("info", id, "OCPP 2.0.1 BootNotification Accepted."); }
         if (url.endsWith("/ocpp201/heartbeat")) { const id = url.split("/")[3]; const p = { currentTime: new Date().toISOString(), interval: 6 }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "Heartbeat", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
         if (url.endsWith("/ocpp201/status-notification")) { const id = url.split("/")[3]; const ev = demoState.evses.find((x) => x.evse_id === id); const cs = ev && ev.status === "offline" ? "Faulted" : (ev && ev.connected_vehicle ? "Occupied" : "Available"); const p = { timestamp: new Date().toISOString(), connectorStatus: cs, evseId: id, connectorId: 1 }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "StatusNotification", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
-        if (url.endsWith("/action")) {
+        if (url.endsWith("/action")) { // actions: plug, unplug, disconnect, reconnect, set_phase, set_schedule, set_soc, set_v2g, set_priority, fault, clear_fault
           const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
-          if (ev) {
-            if (body.action === "plug") ev.connected_vehicle = true;
-            if (body.action === "unplug") { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; }
-            if (body.action === "disconnect") ev.status = "offline";
-            if (body.action === "reconnect") ev.status = "charging";
-            if (body.action === "set_phase") { ev.phases = body.phases; ev.assigned_phase = body.assigned_phase; }
-            if (body.action === "set_schedule") { if (body.departure_minutes != null) ev.departure_minutes = Math.max(5, Math.min(1440, Number(body.departure_minutes))); if (body.target_soc_pct != null) ev.target_soc_pct = Math.max(10, Math.min(100, Number(body.target_soc_pct))); }
-            if (body.action === "set_soc" && body.soc_pct != null) ev.soc_pct = Math.round(Math.max(0, Math.min(100, Number(body.soc_pct))) * 10) / 10;
-            if (body.action === "set_v2g") { const enabled = Boolean(body.v2g_enabled); const raw = body.v2g_discharge_a != null ? Number(body.v2g_discharge_a) : (enabled ? (ev.v2g_discharge_a > 0 ? ev.v2g_discharge_a : 10.0) : 0.0); ev.v2g_enabled = enabled; ev.v2g_discharge_a = enabled ? Math.round(Math.max(0, Math.min(16, raw)) * 10) / 10 : 0.0; }
-            if (body.action === "set_priority") { ev.priority = Math.max(1, Math.min(5, Number(body.priority || 1))); }
-          }
+          if (ev) H.applyDemoEvseAction(ev, body, archiveSessionIfNeeded);
         }
         if ((opts.method === "POST" || opts.method === "DELETE") && typeof window.updateDashboard === "function") {
           setTimeout(() => window.updateDashboard(stepDemo()), 0);
