@@ -229,7 +229,7 @@
       });
       demoState.agentOutcomes = demoState.agentOutcomes.slice(0, 100);
       logDecision(demoState, "dismiss", `${insight.id} dismissed by the operator.`);
-      return json({ dismissed: true, insight_id: insight.id });
+      return json({ dismissed: true, insight_id: insight.id, operator: "demo-admin", memory: memorySummaryPayload(demoState) });
     }
 
     if (url === "/api/agent/autonomy") {
