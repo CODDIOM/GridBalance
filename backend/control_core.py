@@ -389,7 +389,7 @@ class ControlCoreState:
             delta_c = 0.4 if managed_total_a > 75.0 else -0.25
             self.transformer_temp_c = round(max(35.0, min(95.0, self.transformer_temp_c + delta_c)), 1)
         allocated_total_a = round(net_base_a + result.managed_ev_load_a, 2)
-        unmanaged_total_a = round(self.base_load_a + result.unmanaged_ev_load_a, 2)
+        unmanaged_total_a = round(net_base_a + result.unmanaged_ev_load_a, 2)
 
         tariff_tier, tariff_rate = self._tou_tariff()
         cycle_kwh = (three_phase_kw(actual_ev_a) * GRID_CONFIG.control_loop_interval_s) / 3600.0
