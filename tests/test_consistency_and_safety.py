@@ -1051,8 +1051,9 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
           const hist0 = await (await ctx.window.fetch("/api/history?limit=0")).json();
           const ocpp2 = await (await ctx.window.fetch("/api/evse/evse-2/ocpp")).json();
           const ocppNone = await (await ctx.window.fetch("/api/evse/nope/ocpp")).json();
+          const tl2 = await (await ctx.window.fetch("/api/system/timeline")).json();
           console.log(JSON.stringify({{
-            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite, dm, sec, gv, nr, hb, hist0, ocpp2, ocppNone,
+            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset, act, cleared, sites, hist, actSite, dm, sec, gv, nr, hb, hist0, ocpp2, ocppNone, tl2,
             badPreset: (await badPreset).status,
             unknownEvse: unknownEvse.status,
             badSite: badSite.status,
@@ -1110,6 +1111,7 @@ def test_demo_mutation_responses_match_backend_fields() -> None:
     assert 1 <= len(payload["hist0"]) <= 5
     assert payload["ocpp2"]["action"] == "ChangeAvailability" and payload["ocpp2"]["type"] == "Inoperative"
     assert payload["ocppNone"] == {"evse_id": "nope", "status": "no_command_dispatched_yet"}
+    assert payload["tl2"]["count"] == 24 and payload["tl2"]["timeline"][0]["recommended_ev_cap_a"] == 96.0
 
 
 def test_db_list_limits_are_clamped() -> None:

@@ -434,10 +434,10 @@
     return { peak_solar_hour: peak.hour, peak_solar_a: peak.solar_a, peak_solar_kw: kw(peak.solar_a), total_solar_kwh_24h: Number(list.reduce((a, r) => a + kw(r.solar_a), 0).toFixed(2)), next_intervals: next };
   }
   function demoTimeline(demoState, samples, version) {
-    const rates = (demoState && demoState.tariffRates) || { off_peak: 1.85, standard: 3.2, peak: 4.9 }, volt = Number((demoState && demoState.voltageV) || 400), list = Array.isArray(samples) ? samples : [];
+    const rates = (demoState && demoState.tariffRates) || { off_peak: 1.85, standard: 3.2, peak: 4.9 }, volt = Number((demoState && demoState.voltageV) || 400), list = Array.isArray(samples) ? samples : [], budget = Number((demoState && demoState.feederLimitA) || 100) - demoSafetyMargin(demoState);
     const timeline = list.map((s) => {
       const hr = Number(String(s.hour || "12").split(":")[0]), tier = hr >= 22 || hr < 6 ? "off_peak" : hr >= 17 && hr < 22 ? "peak" : "standard";
-      return { hour: s.hour, base_load_a: s.base_load_a, solar_a: s.solar_a, solar_kw: Number(((1.7320508075688772 * volt * s.solar_a) / 1000).toFixed(2)), epdk_tier: tier, rate_tl_per_kwh: Number(rates[tier] ?? 3.2), recommended_ev_cap_a: Number(Math.max(6, Math.min(96, 99 - s.base_load_a + s.solar_a)).toFixed(1)) };
+      return { hour: s.hour, base_load_a: s.base_load_a, solar_a: s.solar_a, solar_kw: Number(((1.7320508075688772 * volt * s.solar_a) / 1000).toFixed(2)), epdk_tier: tier, rate_tl_per_kwh: Number(rates[tier] ?? 3.2), recommended_ev_cap_a: Number(Math.max(6, Math.min(96, budget - s.base_load_a + s.solar_a)).toFixed(1)) };
     });
     return { version, count: timeline.length, timeline };
   }
