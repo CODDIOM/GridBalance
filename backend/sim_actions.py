@@ -73,6 +73,8 @@ def apply_sim_action(core: "ControlCoreState", action: dict[str, Any]) -> None:
         evse.power_kw = 0.0
     elif kind == "clear_fault":
         evse.status = EVSEStatus.CHARGING if evse.connected_vehicle else EVSEStatus.IDLE
+        core.last_seen[evse_id] = time.monotonic()
+        core.offline_detected_at.pop(evse_id, None)
     elif kind == "set_phase":
         phases = action.get("phases")
         if phases in (1, 3):
