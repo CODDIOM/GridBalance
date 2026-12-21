@@ -147,7 +147,7 @@
     };
     demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "SetVariables", payload: p });
     demoState.ocppLog = demoState.ocppLog.slice(0, 25);
-    if (typeof addAlert === "function") addAlert("info", id, "OCPP 2.0.1 SetVariables applied.");
+    if (typeof addAlert === "function") addAlert("info", id, `OCPP 2.0.1 SetVariables (${variable}=${value}) applied.`);
     return { status: 200, body: { status: "Accepted", evse_id: id, protocol: "ocpp2.0.1", payload: p } };
   }
 
@@ -167,6 +167,7 @@
       source,
       message,
       timestamp: new Date().toISOString(),
+      operator: "system",
     });
     demoState.alerts = demoState.alerts.slice(0, 100);
   }

@@ -220,7 +220,7 @@ def get_evse_configuration(request: Request, evse_id: str) -> dict:
         "SupportedFeatureProfiles": "Core,SmartCharging,RemoteTrigger",
     }
     core.last_commands[evse_id] = {"action": "GetConfiguration", "configurationKey": cfg}
-    core.log_ocpp(evse_id, "GetConfiguration", cfg)
+    core.log_ocpp(evse_id, "GetConfiguration", {"configurationKey": cfg})
     return {"status": "Accepted", "evse_id": evse_id, "configuration": cfg}
 
 
@@ -312,7 +312,7 @@ def ocpp201_get_variables(request: Request, evse_id: str) -> dict:
     ev = core.evses.get(evse_id)
     payload = {
         "getVariableResult": [
-            {"attributeStatus": "Accepted", "variable": "MaxCurrentA", "attributeValue": str(ev.allocated_limit_a if ev else 32.0)},
+            {"attributeStatus": "Accepted", "variable": "MaxCurrentA", "attributeValue": f"{ev.allocated_limit_a if ev else 32.0:.1f}"},
             {"attributeStatus": "Accepted", "variable": "ChargingRateUnit", "attributeValue": "A"},
         ]
     }

@@ -451,6 +451,7 @@ class TelemetryDatabase(
             "entries_checked": len(rows),
             "head_hash": expected_prev or None,
             "broken_index": None,
+            "broken_id": None,
         }
 
     def recent_telemetry(self, limit: int = 60) -> list[dict]:

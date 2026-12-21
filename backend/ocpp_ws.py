@@ -144,7 +144,7 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         for item in req_vars:
             var_name = str(item.get("variable", {}).get("name", ""))
             if var_name == "MaxCurrentA":
-                limit_str = str(core.evses[evse_id].allocated_limit_a if evse_id in core.evses else 32.0)
+                limit_str = f"{core.evses[evse_id].allocated_limit_a if evse_id in core.evses else 32.0:.1f}"
                 results.append({"attributeStatus": "Accepted", "component": item.get("component", {}), "variable": item.get("variable", {}), "attributeValue": limit_str})
             elif var_name == "ChargingRateUnit":
                 results.append({"attributeStatus": "Accepted", "component": item.get("component", {}), "variable": item.get("variable", {}), "attributeValue": "A"})
