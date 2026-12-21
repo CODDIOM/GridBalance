@@ -140,6 +140,7 @@
       updated.push({ evse_id: ev.evse_id, departure_minutes: dep, priority: prio, slot0_cap_a: safeCap, deferred: nowA < MIN_A });
     });
     addAlert("info", "ai-planner", `AI schedule applied to ${updated.length} EVSE(s) (est. savings ${plan.summary.savings_tl.toFixed(2)} TL).`);
+    if (demoState) demoState.aiPlanApplied = true;
     return { applied: true, operator: "demo-admin", evses_updated: updated, summary: plan.summary };
   }
   window.GridBalanceAI = { buildPlan, applyDemoPlan, windowMinutes, forecastCurve, predictGross, solarA, model: M };

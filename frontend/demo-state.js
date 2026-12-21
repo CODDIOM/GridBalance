@@ -30,6 +30,7 @@
       autoThermalEnabled: true,
       agentMode: "auto",
       agentCapA: null,
+      aiPlanApplied: false,
       agentInsights: [],
       agentNarrative: "",
       agentLog: [],
@@ -167,7 +168,7 @@
       message,
       timestamp: new Date().toISOString(),
     });
-    demoState.alerts = demoState.alerts.slice(0, 30);
+    demoState.alerts = demoState.alerts.slice(0, 100);
   }
 
   function archiveDemoSession(demoState, e) {

@@ -367,6 +367,9 @@
       if (typeof showActionToast === "function") showActionToast(data.answer || (isTrLab() ? "Uygulandı" : "Executed"));
       if (typeof refreshAgentLog === "function") refreshAgentLog();
       if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
+      if (window.IS_STATIC_PAGES && typeof window.updateDashboard === "function" && typeof window.stepDemo === "function") {
+        window.updateDashboard(window.stepDemo());
+      }
     }
   }
 
