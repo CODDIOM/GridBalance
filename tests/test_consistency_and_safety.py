@@ -992,3 +992,73 @@ def test_demo_forecast_datasets_and_input_validation_match_backend() -> None:
     assert payload["emptyScenario"] == [400, "scenario is required"]
     assert payload["missingScenario"] == 400
     assert payload["scRes"] == {"scenario": "hvac_surge"}
+
+
+def test_demo_mutation_responses_match_backend_fields() -> None:
+    if shutil.which("node") is None:
+        return
+    script = textwrap.dedent(
+        f"""
+        const fs = require("fs");
+        const vm = require("vm");
+        const ctx = {{
+          window: {{}}, console, URLSearchParams, Date, Number, Math, JSON, Boolean, Object, Array, String, Response, setTimeout,
+          location: {{ hostname: "localhost", protocol: "http", search: "?demo=1" }},
+          document: {{ addEventListener() {{}} }},
+        }};
+        ctx.window.fetch = () => Promise.reject(new Error("network disabled"));
+        vm.createContext(ctx);
+        for (const file of ["demo-state.js", "demo-sim.js"]) {{
+          vm.runInContext(fs.readFileSync("{ROOT / "frontend"}" + "/" + file, "utf8"), ctx);
+        }}
+        (async () => {{
+          const p = async (u, b) => (await ctx.window.fetch(u, {{ method: "POST", body: JSON.stringify(b || {{}}) }})).json();
+          const solar = await p("/api/solar", {{ solar_generation_a: 10 }});
+          const bess = await p("/api/bess", {{ bess_discharge_a: 5, bess_soc_pct: 75 }});
+          const deriv = await p("/api/derating", {{ transformer_temp_c: 85 }});
+          const volt = await p("/api/grid/voltage", {{ voltage_v: 370 }});
+          const spot = await p("/api/tariff/spot", {{ spot_price_tl: 6.75 }});
+          const ab = await p("/api/bess/auto?enabled=true");
+          const at = await p("/api/derating/auto?enabled=true");
+          const fault = await p("/api/evse/evse-1/fault?active=true");
+          const rs = await p("/api/evse/evse-2/remote-start", {{ idTag: "RFID-9", connectorId: 1 }});
+          const rstop = await p("/api/evse/evse-2/remote-stop");
+          const base = await p("/api/sim/base-load", {{ base_load_a: 50 }});
+          await p("/api/evse/evse-4/action", {{ action: "set_phase", phases: 1 }});
+          const ph = await p("/api/phases/auto-balance");
+          const tg = await p("/api/evse/evse-1/trigger-meter");
+          const gc = await p("/api/evse/evse-1/get-config");
+          const un = await p("/api/evse/evse-1/unlock");
+          const cc = await p("/api/evse/evse-1/clear-cache");
+          const bulk = await p("/api/evses/bulk?action=plug");
+          const av = await p("/api/evse/evse-2/availability?type=Inoperative");
+          const badPreset = ctx.window.fetch("/api/dataset/preset?name=bogus", {{ method: "POST" }});
+          const okPreset = await p("/api/dataset/preset?name=smart_home_24h");
+          console.log(JSON.stringify({{
+            solar, bess, deriv, volt, spot, ab, at, fault, rs, rstop, base, ph, tg, gc, un, cc, bulk, av, okPreset,
+            badPreset: (await badPreset).status,
+          }}));
+        }})();
+        """
+    )
+    payload = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert payload["solar"] == {"solar_generation_a": 10.0}
+    assert payload["bess"] == {"bess_discharge_a": 5.0, "bess_soc_pct": 75.0}
+    assert payload["deriv"] == {"transformer_temp_c": 85.0, "effective_feeder_limit_a": 80.0}
+    assert payload["volt"] == {"voltage_v": 370.0, "effective_feeder_limit_a": 74.0, "grid_quality_status": "sag_derating"}
+    assert payload["spot"] == {"tariff_tier": "spot", "tariff_rate_per_kwh": 6.75}
+    assert payload["ab"] == {"auto_bess_enabled": True}
+    assert payload["at"] == {"auto_thermal_enabled": True}
+    assert payload["fault"] == {"evse_id": "evse-1", "fault_active": True}
+    assert payload["rs"]["status"] == "Accepted" and payload["rs"]["ocpp"]["action"] == "RemoteStartTransaction"
+    assert payload["rstop"]["status"] == "Accepted" and payload["rstop"]["ocpp"]["action"] == "RemoteStopTransaction"
+    assert payload["base"] == {"base_load_a": 50.0}
+    assert isinstance(payload["ph"]["reassigned"], dict) and "evse-4" in payload["ph"]["reassigned"]
+    assert payload["tg"]["status"] == "Accepted" and payload["tg"]["meter"]["requestedMessage"] == "MeterValues"
+    assert payload["gc"]["status"] == "Accepted" and payload["gc"]["configuration"]["ChargeProfileMaxStackLevel"] == 3
+    assert payload["un"] == {"status": "Unlocked", "evse_id": "evse-1", "connectorId": 1}
+    assert payload["cc"] == {"status": "Accepted", "evse_id": "evse-1"}
+    assert payload["bulk"] == {"action": "plug", "evse_count": 4}
+    assert payload["av"] == {"status": "Accepted", "evse_id": "evse-2", "type": "Inoperative"}
+    assert payload["badPreset"] == 404
+    assert payload["okPreset"] == {"status": "replaying", "dataset": "smart_home_24h", "count": 24}

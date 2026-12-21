@@ -356,10 +356,9 @@ if (window.IS_STATIC_PAGES) {
           return new Response(JSON.stringify(demoState.ocppLog.slice(0, 25)), { status: 200 });
         }
         if (url.endsWith("/reset")) {
-          const id = url.split("/")[3];
-          const ev = demoState.evses.find((x) => x.evse_id === id);
-          if (ev) { ev.status = ev.connected_vehicle ? "charging" : "idle"; ev.allocated_limit_a = 32; addAlert("info", id, "OCPP 1.6 Soft Reset executed; EVSE restored."); }
-          return new Response(JSON.stringify({ status: "Reset", evse_id: id }), { status: 200 });
+          const id = url.split("/")[3], ev = demoState.evses.find((x) => x.evse_id === id);
+          if (ev) { ev.status = ev.connected_vehicle ? "charging" : "idle"; ev.allocated_limit_a = 32; addAlert("warning", id, "OCPP 1.6J Reset (Soft) accepted."); }
+          return jsonOk({ status: "Accepted", ocpp: { action: "Reset", type: "Soft" } });
         }
         if (url.endsWith("/ocpp")) {
           const id = url.split("/")[3];
@@ -367,10 +366,7 @@ if (window.IS_STATIC_PAGES) {
           return new Response(JSON.stringify({ evse_id: id, allocated_limit_a: ev.allocated_limit_a, ocpp_profile: { action: "SetChargingProfile", limit: ev.allocated_limit_a } }), { status: 200 });
         }
         if (url === "/api/mode") { if (!["equal", "soc_priority"].includes(body.mode)) return new Response(JSON.stringify({ detail: "Invalid allocation mode" }), { status: 422 }); demoState.mode = body.mode; addAlert("info", "operator", `Allocation mode switched to ${body.mode.toUpperCase()}.`); }
-        if (url === "/api/sim/base-load") {
-          if (demoState.scenario === "real_data_replay") demoState.scenario = "daytime_peak";
-          demoState.baseLoadA = H.demoClampNumber(body.base_load_a, 5.0, 95.0, 45.0, 1);
-        }
+        if (url === "/api/sim/base-load") { if (demoState.scenario === "real_data_replay") demoState.scenario = "daytime_peak"; demoState.baseLoadA = H.demoClampNumber(body.base_load_a, 5.0, 95.0, 45.0, 1); addAlert("info", "operator", `Building base load adjusted to ${demoState.baseLoadA.toFixed(1)} A.`); return jsonOk({ base_load_a: demoState.baseLoadA }); }
         if (url === "/api/sim/speed") { demoState.simSpeedMultiplier = H.demoClampNumber(body.speed_multiplier, 0.5, 10.0, 1.0); demoState.simPaused = Boolean(body.paused); addAlert("info", "simulator", `Simulation speed set to ${demoState.simSpeedMultiplier.toFixed(1)}x (${demoState.simPaused ? "paused" : "running"}).`); return jsonOk({ speed_multiplier: demoState.simSpeedMultiplier, paused: demoState.simPaused }); }
         if (url === "/api/reset-demo") {
           Object.assign(demoState, { alerts: [], energyKwh: 0, costSavedTl: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null, agentCapA: null, adminOverride: false, cycles: 0, agentLog: [], agentOutcomes: [], lastSnapshot: null });
@@ -381,23 +377,19 @@ if (window.IS_STATIC_PAGES) {
           const capRes = H.applyDemoEvseCap(demoState, url, addAlert);
           return new Response(JSON.stringify(capRes.body), { status: capRes.status });
         }
-        if (url === "/api/derating") demoState.tempC = H.demoClampNumber(body.transformer_temp_c, 20.0, 105.0, 45.0);
-        if (url === "/api/grid/voltage") { demoState.voltageV = H.demoClampNumber(body.voltage_v, 360.0, 420.0, 400.0, 1); if (demoState.voltageV < 380 || demoState.voltageV > 415) addAlert("warning", "grid-meter", `Grid voltage anomaly: ${demoState.voltageV.toFixed(1)} V.`); }
+        if (url === "/api/derating") { demoState.tempC = H.demoClampNumber(body.transformer_temp_c, 20.0, 105.0, 45.0); const eff = H.demoNaturalLimit(demoState); addAlert(demoState.tempC > 65.0 ? "warning" : "info", "thermal-guard", `Transformer at ${demoState.tempC.toFixed(1)}°C — ${demoState.tempC > 65.0 ? "thermal derating active" : "nominal"} ${eff.toFixed(1)} A limit.`); return jsonOk({ transformer_temp_c: demoState.tempC, effective_feeder_limit_a: eff }); }
+        if (url === "/api/grid/voltage") { demoState.voltageV = H.demoClampNumber(body.voltage_v, 360.0, 420.0, 400.0, 1); const eff = H.demoNaturalLimit(demoState), qs = demoState.voltageV < 380 ? "sag_derating" : demoState.voltageV > 415 ? "swell_warning" : "nominal"; addAlert(qs === "nominal" ? "info" : "warning", "grid-meter", demoState.voltageV < 380 ? `Under-voltage sag (${demoState.voltageV.toFixed(1)} V < 380 V): feeder derated to ${eff.toFixed(1)} A.` : demoState.voltageV > 415 ? `Grid voltage swell: ${demoState.voltageV.toFixed(1)} V (nominal 400 V).` : `Grid voltage set to ${demoState.voltageV.toFixed(1)} V (nominal).`); return jsonOk({ voltage_v: demoState.voltageV, effective_feeder_limit_a: eff, grid_quality_status: qs }); }
         if (url.includes("/fault")) {
-          const id = url.split("/")[3];
-          const active = url.includes("active=true");
-          const ev = demoState.evses.find((x) => x.evse_id === id);
-          if (ev) {
-            ev.status = active ? "offline" : (ev.connected_vehicle ? "charging" : "idle");
-            if (active) { ev.current_a = 0; ev.power_kw = 0; addAlert("critical", id, `Ground-fault on ${id} — output cut to 0 A.`); }
-          }
+          const id = url.split("/")[3], active = url.includes("active=true"), ev = demoState.evses.find((x) => x.evse_id === id);
+          if (ev) { ev.status = active ? "offline" : (ev.connected_vehicle ? "charging" : "idle"); if (active) { ev.current_a = 0; ev.power_kw = 0; } addAlert(active ? "critical" : "info", id, active ? `Ground-fault / contactor trip on ${id} — output cut to 0 A.` : `Fault cleared on ${id}; charger restored.`); }
+          return jsonOk({ evse_id: id, fault_active: active });
         }
-        if (url === "/api/solar") demoState.solarA = H.demoClampNumber(body.solar_generation_a, 0.0, 40.0, 0.0, 1);
-        if (url === "/api/bess") { demoState.bessA = H.demoClampNumber(body.bess_discharge_a, 0.0, 20.0, 0.0, 1); if (body.bess_soc_pct != null) demoState.bessSoc = H.demoClampNumber(body.bess_soc_pct, 0.0, 100.0, demoState.bessSoc, 1); }
-        if (url.startsWith("/api/bess/auto")) { demoState.autoBessEnabled = url.includes("enabled=true"); addAlert("info", "bess", `Auto-BESS ${demoState.autoBessEnabled ? "enabled" : "disabled"}.`); }
-        if (url.startsWith("/api/derating/auto")) { demoState.autoThermalEnabled = url.includes("enabled=true"); addAlert("info", "thermal", `Auto Thermal ${demoState.autoThermalEnabled ? "enabled" : "disabled"}.`); }
-        if (url === "/api/phases/auto-balance") { let idx = 0; demoState.evses.forEach((e) => { if (e.phases === 1) { e.assigned_phase = PHASES[idx % 3]; idx += 1; } }); addAlert("info", "phase-monitor", "Auto-balanced 1-phase EVSEs across L1/L2/L3."); }
-        if (url === "/api/tariff/spot") demoState.spotPrice = body.spot_price_tl == null ? null : H.demoClampNumber(body.spot_price_tl, 0.1, 25.0, 3.2, 2);
+        if (url === "/api/solar") { demoState.solarA = H.demoClampNumber(body.solar_generation_a, 0.0, 40.0, 0.0, 1); addAlert("info", "solar-pv", `Solar PV self-consumption offset set to ${demoState.solarA.toFixed(1)} A.`); return jsonOk({ solar_generation_a: demoState.solarA }); }
+        if (url === "/api/bess") { demoState.bessA = H.demoClampNumber(body.bess_discharge_a, 0.0, 20.0, 0.0, 1); if (body.bess_soc_pct != null) demoState.bessSoc = H.demoClampNumber(body.bess_soc_pct, 0.0, 100.0, demoState.bessSoc, 1); if (demoState.bessSoc == null) demoState.bessSoc = 80.0; addAlert("info", "bess", `Stationary BESS discharging ${demoState.bessA.toFixed(1)} A (SoC ${demoState.bessSoc.toFixed(1)}%).`); return jsonOk({ bess_discharge_a: demoState.bessA, bess_soc_pct: demoState.bessSoc }); }
+        if (url.startsWith("/api/bess/auto")) { demoState.autoBessEnabled = url.includes("enabled=true"); addAlert("info", "bess", `Auto-BESS ${demoState.autoBessEnabled ? "enabled (solar capture + peak shaving)" : "disabled (manual mode)"}.`); return jsonOk({ auto_bess_enabled: demoState.autoBessEnabled }); }
+        if (url.startsWith("/api/derating/auto")) { demoState.autoThermalEnabled = url.includes("enabled=true"); addAlert("info", "thermal", `Auto transformer thermal physics ${demoState.autoThermalEnabled ? "enabled" : "disabled"}.`); return jsonOk({ auto_thermal_enabled: demoState.autoThermalEnabled }); }
+        if (url === "/api/phases/auto-balance") { const reassigned = {}; let idx = 0; demoState.evses.forEach((e) => { if (e.phases === 1) { reassigned[e.evse_id] = PHASES[idx % 3]; e.assigned_phase = PHASES[idx % 3]; idx += 1; } }); addAlert("info", "phase-monitor", `Auto-balanced 1-phase EVSEs across L1/L2/L3: ${Object.keys(reassigned).length ? JSON.stringify(reassigned) : "all 3-phase"}.`); return jsonOk({ reassigned }); }
+        if (url === "/api/tariff/spot") { demoState.spotPrice = body.spot_price_tl == null ? null : H.demoClampNumber(body.spot_price_tl, 0.1, 25.0, 3.2, 2); const ep = H.demoEpdkTariffs(demoState); addAlert("info", "tariff", demoState.spotPrice === null ? "Restored automatic ToU tariff schedule." : `Dynamic spot tariff active: ${demoState.spotPrice.toFixed(2)} TL/kWh.`); if (typeof window.updateDashboard === "function") setTimeout(() => window.updateDashboard(stepDemo()), 0); return jsonOk({ tariff_tier: ep.active_tier, tariff_rate_per_kwh: ep.active_rate_tl_per_kwh }); }
         if (url === "/api/alerts" && opts.method === "DELETE") demoState.alerts = [];
         if (url === "/api/dataset/replay") {
           demoState.customDataset = body.samples || []; demoState.datasetIdx = 0; demoState.scenario = "real_data_replay";
@@ -405,11 +397,13 @@ if (window.IS_STATIC_PAGES) {
           return new Response(JSON.stringify({ status: "replaying", count: demoState.customDataset.length }), { status: 200 });
         }
         if (url.startsWith("/api/dataset/preset")) {
-          demoState.presetDataset = url.includes("smart_home_24h") ? "smart_home_24h" : (url.includes("uci_kaggle_24h") ? "uci_kaggle_24h" : "istanbul_campus");
+          const name = new URLSearchParams(url.split("?")[1] || "").get("name") || "uci_kaggle_24h";
           const presetCounts = { uci_kaggle_24h: 12, smart_home_24h: 24, istanbul_campus: 24 };
+          if (!presetCounts[name]) return new Response(JSON.stringify({ detail: `Unknown or empty dataset '${name}'` }), { status: 404 });
+          demoState.presetDataset = name;
           demoState.customDataset = null; demoState.datasetIdx = 0; demoState.scenario = "real_data_replay";
-          addAlert("info", "dataset", `Replaying ${demoState.presetDataset} real dataset (${presetCounts[demoState.presetDataset]} intervals).`);
-          return new Response(JSON.stringify({ status: "replaying", dataset: demoState.presetDataset, count: presetCounts[demoState.presetDataset] }), { status: 200 });
+          addAlert("info", "dataset", `Replaying real dataset '${name}' (${presetCounts[name]} intervals).`);
+          return new Response(JSON.stringify({ status: "replaying", dataset: name, count: presetCounts[name] }), { status: 200 });
         }
         if (url.startsWith("/api/dataset/hour")) { const h = Math.max(0, Math.min(23, Number(new URLSearchParams(url.split("?")[1] || "").get("hour") || 12))); demoState.scenario = "real_data_replay"; demoState.datasetIdx = h; demoState.datasetHour = `${String(h).padStart(2, "0")}:00`; return new Response(JSON.stringify({ status: "scrubbed", hour: demoState.datasetHour, dataset_index: demoState.datasetIdx }), { status: 200 }); }
         if (url === "/api/scenario") {
@@ -429,22 +423,12 @@ if (window.IS_STATIC_PAGES) {
           if (sc === "floor_6a_test") { demoState.baseLoadA = 80; [20, 45, 70, 88].forEach((soc, i) => { demoState.evses[i].connected_vehicle = true; demoState.evses[i].soc_pct = soc; }); addAlert("warning", "scenario", "6 A IEC Floor Test: 80 A base + 4 EVs -> highest-SoC EVSE paused."); }
           if (sc === "daily_24h_cycle") addAlert("info", "daily-cycle", "Started 24-Hour Accelerated Daily Cycle.");
         }
-        if (url.endsWith("/remote-start")) {
-          const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
-          if (ev) { ev.connected_vehicle = true; if (ev.status === "idle") ev.status = "charging"; if (body && body.initial_soc != null) ev.soc_pct = H.demoClampNumber(body.initial_soc, 5.0, 95.0, ev.soc_pct, 1); demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: ev.evse_id, action: "RemoteStartTransaction", payload: body || {} }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
-        }
-        if (url.endsWith("/remote-stop")) {
-          const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
-          if (ev) { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; if (["charging", "paused_by_lb", "full"].includes(ev.status)) ev.status = "idle"; ev.current_a = 0; ev.power_kw = 0; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: ev.evse_id, action: "RemoteStopTransaction", payload: { transactionId: 1 } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
-        }
-        if (url.endsWith("/trigger-meter")) {
-          const ev = demoState.evses.find((x) => x.evse_id === url.split("/")[3]);
-          const meter = { requestedMessage: "MeterValues", current_a: ev ? ev.current_a : 0, power_kw: ev ? ev.power_kw : 0, soc_pct: ev ? ev.soc_pct : 0, voltage_v: demoState.voltageV || 400 };
-          demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: url.split("/")[3], action: "TriggerMessage", payload: meter }); demoState.ocppLog = demoState.ocppLog.slice(0, 25);
-        }
-        if (url.endsWith("/get-config")) { demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: url.split("/")[3], action: "GetConfiguration", payload: { MeterValueSampleInterval: 2, ChargeProfileMaxStackLevel: 3 } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
-        if (url.startsWith("/api/evses/bulk")) { const plug = url.includes("action=plug"); demoState.evses.forEach((e) => { if (!plug) archiveSessionIfNeeded(e); e.connected_vehicle = plug; }); addAlert("info", "fleet", `Bulk ${plug ? "plug" : "unplug"} applied to all EVSEs.`); }
-        if (url.includes("/availability")) { const id = url.split("/")[3]; const inop = url.toLowerCase().includes("inoperative"); const ev = demoState.evses.find((x) => x.evse_id === id); if (ev) { ev.status = inop ? "offline" : (ev.connected_vehicle ? "charging" : "idle"); if (inop) { ev.current_a = 0; ev.power_kw = 0; } } demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "ChangeAvailability", payload: { type: inop ? "Inoperative" : "Operative" } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
+        if (url.endsWith("/remote-start")) { const id = url.split("/")[3], ev = demoState.evses.find((x) => x.evse_id === id); if (ev) { ev.connected_vehicle = true; if (ev.status === "idle") ev.status = "charging"; if (body && body.initial_soc != null) ev.soc_pct = H.demoClampNumber(body.initial_soc, 5.0, 95.0, ev.soc_pct, 1); } const ocpp = { action: "RemoteStartTransaction", connectorId: body.connectorId || 1, idTag: body.idTag || "RFID-DEMO-01", vehicleModel: body.vehicle_model || null }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: ocpp.action, payload: ocpp }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); addAlert("info", id, `OCPP 1.6J RemoteStartTransaction accepted (idTag=${ocpp.idTag}).`); return jsonOk({ status: "Accepted", ocpp }); }
+        if (url.endsWith("/remote-stop")) { const id = url.split("/")[3], ev = demoState.evses.find((x) => x.evse_id === id); if (ev) { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; if (["charging", "paused_by_lb", "full"].includes(ev.status)) ev.status = "idle"; ev.current_a = 0; ev.power_kw = 0; } const ocpp = { action: "RemoteStopTransaction", transactionId: 1 }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: ocpp.action, payload: ocpp }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); addAlert("info", id, "OCPP 1.6J RemoteStopTransaction accepted."); return jsonOk({ status: "Accepted", ocpp }); }
+        if (url.endsWith("/trigger-meter")) { const id = url.split("/")[3], ev = demoState.evses.find((x) => x.evse_id === id), meter = { requestedMessage: "MeterValues", current_a: ev ? ev.current_a : 0, power_kw: ev ? ev.power_kw : 0, soc_pct: ev ? ev.soc_pct : 0, voltage_v: demoState.voltageV || 400 }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "TriggerMessage", payload: meter }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); return jsonOk({ status: "Accepted", evse_id: id, meter }); }
+        if (url.endsWith("/get-config")) { const id = url.split("/")[3], configuration = { MeterValueSampleInterval: 2, NumberOfConnectors: 1, ChargeProfileMaxStackLevel: 3, SupportedFeatureProfiles: "Core,SmartCharging,RemoteTrigger" }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "GetConfiguration", payload: configuration }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); return jsonOk({ status: "Accepted", evse_id: id, configuration }); }
+        if (url.startsWith("/api/evses/bulk")) { const plug = url.includes("action=plug"); demoState.evses.forEach((e) => { if (!plug) archiveSessionIfNeeded(e); e.connected_vehicle = plug; }); addAlert("info", "fleet", `Bulk fleet action '${plug ? "plug" : "unplug"}' applied to all ${demoState.evses.length} EVSEs.`); return jsonOk({ action: plug ? "plug" : "unplug", evse_count: demoState.evses.length }); }
+        if (url.includes("/availability")) { const id = url.split("/")[3], type = url.toLowerCase().includes("inoperative") ? "Inoperative" : "Operative", inop = type === "Inoperative", ev = demoState.evses.find((x) => x.evse_id === id); if (ev) { ev.status = inop ? "offline" : (ev.connected_vehicle ? "charging" : "idle"); if (inop) { ev.current_a = 0; ev.power_kw = 0; } } demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "ChangeAvailability", payload: { type } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); return jsonOk({ status: "Accepted", evse_id: id, type }); }
         if (url === "/api/snapshot") { return new Response(JSON.stringify(stepDemo()), { status: 200 }); }
         if (url === "/api/config") { if (opts.method === "POST") { if (body.safety_margin_a != null) demoState.safetyMarginA = H.demoClampNumber(body.safety_margin_a, 0.5, 15.0, 1.0, 2);
  if (body.tariff_rates) demoState.tariffRates = H.applyDemoTariffUpdate(demoState.tariffRates, body.tariff_rates); addAlert("info", "config", "Site configuration updated."); } return new Response(JSON.stringify(H.demoConfig(demoState)), { status: 200 }); }
@@ -467,7 +451,7 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/auth/login") { return new Response(JSON.stringify({ access_token: "demo-jwt-token", token_type: "Bearer", username: (body && body.username) || "demo-admin", role: "admin", expires_in: 3600 }), { status: 200 }); }
         if (url === "/api/auth/me") { return new Response(JSON.stringify({ username: "demo-admin", role: "admin", auth_mode: "demo" }), { status: 200 }); }
         if (url.includes("/sites/") && url.endsWith("/activate")) { const id = url.split("/")[3] === "site2" ? "site2" : "site1"; const site = H.activateDemoSite(demoState, id, addAlert); if (typeof window.updateDashboard === "function") setTimeout(() => window.updateDashboard(stepDemo()), 0); return new Response(JSON.stringify({ status: "activated", active_site_id: id, feeder_limit_a: site.feeder_limit_a, safety_margin_a: site.safety_margin_a }), { status: 200 }); }
-        if (url.endsWith("/unlock") || url.endsWith("/clear-cache")) { const id = url.split("/")[3]; const act = url.endsWith("/unlock") ? "UnlockConnector" : "ClearCache"; if (act === "UnlockConnector") { const ev = demoState.evses.find((x) => x.evse_id === id); if (ev) { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; } } demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: act, payload: { status: "Accepted" } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
+        if (url.endsWith("/unlock") || url.endsWith("/clear-cache")) { const id = url.split("/")[3], unlock = url.endsWith("/unlock"); if (unlock) { const ev = demoState.evses.find((x) => x.evse_id === id); if (ev) { archiveSessionIfNeeded(ev); ev.connected_vehicle = false; } } demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: unlock ? "UnlockConnector" : "ClearCache", payload: unlock ? { action: "UnlockConnector", connectorId: 1 } : { action: "ClearCache", status: "Accepted" } }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); return jsonOk(unlock ? { status: "Unlocked", evse_id: id, connectorId: 1 } : { status: "Accepted", evse_id: id }); }
         if (url.endsWith("/ocpp201")) { const id = url.split("/")[3]; const ev = demoState.evses.find((x) => x.evse_id === id) || demoState.evses[0]; return new Response(JSON.stringify({ protocol: "ocpp2.0.1", evse_id: id, chargingStation: { model: "GridBalance-AC32", vendorName: "GridBalance-IoT", firmwareVersion: "v3.32.0" }, variables: { MaxCurrentA: ev.allocated_limit_a, ChargingRateUnit: "A", Phases: ev.phases, AssignedPhase: ev.assigned_phase, V2GEnabled: ev.v2g_enabled, SoCPct: ev.soc_pct, TargetSoCPct: ev.target_soc_pct, ConnectedVehicle: ev.connected_vehicle } }), { status: 200 }); }
         if (url.endsWith("/ocpp201/security-event")) { const id = url.split("/")[3]; const p = { type: "FirmwareUpdated", techInfo: "OCPP 2.0.1 TLS 1.3 security verification" }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "SecurityEventNotification", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); addAlert("info", id, "OCPP 2.0.1 SecurityEvent verified."); }
         if (url.endsWith("/ocpp201/transaction-event")) { const id = url.split("/")[3]; const ev = demoState.evses.find((x) => x.evse_id === id); const p = { eventType: "Updated", triggerReason: "MeterValuePeriodic", current_a: ev ? ev.current_a : 0, soc_pct: ev ? ev.soc_pct : 0 }; demoState.ocppLog.unshift({ timestamp: new Date().toISOString(), evse_id: id, action: "TransactionEvent:Updated", payload: p }); demoState.ocppLog = demoState.ocppLog.slice(0, 25); }
