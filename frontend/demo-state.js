@@ -24,6 +24,7 @@
       energyKwh: 0.0,
       costSavedTl: 0.0,
       peakShavedA: 0.0,
+      nightUtilizationPct: 0.0,
       cycles: 0,
       autoBessEnabled: true,
       autoThermalEnabled: true,
@@ -386,7 +387,7 @@
   function demoAnalytics(demoState, snap) {
     const s = snap || demoState.lastSnapshot || {}, eff = Number(s.effective_feeder_limit_a || demoNaturalLimit(demoState)), managed = Number(s.managed_total_a || 0), energy = Number(demoState.energyKwh || 0), volt = Number(demoState.voltageV || 400), sessions = buildDemoSessionsList(demoState, "/api/sessions");
     const phaseUtil = {}; PHASES.forEach((p) => { phaseUtil[p] = Number(Math.min(100, ((Number(s.phase_loads_a && s.phase_loads_a[p]) || 0) / Math.max(1, eff)) * 100).toFixed(1)); });
-    return { peak_shaved_a: Number(Number(demoState.peakShavedA || 0).toFixed(2)), peak_shaved_kw: Number(((1.7320508075688772 * volt * Number(demoState.peakShavedA || 0)) / 1000).toFixed(2)), feeder_load_factor_pct: Number(Math.min(100, (managed / Math.max(1, eff)) * 100).toFixed(1)), active_chargers: demoState.evses.filter((e) => e.status === "charging").length, grid_quality_status: s.grid_quality_status || "nominal", total_energy_kwh: Number(energy.toFixed(3)), co2_avoided_kg: Number((energy * 0.42).toFixed(2)), co2_avoided_trees_eq: Number(((energy * 0.42) / 21).toFixed(3)), estimated_cost_saved_tl: Number(Number(demoState.costSavedTl || 0).toFixed(2)), phase_utilization_pct: phaseUtil, active_sessions: sessions.filter((r) => r.status === "active").length, completed_sessions: sessions.filter((r) => r.status === "completed").length, kpis: { exceedance_pct: 0.0, exceedance_count: 0, total_cycles: demoState.cycles, last_throttle_latency_ms: 0.4, avg_throttle_latency_ms: 0.4, night_utilization_pct: 100.0, last_offline_recovery_s: null } };
+    return { peak_shaved_a: Number(Number(demoState.peakShavedA || 0).toFixed(2)), peak_shaved_kw: Number(((1.7320508075688772 * volt * Number(demoState.peakShavedA || 0)) / 1000).toFixed(2)), feeder_load_factor_pct: Number(Math.min(100, (managed / Math.max(1, eff)) * 100).toFixed(1)), active_chargers: demoState.evses.filter((e) => e.status === "charging").length, grid_quality_status: s.grid_quality_status || "nominal", total_energy_kwh: Number(energy.toFixed(3)), co2_avoided_kg: Number((energy * 0.42).toFixed(2)), co2_avoided_trees_eq: Number(((energy * 0.42) / 21).toFixed(3)), estimated_cost_saved_tl: Number(Number(demoState.costSavedTl || 0).toFixed(2)), phase_utilization_pct: phaseUtil, active_sessions: sessions.filter((r) => r.status === "active").length, completed_sessions: sessions.filter((r) => r.status === "completed").length, kpis: { exceedance_pct: 0.0, exceedance_count: 0, total_cycles: demoState.cycles, last_throttle_latency_ms: 0.4, avg_throttle_latency_ms: 0.4, night_utilization_pct: Number(demoState.nightUtilizationPct || 0), last_offline_recovery_s: null } };
   }
   function demoEpdkTariffs(demoState) {
     const rates = (demoState && demoState.tariffRates) || { off_peak: 1.85, standard: 3.2, peak: 4.9 };

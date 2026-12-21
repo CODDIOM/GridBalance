@@ -162,6 +162,11 @@ if (window.IS_STATIC_PAGES) {
         demoState.tempC = Number(Math.max(35, Math.min(95, demoState.tempC + stepC)).toFixed(1));
       }
       const unmanagedTotal = Number((liveBase + eligible.length * 32.0).toFixed(1));
+      if (headroom > 0 && eligible.length * 32.0 > 0) {
+        const maxPossible = Math.min(headroom, eligible.length * 32.0);
+        const util = Math.min(100.0, (evLoad / Math.max(0.1, maxPossible)) * 100.0);
+        demoState.nightUtilizationPct = Number(util.toFixed(1));
+      }
       const shavedA = Math.max(0.0, unmanagedTotal - Math.max(managedTotal, effLimit));
       demoState.peakShavedA = Math.max(Number(demoState.peakShavedA || 0), Number(shavedA.toFixed(2)));
       demoState.cycles += 1;
