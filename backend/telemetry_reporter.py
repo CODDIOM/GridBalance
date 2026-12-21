@@ -25,6 +25,7 @@ def build_billing(core: ControlCoreState) -> dict:
         f"evse-{i}": {"energy_kwh": 0.0, "cost_tl": 0.0, "sessions": 0}
         for i in range(1, GRID_CONFIG.evse_count + 1)
     }
+    total_session_cost_tl = 0.0
     for s in sessions:
         if not isinstance(s, dict):
             continue
@@ -41,11 +42,13 @@ def build_billing(core: ControlCoreState) -> dict:
         bucket["energy_kwh"] = round(bucket["energy_kwh"] + energy, 3)
         bucket["cost_tl"] = round(bucket["cost_tl"] + cost, 2)
         bucket["sessions"] += 1
+        total_session_cost_tl += cost
     tier, rate = core._tou_tariff()
     return {
         "tariff_tier": tier,
         "tariff_rate_per_kwh": rate,
         "total_energy_kwh": round(core.total_energy_kwh, 3),
+        "total_session_cost_tl": round(total_session_cost_tl, 2),
         "estimated_cost_saved_tl": round(core.estimated_cost_saved_tl, 2),
         "projected_monthly_savings_tl": round(core.estimated_cost_saved_tl * 30.0, 2),
         "per_evse": per_evse,

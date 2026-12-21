@@ -712,13 +712,21 @@ def test_static_demo_endpoint_clamps_match_backend() -> None:
           await f("/api/solar", {{ solar_generation_a: 999 }});
           await f("/api/bess", {{ bess_discharge_a: 999, bess_soc_pct: 150 }});
           await f("/api/tariff/spot", {{ spot_price_tl: 99.999 }});
+          await f("/api/evse/evse-1/action", {{ action: "set_soc", soc_pct: 100 }});
           const snap = await (await f("/api/snapshot")).json();
+          const bill = await (await f("/api/billing")).json();
+          const epdk = await (await f("/api/tariffs/epdk")).json();
           const cfg = await (await f("/api/config", {{ safety_margin_a: 99, tariff_rates: {{ peak: 0.01, bogus: 5 }} }})).json();
           const capNeg = await (await f("/api/evse/evse-1/cap?cap_a=-4")).json();
           const capBad = await f("/api/evse/evse-1/cap?cap_a=abc");
+          const ev1 = snap.evses.find((e) => e.evse_id === "evse-1");
           console.log(JSON.stringify({{
             voltage: snap.voltage_v, temp: snap.transformer_temp_c, solar: snap.solar_generation_a,
             bess: snap.bess_discharge_a, bessSoc: snap.bess_soc_pct, spot: snap.tariff_rate_per_kwh,
+            ev1Status: ev1.status, ev1Current: ev1.current_a, ev1Limit: ev1.allocated_limit_a,
+            billTier: bill.tariff_tier, billRate: bill.tariff_rate_per_kwh, billCost: bill.total_session_cost_tl,
+            billEnergy: bill.per_evse["evse-1"].energy_kwh, e1sessions: bill.per_evse["evse-1"].sessions,
+            epdkTier: epdk.active_tier, epdkRate: epdk.active_rate_tl_per_kwh, epdkSavings: epdk.peak_vs_off_peak_savings_pct,
             margin: cfg.safety_margin_a, rates: cfg.tariff_rates,
             capNeg: capNeg.manual_cap_a, capBad: capBad.status,
           }}));
@@ -729,6 +737,43 @@ def test_static_demo_endpoint_clamps_match_backend() -> None:
     assert payload["voltage"] == 420.0 and payload["temp"] == 105.0
     assert payload["solar"] == 40.0 and payload["bess"] == 20.0 and payload["bessSoc"] == 100.0
     assert payload["spot"] == 25.0
+    assert payload["ev1Status"] == "full" and payload["ev1Current"] == 0 and payload["ev1Limit"] == 0
+    assert payload["billTier"] == "spot" and payload["billRate"] == 25.0
+    assert payload["billCost"] >= 110.9 and payload["billEnergy"] > 0 and payload["e1sessions"] >= 1
+    assert payload["epdkTier"] == "spot" and payload["epdkRate"] == 25.0 and payload["epdkSavings"] == 62.2
     assert payload["margin"] == 15.0
     assert payload["rates"] == {"off_peak": 1.85, "standard": 3.2, "peak": 0.1}
     assert payload["capNeg"] == 6.0 and payload["capBad"] == 400
+
+
+def test_billing_reports_total_session_cost() -> None:
+    from datetime import datetime, timezone
+    from uuid import uuid4
+
+    prev_core = app.state.core
+    core = ControlCoreState(db_path=":memory:")
+    app.state.core = core
+    try:
+        for evse_id, energy, cost in (("evse-1", 5.0, 16.0), ("evse-2", 2.5, 4.5)):
+            core.db.upsert_session(
+                {
+                    "session_id": f"bill-{uuid4().hex[:6]}",
+                    "evse_id": evse_id,
+                    "started_at": datetime.now(timezone.utc).isoformat(),
+                    "ended_at": None,
+                    "energy_kwh": energy,
+                    "cost_tl": cost,
+                    "peak_current_a": 20.0,
+                    "throttle_events": 0,
+                    "status": "active",
+                }
+            )
+        client = TestClient(app)
+        bill = client.get("/api/billing").json()
+        assert bill["total_session_cost_tl"] == 20.5
+        assert bill["per_evse"]["evse-1"]["cost_tl"] == 16.0
+        assert bill["per_evse"]["evse-2"]["sessions"] == 1
+        assert bill["tariff_tier"] in ("off_peak", "standard", "peak", "spot")
+    finally:
+        core.db.close()
+        app.state.core = prev_core
