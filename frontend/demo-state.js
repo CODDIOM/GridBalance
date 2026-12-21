@@ -449,7 +449,10 @@
   function demoDatasetDetail(id, data) {
     const meta = { istanbul_campus: { site_name: "Istanbul Aydin Univ. Campus Feeder (Real Meter Profile)", interval_label: "30-min metered intervals (replayed at 2s/step)" }, uci_kaggle_24h: { dataset_id: "uci_kaggle_24h", site_name: "UCI / Kaggle Electric Power + Solar Plant 1 (24h Real Aggregate)", source: "uciml/electric-power-consumption-data-set + anikannal/solar-power-generation-data", co2_factor_kg_per_kwh: 0.42 }, smart_home_24h: { dataset_id: "smart_home_24h", site_name: "Kaggle Smart Home + Weather PV Cluster (24h Real Aggregate)", source: "taranvee/smart-home-dataset-with-weather-information", co2_factor_kg_per_kwh: 0.42 } };
     const key = data && data[id] ? id : "istanbul_campus";
-    return { ...meta[key], samples: (data && data[key]) || [] };
+    const kws = { uci_kaggle_24h: [16.49, 12.02, 11.1, 19.79, 36.53, 31.52, 30.18, 27.07, 23.72, 33.16, 47.48, 35.32], smart_home_24h: [23.36, 22.37, 22.11, 22.03, 22.47, 27.0, 31.76, 30.93, 23.36, 21.71, 20.64, 20.36, 21.15, 23.76, 31.13, 36.42, 40.02, 44.65, 45.08, 42.58, 43.57, 41.33, 35.69, 28.07] }[key];
+    const samples = ((data && data[key]) || []).map((s, i) => kws ? { ...s, kw: kws[i] } : s);
+    const fleet = key === "istanbul_campus" ? { "evse-1": { vehicle: "Togg T10X LR", battery_kwh: 88.5, phases: 3, initial_soc_pct: 24.0 }, "evse-2": { vehicle: "Tesla Model 3", battery_kwh: 60.0, phases: 3, initial_soc_pct: 38.0 }, "evse-3": { vehicle: "Renault Zoe R135", battery_kwh: 52.0, phases: 3, initial_soc_pct: 54.0 }, "evse-4": { vehicle: "BYD Atto 3", battery_kwh: 60.4, phases: 1, initial_soc_pct: 46.0 } } : null;
+    return { ...meta[key], ...(fleet ? { ev_fleet: fleet } : {}), samples };
   }
   function demoForecast(demoState, snap) {
     const s = snap || demoState.lastSnapshot || {}, ef = Number(s.effective_feeder_limit_a || demoNaturalLimit(demoState)), net = Number(s.net_base_load_a || 0), mg = Number(s.safety_margin_a ?? demoSafetyMargin(demoState)), f = s.forecast || {};

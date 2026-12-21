@@ -156,6 +156,11 @@
     };
   }
 
+  function memorySummaryPayload(state) {
+    const { recent, ...summary } = memoryPayload(state);
+    return summary;
+  }
+
   function json(payload, status = 200) {
     return new Response(JSON.stringify(payload), { status });
   }
@@ -180,7 +185,7 @@
         site_id: demoState.activeSiteId || "site1",
         near_misses: [],
         narration: { status: "disabled", cached: false, latency_ms: null, rejected: 0 },
-        memory: memoryPayload(demoState),
+        memory: memorySummaryPayload(demoState),
         suggested_questions: window.GridBalanceAgentCopilot
           ? window.GridBalanceAgentCopilot.SUGGESTED_QUESTIONS
           : [],

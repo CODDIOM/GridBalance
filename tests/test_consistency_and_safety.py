@@ -944,6 +944,7 @@ def test_demo_forecast_datasets_and_input_validation_match_backend() -> None:
           const fc = await (await f("/api/forecast")).json();
           const dsList = await (await f("/api/datasets")).json();
           const dsDetail = await (await f("/api/datasets/uci_kaggle_24h")).json();
+          const dsIstanbul = await (await f("/api/datasets/istanbul_campus")).json();
           const dsUnknown = await (await f("/api/datasets/bogus")).json();
           await f("/api/mode", {{ mode: "equal" }});
           const badMode = await f("/api/mode", {{ mode: "bogus" }});
@@ -956,7 +957,8 @@ def test_demo_forecast_datasets_and_input_validation_match_backend() -> None:
           console.log(JSON.stringify({{
             fcKeys: Object.keys(fc).sort(), fcRisk: fc.congestion_risk, fcHeadroom: [fc.predicted_headroom_5m_a, fc.predicted_headroom_15m_a],
             dsNames: dsList.datasets.map((d) => [d.id, d.name, d.file]),
-            detail: [dsDetail.dataset_id, dsDetail.samples.length, dsDetail.co2_factor_kg_per_kwh],
+            detail: [dsDetail.dataset_id, dsDetail.samples.length, dsDetail.co2_factor_kg_per_kwh, Object.keys(dsDetail.samples[0]).sort()],
+            istanbul: [Object.keys(dsIstanbul.ev_fleet).length, dsIstanbul.samples.length],
             unknown: dsUnknown.samples.length,
             badMode: [badMode.status, modeAfterBad],
             okMode: okMode.allocation_mode,
@@ -985,7 +987,8 @@ def test_demo_forecast_datasets_and_input_validation_match_backend() -> None:
         ["uci_kaggle_24h", "UCI / Kaggle Electric Power + Solar Plant 1 (24h)", "data/uci_kaggle_24h.json"],
         ["smart_home_24h", "Kaggle Smart Home + Weather PV Cluster (24h)", "data/smart_home_24h.json"],
     ]
-    assert payload["detail"] == ["uci_kaggle_24h", 12, 0.42]
+    assert payload["detail"] == ["uci_kaggle_24h", 12, 0.42, ["base_load_a", "evs_connected", "hour", "kw", "solar_a"]]
+    assert payload["istanbul"] == [4, 24]
     assert payload["unknown"] == 24
     assert payload["badMode"] == [422, "equal"]
     assert payload["okMode"] == "soc_priority"
@@ -1241,3 +1244,4 @@ def test_demo_and_backend_key_parity_for_support_endpoints() -> None:
     agent = payload["/api/agent/status"]["sample"]
     assert agent["site_id"] == "site1" and agent["narration"]["status"] == "disabled"
     assert agent["near_misses"] == []
+    assert "recent" not in agent["memory"]
