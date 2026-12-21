@@ -23,15 +23,7 @@ from backend.sim_actions import apply_sim_action
 from backend.telemetry_reporter import build_analytics, build_audit_bundle, build_billing
 from backend.telemetry_reporter import format_prometheus_metrics as render_prometheus_metrics
 from shared.config import GRID_CONFIG, three_phase_kw
-from shared.models import (
-    AlertEvent,
-    AllocationMode,
-    EVSEStatus,
-    EVSETelemetry,
-    KPIMetrics,
-    SystemSnapshot,
-    utc_now_iso,
-)
+from shared.models import AlertEvent, AllocationMode, EVSEStatus, EVSETelemetry, KPIMetrics, SystemSnapshot, utc_now_iso
 
 logger = logging.getLogger("gridbalance.core")
 
@@ -183,7 +175,9 @@ class ControlCoreState:
             logger.warning("Malformed EVSE telemetry from %s: %s", evse_id, exc)
             return
         now = time.monotonic()
-        if evse_id in self.offline_detected_at:
+        if telem.status == EVSEStatus.OFFLINE:
+            self.offline_detected_at.setdefault(evse_id, now)
+        elif evse_id in self.offline_detected_at:
             self.kpis.last_offline_recovery_s = round(now - self.offline_detected_at.pop(evse_id), 2)
             self.add_alert("info", evse_id, f"{evse_id} reconnected and re-synced in {self.kpis.last_offline_recovery_s:.2f} s.")
         prev = self.evses.get(evse_id)
@@ -279,8 +273,7 @@ class ControlCoreState:
     def get_forecast(self) -> dict:
         eff_limit = self.load_balancer.effective_feeder_limit(self.transformer_temp_c, self.voltage_v)
         v2g_total = sum(e.v2g_discharge_a for e in self.evses.values() if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status != EVSEStatus.OFFLINE)
-        net_base = max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a - v2g_total)
-        return self.forecaster.predict(current_base_a=net_base, effective_limit_a=eff_limit, safety_margin_a=self.safety_margin_a)
+        return self.forecaster.predict(current_base_a=max(0.0, self.base_load_a - self.solar_generation_a - self.bess_discharge_a - v2g_total), effective_limit_a=eff_limit, safety_margin_a=self.safety_margin_a)
 
     def get_billing(self) -> dict:
         return build_billing(self)
