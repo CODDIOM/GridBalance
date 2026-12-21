@@ -359,9 +359,9 @@ if (window.IS_STATIC_PAGES) {
           return new Response(JSON.stringify(demoState.ocppLog.slice(0, 25)), { status: 200 });
         }
         if (url.endsWith("/reset")) {
-          const id = url.split("/")[3], ev = demoState.evses.find((x) => x.evse_id === id);
-          if (ev) { ev.status = ev.connected_vehicle ? "charging" : "idle"; ev.allocated_limit_a = 32; addAlert("warning", id, "OCPP 1.6J Reset (Soft) accepted."); }
-          return jsonOk({ status: "Accepted", ocpp: { action: "Reset", type: "Soft" } });
+          const id = url.split("/")[3], rt = new URLSearchParams(url.split("?")[1] || "").get("reset_type") || "Soft", ev = demoState.evses.find((x) => x.evse_id === id);
+          if (ev) { ev.status = ev.connected_vehicle ? "charging" : "idle"; ev.allocated_limit_a = 32; addAlert("warning", id, `OCPP 1.6J Reset (${rt}) accepted.`); }
+          return jsonOk({ status: "Accepted", ocpp: { action: "Reset", type: rt } });
         }
         if (url.startsWith("/api/evse/") && url.endsWith("/ocpp")) { const id = url.split("/")[3], row = demoState.ocppLog.find((l) => l.evse_id === id); return jsonOk(row ? { action: row.action, ...row.payload } : { evse_id: id, status: "no_command_dispatched_yet" }); }
         if (url === "/api/mode") { if (!["equal", "soc_priority"].includes(body.mode)) return new Response(JSON.stringify({ detail: "Invalid allocation mode" }), { status: 422 }); demoState.mode = body.mode; addAlert("info", "operator", `Allocation mode switched to ${body.mode.toUpperCase()}.`); }
