@@ -200,6 +200,8 @@ if (window.IS_STATIC_PAGES) {
             currentGrossA: liveBase,
             feederLimitA: naturalLimit,
             marginA,
+            tariffs: demoState.tariffRates,
+            spotPrice: demoState.spotPrice,
             voltageV: vGrid,
           })
         : null;
