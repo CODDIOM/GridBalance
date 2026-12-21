@@ -1192,3 +1192,52 @@ def test_db_list_limits_are_clamped() -> None:
     finally:
         core.db.close()
         app.state.core = prev_core
+
+
+def test_demo_and_backend_key_parity_for_support_endpoints() -> None:
+    if shutil.which("node") is None:
+        return
+    paths = ["/api/health", "/api/billing", "/api/analytics", "/api/export/ocpp", "/api/agent/status"]
+    prev_core = app.state.core
+    core = ControlCoreState(db_path=":memory:")
+    app.state.core = core
+    try:
+        client = TestClient(app)
+        backend = {p: sorted(client.get(p).json().keys()) for p in paths}
+    finally:
+        core.db.close()
+        app.state.core = prev_core
+    script = textwrap.dedent(
+        f"""
+        const fs = require("fs");
+        const vm = require("vm");
+        const ctx = {{
+          window: {{}}, console, URLSearchParams, Date, Number, Math, JSON, Boolean, Object, Array, String, Response, setTimeout,
+          location: {{ hostname: "localhost", protocol: "http", search: "?demo=1" }},
+          document: {{ addEventListener() {{}} }},
+        }};
+        ctx.window.fetch = () => Promise.reject(new Error("network disabled"));
+        vm.createContext(ctx);
+        for (const file of ["ai-model.js", "ai-planner.js", "demo-state.js", "agent-rules.js", "agent-copilot.js", "agent-demo.js", "demo-sim.js"]) {{
+          vm.runInContext(fs.readFileSync("{ROOT / "frontend"}" + "/" + file, "utf8"), ctx);
+        }}
+        (async () => {{
+          const out = {{}};
+          for (const p of {json.dumps(paths)}) {{
+            const j = await (await ctx.window.fetch(p)).json();
+            out[p] = {{ keys: Object.keys(j).sort(), sample: j }};
+          }}
+          console.log(JSON.stringify(out));
+        }})();
+        """
+    )
+    payload = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    for p in paths:
+        assert payload[p]["keys"] == backend[p], p
+    ocpp = payload["/api/export/ocpp"]["sample"]
+    assert isinstance(ocpp["logs"], list) and ocpp["count"] == len(ocpp["logs"])
+    analytics = payload["/api/analytics"]["sample"]
+    assert analytics["kpis"]["exceedance_pct"] == 0.0 and analytics["total_energy_kwh"] >= 0.0
+    agent = payload["/api/agent/status"]["sample"]
+    assert agent["site_id"] == "site1" and agent["narration"]["status"] == "disabled"
+    assert agent["near_misses"] == []

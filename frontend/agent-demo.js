@@ -177,7 +177,9 @@
         insights: insights.slice(0, 6),
         log: (demoState.agentLog || []).slice(0, 10),
         llm_narration: false,
-        top_title: top ? top.title : null,
+        site_id: demoState.activeSiteId || "site1",
+        near_misses: [],
+        narration: { status: "disabled", cached: false, latency_ms: null, rejected: 0 },
         memory: memoryPayload(demoState),
         suggested_questions: window.GridBalanceAgentCopilot
           ? window.GridBalanceAgentCopilot.SUGGESTED_QUESTIONS

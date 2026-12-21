@@ -382,6 +382,11 @@
     return { type: action, evse_id: ev.evse_id, ...(body.soc_pct != null ? { soc_pct: ev.soc_pct } : {}), ...(body.target_soc_pct != null ? { target_soc_pct: ev.target_soc_pct } : {}), ...(body.departure_minutes != null ? { departure_minutes: ev.departure_minutes } : {}), ...(body.priority != null ? { priority: ev.priority } : {}), ...(body.phases != null ? { phases: ev.phases } : {}), ...(body.assigned_phase != null && ["L1", "L2", "L3"].includes(body.assigned_phase) ? { assigned_phase: ev.assigned_phase } : {}), ...(action === "set_v2g" ? { v2g_enabled: ev.v2g_enabled, v2g_discharge_a: ev.v2g_discharge_a } : {}) };
   }
 
+  function demoAnalytics(demoState, snap) {
+    const s = snap || demoState.lastSnapshot || {}, eff = Number(s.effective_feeder_limit_a || demoNaturalLimit(demoState)), managed = Number(s.managed_total_a || 0), energy = Number(demoState.energyKwh || 0), sessions = buildDemoSessionsList(demoState, "/api/sessions");
+    const phaseUtil = {}; PHASES.forEach((p) => { phaseUtil[p] = Number(Math.min(100, ((Number(s.phase_loads_a && s.phase_loads_a[p]) || 0) / Math.max(1, eff)) * 100).toFixed(1)); });
+    return { peak_shaved_a: 0.0, peak_shaved_kw: 0.0, feeder_load_factor_pct: Number(Math.min(100, (managed / Math.max(1, eff)) * 100).toFixed(1)), active_chargers: demoState.evses.filter((e) => e.status === "charging").length, grid_quality_status: s.grid_quality_status || "nominal", total_energy_kwh: Number(energy.toFixed(3)), co2_avoided_kg: Number((energy * 0.42).toFixed(2)), co2_avoided_trees_eq: Number(((energy * 0.42) / 21).toFixed(3)), estimated_cost_saved_tl: Number(Number(demoState.costSavedTl || 0).toFixed(2)), phase_utilization_pct: phaseUtil, active_sessions: sessions.filter((r) => r.status === "active").length, completed_sessions: sessions.filter((r) => r.status === "completed").length, kpis: { exceedance_pct: 0.0, exceedance_count: 0, total_cycles: demoState.cycles, last_throttle_latency_ms: 0.4, avg_throttle_latency_ms: 0.4, night_utilization_pct: 100.0, last_offline_recovery_s: 0.12 } };
+  }
   function demoEpdkTariffs(demoState) {
     const rates = (demoState && demoState.tariffRates) || { off_peak: 1.85, standard: 3.2, peak: 4.9 };
     const tier = demoState && demoState.spotPrice !== null ? "spot" : ((demoState && demoState.tariffTier) || "standard");
@@ -466,6 +471,7 @@
     applyDemoEvseCap,
     applyDemoEvseAction,
     demoEpdkTariffs,
+    demoAnalytics,
     demoSummary,
     demoEfficiency,
     demoOverview,
