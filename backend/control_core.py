@@ -207,6 +207,12 @@ class ControlCoreState:
             )
             self.run_control_cycle()
             self.kpis.last_offline_recovery_s = round(time.monotonic() - now, 3)
+        elif status is not None and status != "offline" and evse_id in self.evses and evse_id in self.offline_detected_at:
+            now = time.monotonic()
+            recovery_s = round(now - self.offline_detected_at.pop(evse_id), 2)
+            self.kpis.last_offline_recovery_s = recovery_s
+            self.last_seen[evse_id] = now
+            self.add_alert("info", evse_id, f"{evse_id} reconnected and re-synced in {recovery_s:.2f} s.")
 
     def on_alert(self, payload: dict) -> None:
         if not isinstance(payload, dict):
