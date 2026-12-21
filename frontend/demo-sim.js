@@ -375,7 +375,7 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/sim/base-load") { if (demoState.scenario === "real_data_replay") demoState.scenario = "daytime_peak"; demoState.baseLoadA = H.demoClampNumber(body.base_load_a, 5.0, 95.0, 45.0, 1); addAlert("info", "operator", `Building base load adjusted to ${demoState.baseLoadA.toFixed(1)} A.`); return jsonOk({ base_load_a: demoState.baseLoadA }); }
         if (url === "/api/sim/speed") { demoState.simSpeedMultiplier = H.demoClampNumber(body.speed_multiplier, 0.5, 10.0, 1.0); demoState.simPaused = Boolean(body.paused); addAlert("info", "simulator", `Simulation speed set to ${demoState.simSpeedMultiplier.toFixed(1)}x (${demoState.simPaused ? "paused" : "running"}).`); return jsonOk({ speed_multiplier: demoState.simSpeedMultiplier, paused: demoState.simPaused }); }
         if (url === "/api/reset-demo") {
-          Object.assign(demoState, { alerts: [], energyKwh: 0, costSavedTl: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null, agentCapA: null, adminOverride: false, cycles: 0, agentLog: [], agentOutcomes: [], lastSnapshot: null, aiPlanApplied: false });
+          Object.assign(demoState, { alerts: [], energyKwh: 0, costSavedTl: 0, peakShavedA: 0, nightUtilizationPct: 0, solarA: 0, bessA: 0, tempC: 45, spotPrice: null, agentCapA: null, adminOverride: false, cycles: 0, agentLog: [], agentOutcomes: [], lastSnapshot: null, aiPlanApplied: false });
           demoState.evses.forEach((e) => { e.manual_cap_a = null; });
           addAlert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.");
         }
