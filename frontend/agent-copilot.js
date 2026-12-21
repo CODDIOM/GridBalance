@@ -150,6 +150,8 @@
       feederLimitA: rules ? rules.naturalLimit(state) : siteLimitOf(state),
       marginA: marginOf(state),
       voltageV: Number(state.voltageV || 400.0),
+      tariffs: state.tariffRates,
+      spotPrice: state.spotPrice,
     });
     const s = plan.summary;
     const facts = { summary: s, now_hour: plan.now_hour, window: wantsOvernight ? "overnight" : "asis", evses: plan.evses };
@@ -348,7 +350,10 @@
       const dep = window.GridBalanceAI.windowMinutes("overnight", hr);
       const evses = (state.evses || []).map((e) => ({ ...e, departure_minutes: dep }));
       const rules = window.GridBalanceAgentRules;
-      const plan = window.GridBalanceAI.buildPlan({ evses, nowHour: hr, currentGrossA: Number(state.baseLoadA || 0), feederLimitA: rules ? rules.naturalLimit(state) : siteLimitOf(state), marginA: marginOf(state), voltageV: Number(state.voltageV || 400.0) });
+      const plan = window.GridBalanceAI.buildPlan({ evses, nowHour: hr, currentGrossA: Number(state.baseLoadA || 0), feederLimitA: rules ? rules.naturalLimit(state) : siteLimitOf(state), marginA: marginOf(state),       voltageV: Number(state.voltageV || 400.0),
+      tariffs: state.tariffRates,
+      spotPrice: state.spotPrice,
+    });
       const res = window.GridBalanceAI.applyDemoPlan(state, plan, (hooks && hooks.addAlert) || (() => {}));
       return {
         answer: res.applied ? (tr ? `AI gece planı ${res.evses_updated.length} cihaza uygulandı (${num(plan.summary.savings_tl, 2)} TL tasarruf).` : `Applied AI overnight schedule to ${res.evses_updated.length} EVSE(s) (est. saving ${num(plan.summary.savings_tl, 2)} TL).`) : (res.reason || "No charging needed."),
