@@ -159,7 +159,7 @@ def agent_dismiss(request: Request, req: DismissRequest) -> dict:
     """Record an operator dismissal so an ignored recommendation loses confidence."""
     core = request.app.state.core
     operator = get_operator(request)
-    insight_id = req.insight_id or (core.ai_agent.insights[0]["id"] if core.ai_agent.insights else "")
+    insight_id = req.insight_id if isinstance(req.insight_id, str) else (core.ai_agent.insights[0]["id"] if core.ai_agent.insights else "")
     result = core.ai_agent.dismiss(core, insight_id, operator=operator)
     if not result.get("dismissed"):
         raise HTTPException(status_code=400, detail=result.get("reason", "Unknown insight id."))
