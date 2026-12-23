@@ -44,7 +44,6 @@ AGENT_MODES = ("off", "shadow", "auto")
 DEFAULT_ASSESS_EVERY_N_CYCLES = 5
 AUTO_REPEAT_COOLDOWN_S = 300.0
 
-
 def _outcome_quality(before: dict[str, float], after: dict[str, float]) -> float:
     """Score one action, crediting the headroom that a tighter envelope gives back.
 
@@ -55,7 +54,6 @@ def _outcome_quality(before: dict[str, float], after: dict[str, float]) -> float
     headroom_gain_a = after["headroom_a"] - before["headroom_a"] + max(0.0, envelope_gain_a)
     return quality_score(headroom_gain_a, after["cost_tl_per_hour"] - before["cost_tl_per_hour"])
 
-
 NARRATION_PROMPT = (
     "You are the GridBalance EV charging operations agent. "
     "Summarise the situation in one sentence (max 30 words) for an operator. "
@@ -63,12 +61,10 @@ NARRATION_PROMPT = (
     "never invent, convert, or round a number, and leave a number out if you are unsure."
 )
 
-
 def _default_mode() -> str:
     """Autonomy the agent starts with; ``GRIDBALANCE_AGENT_MODE`` lets a site pin Autopilot."""
     wanted = os.getenv("GRIDBALANCE_AGENT_MODE", "").strip().lower()
     return wanted if wanted in AGENT_MODES else "shadow"
-
 
 class AIOpsAgent:
     """Rule-based operations agent that watches the feeder and recommends/executes actions."""
