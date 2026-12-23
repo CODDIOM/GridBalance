@@ -396,7 +396,7 @@ function updateDashboard(snap, skipChart = false) {
     alertList.innerHTML = filteredAlerts.map((a) => {
       const aIdx = snap.alerts.indexOf(a);
       const badge = a.source === "ai-agent" ? `<span class="ai-healed-pill">✨ ${isTr ? "AI Çözdü" : "AI Auto-Healed"}</span>`
-        : (a.severity === "warning" || a.severity === "critical") ? `<button type="button" class="badge action-btn ai-solve-btn" onclick="diagnoseWithAi('alert', ${aIdx})">✨ ${isTr ? "AI Çöz" : "AI Solve"}</button>` : "";
+        : (a.severity === "warning" || a.severity === "critical") ? `<button type="button" class="badge action-btn ai-solve-btn" data-idx="${aIdx}" onclick="diagnoseWithAi('alert', Number(this.dataset.idx))">✨ ${isTr ? "AI Çöz" : "AI Solve"}</button>` : "";
       const msg = typeof window.translateAlert === "function" ? window.translateAlert(a.message, isTr) : a.message;
       return `<li class="alert-item ${a.severity}"><div class="alert-meta-row"><span class="alert-meta">${new Date(a.timestamp).toLocaleTimeString()} · ${escapeHtml(a.source)}</span>${badge}</div>${escapeHtml(msg)}</li>`;
     }).join("");

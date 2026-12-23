@@ -194,7 +194,7 @@ async function refreshSessions() {
             const pTxt = auditEsc(rawPtxt);
             const cls = /Fault|Inoperative|Reject/i.test(`${l.action} ${rawPtxt}`) ? " ocpp-item-crit" : /Reset|Security|Unlock/i.test(`${l.action} ${rawPtxt}`) ? " ocpp-item-warn" : "";
             const healed = l.payload && l.payload.healed_by === "ai-agent" ? `<span class="ai-healed-pill">✨ AI</span>` : "";
-            return `<li class="alert-item info ocpp-clickable${cls}" tabindex="0" role="button" onclick="inspectOcppLog(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectOcppLog(${idx});}"><span class="alert-meta">${new Date(l.timestamp).toLocaleTimeString()} · ${auditEsc(String(l.evse_id || "").toUpperCase())} ${healed}</span><strong>[Call] ${auditEsc(l.action)}</strong> <code>${pTxt}</code></li>`;
+            return `<li class="alert-item info ocpp-clickable${cls}" data-idx="${idx}" tabindex="0" role="button" onclick="inspectOcppLog(Number(this.dataset.idx))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectOcppLog(Number(this.dataset.idx));}"><span class="alert-meta">${new Date(l.timestamp).toLocaleTimeString()} · ${auditEsc(String(l.evse_id || "").toUpperCase())} ${healed}</span><strong>[Call] ${auditEsc(l.action)}</strong> <code>${pTxt}</code></li>`;
           })
           .join("");
       } else if (logs.length) {
