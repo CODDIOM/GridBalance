@@ -18,12 +18,10 @@ from shared.models import SystemSnapshot
 
 router = APIRouter()
 
-
 class ConfigUpdateRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     safety_margin_a: Optional[float] = None
     tariff_rates: Optional[dict[str, float]] = None
-
 
 @router.get("/api/health")
 def health(request: Request) -> dict:
@@ -40,7 +38,6 @@ def health(request: Request) -> dict:
         "dataset_hour": core.dataset_hour,
         "feeder_limit_a": core.feeder_limit_a,
     }
-
 
 @router.get("/api/health/ready")
 def health_ready(request: Request) -> JSONResponse:
@@ -77,7 +74,6 @@ def health_ready(request: Request) -> JSONResponse:
         },
     )
 
-
 def build_summary_payload(core: Any, snap: SystemSnapshot) -> dict:
     from shared.config import three_phase_kw
 
@@ -108,12 +104,10 @@ def build_summary_payload(core: Any, snap: SystemSnapshot) -> dict:
         "active_chargers": analytics.get("active_chargers", 0),
     }
 
-
 @router.get("/api/summary")
 def get_summary(request: Request) -> dict:
     core = request.app.state.core
     return build_summary_payload(core, core.run_control_cycle())
-
 
 @router.get("/api/benchmark")
 def get_benchmark(request: Request) -> dict:
@@ -131,7 +125,6 @@ def get_benchmark(request: Request) -> dict:
         "kpis": k.model_dump(),
     }
 
-
 @router.get("/api/datasets")
 def get_datasets() -> dict:
     return {
@@ -143,7 +136,6 @@ def get_datasets() -> dict:
             {"id": "smart_home_24h", "name": "Kaggle Smart Home + Weather PV Cluster (24h)", "file": "data/smart_home_24h.json"},
         ],
     }
-
 
 @router.get("/api/datasets/{dataset_id}")
 def get_dataset_detail(dataset_id: str) -> dict:
@@ -164,7 +156,6 @@ def get_dataset_detail(dataset_id: str) -> dict:
         return {"error": "invalid dataset", "dataset_id": dataset_id}
     return data
 
-
 @router.post("/api/dataset/hour", dependencies=[Depends(require_api_key)])
 def scrub_dataset_hour(request: Request, hour: int = 12) -> dict:
     from backend.scenario_orchestrator import load_dataset_by_name
@@ -180,7 +171,6 @@ def scrub_dataset_hour(request: Request, hour: int = 12) -> dict:
     core.active_scenario = "real_data_replay"
     core.run_control_cycle()
     return {"status": "scrubbed", "hour": target, "dataset_index": idx}
-
 
 EV_VEHICLE_CATALOG: dict[str, dict[str, float | int]] = {
     "Togg T10X": {"battery_kwh": 88.5, "phases": 3, "default_soc_pct": 24},
@@ -198,7 +188,6 @@ EV_VEHICLE_CATALOG: dict[str, dict[str, float | int]] = {
     "MG4 Electric": {"battery_kwh": 64.0, "phases": 3, "default_soc_pct": 29},
 }
 
-
 @router.get("/api/fleet/profiles")
 def get_fleet_profiles() -> dict:
     import json
@@ -212,7 +201,6 @@ def get_fleet_profiles() -> dict:
     if not isinstance(data, dict):
         data = {}
     return {"site_name": data.get("site_name"), "ev_fleet": data.get("ev_fleet", {}), "catalog": EV_VEHICLE_CATALOG}
-
 
 @router.get("/api/solar/forecast")
 def get_solar_forecast(request: Request) -> dict:
@@ -265,7 +253,6 @@ def get_solar_forecast(request: Request) -> dict:
         "next_intervals": next_steps,
     }
 
-
 @router.get("/api/tariffs/epdk")
 def get_epdk_tariffs(request: Request) -> dict:
     core = request.app.state.core
@@ -286,16 +273,13 @@ def get_epdk_tariffs(request: Request) -> dict:
         },
     }
 
-
 @router.get("/api/snapshot")
 def get_snapshot(request: Request) -> SystemSnapshot:
     return request.app.state.core.run_control_cycle()
 
-
 @router.get("/api/history")
 def get_history(request: Request, limit: int = 60) -> list[dict]:
     return request.app.state.core.db.recent_telemetry(limit=limit)
-
 
 @router.get("/api/export/csv")
 def export_csv(request: Request, limit: int = 300, mode: Optional[str] = None):
@@ -324,7 +308,6 @@ def export_csv(request: Request, limit: int = 300, mode: Optional[str] = None):
         headers={"Content-Disposition": "attachment; filename=gridbalance_telemetry.csv"},
     )
 
-
 @router.get("/api/evse/{evse_id}/ocpp")
 def get_evse_ocpp(request: Request, evse_id: str) -> dict:
     command = request.app.state.core.last_commands.get(
@@ -334,17 +317,14 @@ def get_evse_ocpp(request: Request, evse_id: str) -> dict:
         return command["ocpp_profile"]
     return command
 
-
 @router.get("/api/ocpp/logs")
 def get_ocpp_logs(request: Request) -> list[dict]:
     return request.app.state.core.ocpp_log[:25]
-
 
 @router.delete("/api/ocpp/logs", dependencies=[Depends(require_api_key)])
 def clear_ocpp_logs(request: Request) -> dict:
     request.app.state.core.ocpp_log.clear()
     return {"cleared": True}
-
 
 @router.get("/api/sessions")
 def get_sessions(
@@ -354,7 +334,6 @@ def get_sessions(
     status: Optional[str] = None,
 ) -> list[dict]:
     return request.app.state.core.db.list_sessions(limit=limit, evse_id=evse_id, status=status)
-
 
 @router.get("/api/sessions/export")
 def export_sessions_csv(request: Request, limit: int = 200) -> StreamingResponse:
@@ -371,16 +350,13 @@ def export_sessions_csv(request: Request, limit: int = 200) -> StreamingResponse
         headers={"Content-Disposition": "attachment; filename=gridbalance_sessions.csv"},
     )
 
-
 @router.get("/api/forecast")
 def get_forecast(request: Request) -> dict:
     return request.app.state.core.get_forecast()
 
-
 @router.get("/api/billing")
 def get_billing(request: Request) -> dict:
     return request.app.state.core.get_billing()
-
 
 @router.get("/api/config")
 def get_config(request: Request) -> dict:
@@ -396,7 +372,6 @@ def get_config(request: Request) -> dict:
         "sim_paused": core.sim_paused,
     }
 
-
 @router.post("/api/config", dependencies=[Depends(require_api_key)])
 def update_config(request: Request, req: ConfigUpdateRequest) -> dict:
     core = request.app.state.core
@@ -408,7 +383,6 @@ def update_config(request: Request, req: ConfigUpdateRequest) -> dict:
                 core.tariff_rates[k] = round(max(0.1, min(25.0, float(req.tariff_rates[k]))), 2)
     core.add_alert("info", "config", "Site configuration updated.")
     return get_config(request)
-
 
 @router.get("/api/analytics")
 def get_analytics(request: Request) -> dict:

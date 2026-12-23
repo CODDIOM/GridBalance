@@ -17,19 +17,15 @@ from backend.whatif_engine import simulate
 
 router = APIRouter(dependencies=[Depends(require_api_key)])
 
-
 class AutonomyRequest(BaseModel):
     mode: str = "shadow"
-
 
 class ApplyRequest(BaseModel):
     insight_id: str
 
-
 class FleetCapRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     cap_a: Optional[float] = None
-
 
 class WhatIfRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
@@ -38,17 +34,14 @@ class WhatIfRequest(BaseModel):
     allocation_mode: Optional[str] = None
     rebalance_phases: bool = False
 
-
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=400)
     session_id: str = Field(default="default", max_length=64)
     # Chat may not mutate the grid unless the caller opts in explicitly.
     allow_actions: bool = False
 
-
 class DismissRequest(BaseModel):
     insight_id: Optional[str] = None
-
 
 @router.get("/api/agent/status")
 def agent_status(request: Request) -> dict:
@@ -59,7 +52,6 @@ def agent_status(request: Request) -> dict:
     payload["suggested_questions"] = SUGGESTED_QUESTIONS
     return payload
 
-
 @router.post("/api/agent/run")
 def agent_run(request: Request) -> dict:
     core = request.app.state.core
@@ -67,7 +59,6 @@ def agent_run(request: Request) -> dict:
     core.run_control_cycle()
     result["fleet_cap_a"] = core.agent_cap_a
     return result
-
 
 @router.post("/api/agent/apply")
 def agent_apply(request: Request, req: ApplyRequest) -> dict:
@@ -82,7 +73,6 @@ def agent_apply(request: Request, req: ApplyRequest) -> dict:
     result["operator"] = operator
     return result
 
-
 @router.post("/api/agent/autonomy")
 def agent_autonomy(request: Request, req: AutonomyRequest) -> dict:
     core = request.app.state.core
@@ -96,7 +86,6 @@ def agent_autonomy(request: Request, req: AutonomyRequest) -> dict:
     core.add_alert("info", "ai-agent", f"Autonomy mode set to '{mode}' by operator.")
     core.run_control_cycle()
     return {"mode": core.ai_agent.mode, "status": "ok"}
-
 
 @router.post("/api/agent/cap")
 def agent_fleet_cap(request: Request, req: FleetCapRequest) -> dict:
@@ -117,7 +106,6 @@ def agent_fleet_cap(request: Request, req: FleetCapRequest) -> dict:
     core.run_control_cycle()
     return {"fleet_cap_a": core.agent_cap_a, "admin_override": core.admin_override, "evse_bounds_a": [IEC_MIN_A, IEC_MAX_A]}
 
-
 @router.post("/api/agent/override")
 def agent_admin_override(request: Request, active: bool = True) -> dict:
     """Toggle explicit Admin Override (final say stays with the operator; AI keeps <= 99 A safety)."""
@@ -132,14 +120,12 @@ def agent_admin_override(request: Request, active: bool = True) -> dict:
     core.run_control_cycle()
     return {"admin_override": core.admin_override, "fleet_cap_a": core.agent_cap_a}
 
-
 @router.post("/api/agent/whatif")
 def agent_whatif(request: Request, req: WhatIfRequest) -> dict:
     """Read-only sandbox: evaluate a plan without mutating live dispatch state."""
     core = request.app.state.core
     options = req.model_dump(exclude_none=True)
     return simulate(core, options)
-
 
 @router.post("/api/agent/ask")
 def agent_ask(request: Request, req: AskRequest) -> dict:
@@ -153,7 +139,6 @@ def agent_ask(request: Request, req: AskRequest) -> dict:
         operator=get_operator(request),
     )
 
-
 @router.post("/api/agent/dismiss")
 def agent_dismiss(request: Request, req: DismissRequest) -> dict:
     """Record an operator dismissal so an ignored recommendation loses confidence."""
@@ -166,7 +151,6 @@ def agent_dismiss(request: Request, req: DismissRequest) -> dict:
     result["operator"] = operator
     return result
 
-
 @router.get("/api/agent/memory")
 def agent_memory(request: Request) -> dict:
     core = request.app.state.core
@@ -175,7 +159,6 @@ def agent_memory(request: Request) -> dict:
     payload["recent"] = core.db.list_agent_outcomes(limit=10)
     return payload
 
-
 @router.delete("/api/agent/memory", dependencies=[Depends(require_admin)])
 def agent_memory_clear(request: Request) -> dict:
     core = request.app.state.core
@@ -183,12 +166,10 @@ def agent_memory_clear(request: Request) -> dict:
     core.ai_agent._log_event("memory", f"Outcome memory cleared ({removed} record(s)).")  # noqa: SLF001
     return {"cleared": True, "removed": removed}
 
-
 @router.get("/api/agent/log")
 def agent_log(request: Request) -> dict:
     core = request.app.state.core
     return {"mode": core.ai_agent.mode, "count": len(core.ai_agent.log), "log": core.ai_agent.log[:25]}
-
 
 @router.delete("/api/agent/log", dependencies=[Depends(require_admin)])
 def agent_log_clear(request: Request) -> dict:

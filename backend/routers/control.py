@@ -14,41 +14,33 @@ from shared.models import AllocationMode
 
 router = APIRouter(dependencies=[Depends(require_api_key)])
 
-
 class ModeRequest(BaseModel):
     mode: AllocationMode
 
-
 class ScenarioRequest(BaseModel):
     scenario: str
-
 
 class SpotTariffRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     spot_price_tl: Optional[float] = None
 
-
 class DeratingRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     transformer_temp_c: float
 
-
 class SolarRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     solar_generation_a: float
-
 
 class BessRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     bess_discharge_a: float
     bess_soc_pct: Optional[float] = None
 
-
 class SimSpeedRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     speed_multiplier: float = 1.0
     paused: bool = False
-
 
 @router.post("/api/derating")
 def set_derating(request: Request, req: DeratingRequest) -> dict:
@@ -69,7 +61,6 @@ def set_derating(request: Request, req: DeratingRequest) -> dict:
         )
     return {"transformer_temp_c": core.transformer_temp_c, "effective_feeder_limit_a": eff}
 
-
 @router.post("/api/solar")
 def set_solar(request: Request, req: SolarRequest) -> dict:
     core = request.app.state.core
@@ -77,7 +68,6 @@ def set_solar(request: Request, req: SolarRequest) -> dict:
     core.run_control_cycle()
     core.add_alert("info", "solar-pv", f"Solar PV self-consumption offset set to {core.solar_generation_a:.1f} A.")
     return {"solar_generation_a": core.solar_generation_a}
-
 
 @router.post("/api/bess")
 def set_bess(request: Request, req: BessRequest) -> dict:
@@ -93,14 +83,12 @@ def set_bess(request: Request, req: BessRequest) -> dict:
     )
     return {"bess_discharge_a": core.bess_discharge_a, "bess_soc_pct": core.bess_soc_pct}
 
-
 @router.post("/api/mode")
 def set_mode(request: Request, req: ModeRequest) -> dict:
     core = request.app.state.core
     core.allocation_mode = req.mode if req.mode in (AllocationMode.EQUAL, AllocationMode.SOC_PRIORITY) else core.allocation_mode
     core.add_alert("info", "operator", f"Allocation mode switched to {req.mode.value.upper()}.")
     return {"allocation_mode": core.allocation_mode}
-
 
 @router.post("/api/scenario")
 def trigger_scenario(request: Request, req: ScenarioRequest) -> dict:
@@ -148,7 +136,6 @@ def trigger_scenario(request: Request, req: ScenarioRequest) -> dict:
 
     return {"scenario": sc}
 
-
 @router.post("/api/sim/speed")
 def set_sim_speed(request: Request, req: SimSpeedRequest) -> dict:
     core = request.app.state.core
@@ -168,7 +155,6 @@ def set_sim_speed(request: Request, req: SimSpeedRequest) -> dict:
     )
     return {"speed_multiplier": core.sim_speed_multiplier, "paused": core.sim_paused}
 
-
 @router.post("/api/tariff/spot")
 def set_spot_tariff(request: Request, req: SpotTariffRequest) -> dict:
     core = request.app.state.core
@@ -186,11 +172,9 @@ def set_spot_tariff(request: Request, req: SpotTariffRequest) -> dict:
     tier, rate = core._tou_tariff()
     return {"tariff_tier": tier, "tariff_rate_per_kwh": rate}
 
-
 class BaseLoadRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     base_load_a: float
-
 
 @router.post("/api/sim/base-load", dependencies=[Depends(require_api_key)])
 def set_base_load(request: Request, req: BaseLoadRequest) -> dict:
@@ -201,7 +185,6 @@ def set_base_load(request: Request, req: BaseLoadRequest) -> dict:
     core.add_alert("info", "operator", f"Building base load adjusted to {val:.1f} A.", operator=get_operator(request))
     core.run_control_cycle()
     return {"base_load_a": val}
-
 
 @router.post("/api/reset-demo", dependencies=[Depends(require_api_key)])
 def reset_demo(request: Request) -> dict:
@@ -224,10 +207,8 @@ def reset_demo(request: Request) -> dict:
     core.add_alert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.", operator=get_operator(request))
     return {"status": "reset"}
 
-
 class DatasetReplayRequest(BaseModel):
     samples: list[dict]
-
 
 @router.post("/api/dataset/replay", dependencies=[Depends(require_api_key)])
 def replay_custom_dataset(request: Request, req: DatasetReplayRequest) -> dict:
@@ -259,11 +240,9 @@ def replay_custom_dataset(request: Request, req: DatasetReplayRequest) -> dict:
     core.add_alert("info", "dataset", f"Replaying uploaded real meter CSV ({len(samples)} rows).")
     return {"status": "replaying", "count": len(samples)}
 
-
 class GridVoltageRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     voltage_v: float
-
 
 @router.post("/api/grid/voltage", dependencies=[Depends(require_api_key)])
 def set_grid_voltage(request: Request, req: GridVoltageRequest) -> dict:
@@ -284,7 +263,6 @@ def set_grid_voltage(request: Request, req: GridVoltageRequest) -> dict:
         core.add_alert("info", "grid-meter", f"Grid voltage set to {v:.1f} V (nominal).")
     return {"voltage_v": v, "effective_feeder_limit_a": eff, "grid_quality_status": status}
 
-
 @router.post("/api/bess/auto", dependencies=[Depends(require_api_key)])
 def set_auto_bess(request: Request, enabled: bool = True) -> dict:
     core = request.app.state.core
@@ -292,14 +270,12 @@ def set_auto_bess(request: Request, enabled: bool = True) -> dict:
     core.add_alert("info", "bess", f"Auto-BESS {'enabled (solar capture + peak shaving)' if enabled else 'disabled (manual mode)'}.")
     return {"auto_bess_enabled": core.auto_bess_enabled}
 
-
 @router.post("/api/derating/auto", dependencies=[Depends(require_api_key)])
 def set_auto_thermal(request: Request, enabled: bool = True) -> dict:
     core = request.app.state.core
     core.auto_thermal_enabled = enabled
     core.add_alert("info", "thermal", f"Auto transformer thermal physics {'enabled' if enabled else 'disabled'}.")
     return {"auto_thermal_enabled": core.auto_thermal_enabled}
-
 
 @router.post("/api/dataset/preset", dependencies=[Depends(require_api_key)])
 def replay_preset_dataset(request: Request, name: str = "uci_kaggle_24h") -> dict:

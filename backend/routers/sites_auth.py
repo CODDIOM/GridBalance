@@ -11,18 +11,15 @@ from shared.config import GRID_CONFIG
 
 router = APIRouter()
 
-
 class AuthLoginRequest(BaseModel):
     username: str = Field(default="operator", min_length=2, max_length=48)
     api_key: str = ""
-
 
 class SiteRegisterRequest(BaseModel):
     site_id: str = Field(min_length=2, max_length=32, pattern=r"^[a-zA-Z0-9_-]+$")
     name: str = Field(min_length=2, max_length=80)
     feeder_limit_a: float = Field(default=100.0, ge=32.0, le=1000.0)
     safety_margin_a: float = Field(default=1.0, ge=0.5, le=20.0)
-
 
 @router.post("/api/auth/login")
 def auth_login(request: Request, req: AuthLoginRequest) -> dict:
@@ -39,7 +36,6 @@ def auth_login(request: Request, req: AuthLoginRequest) -> dict:
         "role": role,
         "expires_in": 3600,
     }
-
 
 @router.get("/api/auth/me")
 def auth_me(
@@ -60,13 +56,11 @@ def auth_me(
         return {"username": x_operator or f"{role}-key", "role": role, "auth_mode": "api_key"}
     return {"username": x_operator or "local-operator", "role": "admin", "auth_mode": "open-demo"}
 
-
 @router.get("/api/schema/migrations")
 def get_schema_migrations(request: Request) -> dict:
     """List tracked database schema migrations."""
     rows = request.app.state.core.db.list_migrations()
     return {"count": len(rows), "migrations": rows}
-
 
 @router.get("/api/sites")
 def list_sites(request: Request) -> list[dict]:
@@ -93,7 +87,6 @@ def list_sites(request: Request) -> list[dict]:
         )
     return result
 
-
 @router.post("/api/sites/{site_id}/activate", dependencies=[Depends(require_api_key)])
 def activate_site(request: Request, site_id: str) -> dict:
     core = request.app.state.core
@@ -110,7 +103,6 @@ def activate_site(request: Request, site_id: str) -> dict:
     )
     return {"status": "activated", "active_site_id": site_id, "feeder_limit_a": site["feeder_limit_a"]}
 
-
 @router.post("/api/sites", dependencies=[Depends(require_admin)])
 def register_site(request: Request, req: SiteRegisterRequest) -> dict:
     core = request.app.state.core
@@ -122,7 +114,6 @@ def register_site(request: Request, req: SiteRegisterRequest) -> dict:
         operator=get_operator(request),
     )
     return {"status": "registered", "site_id": req.site_id}
-
 
 @router.delete("/api/sites/{site_id}", dependencies=[Depends(require_admin)])
 def remove_site(request: Request, site_id: str) -> dict:

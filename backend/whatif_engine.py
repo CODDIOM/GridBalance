@@ -24,7 +24,6 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 MIN_A = GRID_CONFIG.evse_min_current_a
 MAX_A = GRID_CONFIG.evse_max_current_a
 
-
 def _net_base(core: "ControlCoreState", bess_a: float, evses: list[Any]) -> float:
     v2g = sum(
         e.v2g_discharge_a
@@ -33,13 +32,11 @@ def _net_base(core: "ControlCoreState", bess_a: float, evses: list[Any]) -> floa
     )
     return round(max(0.0, core.base_load_a - core.solar_generation_a - bess_a - v2g), 2)
 
-
 def _phase_loads(net_base_a: float, evses: list[Any], allocations: dict[str, float]) -> dict[str, float]:
     return {
         phase: round(net_base_a + sum(allocations.get(e.evse_id, 0.0) for e in evses if phase in evse_phases(e)), 1)
         for phase in ("L1", "L2", "L3")
     }
-
 
 def _evaluate(
     core: "ControlCoreState",
@@ -116,7 +113,6 @@ def _evaluate(
         "allocations": {k: round(v, 1) for k, v in allocations.items()},
     }
 
-
 def _rebalanced(core: "ControlCoreState", evses: list[Any]) -> list[Any]:
     """Round-robin single-phase EVs across L1/L2/L3 on detached copies."""
     phases = ("L1", "L2", "L3")
@@ -129,7 +125,6 @@ def _rebalanced(core: "ControlCoreState", evses: list[Any]) -> list[Any]:
         else:
             copies.append(evse.model_copy())
     return copies
-
 
 def simulate(core: "ControlCoreState", options: dict[str, Any] | None = None) -> dict[str, Any]:
     """Evaluate a proposed plan against the current live state.
