@@ -72,7 +72,7 @@ def capture() -> list[Path]:
             raise RuntimeError("the app did not answer /api/health")
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
-            page = browser.new_page(viewport=VIEWPORT)
+            page = browser.new_page(viewport={"width": VIEWPORT["width"], "height": VIEWPORT["height"]})
             page.goto(f"{base_url}/?demo=1", wait_until="networkidle", timeout=60000)
             page.wait_for_timeout(6000)
             for filename, label, tab in VIEWS:

@@ -170,8 +170,8 @@ mosquitto -c infra/mosquitto/mosquitto-tls.conf
 
 Run the full lint, type-check, and unit + E2E MQTT test suite:
 ```bash
-uv run ruff check backend/ shared/ simulators/
-uv run mypy backend/ shared/ simulators/
+uv run ruff check .
+uv run mypy backend/ shared/ simulators/ edge_hw/ tests/ scripts/
 uv run pytest -v
 ```
 

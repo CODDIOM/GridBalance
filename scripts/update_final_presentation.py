@@ -12,6 +12,7 @@ import argparse
 import io
 import re
 from pathlib import Path
+from typing import Any
 
 from PIL import Image
 from pptx import Presentation
@@ -55,7 +56,7 @@ def _iter_text_frames(slide):
         yield slide.notes_slide.notes_text_frame
 
 
-def _update_text(prs: Presentation) -> int:
+def _update_text(prs: Any) -> int:
     changed = 0
     for slide in prs.slides:
         for tf in _iter_text_frames(slide):
@@ -75,7 +76,7 @@ def _update_text(prs: Presentation) -> int:
 
 def _replace_picture(slide, shape_name: str, png_path: Path) -> None:
     shape = next(s for s in slide.shapes if s.name == shape_name and s.shape_type == 13)
-    img = Image.open(png_path).convert("RGB").resize((1600, 900), Image.LANCZOS)
+    img = Image.open(png_path).convert("RGB").resize((1600, 900), Image.Resampling.LANCZOS)
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
     rid = shape._element.blipFill.blip.rEmbed  # noqa: SLF001
@@ -108,7 +109,7 @@ def _card(slide, x, y, w, h, value, label):
     _text(slide, x + 0.15, y + 0.55, w - 0.3, 0.3, label, 10.5, False, MUTED)
 
 
-def _add_results_slide(prs: Presentation, chart: Path) -> None:
+def _add_results_slide(prs: Any, chart: Path) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     fill = slide.background.fill
     fill.solid()

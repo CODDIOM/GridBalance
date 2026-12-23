@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
+from typing import Literal
 
 from fastapi.testclient import TestClient
 
@@ -14,6 +15,8 @@ from backend.main import app
 from edge_hw.esp32_mqtt_node import amps_to_pwm_duty, build_telemetry_payload
 from shared.config import GridConfig
 from shared.models import AlertEvent, AllocationMode, EVSEStatus, EVSETelemetry
+
+PHASES: tuple[Literal["L1", "L2", "L3"], ...] = ("L1", "L2", "L3")
 
 
 def test_100_evse_scale_and_latency_sla():
@@ -28,7 +31,7 @@ def test_100_evse_scale_and_latency_sla():
             soc_pct=float(15 + (i * 7) % 80),
             priority=1 + (i % 5),
             phases=1 if i % 2 else 3,
-            assigned_phase=("L1", "L2", "L3")[i % 3],  # type: ignore[arg-type]
+            assigned_phase=PHASES[i % 3],
             allocated_limit_a=16.0,
             connected_vehicle=True,
         )

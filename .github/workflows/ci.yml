@@ -32,8 +32,8 @@ jobs:
 
       - name: Run Ruff & Mypy checks
         run: |
-          uv run ruff check backend/ shared/ simulators/ edge_hw/
-          uv run mypy backend/ shared/ simulators/ edge_hw/
+          uv run ruff check .
+          uv run mypy backend/ shared/ simulators/ edge_hw/ tests/ scripts/
 
       - name: Run unit, browser & E2E MQTT stress tests
         env:

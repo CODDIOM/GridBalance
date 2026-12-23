@@ -1002,3 +1002,7 @@
 
 ## Phase 376 — Test Counts in Docs Match the Suite ✅
 - [x] After the bundled-template test was added, README, `docs/FINAL_REPORT.md`, `docs/SLIDES.md` and the pending deliverable statistics still cited 289 tests (287 local). Updated them to 290 collected (`288 passed` locally, 2 env-gated; `290/290` with browser + Docker E2E flags) and rebuilt report, deck, ZIP and `sunum.pdf` from the live counts.
+
+## Phase 377 — Repo-Wide Lint & Type Checks Are Clean ✅
+- [x] `ruff check .` now ignores the third-party `.agents` skill scripts via `extend-exclude` and passes; `mypy` now covers `tests/` and `scripts/` (`explicit_package_bases`), fixing 10 type errors (function-as-type `Presentation`, `Image.LANCZOS`, Playwright viewport dict, untyped `evse`, unused ignores, lambda signature mismatch, dict inference in an agent test, `re.search` union access in `submission_stats`, and `__exit__` return type).
+- [x] CI now runs `ruff check .` and `mypy backend/ shared/ simulators/ edge_hw/ tests/ scripts/`; README commands match. Full run `288 passed, 2 skipped`.

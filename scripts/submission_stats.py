@@ -64,10 +64,14 @@ def run_summary() -> dict[str, int]:
         capture_output=True,
         text=True,
     )
-    tail = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else ""
-    passed = int(re.search(r"(\d+) passed", tail).group(1)) if re.search(r"(\d+) passed", tail) else 0
-    skipped = int(re.search(r"(\d+) skipped", tail).group(1)) if re.search(r"(\d+) skipped", tail) else 0
-    return {"collected": len(collect_test_ids()), "passed": passed, "skipped": skipped}
+    lines = proc.stdout.strip().splitlines()
+    tail = lines[-1] if lines else ""
+    return {"collected": len(collect_test_ids()), "passed": _count(r"(\d+) passed", tail), "skipped": _count(r"(\d+) skipped", tail)}
+
+
+def _count(pattern: str, text: str) -> int:
+    match = re.search(pattern, text)
+    return int(match.group(1)) if match else 0
 
 
 if __name__ == "__main__":

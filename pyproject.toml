@@ -42,6 +42,7 @@ asyncio_default_fixture_loop_scope = "function"
 [tool.ruff]
 line-length = 120
 target-version = "py311"
+extend-exclude = [".agents", "deliverables", "_site"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
@@ -49,6 +50,8 @@ ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"
+explicit_package_bases = true
+mypy_path = "."
 ignore_missing_imports = true
 check_untyped_defs = true
 warn_unused_ignores = true

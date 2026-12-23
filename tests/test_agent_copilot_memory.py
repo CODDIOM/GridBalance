@@ -65,8 +65,8 @@ class _FakeResponse:
     def __enter__(self) -> "_FakeResponse":
         return self
 
-    def __exit__(self, *exc: object) -> bool:
-        return False
+    def __exit__(self, *exc: object) -> None:
+        return None
 
     def read(self) -> bytes:
         return json.dumps(self._body).encode("utf-8")

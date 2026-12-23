@@ -20,6 +20,7 @@ import random
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -75,7 +76,7 @@ def spawn(core: ControlCoreState, evse_id: str, rng: random.Random) -> None:
     evse.current_a = 0.0
 
 
-def advance_soc(evse: object, allocation_a: float, minutes: int) -> None:
+def advance_soc(evse: Any, allocation_a: float, minutes: int) -> None:
     """Advance the state of charge like the virtual edge does (10x demo scaling)."""
     if not getattr(evse, "connected_vehicle", False):
         return

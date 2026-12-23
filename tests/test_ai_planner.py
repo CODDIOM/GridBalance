@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import textwrap
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -173,7 +174,7 @@ def test_agent_context_carries_the_predictive_schedule() -> None:
 def test_plan_rule_flags_infeasible_schedule_and_savings() -> None:
     from backend.agent_rules import build_insights
 
-    base = {
+    base: dict[str, Any] = {
         "eff_limit_a": 99.0,
         "safety_margin_a": 1.0,
         "base_load_a": 55.0,

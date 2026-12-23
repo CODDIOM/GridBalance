@@ -30,7 +30,7 @@ def _resolve_dataset_dir(slug: str) -> Path:
         versions = sorted(ver_dir.iterdir(), key=lambda p: p.name, reverse=True)
         if versions:
             return versions[0]
-    import kagglehub  # type: ignore[import-not-found]
+    import kagglehub
 
     return Path(kagglehub.dataset_download(slug))
 

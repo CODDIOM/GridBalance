@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from pptx import Presentation
+from typing import Any
+
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import PP_ALIGN
@@ -87,7 +88,7 @@ def _style_light_slide(slide, eyebrow: str, title: str, footer_num: str, notes: 
         slide.notes_slide.notes_text_frame.text = notes
 
 
-def _move_slide(prs: Presentation, old_idx: int, new_idx: int) -> None:
+def _move_slide(prs: Any, old_idx: int, new_idx: int) -> None:
     sld_id_lst = prs.slides._sldIdLst
     el = sld_id_lst[old_idx]
     sld_id_lst.remove(el)

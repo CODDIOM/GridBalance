@@ -91,9 +91,10 @@ def test_session_throttle_events_only_count_changed_evse() -> None:
         core.run_control_cycle()
 
         calls: list[tuple[str, float, bool]] = []
-        core.session_manager.update = lambda evse, limit, changed, rate: calls.append(  # type: ignore[method-assign]
-            (evse.evse_id, limit, changed)
-        )
+        def _capture(evse, new_limit: float, changed: bool, tariff_rate_tl: float) -> None:
+            calls.append((evse.evse_id, new_limit, changed))
+
+        core.session_manager.update = _capture  # type: ignore[method-assign]
         core.evses["evse-1"].manual_cap_a = 20.0
         core.run_control_cycle()
         by_id = {evse_id: (limit, changed) for evse_id, limit, changed in calls}
