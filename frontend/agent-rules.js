@@ -449,10 +449,10 @@
       delta_a: round((after.allocations[e.evse_id] || 0) - (before.allocations[e.evse_id] || 0), 1),
     }));
     const notes = [];
-    if (after.verdict === "violation") notes.push(`Plan exceeds the ${after.effective_limit_a.toFixed(1)} A envelope.`);
+    if (after.verdict === "violation") notes.push(`Plan exceeds the ${Number(after.effective_limit_a).toFixed(1)} A envelope.`);
     else if (after.verdict === "tight") notes.push("Plan eats the safety margin; expect throttling on the next surge.");
     if (cap != null && cap < before.effective_limit_a - 0.1) {
-      notes.push(`Temporary cap narrows the envelope from ${before.effective_limit_a.toFixed(1)} A to ${after.effective_limit_a.toFixed(1)} A.`);
+      notes.push(`Temporary cap narrows the envelope from ${Number(before.effective_limit_a).toFixed(1)} A to ${Number(after.effective_limit_a).toFixed(1)} A.`);
     }
     if (after.phase_imbalance_a < before.phase_imbalance_a - 1) {
       notes.push(`Rebalancing cuts neutral current by ${(before.phase_imbalance_a - after.phase_imbalance_a).toFixed(1)} A.`);
