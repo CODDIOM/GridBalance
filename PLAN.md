@@ -999,3 +999,6 @@
 - [x] The deck builder depended on a Pre-Presentation template stored outside the repo (an absolute path under a personal `.gemini` folder). Copied the template into `deliverables/pre_presentation_template.pptx` and removed the hard-coded fallback from `scripts/build_submission.py`, so `GRIDBALANCE_PRE_PPTX` is now only an optional override.
 - [x] New test in `tests/test_submission_deliverables.py` asserts the bundled template exists.
 - [x] Rebuilt report, deck, ZIP and `sunum.pdf` with `GRIDBALANCE_PRE_PPTX` unset; full run `288 passed, 2 skipped`; ruff and mypy clean.
+
+## Phase 376 — Test Counts in Docs Match the Suite ✅
+- [x] After the bundled-template test was added, README, `docs/FINAL_REPORT.md`, `docs/SLIDES.md` and the pending deliverable statistics still cited 289 tests (287 local). Updated them to 290 collected (`288 passed` locally, 2 env-gated; `290/290` with browser + Docker E2E flags) and rebuilt report, deck, ZIP and `sunum.pdf` from the live counts.
