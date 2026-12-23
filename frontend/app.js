@@ -75,15 +75,15 @@ function updateDashboard(snap, skipChart = false) {
 
   // Feeder Overview
   const __managed_total = document.getElementById("managed-total");
-  if (__managed_total) __managed_total.textContent = snap.managed_total_a.toFixed(1);
+  if (__managed_total) __managed_total.textContent = Number(snap.managed_total_a).toFixed(1);
   const __unmanaged_total = document.getElementById("unmanaged-total");
-  if (__unmanaged_total) __unmanaged_total.textContent = `${snap.unmanaged_total_a.toFixed(1)} A`;
+  if (__unmanaged_total) __unmanaged_total.textContent = `${Number(snap.unmanaged_total_a).toFixed(1)} A`;
   const __base_load = document.getElementById("base-load");
-  if (__base_load) __base_load.textContent = `${snap.base_load_a.toFixed(1)} A`;
+  if (__base_load) __base_load.textContent = `${Number(snap.base_load_a).toFixed(1)} A`;
   const __ev_load = document.getElementById("ev-load");
-  if (__ev_load) __ev_load.textContent = `${snap.managed_ev_load_a.toFixed(1)} A`;
+  if (__ev_load) __ev_load.textContent = `${Number(snap.managed_ev_load_a).toFixed(1)} A`;
   const __headroom = document.getElementById("headroom");
-  if (__headroom) __headroom.textContent = `${snap.headroom_a.toFixed(1)} A`;
+  if (__headroom) __headroom.textContent = `${Number(snap.headroom_a).toFixed(1)} A`;
   const feederLim = Math.round(snap.feeder_limit_a || 100);
   const marginA = snap.safety_margin_a != null ? Number(snap.safety_margin_a) : 1.0;
   const fHdr = document.querySelector(".feeder-card .card-header h2");
@@ -101,9 +101,9 @@ function updateDashboard(snap, skipChart = false) {
   const __scenario_badge = document.getElementById("scenario-badge");
   if (__scenario_badge) __scenario_badge.textContent = `${scenText}${snap.dataset_hour ? ` · ${snap.dataset_hour}` : ""}`;
   const __tariff_badge = document.getElementById("tariff-badge");
-  if (__tariff_badge) __tariff_badge.textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL/kWh)`;
+  if (__tariff_badge) __tariff_badge.textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${Number(snap.tariff_rate_per_kwh).toFixed(2)} TL/kWh)`;
   const billTariff = document.getElementById("bill-tariff-tier");
-  if (billTariff) billTariff.textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL)`;
+  if (billTariff) billTariff.textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${Number(snap.tariff_rate_per_kwh).toFixed(2)} TL)`;
   const slaCap = document.getElementById("sla-cap-val");
   if (slaCap) slaCap.textContent = `${Number(snap.kpis.exceedance_pct).toFixed(1)}% ${isTr ? "Aşım" : "Exceed"}`;
   const slaLat = document.getElementById("sla-lat-val");
@@ -115,35 +115,35 @@ function updateDashboard(snap, skipChart = false) {
   const slaLwt = document.getElementById("sla-lwt-val");
   if (slaLwt) slaLwt.textContent = snap.kpis.last_offline_recovery_s !== null ? `${Number(snap.kpis.last_offline_recovery_s).toFixed(2)} s` : "0.12 s";
   const __energy_kwh = document.getElementById("energy-kwh");
-  if (__energy_kwh) __energy_kwh.textContent = `${snap.total_energy_kwh.toFixed(3)} kWh`;
+  if (__energy_kwh) __energy_kwh.textContent = `${Number(snap.total_energy_kwh).toFixed(3)} kWh`;
   const __eff_limit = document.getElementById("eff-limit");
-  if (__eff_limit) __eff_limit.textContent = `${snap.effective_feeder_limit_a.toFixed(1)} A`;
+  if (__eff_limit) __eff_limit.textContent = `${Number(snap.effective_feeder_limit_a).toFixed(1)} A`;
   const costSavedEl = document.getElementById("cost-saved");
-  if (costSavedEl) costSavedEl.textContent = `${(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
+  if (costSavedEl) costSavedEl.textContent = `${Number(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL`;
   const peakShavedEl = document.getElementById("peak-shaved");
   if (peakShavedEl) {
     const shaved = Math.max(0, snap.unmanaged_total_a - Math.max(snap.managed_total_a, snap.effective_feeder_limit_a || 100));
-    peakShavedEl.textContent = `${shaved.toFixed(1)} A`;
+    peakShavedEl.textContent = `${Number(shaved).toFixed(1)} A`;
   }
   if (snap.forecast && snap.forecast.predicted_base_5m_a !== undefined) {
     const f = snap.forecast;
     const fcEl = document.getElementById("forecast-pill");
     if (fcEl) {
       const riskLabel = typeof t === "function" ? t(`risk_${f.congestion_risk}`) : f.congestion_risk;
-      fcEl.textContent = `${f.predicted_base_5m_a.toFixed(1)} / ${f.predicted_base_15m_a.toFixed(1)} A (${riskLabel})`;
+      fcEl.textContent = `${Number(f.predicted_base_5m_a).toFixed(1)} / ${Number(f.predicted_base_15m_a).toFixed(1)} A (${riskLabel})`;
       fcEl.style.color = f.congestion_risk === "high" ? "var(--red)" : f.congestion_risk === "medium" ? "var(--amber)" : "var(--teal)";
     }
   }
   const tempVal = snap.transformer_temp_c || 45.0;
   const effLim = snap.effective_feeder_limit_a || snap.feeder_limit_a || 100.0;
   const __temp_label = document.getElementById("temp-label");
-  if (__temp_label) __temp_label.textContent = `${tempVal.toFixed(0)}°C`;
+  if (__temp_label) __temp_label.textContent = `${Number(tempVal).toFixed(0)}°C`;
   const tempSlider = document.getElementById("temp-slider");
   if (tempSlider) tempSlider.value = tempVal;
   const derTemp = document.getElementById("der-live-temp");
-  if (derTemp) derTemp.textContent = `${tempVal.toFixed(1)}°C`;
+  if (derTemp) derTemp.textContent = `${Number(tempVal).toFixed(1)}°C`;
   const derLimNote = document.getElementById("der-limit-note");
-  if (derLimNote) derLimNote.textContent = `${isTr ? "Sınır" : "Cap"}: ${effLim.toFixed(1)} A`;
+  if (derLimNote) derLimNote.textContent = `${isTr ? "Sınır" : "Cap"}: ${Number(effLim).toFixed(1)} A`;
   const derTempBadge = document.getElementById("der-badge-temp");
   const derTempCard = document.getElementById("der-card-temp");
   if (derTempBadge && derTempCard) {
@@ -161,12 +161,12 @@ function updateDashboard(snap, skipChart = false) {
   const v = snap.voltage_v || 400.0;
   const vl = document.getElementById("voltage-label");
   const vs = document.getElementById("voltage-slider");
-  if (vl) vl.textContent = `${v.toFixed(0)} V`;
+  if (vl) vl.textContent = `${Number(v).toFixed(0)} V`;
   if (vs) vs.value = v;
   const derVolt = document.getElementById("der-live-volt");
-  if (derVolt) derVolt.textContent = `${v.toFixed(0)} V`;
+  if (derVolt) derVolt.textContent = `${Number(v).toFixed(0)} V`;
   const derVoltNote = document.getElementById("der-volt-note");
-  if (derVoltNote) derVoltNote.textContent = `${(snap.frequency_hz || 50.0).toFixed(2)} Hz · PF ${(snap.power_factor || 0.98).toFixed(2)}`;
+  if (derVoltNote) derVoltNote.textContent = `${Number(snap.frequency_hz || 50.0).toFixed(2)} Hz · PF ${Number(snap.power_factor || 0.98).toFixed(2)}`;
   const gqs = snap.grid_quality_status || (v < 380 ? "sag_derating" : v > 415 ? "swell_warning" : "nominal");
   const derVoltBadge = document.getElementById("der-badge-volt");
   const derVoltCard = document.getElementById("der-card-volt");
@@ -179,37 +179,37 @@ function updateDashboard(snap, skipChart = false) {
   const pqb = document.getElementById("power-quality-badge");
   if (pqb) {
     const label = gqs === "sag_derating" ? (isTr ? "GERİLİM KISITLAMA" : "SAG DERATING") : gqs === "swell_warning" ? (isTr ? "SWELL UYARI" : "SWELL WARN") : isTr ? "NOMİNAL" : "NOMINAL";
-    pqb.textContent = `${v.toFixed(0)} V · ${(snap.frequency_hz || 50.0).toFixed(2)} Hz · PF ${(snap.power_factor || 0.98).toFixed(2)} · ${label}`;
+    pqb.textContent = `${Number(v).toFixed(0)} V · ${Number(snap.frequency_hz || 50.0).toFixed(2)} Hz · PF ${Number(snap.power_factor || 0.98).toFixed(2)} · ${label}`;
     pqb.style.color = gqs === "nominal" ? "var(--teal)" : gqs === "sag_derating" ? "var(--red)" : "var(--amber)";
   }
   const solarA = snap.solar_generation_a || 0;
   const solarLabel = document.getElementById("solar-label");
-  if (solarLabel) solarLabel.textContent = `${solarA.toFixed(1)} A`;
+  if (solarLabel) solarLabel.textContent = `${Number(solarA).toFixed(1)} A`;
   const solarSlider = document.getElementById("solar-slider");
   if (solarSlider) solarSlider.value = Math.min(30, solarA);
   const derSolar = document.getElementById("der-live-solar");
-  if (derSolar) derSolar.textContent = `${solarA.toFixed(1)} A`;
+  if (derSolar) derSolar.textContent = `${Number(solarA).toFixed(1)} A`;
   const derSolarKw = document.getElementById("der-solar-kw");
-  if (derSolarKw) derSolarKw.textContent = `${((1.7320508 * v * solarA) / 1000).toFixed(1)} kW`;
+  if (derSolarKw) derSolarKw.textContent = `${Number((1.7320508 * v * solarA) / 1000).toFixed(1)} kW`;
   const bessA = snap.bess_discharge_a || 0;
   const bessLabel = document.getElementById("bess-label");
-  if (bessLabel) bessLabel.textContent = `${bessA.toFixed(1)} A`;
+  if (bessLabel) bessLabel.textContent = `${Number(bessA).toFixed(1)} A`;
   const bessSlider = document.getElementById("bess-slider");
   if (bessSlider) bessSlider.value = Math.min(20, bessA);
   const derBess = document.getElementById("der-live-bess");
-  if (derBess) derBess.textContent = `${bessA.toFixed(1)} A`;
+  if (derBess) derBess.textContent = `${Number(bessA).toFixed(1)} A`;
   const derBessSoc = document.getElementById("der-bess-soc");
-  if (derBessSoc && snap.bess_soc_pct !== undefined) derBessSoc.textContent = `SoC ${snap.bess_soc_pct.toFixed(0)}%`;
+  if (derBessSoc && snap.bess_soc_pct !== undefined) derBessSoc.textContent = `SoC ${Number(snap.bess_soc_pct).toFixed(0)}%`;
   const derBessBadge = document.getElementById("der-badge-bess");
   if (derBessBadge) derBessBadge.textContent = bessA > 0.1 ? "PEAK SHAVING" : snap.auto_bess_enabled ? "AUTO STANDBY" : "MANUAL";
   if (snap.phase_loads_a) {
     ["L1", "L2", "L3"].forEach((ph) => {
       const val = snap.phase_loads_a[ph];
       const lbl = document.getElementById(`phase-${ph.toLowerCase()}`);
-      if (lbl) lbl.textContent = `${val.toFixed(1)} A`;
+      if (lbl) lbl.textContent = `${Number(val).toFixed(1)} A`;
       const bar = document.getElementById(`phase-${ph.toLowerCase()}-bar`);
       if (bar) {
-        bar.style.width = `${Math.min(100, Math.max(0, val)).toFixed(1)}%`;
+        bar.style.width = `${Number(Math.min(100, Math.max(0, val))).toFixed(1)}%`;
         bar.style.background = val > 95 ? "var(--red)" : val > 80 ? "var(--amber)" : "linear-gradient(90deg, var(--teal), var(--blue))";
       }
     });
@@ -218,14 +218,14 @@ function updateDashboard(snap, skipChart = false) {
       : Math.max(snap.phase_loads_a.L1, snap.phase_loads_a.L2, snap.phase_loads_a.L3) - Math.min(snap.phase_loads_a.L1, snap.phase_loads_a.L2, snap.phase_loads_a.L3);
     const imbEl = document.getElementById("phase-imbalance-pill");
     if (imbEl) {
-      imbEl.textContent = `${imb.toFixed(1)} A`;
+      imbEl.textContent = `${Number(imb).toFixed(1)} A`;
       imbEl.style.color = imb > 20 ? "var(--red)" : "var(--teal)";
     }
   }
   const cmpEl = document.getElementById("compare-pill");
   if (cmpEl) {
     const tripSaved = snap.unmanaged_total_a > (snap.effective_feeder_limit_a || 100);
-    cmpEl.textContent = `${snap.unmanaged_total_a.toFixed(0)} A (${(snap.unmanaged_power_kw || 0).toFixed(0)} kW) → ${snap.managed_total_a.toFixed(0)} A (${(snap.managed_power_kw || 0).toFixed(0)} kW) (${tripSaved ? (isTr ? "Açma Önlendi" : "Trip Prevented") : (isTr ? "Güvenli" : "Safe")})`;
+    cmpEl.textContent = `${Number(snap.unmanaged_total_a).toFixed(0)} A (${Number(snap.unmanaged_power_kw || 0).toFixed(0)} kW) → ${Number(snap.managed_total_a).toFixed(0)} A (${Number(snap.managed_power_kw || 0).toFixed(0)} kW) (${tripSaved ? (isTr ? "Açma Önlendi" : "Trip Prevented") : (isTr ? "Güvenli" : "Safe")})`;
     cmpEl.style.color = tripSaved ? "var(--teal)" : "var(--text)";
   }
   window._autoBessEnabled = Boolean(snap.auto_bess_enabled);
@@ -242,11 +242,11 @@ function updateDashboard(snap, skipChart = false) {
   }
   const bsl = document.getElementById("base-slider-label");
   const bs = document.getElementById("base-slider");
-  if (bsl) bsl.textContent = `${snap.base_load_a.toFixed(1)} A`;
+  if (bsl) bsl.textContent = `${Number(snap.base_load_a).toFixed(1)} A`;
   if (bs) { bs.max = Math.max(95, feederLim - 5); bs.value = snap.base_load_a; }
   const obsl = document.getElementById("overview-base-label");
   const obs = document.getElementById("overview-base-slider");
-  if (obsl) obsl.textContent = `${snap.base_load_a.toFixed(1)} A`;
+  if (obsl) obsl.textContent = `${Number(snap.base_load_a).toFixed(1)} A`;
   if (obs) { obs.max = Math.max(95, feederLim - 5); obs.value = snap.base_load_a; }
   const wCap = document.getElementById("agent-whatif-cap");
   if (wCap) wCap.max = Math.max(6, Math.min(99, feederLim - marginA));
@@ -266,7 +266,7 @@ function updateDashboard(snap, skipChart = false) {
     const el = snap.scenario_elapsed_s;
     timerEl.classList.remove("hidden");
     stepperEl.classList.remove("hidden");
-    timerEl.textContent = `${Math.min(60, el).toFixed(0)}s / 60s`;
+    timerEl.textContent = `${Number(Math.min(60, el)).toFixed(0)}s / 60s`;
 
     const activeStep = el < 10 ? 1 : el < 30 ? 2 : el < 45 ? 3 : 4;
     for (let s = 1; s <= 4; s++) {
@@ -279,8 +279,8 @@ function updateDashboard(snap, skipChart = false) {
       const latMs = snap.kpis.avg_throttle_latency_ms ?? snap.kpis.last_throttle_latency_ms ?? 0;
       const stressSummaryText = document.getElementById("stress-summary-text");
       if (stressSummaryText) stressSummaryText.textContent = isTr
-        ? `Aşım: %${Number(snap.kpis.exceedance_pct).toFixed(1)} | Ort. Kısıtlama Gecikmesi: ${latMs.toFixed(1)} ms | Verilen Enerji: ${snap.total_energy_kwh.toFixed(3)} kWh | Tahmini Tepe Tasarrufu: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`
-        : `Exceedance: ${Number(snap.kpis.exceedance_pct).toFixed(1)}% | Avg Throttle Latency: ${latMs.toFixed(1)} ms | Energy Delivered: ${snap.total_energy_kwh.toFixed(3)} kWh | Est. Peak Savings: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`;
+        ? `Aşım: %${Number(snap.kpis.exceedance_pct).toFixed(1)} | Ort. Kısıtlama Gecikmesi: ${latMs.toFixed(1)} ms | Verilen Enerji: ${Number(snap.total_energy_kwh).toFixed(3)} kWh | Tahmini Tepe Tasarrufu: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`
+        : `Exceedance: ${Number(snap.kpis.exceedance_pct).toFixed(1)}% | Avg Throttle Latency: ${latMs.toFixed(1)} ms | Energy Delivered: ${Number(snap.total_energy_kwh).toFixed(3)} kWh | Est. Peak Savings: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`;
     } else {
       summaryEl.classList.add("hidden");
     }
@@ -294,7 +294,7 @@ function updateDashboard(snap, skipChart = false) {
   const gaugeArc = document.getElementById("gauge-arc");
   if (gaugeArc) {
     const ratio = Math.min(1, Math.max(0, snap.managed_total_a / snap.feeder_limit_a));
-    gaugeArc.style.strokeDashoffset = (150.8 * (1 - ratio)).toFixed(1);
+    gaugeArc.style.strokeDashoffset = Number(150.8 * (1 - ratio)).toFixed(1);
     gaugeArc.style.stroke =
       snap.managed_total_a > snap.effective_feeder_limit_a
         ? "var(--red)"
@@ -304,12 +304,12 @@ function updateDashboard(snap, skipChart = false) {
   // Phase 14: Live Interactive Topology Flow
   const topoMeter = document.getElementById("topo-meter-val");
   if (topoMeter) {
-    topoMeter.textContent = `${v.toFixed(0)}V · ${netBase.toFixed(1)} A Net · ${snap.managed_total_a.toFixed(1)} A Total`;
+    topoMeter.textContent = `${Number(v).toFixed(0)}V · ${Number(netBase).toFixed(1)} A Net · ${Number(snap.managed_total_a).toFixed(1)} A Total`;
   }
   const topoCore = document.getElementById("topo-core-val");
   if (topoCore) {
     const modeShort = snap.allocation_mode === "equal" ? (isTr ? "Eşit" : "Equal") : "SoC";
-    topoCore.textContent = `${effLim.toFixed(0)}A ${isTr ? "Sınır" : "Cap"} · ${snap.headroom_a.toFixed(1)}A ${isTr ? "Boşluk" : "EV Cap"} · ${modeShort}`;
+    topoCore.textContent = `${Number(effLim).toFixed(0)}A ${isTr ? "Sınır" : "Cap"} · ${Number(snap.headroom_a).toFixed(1)}A ${isTr ? "Boşluk" : "EV Cap"} · ${modeShort}`;
   }
   const topoEvses = document.getElementById("topo-evses");
   if (topoEvses) {
@@ -319,7 +319,7 @@ function updateDashboard(snap, skipChart = false) {
         const label = e.status === "offline" ? `${idUp} (${isTr ? "Çevrimdışı" : "Offline"})`
           : !e.connected_vehicle ? `${idUp} (${isTr ? "Boş +Bağla" : "Idle +Plug"})`
           : e.status === "paused_by_lb" ? `${idUp} (0A · ${isTr ? "Bekleme" : "Paused"})`
-          : `${idUp} (${e.current_a.toFixed(0)}A)`;
+          : `${idUp} (${Number(e.current_a).toFixed(0)}A)`;
         const hint = e.status === "offline" ? (isTr ? "Tıkla: Tekrar Bağla" : "Click: Reconnect")
           : e.connected_vehicle ? (isTr ? "Tıkla: Aracı Ayır" : "Click: Unplug EV")
           : (isTr ? "Tıkla: Araç Bağla" : "Click: Plug EV");
@@ -335,7 +335,7 @@ function updateDashboard(snap, skipChart = false) {
   if (pFleetBadge && pFleetBody) {
     const activeCnt = snap.evses.filter((e) => e.connected_vehicle).length;
     const totalKw = snap.evses.reduce((s, e) => s + (e.power_kw || 0), 0);
-    pFleetBadge.textContent = `${activeCnt} / ${snap.evses.length} ${isTr ? "Bağlı" : "Active"} · ${totalKw.toFixed(1)} kW`;
+    pFleetBadge.textContent = `${activeCnt} / ${snap.evses.length} ${isTr ? "Bağlı" : "Active"} · ${Number(totalKw).toFixed(1)} kW`;
     pFleetBody.innerHTML = snap.evses.map((e) => `<span><strong>${escapeHtml(String(e.evse_id).toUpperCase())}</strong> ${e.connected_vehicle ? `${Number(e.current_a || 0).toFixed(0)}A (${Number(e.soc_pct || 0).toFixed(0)}%)` : (isTr ? "Boş" : "Idle")}</span>`).join("");
   }
   const pDerBadge = document.getElementById("portal-der-badge");
@@ -343,17 +343,17 @@ function updateDashboard(snap, skipChart = false) {
   if (pDerBadge && pDerBody) {
     const v2gA = Number(snap.v2g_total_a || 0);
     pDerBadge.textContent = tempVal >= 85 ? (isTr ? "TERMAL KORUMA" : "THERMAL GUARD") : tempVal > 65 ? (isTr ? "KISITLAMA >65°C" : "DERATING >65°C") : v2gA > 0 ? (isTr ? "V2G + OTO" : "V2G ACTIVE") : (isTr ? "OTOMATİK KORUMA" : "AUTO NOMINAL");
-    const v2gChip = v2gA > 0 ? `<span>V2G: <strong>${v2gA.toFixed(1)}A</strong></span>` : "";
-    pDerBody.innerHTML = `<span>Trafo: <strong>${tempVal.toFixed(1)}°C</strong></span><span>${isTr ? "Gerilim" : "Grid"}: <strong>${v.toFixed(0)}V</strong></span><span>${isTr ? "Güneş" : "Solar"}: <strong>${solarA.toFixed(1)}A</strong></span><span>BESS: <strong>${bessA.toFixed(1)}A</strong></span>${v2gChip}`;
+    const v2gChip = v2gA > 0 ? `<span>V2G: <strong>${Number(v2gA).toFixed(1)}A</strong></span>` : "";
+    pDerBody.innerHTML = `<span>Trafo: <strong>${Number(tempVal).toFixed(1)}°C</strong></span><span>${isTr ? "Gerilim" : "Grid"}: <strong>${Number(v).toFixed(0)}V</strong></span><span>${isTr ? "Güneş" : "Solar"}: <strong>${Number(solarA).toFixed(1)}A</strong></span><span>BESS: <strong>${Number(bessA).toFixed(1)}A</strong></span>${v2gChip}`;
   }
   const pAuditBody = document.getElementById("portal-audit-body");
   if (pAuditBody) {
-    const co2 = (snap.total_energy_kwh * 0.42).toFixed(2);
+    const co2 = Number(snap.total_energy_kwh * 0.42).toFixed(2);
     const shavedKw = Math.max(0, (snap.unmanaged_power_kw || 0) - (snap.managed_power_kw || 0));
-    const shavedTxt = shavedKw > 0.05 ? `−${shavedKw.toFixed(1)} kW` : "0.0 kW";
+    const shavedTxt = shavedKw > 0.05 ? `−${Number(shavedKw).toFixed(1)} kW` : "0.0 kW";
     const rawLast = snap.alerts && snap.alerts[0] ? snap.alerts[0].message : (isTr ? "Sistem kararlı" : "System nominal");
     const lastAlert = escapeHtml(typeof window.translateAlert === "function" ? window.translateAlert(rawLast, isTr) : rawLast);
-    pAuditBody.innerHTML = `<span>${isTr ? "Tasarruf" : "Saved"}: <strong>${(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL</strong></span><span>${isTr ? "Kesilen" : "Shaved"}: <strong>${shavedTxt}</strong></span><span>CO₂: <strong>${co2} kg</strong></span><span class="portal-alert-snip">${lastAlert}</span>`;
+    pAuditBody.innerHTML = `<span>${isTr ? "Tasarruf" : "Saved"}: <strong>${Number(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL</strong></span><span>${isTr ? "Kesilen" : "Shaved"}: <strong>${shavedTxt}</strong></span><span>CO₂: <strong>${co2} kg</strong></span><span class="portal-alert-snip">${lastAlert}</span>`;
   }
   refreshSessions();
 
