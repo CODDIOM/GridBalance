@@ -54,7 +54,7 @@
     if (meta) {
       meta.innerHTML = `
         <span><strong>${String(bay.evse_id).toUpperCase()}</strong> · ${cpState}</span>
-        <span>${lbl("Duty Cycle", "Doluluk Oranı")}: <strong>${duty.toFixed(1)}%</strong> (${cur.toFixed(1)} A / ${lim.toFixed(1)} A cap)</span>
+        <span>${lbl("Duty Cycle", "Doluluk Oranı")}: <strong>${Number(duty).toFixed(1)}%</strong> (${Number(cur).toFixed(1)} A / ${Number(lim).toFixed(1)} A cap)</span>
         <span>ESP32 HIL: <strong>1.00 kHz</strong> · Watchdog <strong>6s OK</strong></span>`;
     }
     card.querySelectorAll(".pwm-bay-btn").forEach((b) => {
