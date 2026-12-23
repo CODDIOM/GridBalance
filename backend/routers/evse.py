@@ -360,10 +360,10 @@ def ocpp201_set_variables(
             limit_a = float(value)
         except (TypeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail="Invalid numeric value for MaxCurrentA") from exc
-        if limit_a < 6.0 or limit_a > 32.0:
+        if not math.isfinite(limit_a) or limit_a < 6.0 or limit_a > 32.0:
             raise HTTPException(status_code=400, detail="MaxCurrentA must stay within IEC 61851-1 bounds (6.0-32.0 A)")
         if evse_id in core.evses:
-            core.evses[evse_id].allocated_limit_a = limit_a
+            core.evses[evse_id].allocated_limit_a = round(max(6.0, min(32.0, limit_a)), 1)
     payload = {
         "setVariableResult": [
             {
