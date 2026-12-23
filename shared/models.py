@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 def utc_now_iso() -> str:
@@ -36,6 +36,7 @@ class MeterTelemetry(BaseModel):
 
 
 class EVSETelemetry(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     evse_id: str
     status: EVSEStatus
     current_a: float = Field(ge=0.0, le=32.0)

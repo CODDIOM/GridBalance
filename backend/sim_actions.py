@@ -7,6 +7,7 @@ authoritative state consistent regardless of whether the MQTT simulator is conne
 
 from __future__ import annotations
 
+import math
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -18,9 +19,12 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 def _clamp(value: Any, low: float, high: float) -> float | None:
     try:
-        return max(low, min(high, float(value)))
+        number = float(value)
     except (TypeError, ValueError):
         return None
+    if not math.isfinite(number):
+        return None
+    return max(low, min(high, number))
 
 
 def apply_sim_action(core: "ControlCoreState", action: dict[str, Any]) -> None:

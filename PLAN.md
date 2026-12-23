@@ -1029,3 +1029,8 @@
 - [x] `PUT/POST /api/config` now rejects `NaN`/`Infinity` like the other numeric models (`ConfigUpdateRequest.allow_inf_nan=False`).
 - [x] `restore_sqlite_backup` and `restore_postgres_backup` now remove the temporary decompression directory after a `.gz` restore, so repeated restores do not leak `/tmp` folders.
 - [x] API and backup test groups pass (14 targeted); ruff and mypy clean.
+
+## Phase 383 — Malformed Meter/Simulator Frames Cannot Poison State ✅
+- [x] `on_meter_telemetry` accepted `NaN`/`Infinity`, negative and arbitrarily huge `base_load_a` values, which propagated into `managed_total_a` (a `1e9 A` reading produced a `1e9 A` snapshot). Non-finite readings are now ignored with a warning, and valid readings are clamped to `0–200 A`, matching simulator bounds.
+- [x] `sim_actions._clamp` rejects non-finite values instead of silently mapping `NaN` to the upper bound, and `EVSETelemetry` sets `allow_inf_nan=False`.
+- [x] The malformed-payload test now covers NaN actions, non-finite/negative/extreme meter frames. 30 targeted tests passed; ruff and mypy clean.

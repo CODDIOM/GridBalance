@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import time
 import uuid
@@ -155,10 +156,14 @@ class ControlCoreState:
         try:
             if not isinstance(payload, dict):
                 raise ValueError("non-dict")
-            new_base = float(payload.get("base_load_a", self.base_load_a))
+            raw_base = float(payload.get("base_load_a", self.base_load_a))
         except (TypeError, ValueError):
             logger.warning("Ignoring malformed meter telemetry: %r", payload)
             return
+        if not math.isfinite(raw_base):
+            logger.warning("Ignoring non-finite meter telemetry: %r", payload)
+            return
+        new_base = round(max(0.0, min(200.0, raw_base)), 1)
         old_base = self.base_load_a
         if abs(new_base - old_base) >= 1.0:
             self._last_load_change_ts = time.monotonic()

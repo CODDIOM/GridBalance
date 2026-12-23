@@ -531,6 +531,7 @@ def test_sim_actions_ignore_malformed_payloads() -> None:
             {},
             {"type": None, "evse_id": "evse-1"},
             {"type": "set_base_load", "base_load_a": "not-a-number"},
+            {"type": "set_base_load", "base_load_a": float("nan")},
             {"type": "set_priority", "evse_id": "evse-1", "priority": None},
             {"type": "set_soc", "evse_id": "unknown-9", "soc_pct": 50.0},
             {"type": "set_v2g", "evse_id": "evse-1", "v2g_enabled": True, "v2g_discharge_a": "bad"},
@@ -538,6 +539,15 @@ def test_sim_actions_ignore_malformed_payloads() -> None:
             apply_sim_action(core, action)
         assert (core.base_load_a, ev1.soc_pct, ev1.priority) == before[:3]
         assert ev1.v2g_discharge_a == 10.0
+
+        # Malformed meter frames cannot inject NaN, negative or extreme house loads.
+        for bad in (float("nan"), float("inf"), "nan"):
+            core.on_meter_telemetry({"base_load_a": bad})
+        assert core.base_load_a == before[0]
+        core.on_meter_telemetry({"base_load_a": -40.0})
+        assert core.base_load_a == 0.0
+        core.on_meter_telemetry({"base_load_a": 1e9})
+        assert core.base_load_a == 200.0
     finally:
         core.db.close()
 
