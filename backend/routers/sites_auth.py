@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from backend.auth import issue_auth_token, resolve_role_for_key, verify_auth_token
-from backend.routers.security import get_operator, require_admin, require_api_key
+from backend.routers.security import enforce_rate_limit, get_operator, require_admin, require_api_key
 from shared.config import GRID_CONFIG
 
 router = APIRouter()
@@ -25,8 +25,9 @@ class SiteRegisterRequest(BaseModel):
 
 
 @router.post("/api/auth/login")
-def auth_login(req: AuthLoginRequest) -> dict:
+def auth_login(request: Request, req: AuthLoginRequest) -> dict:
     """Issue a signed HS256 bearer token with resolved RBAC role."""
+    enforce_rate_limit(request)
     role = resolve_role_for_key(req.api_key)
     if role is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")

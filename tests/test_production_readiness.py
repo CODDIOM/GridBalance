@@ -179,8 +179,17 @@ def test_rbac_bearer_login_and_site_activation(monkeypatch):
         assert app.state.core.active_site_id == "site2"
         assert app.state.core.run_control_cycle().effective_feeder_limit_a == 150.0
         assert client.delete("/api/alerts", headers={"Authorization": f"Bearer {adm_token}"}).status_code == 200
+
+        # Login attempts are rate limited so keys cannot be brute-forced without a cap.
+        monkeypatch.setenv("GRIDBALANCE_RATE_LIMIT_RPM", "2")
+        reset_rate_limiter()
+        app.state.core = ControlCoreState(":memory:")
+        for _ in range(2):
+            assert client.post("/api/auth/login", json={"api_key": "wrong"}).status_code == 401
+        assert client.post("/api/auth/login", json={"api_key": "wrong"}).status_code == 429
     finally:
         app.state.core = prev_core
+        reset_rate_limiter()
 
 
 def test_esp32_firmware_cpp_syntax_and_platformio(tmp_path: Path):

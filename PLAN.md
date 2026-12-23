@@ -1015,3 +1015,7 @@
 ## Phase 379 — Unknown EVSE Commands Return 404 ✅
 - [x] EVSE-scoped POST endpoints (`remote-start`, `remote-stop`, `reset`, `fault`, `trigger-meter`, `get-config`, `availability`, `unlock`, `clear-cache`, all OCPP 2.0.1 event endpoints) previously accepted any id and wrote commands, alerts and OCPP logs under it. They now share `_require_evse`, return `404 Unknown EVSE …` for ids outside the fleet, and the existing OCPP device-model test covers every suffix.
 - [x] Removed the now-redundant second lookup in `GET /api/evse/{evse_id}/ocpp201`. Full suite `288 passed, 2 skipped`; ruff and mypy clean.
+
+## Phase 380 — Login Attempts Are Rate Limited ✅
+- [x] `POST /api/auth/login` was public and outside `require_api_key`, so API keys could be guessed without any cap. The handler now calls `enforce_rate_limit(request)` before `resolve_role_for_key`, sharing the same per-client and database window as write endpoints.
+- [x] `test_rbac_bearer_login_and_site_activation` now drives two wrong keys to 401 and a third attempt to 429. Targeted tests 26 passed; ruff and mypy clean.
