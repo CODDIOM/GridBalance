@@ -548,6 +548,12 @@ def test_sim_actions_ignore_malformed_payloads() -> None:
         assert core.base_load_a == 0.0
         core.on_meter_telemetry({"base_load_a": 1e9})
         assert core.base_load_a == 200.0
+
+        # Malformed alert frames are coerced to strings instead of raising ValidationError.
+        core.on_alert({"severity": "critical", "source": ["x"], "message": {"a": 1}})
+        assert core.alerts[0].severity == "critical" and core.alerts[0].source == "['x']"
+        core.on_alert("not-a-dict")  # type: ignore[arg-type]
+        assert core.alerts[0].severity == "info"
     finally:
         core.db.close()
 

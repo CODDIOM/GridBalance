@@ -1034,3 +1034,7 @@
 - [x] `on_meter_telemetry` accepted `NaN`/`Infinity`, negative and arbitrarily huge `base_load_a` values, which propagated into `managed_total_a` (a `1e9 A` reading produced a `1e9 A` snapshot). Non-finite readings are now ignored with a warning, and valid readings are clamped to `0–200 A`, matching simulator bounds.
 - [x] `sim_actions._clamp` rejects non-finite values instead of silently mapping `NaN` to the upper bound, and `EVSETelemetry` sets `allow_inf_nan=False`.
 - [x] The malformed-payload test now covers NaN actions, non-finite/negative/extreme meter frames. 30 targeted tests passed; ruff and mypy clean.
+
+## Phase 384 — Malformed Alert Frames Cannot Crash the Event Loop ✅
+- [x] `on_alert` with non-string `source` or `message` (for example a list or object from an MQTT alert frame) raised a Pydantic `ValidationError` inside the event-loop callback. Non-dict payloads now fall back to `{}`, severity is normalised to the three allowed literals, and source/message are coerced to bounded strings (`64`/`500` chars).
+- [x] The malformed-payload test covers list/object alert fields and a non-dict payload. Full suite `288 passed, 2 skipped`; ruff and mypy clean; `control_core.py` stays at 498 lines.

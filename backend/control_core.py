@@ -218,12 +218,10 @@ class ControlCoreState:
             self.evses[evse_id].status = EVSEStatus.CHARGING if self.evses[evse_id].connected_vehicle else EVSEStatus.IDLE
             self.add_alert("info", evse_id, f"{evse_id} reconnected and re-synced in {recovery_s:.2f} s.")
     def on_alert(self, payload: dict) -> None:
-        if not isinstance(payload, dict):
-            payload = {}
-        sev = payload.get("severity", "info")
-        if sev not in ("info", "warning", "critical"):
-            sev = "info"
-        self.add_alert(sev, payload.get("source", "edge"), payload.get("message", "Alert received"))
+        payload = payload if isinstance(payload, dict) else {}
+        sev_raw = str(payload.get("severity") or "info")
+        sev: Literal["info", "warning", "critical"] = "critical" if sev_raw == "critical" else ("warning" if sev_raw == "warning" else "info")
+        self.add_alert(sev, str(payload.get("source") or "edge")[:64], str(payload.get("message") or "Alert received")[:500])
     def _check_heartbeats(self) -> None:
         now = time.monotonic()
         for evse_id, last_ts in list(self.last_seen.items()):
