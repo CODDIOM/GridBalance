@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import os
@@ -13,6 +12,7 @@ from typing import Any
 
 from backend.agent_outcomes_db import AgentOutcomeStore
 from backend.agent_settings_db import AgentSettingsStore
+from backend.audit_store import AuditStore
 from backend.db_lock import lock_store_methods
 from backend.leader_store import LeaderStore
 from backend.migration_store import MigrationStore
@@ -20,7 +20,7 @@ from backend.rate_limit_store import RateLimitStore
 from backend.retention_db import RetentionStore
 from backend.settings import is_production
 from shared.config import GRID_CONFIG
-from shared.models import AlertEvent, SystemSnapshot, utc_now_iso
+from shared.models import SystemSnapshot, utc_now_iso
 
 logger = logging.getLogger("gridbalance.db")
 
@@ -29,7 +29,7 @@ def _rounded(value: Any, digits: int) -> float | None:
     return None if value is None else round(float(value), digits)
 
 class TelemetryDatabase(
-    AgentOutcomeStore, AgentSettingsStore, RateLimitStore, RetentionStore, LeaderStore, MigrationStore
+    AuditStore, AgentOutcomeStore, AgentSettingsStore, RateLimitStore, RetentionStore, LeaderStore, MigrationStore
 ):
     """Stores time-series feeder snapshots, alerts, and charging sessions."""
     def __init__(self, db_path: str = "gridbalance.db", database_url: str | None = None) -> None:
@@ -156,21 +156,25 @@ class TelemetryDatabase(
             )
             """
         )
-        cur.execute(
-            self._q(
-                """
-                INSERT INTO sites (site_id, name, feeder_limit_a, safety_margin_a)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(site_id) DO NOTHING
-                """
-            ),
+        for site_row in (
             (
                 GRID_CONFIG.site_id,
                 "Istanbul Aydın University · Engineering Block A",
                 GRID_CONFIG.feeder_limit_a,
                 GRID_CONFIG.safety_margin_a,
             ),
-        )
+            ("site2", "Engineering Block B Substation", 160.0, 2.0),
+        ):
+            cur.execute(
+                self._q(
+                    """
+                    INSERT INTO sites (site_id, name, feeder_limit_a, safety_margin_a)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(site_id) DO NOTHING
+                    """
+                ),
+                site_row,
+            )
         self._init_agent_outcomes(cur)
         self._init_agent_settings(cur)
         self._init_rate_limits(cur)
@@ -374,85 +378,6 @@ class TelemetryDatabase(
             ),
         )
         self._commit()
-
-    @staticmethod
-    def _compute_audit_hash(
-        prev_hash: str,
-        alert_id: str,
-        timestamp: str,
-        severity: str,
-        source: str,
-        operator: str,
-        message: str,
-    ) -> str:
-        raw = f"{prev_hash}|{alert_id}|{timestamp}|{severity}|{source}|{operator}|{message}"
-        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
-
-    def log_alert(self, alert: AlertEvent) -> None:
-        cur = self._conn.cursor()
-        seq = self._last_audit_seq + 1
-        prev_hash = self._last_audit_hash
-        entry_hash = self._compute_audit_hash(
-            prev_hash, alert.id, alert.timestamp, alert.severity, alert.source, alert.operator, alert.message
-        )
-        cur.execute(
-            self._q(
-                """
-                INSERT INTO audit_alerts (
-                    id, timestamp, severity, source, message, operator, prev_hash, entry_hash, chain_seq
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(id) DO NOTHING
-                """
-            ),
-            (
-                alert.id,
-                alert.timestamp,
-                alert.severity,
-                alert.source,
-                alert.message,
-                alert.operator,
-                prev_hash,
-                entry_hash,
-                seq,
-            ),
-        )
-        if cur.rowcount != 0:
-            self._last_audit_seq = seq
-            self._last_audit_hash = entry_hash
-        self._commit()
-
-    def verify_audit_chain(self) -> dict[str, Any]:
-        """Verify SHA-256 hash chaining across persisted audit_alerts entries."""
-        cur = self._conn.cursor()
-        cur.execute(
-            """
-            SELECT id, timestamp, severity, source, operator, message, prev_hash, entry_hash
-            FROM audit_alerts
-            WHERE entry_hash != ''
-            ORDER BY chain_seq ASC
-            """
-        )
-        rows = cur.fetchall()
-        expected_prev = ""
-        for idx, row in enumerate(rows):
-            aid, ts, sev, src, op, msg, prev_h, entry_h = row
-            recomputed = self._compute_audit_hash(expected_prev, aid, ts, sev, src, op, msg)
-            if prev_h != expected_prev or entry_h != recomputed:
-                return {
-                    "valid": False,
-                    "entries_checked": idx + 1,
-                    "head_hash": expected_prev or None,
-                    "broken_index": idx,
-                    "broken_id": aid,
-                }
-            expected_prev = entry_h
-        return {
-            "valid": True,
-            "entries_checked": len(rows),
-            "head_hash": expected_prev or None,
-            "broken_index": None,
-            "broken_id": None,
-        }
 
     def recent_telemetry(self, limit: int = 60) -> list[dict]:
         limit = max(1, min(500, int(limit)))

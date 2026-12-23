@@ -72,6 +72,26 @@ def test_tracked_schema_migrations_and_multi_site_registry():
         app.state.core = prev_core
 
 
+def test_default_demo_sites_allow_live_site2_switch():
+    reset_rate_limiter()
+    prev_core = app.state.core
+    app.state.core = ControlCoreState(":memory:")
+    try:
+        client = TestClient(app)
+        sites = client.get("/api/sites").json()
+        assert [s["site_id"] for s in sites] == ["site1", "site2"]
+        assert [s["feeder_limit_a"] for s in sites] == [100.0, 160.0]
+        res = client.post("/api/sites/site2/activate")
+        assert res.status_code == 200
+        assert res.json()["feeder_limit_a"] == 160.0
+        assert client.get("/api/health").json()["feeder_limit_a"] == 160.0
+        back = client.post("/api/sites/site1/activate")
+        assert back.status_code == 200
+        assert client.get("/api/health").json()["feeder_limit_a"] == 100.0
+    finally:
+        app.state.core = prev_core
+
+
 def test_ocpp_201_security_event_and_transaction_event():
     reset_rate_limiter()
     prev_core = app.state.core

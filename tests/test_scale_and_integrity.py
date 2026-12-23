@@ -73,6 +73,24 @@ def test_audit_hash_chain_and_tamper_detection():
     db.close()
 
 
+def test_audit_chain_stays_linear_across_two_connections(tmp_path: Path):
+    db_path = str(tmp_path / "shared-audit.db")
+    db_a = TelemetryDatabase(db_path)
+    db_b = TelemetryDatabase(db_path)
+    try:
+        for i in range(6):
+            db = db_a if i % 2 == 0 else db_b
+            db.log_alert(AlertEvent(id=f"c{i}", severity="info", source="test", message=f"msg-{i}"))
+        result = db_a.verify_audit_chain()
+        assert result["valid"] is True
+        assert result["entries_checked"] == 6
+        seqs = [r[0] for r in db_a._conn.execute("SELECT chain_seq FROM audit_alerts ORDER BY chain_seq")]
+        assert seqs == [1, 2, 3, 4, 5, 6]
+    finally:
+        db_a.close()
+        db_b.close()
+
+
 def test_operator_attribution_and_audit_verify_endpoint(monkeypatch):
     monkeypatch.setenv("GRIDBALANCE_API_KEY", "test-secret")
     prev_core = app.state.core

@@ -73,8 +73,9 @@ def test_ocpp_remote_start_stop_and_sites_endpoint():
     sites = client.get("/api/sites")
     assert sites.status_code == 200
     data = sites.json()
-    assert len(data) == 1
-    assert data[0]["site_id"] == "site1"
+    assert [s["site_id"] for s in data] == ["site1", "site2"]
+    assert data[0]["active"] is True
+    assert data[1]["feeder_limit_a"] == 160.0
 
     with client.websocket_connect("/ocpp/evse-1", subprotocols=["ocpp1.6"]) as ws:
         ws.send_text(json.dumps([2, "rs-1", "RemoteStartTransaction", {"idTag": "TAG-1"}]))
