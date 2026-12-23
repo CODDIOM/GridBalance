@@ -86,7 +86,7 @@
     dlg.innerHTML = `
       <div class="ocpp-modal-header">
         <strong id="digital-twin-title"></strong>
-        <button type="button" class="ocpp-close-btn" aria-label="Close" onclick="document.getElementById('digital-twin-modal').close()">&times;</button>
+        <button type="button" class="ocpp-close-btn" aria-label="Close" onclick="document.getElementById(&quot;digital-twin-modal&quot;).close()">&times;</button>
       </div>
       <div id="twin-stage" class="twin-stage">
         <img class="twin-bg" src="${base}substation-empty.jpg" alt="3D EV Charging Substation" />
