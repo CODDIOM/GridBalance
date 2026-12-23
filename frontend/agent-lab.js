@@ -17,7 +17,8 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   const amp = (v) => `${Number(v || 0).toFixed(1)} A`;
   const signedAmp = (v) => `${Number(v || 0) >= 0 ? "+" : ""}${Number(v || 0).toFixed(1)} A`;
   const tOr = (key, fallback) => (typeof t === "function" ? t(key) : fallback);
