@@ -98,11 +98,11 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idTag: "RFID-FLOW", connectorId: 1, vehicle_model: model, initial_soc: soc }),
       });
-      if (typeof showActionToast === "function") showActionToast(`🚗 ${bay.evse_id.toUpperCase()} + ${model} (${soc}%)`);
+      if (typeof showActionToast === "function") showActionToast(`🚗 ${String(bay.evse_id).toUpperCase()} + ${model} (${soc}%)`);
     } else if (full.length > 0) {
       const bay = full[Math.floor(Math.random() * full.length)];
       await fetch(`/api/evse/${bay.evse_id}/remote-stop`, { method: "POST" });
-      if (typeof showActionToast === "function") showActionToast(`🚗 ${bay.evse_id.toUpperCase()} ${lbl("departed (SoC ready)", "ayrıldı (SoC hazır)")}`);
+      if (typeof showActionToast === "function") showActionToast(`🚗 ${String(bay.evse_id).toUpperCase()} ${lbl("departed (SoC ready)", "ayrıldı (SoC hazır)")}`);
     }
     if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
   }
