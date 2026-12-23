@@ -66,7 +66,6 @@
     };
   }
 
-
   const DEMO_SITES = {
     site1: { name: "GitHub Pages Interactive Demo · Istanbul Aydın Univ.", feeder_limit_a: 100.0, safety_margin_a: 1.0 },
     site2: { name: "Engineering Block B Substation", feeder_limit_a: 160.0, safety_margin_a: 2.0 },
