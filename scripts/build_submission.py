@@ -36,15 +36,10 @@ from scripts.submission_assets import generate_all_assets  # noqa: E402
 from scripts.submission_report_html import render_final_report_pdf  # noqa: E402
 from scripts.submission_sunum_pdf import render_sunum_pdf  # noqa: E402
 
-# Override via environment on any machine; repo-relative defaults keep the build portable.
-_LEGACY_PRE_PPTX = Path(
-    "/home/berat-erol-celik/.gemini/antigravity/brain/f2a2a568-1f5b-4e58-9af7-495a4ab8fe83/.user_uploaded/media_1796661573008_775492db.pptx"
-)
+# The Pre-Presentation template lives in the repo; override with GRIDBALANCE_PRE_PPTX if needed.
 PRE_PPTX = Path(
     os.getenv("GRIDBALANCE_PRE_PPTX", str(ROOT / "deliverables" / "pre_presentation_template.pptx"))
 )
-if not PRE_PPTX.exists() and _LEGACY_PRE_PPTX.exists():
-    PRE_PPTX = _LEGACY_PRE_PPTX
 ASSETS_DIR = Path(os.getenv("GRIDBALANCE_ASSETS_DIR", str(ROOT / "deliverables" / "build_assets")))
 EVIDENCE_DIR = Path(os.getenv("GRIDBALANCE_EVIDENCE_DIR", str(ROOT / "deliverables" / "evidence")))
 # Captured from the running console by scripts/capture_ui_evidence.py, so the slides always show

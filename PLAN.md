@@ -994,3 +994,8 @@
 - [x] Rendered page 9 and read it: heading, cards, bullets and figure all fit inside the A4 page, footer reads "Page 9 of 9".
 - [x] `docs/FINAL_REPORT.md` refreshed too: the chat section now names `localStorage`, **Clear chat** and the `agent_settings` table, and the suite line reports the real `234 / 236`.
 - [x] Full run `234 passed, 2 skipped`; ruff clean; PDF 2834 KB, ZIP 5147 KB.
+
+## Phase 375 — Deliverable Build Works From a Clean Clone ✅
+- [x] The deck builder depended on a Pre-Presentation template stored outside the repo (an absolute path under a personal `.gemini` folder). Copied the template into `deliverables/pre_presentation_template.pptx` and removed the hard-coded fallback from `scripts/build_submission.py`, so `GRIDBALANCE_PRE_PPTX` is now only an optional override.
+- [x] New test in `tests/test_submission_deliverables.py` asserts the bundled template exists.
+- [x] Rebuilt report, deck, ZIP and `sunum.pdf` with `GRIDBALANCE_PRE_PPTX` unset; full run `288 passed, 2 skipped`; ruff and mypy clean.

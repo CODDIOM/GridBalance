@@ -47,6 +47,13 @@ def test_normalize_embedded_fonts_reorders_children(tmp_path: Path) -> None:
         assert zf.read("keep.txt") == b"unchanged"
 
 
+def test_pre_presentation_template_is_bundled_in_repo() -> None:
+    """The deck build must work from a clean clone without an absolute template path."""
+    template = DELIVERABLES / "pre_presentation_template.pptx"
+    assert template.is_file()
+    assert template.stat().st_size > 0
+
+
 def test_submission_zip_contains_only_report_and_deck() -> None:
     zpath = DELIVERABLES / "GridBalance-IoT_COM473_Submission.zip"
     with zipfile.ZipFile(zpath) as zf:
