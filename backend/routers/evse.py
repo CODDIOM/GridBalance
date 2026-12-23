@@ -163,7 +163,8 @@ def reset_evse(request: Request, evse_id: str, reset_type: str = "Soft") -> dict
     # reconnect a dropped MQTT link instead of unplugging the vehicle.
     core._send_sim_action({"type": "clear_fault", "evse_id": evse_id})
     core._send_sim_action({"type": "reconnect", "evse_id": evse_id})
-    ocpp_cmd = {"action": "Reset", "type": reset_type}
+    reset_kind = reset_type if reset_type in ("Soft", "Hard") else "Soft"
+    ocpp_cmd = {"action": "Reset", "type": reset_kind}
     core.last_commands[evse_id] = ocpp_cmd
     core.log_ocpp(evse_id, "Reset", ocpp_cmd)
     core.add_alert("warning", evse_id, f"OCPP 1.6J Reset ({reset_type}) accepted.")
