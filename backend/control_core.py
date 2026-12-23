@@ -27,7 +27,6 @@ from shared.config import GRID_CONFIG, three_phase_kw
 from shared.models import AlertEvent, AllocationMode, EVSEStatus, EVSETelemetry, KPIMetrics, SystemSnapshot, utc_now_iso
 
 logger = logging.getLogger("gridbalance.core")
-
 class ControlCoreState:
     """Holds live EVSE/meter state, runs the 2 s control cycle, and tracks KPIs & sessions."""
     def __init__(self, db_path: str | None = None) -> None:
@@ -192,7 +191,6 @@ class ControlCoreState:
             self._last_load_change_ts = now
         self.evses[evse_id] = telem
         self.last_seen[evse_id] = now
-
     def on_evse_status(self, evse_id: str, payload: dict) -> None:
         if not isinstance(payload, dict) or evse_id not in self.evses:
             logger.warning("Ignoring EVSE status from %s: %r", evse_id, payload)
@@ -219,7 +217,6 @@ class ControlCoreState:
             self.last_seen[evse_id] = now
             self.evses[evse_id].status = EVSEStatus.CHARGING if self.evses[evse_id].connected_vehicle else EVSEStatus.IDLE
             self.add_alert("info", evse_id, f"{evse_id} reconnected and re-synced in {recovery_s:.2f} s.")
-
     def on_alert(self, payload: dict) -> None:
         if not isinstance(payload, dict):
             payload = {}
@@ -227,7 +224,6 @@ class ControlCoreState:
         if sev not in ("info", "warning", "critical"):
             sev = "info"
         self.add_alert(sev, payload.get("source", "edge"), payload.get("message", "Alert received"))
-
     def _check_heartbeats(self) -> None:
         now = time.monotonic()
         for evse_id, last_ts in list(self.last_seen.items()):
