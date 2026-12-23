@@ -61,13 +61,9 @@
       .map(locInsight)
       .map((ins) => {
         const action = ins.action
-          ? `<button type="button" class="badge action-btn agent-apply-btn" onclick="applyAgentInsight('${escapeHtml(
-              ins.id
-            )}')">${escapeHtml(ins.action.label)}</button>`
+          ? `<button type="button" class="badge action-btn agent-apply-btn" data-id="${escapeHtml(ins.id)}" onclick="applyAgentInsight(this.dataset.id)">${escapeHtml(ins.action.label)}</button>`
           : "";
-        const dismiss = `<button type="button" class="badge action-btn agent-dismiss-btn" onclick="dismissAgentInsight('${escapeHtml(
-          ins.id
-        )}')">${escapeHtml(typeof t === "function" ? t("agent_dismiss_btn") : "Dismiss")}</button>`;
+        const dismiss = `<button type="button" class="badge action-btn agent-dismiss-btn" data-id="${escapeHtml(ins.id)}" onclick="dismissAgentInsight(this.dataset.id)">${escapeHtml(typeof t === "function" ? t("agent_dismiss_btn") : "Dismiss")}</button>`;
         const evidence = Object.entries(ins.evidence || {})
           .slice(0, 4)
           .map(([k, v]) => escapeHtml(
