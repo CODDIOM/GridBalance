@@ -343,7 +343,7 @@
     }
     const pinned = demoClampNumber(raw, 6.0, 32.0, 6.0, 1);
     ev.manual_cap_a = pinned;
-    if (typeof addAlert === "function") addAlert("info", id, `Per-EVSE manual cap pinned to ${pinned.toFixed(1)} A on ${id}.`);
+    if (typeof addAlert === "function") addAlert("info", id, `Per-EVSE manual cap pinned to ${Number(pinned).toFixed(1)} A on ${id}.`);
     return { status: 200, body: { evse_id: id, manual_cap_a: pinned } };
   }
 
