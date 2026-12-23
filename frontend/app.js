@@ -325,7 +325,7 @@ function updateDashboard(snap, skipChart = false) {
           : (isTr ? "Tıkla: Araç Bağla" : "Click: Plug EV");
         const safeId = escapeHtml(e.evse_id);
         const safeStatus = escapeHtml(e.status);
-        return `<button type="button" class="topo-chip ${safeStatus}" title="${escapeHtml(hint)}" onclick="toggleTopoEvse('${safeId}', ${e.connected_vehicle ? "true" : "false"}, '${safeStatus}')">${escapeHtml(label)}</button>`;
+        return `<button type="button" class="topo-chip ${safeStatus}" title="${escapeHtml(hint)}" data-id="${safeId}" data-status="${safeStatus}" data-connected="${e.connected_vehicle ? "true" : "false"}" onclick="toggleTopoEvse(this.dataset.id, this.dataset.connected === 'true', this.dataset.status)">${escapeHtml(label)}</button>`;
       })
       .join("");
   }
