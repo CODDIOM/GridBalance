@@ -50,7 +50,7 @@
           <div style="font-size:0.84rem;line-height:1.55;">
             <div>${lbl("Peak Feeder Load", "Pik Hat Yükü")}: <strong>${m.unmanagedPeak} A</strong> <span style="color:#b91c1c;">(+${m.exceedPct}% ${lbl("Overload", "Aşım")})</span></div>
             <div>${lbl("Breaker Status", "Sigorta Durumu")}: <strong style="color:#b91c1c;">${lbl("Trip Risk (> " + m.limit + " A)", "Atma Riski (> " + m.limit + " A)")}</strong></div>
-            <div>${lbl("24 h Charging Cost", "24 sa Şarj Maliyeti")}: <strong>${m.baselineCost.toFixed(2)} TL</strong></div>
+            <div>${lbl("24 h Charging Cost", "24 sa Şarj Maliyeti")}: <strong>${Number(m.baselineCost).toFixed(2)} TL</strong></div>
             <div>${lbl("Off-Peak Shift", "Gece Kaydırma")}: <strong>0%</strong> (${lbl("4.90 TL/kWh peak", "4.90 TL/kWh puant")})</div>
             <div>${lbl("Fault Recovery", "Arıza Kurtarma")}: <strong>${lbl("Manual truck roll", "Manuel müdahale")}</strong></div>
           </div>
@@ -60,7 +60,7 @@
           <div style="font-size:0.84rem;line-height:1.55;">
             <div>${lbl("Peak Feeder Load", "Pik Hat Yükü")}: <strong>&le; ${m.safeCap} A</strong> <span style="color:#0f766e;">(0.0% ${lbl("Exceedance", "Aşım")})</span></div>
             <div>${lbl("Breaker Status", "Sigorta Durumu")}: <strong style="color:#0f766e;">${lbl("100% Protected (IEC 61851-1)", "%100 Korumalı (IEC 61851-1)")}</strong></div>
-            <div>${lbl("24 h Charging Cost", "24 sa Şarj Maliyeti")}: <strong>${m.managedCost.toFixed(2)} TL</strong> <span style="color:#0f766e;">(-${m.savedTl.toFixed(2)} TL / -${m.savedPct}%)</span></div>
+            <div>${lbl("24 h Charging Cost", "24 sa Şarj Maliyeti")}: <strong>${Number(m.managedCost).toFixed(2)} TL</strong> <span style="color:#0f766e;">(-${Number(m.savedTl).toFixed(2)} TL / -${m.savedPct}%)</span></div>
             <div>${lbl("Off-Peak Shift", "Gece Kaydırma")}: <strong>100%</strong> (${lbl("1.85 TL/kWh night", "1.85 TL/kWh gece")})</div>
             <div>${lbl("Fault Recovery", "Arıza Kurtarma")}: <strong>${lbl("< 2 s Auto OCPP Reset", "< 2 sn Otonom OCPP Reset")}</strong></div>
           </div>
