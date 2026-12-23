@@ -352,7 +352,7 @@ function updateDashboard(snap, skipChart = false) {
     const shavedKw = Math.max(0, (snap.unmanaged_power_kw || 0) - (snap.managed_power_kw || 0));
     const shavedTxt = shavedKw > 0.05 ? `−${shavedKw.toFixed(1)} kW` : "0.0 kW";
     const rawLast = snap.alerts && snap.alerts[0] ? snap.alerts[0].message : (isTr ? "Sistem kararlı" : "System nominal");
-    const lastAlert = typeof window.translateAlert === "function" ? window.translateAlert(rawLast, isTr) : rawLast;
+    const lastAlert = escapeHtml(typeof window.translateAlert === "function" ? window.translateAlert(rawLast, isTr) : rawLast);
     pAuditBody.innerHTML = `<span>${isTr ? "Tasarruf" : "Saved"}: <strong>${(snap.estimated_cost_saved_tl || 0).toFixed(2)} TL</strong></span><span>${isTr ? "Kesilen" : "Shaved"}: <strong>${shavedTxt}</strong></span><span>CO₂: <strong>${co2} kg</strong></span><span class="portal-alert-snip">${lastAlert}</span>`;
   }
   refreshSessions();

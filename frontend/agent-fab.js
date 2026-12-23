@@ -12,7 +12,8 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   const isTr = () => typeof t === "function" && t("lang_code") === "tr";
   const lbl = (en, tr) => (isTr() ? tr : en);
 
