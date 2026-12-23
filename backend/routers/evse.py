@@ -219,10 +219,10 @@ def trigger_meter_values(request: Request, evse_id: str) -> dict:
     ev = core.evses.get(evse_id)
     meter = {
         "requestedMessage": "MeterValues",
-        "current_a": round(ev.current_a, 2) if ev else 0.0,
-        "power_kw": round(ev.power_kw, 2) if ev else 0.0,
-        "soc_pct": round(ev.soc_pct, 1) if ev else 0.0,
-        "voltage_v": round(core.voltage_v, 1),
+        "current_a": round(max(0.0, min(100.0, ev.current_a if ev else 0.0)), 2),
+        "power_kw": round(max(0.0, ev.power_kw if ev else 0.0), 2),
+        "soc_pct": round(max(0.0, min(100.0, ev.soc_pct if ev else 0.0)), 1),
+        "voltage_v": round(max(0.0, min(1000.0, core.voltage_v)), 1),
     }
     core.last_commands[evse_id] = {"action": "TriggerMessage", **meter}
     core.log_ocpp(evse_id, "TriggerMessage", meter)
@@ -321,8 +321,8 @@ def ocpp201_transaction_event(request: Request, evse_id: str) -> dict:
     payload = {
         "eventType": "Updated",
         "triggerReason": "MeterValuePeriodic",
-        "current_a": ev.current_a if ev else 0.0,
-        "soc_pct": ev.soc_pct if ev else 0.0,
+        "current_a": round(max(0.0, min(100.0, ev.current_a if ev else 0.0)), 2),
+        "soc_pct": round(max(0.0, min(100.0, ev.soc_pct if ev else 0.0)), 1),
     }
     core.last_commands[evse_id] = payload
     core.log_ocpp(evse_id, "TransactionEvent:Updated", payload)
@@ -336,9 +336,10 @@ def ocpp201_get_variables(request: Request, evse_id: str) -> dict:
     core.last_seen[evse_id] = time.monotonic()
     core.offline_detected_at.pop(evse_id, None)
     ev = core.evses.get(evse_id)
+    limit = round(max(6.0, min(32.0, ev.allocated_limit_a if ev else 32.0)), 1)
     payload = {
         "getVariableResult": [
-            {"attributeStatus": "Accepted", "variable": "MaxCurrentA", "attributeValue": f"{ev.allocated_limit_a if ev else 32.0:.1f}"},
+            {"attributeStatus": "Accepted", "variable": "MaxCurrentA", "attributeValue": f"{limit:.1f}"},
             {"attributeStatus": "Accepted", "variable": "ChargingRateUnit", "attributeValue": "A"},
         ]
     }
