@@ -379,6 +379,11 @@ def restore_sqlite_backup(source: str | Path, target: str | Path, *, verify: boo
     finally:
         if decompressed != src and decompressed.exists():
             decompressed.unlink(missing_ok=True)
+        if decompressed != src:
+            try:
+                decompressed.parent.rmdir()
+            except OSError:
+                pass
 
 
 def restore_postgres_backup(source: str | Path, database_url: str, *, verify: bool = True) -> dict[str, Any]:
@@ -409,6 +414,11 @@ def restore_postgres_backup(source: str | Path, database_url: str, *, verify: bo
     finally:
         if decompressed != src and decompressed.exists():
             decompressed.unlink(missing_ok=True)
+        if decompressed != src:
+            try:
+                decompressed.parent.rmdir()
+            except OSError:
+                pass
 
 
 def restore_database(

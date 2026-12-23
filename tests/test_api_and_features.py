@@ -47,6 +47,10 @@ def test_rest_api_endpoints_and_csv_export():
     assert nan_res.status_code == 422
     bad_cap = client.post("/api/evse/evse-1/cap?cap_a=nan")
     assert bad_cap.status_code == 400
+    bad_config = client.post(
+        "/api/config", content='{"safety_margin_a": NaN}', headers={"Content-Type": "application/json"}
+    )
+    assert bad_config.status_code == 422
 
     # Sessions & OCPP endpoints
     assert client.get("/api/sessions").status_code == 200

@@ -1024,3 +1024,8 @@
 - [x] Pydantic request models for control, EVSE, and agent endpoints reject `NaN`/`Infinity` (`allow_inf_nan=False`), `POST /api/evse/{id}/cap?cap_a=nan` returns `400`, and uploaded CSV replay rows are clamped to `0–90 A` base load, `0–40 A` solar and `0–4` connected EVs (also re-clamped in the scenario orchestrator).
 - [x] Rejecting a non-finite float exposed a real 500: FastAPI's default validation handler echoed the NaN input and `json.dumps` refused it. A custom `RequestValidationError` handler now maps non-finite floats to labelled strings and returns a clean 422.
 - [x] Existing API and CSV replay tests cover 422/400 and clamp checks. Full suite, ruff and mypy clean.
+
+## Phase 382 — Config Guards and Restore Temp Cleanup ✅
+- [x] `PUT/POST /api/config` now rejects `NaN`/`Infinity` like the other numeric models (`ConfigUpdateRequest.allow_inf_nan=False`).
+- [x] `restore_sqlite_backup` and `restore_postgres_backup` now remove the temporary decompression directory after a `.gz` restore, so repeated restores do not leak `/tmp` folders.
+- [x] API and backup test groups pass (14 targeted); ruff and mypy clean.

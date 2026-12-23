@@ -9,7 +9,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from backend.routers.security import require_api_key
 from backend.settings import environment, is_production
@@ -20,6 +20,7 @@ router = APIRouter()
 
 
 class ConfigUpdateRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     safety_margin_a: Optional[float] = None
     tariff_rates: Optional[dict[str, float]] = None
 
