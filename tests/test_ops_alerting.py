@@ -200,7 +200,9 @@ def test_prometheus_forwards_alerts_to_alertmanager() -> None:
     services = compose["services"]
     alertmanager = services["alertmanager"]
     assert any("alertmanager.yml" in mount for mount in alertmanager["volumes"])
-    assert "--config.expand-env" in alertmanager["command"]
+    assert any("alertmanager-entrypoint.sh" in mount for mount in alertmanager["volumes"])
+    assert alertmanager["entrypoint"] == ["/bin/sh", "/etc/alertmanager/entrypoint.sh"]
+    assert "--config.expand-env" not in alertmanager.get("command", [])
     assert "9093:9093" in alertmanager["ports"]
     assert "alertmanager-data" in compose["volumes"]
     assert "alertmanager" in services["prometheus"]["depends_on"]
@@ -234,6 +236,14 @@ def test_alertmanager_routes_every_severity_to_a_receiver() -> None:
     slack = [cfg for receiver in config["receivers"] for cfg in receiver.get("slack_configs", [])]
     assert slack and all("${GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL}" in cfg["api_url"] for cfg in slack)
     assert all(cfg["send_resolved"] is True for cfg in slack)
+
+    # The template is rendered at container start: quoted placeholders survive a
+    # channel like '#gridbalance-alerts', and the fenced Slack block can be removed
+    # when no webhook is configured.
+    raw = ALERTMANAGER.read_text(encoding="utf-8")
+    assert 'api_url: "${GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL}"' in raw
+    assert 'channel: "${GRIDBALANCE_ALERT_SLACK_CHANNEL}"' in raw
+    assert "# SLACK_CONFIG_START" in raw and "# SLACK_CONFIG_END" in raw
 
     inhibit = config["inhibit_rules"][0]
     assert inhibit["source_matchers"] == ['severity="critical"']

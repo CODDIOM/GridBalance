@@ -97,7 +97,7 @@ Critical alerts (feeder `> 99 A`, stalled control loop, database/MQTT loss) repe
 - **Model governance & AI observability (`v3.55.0`):** `scripts/train_baseload_model.py` is now deterministic and records a SHA-256 digest of the training samples in the model card, with a test that regenerates the committed `data/ml_baseload_model.json` and fails if it drifts. `/metrics` gained `gridbalance_ai_plan_*` gauges (planned/asap cost, savings, peak, feasibility, shortfall) and `gridbalance_ai_model_mae_a`, wired into Prometheus alerts (`GridBalanceAIPlanInfeasible`, `GridBalanceAIPlanOverFeeder`, `GridBalanceAIModelDegraded`) and three Grafana panels.
 
 ## v3.49.0 Highlights
-- **Alert delivery (`v3.49.0`):** `infra/monitoring/alertmanager.yml` routes every Prometheus alert by severity (critical repeats hourly, warnings grouped for 4h, critical inhibits same-component warnings) and posts Slack notifications from an env-expanded webhook; the monitoring overlay now starts Alertmanager on `:9093` with a persistent silences/notifications volume, and Prometheus `alerting.alertmanagers` points at it.
+- **Alert delivery (`v3.49.0`):** `infra/monitoring/alertmanager.yml` routes every Prometheus alert by severity (critical repeats hourly, warnings grouped for 4h, critical inhibits same-component warnings) and posts Slack notifications when a webhook is set; the monitoring overlay starts Alertmanager on `:9093` with a persistent silences/notifications volume, and its entrypoint (`infra/monitoring/alertmanager-entrypoint.sh`) renders the webhook/channel from the environment and drops the Slack receiver when no webhook is configured, and Prometheus `alerting.alertmanagers` points at it.
 
 
 ## Production Deployment

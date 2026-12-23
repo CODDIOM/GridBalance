@@ -84,10 +84,15 @@ jobs:
 
       - name: Validate Alertmanager configuration
         run: |
-          docker run --rm \
-            -v "$PWD/infra/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" \
-            prom/alertmanager:latest \
-            amtool check-config /etc/alertmanager/alertmanager.yml
+          for webhook in "https://hooks.slack.com/services/TEST/TEST/TEST" ""; do
+            docker run --rm \
+              -e GRIDBALANCE_ALERT_SLACK_WEBHOOK_URL="$webhook" \
+              -e GRIDBALANCE_ALERT_SLACK_CHANNEL='#gridbalance-alerts' \
+              -v "$PWD/infra/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" \
+              -v "$PWD/infra/monitoring/alertmanager-entrypoint.sh:/etc/alertmanager/entrypoint.sh:ro" \
+              --entrypoint /bin/sh \
+              prom/alertmanager:latest /etc/alertmanager/entrypoint.sh check-config
+          done
 
       - name: Build production image
         run: docker build -t gridbalance:ci .
@@ -112,7 +117,7 @@ jobs:
           curl -fsS http://127.0.0.1:9093/-/ready
           curl -fsS http://127.0.0.1:3000/api/health
           curl -fsS http://127.0.0.1:8000/api/health
-          curl -fsS http://127.0.0.1:9090/api/v1/rules | grep -q 'GridBalanceFeederOverload'
+          curl -fsS http://127.0.0.1:9090/api/v1/rules | grep -q 'GridBalanceFeederOverLimit'
 
       - name: Tear down
         if: always()
