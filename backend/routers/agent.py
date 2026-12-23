@@ -86,7 +86,7 @@ def agent_apply(request: Request, req: ApplyRequest) -> dict:
 @router.post("/api/agent/autonomy")
 def agent_autonomy(request: Request, req: AutonomyRequest) -> dict:
     core = request.app.state.core
-    mode = req.mode.strip().lower()
+    mode = req.mode.strip().lower() if isinstance(req.mode, str) else ""
     if mode not in AGENT_MODES:
         raise HTTPException(status_code=400, detail=f"mode must be one of {list(AGENT_MODES)}")
     core.ai_agent.set_mode(mode)
