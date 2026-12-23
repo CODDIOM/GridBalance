@@ -56,7 +56,7 @@
         <div class="card ai-card"><div class="card-header"><h2>${L("Per-vehicle plan", "Araç bazlı plan")}</h2><span class="badge" id="ai-evs-badge">—</span></div><div id="ai-evs" class="ai-evs"></div></div>
       </section>
       <section class="ai-grid ai-grid-bottom">
-        <div class="card ai-card"><div class="card-header"><h2>${L("Model card · validation on held-out data", "Model kartı · ayrık veri doğrulaması")}</h2><span class="badge" id="ai-model-gain">Leave-One-Out CV</span></div><div id="ai-model"></div></div>
+        <div class="card ai-card"><div class="card-header"><h2>${L("Model card · validation on held-out data", "Model kartı · ayrık veri doğrulaması")}</h2><span class="badge" id="ai-model-gain">${L("Leave-One-Out CV", "Ayrık Veri CV")}</span></div><div id="ai-model"></div></div>
         <div class="card ai-card"><div class="card-header"><h2>${L("How it decides", "Nasıl karar veriyor")}</h2><span class="badge">${L("4-Stage Pipeline", "4 Aşamalı Akış")}</span></div>
           <div class="ai-pipeline">
             <div class="ai-pipe-step"><span class="ai-pipe-num">01</span><div><strong>${L("Forecast", "Tahmin")}</strong><p>${L("Ridge regression on 24 h Fourier harmonics corrected by live meter offset across 3 real datasets.", "3 gerçek veri setiyle eğitilmiş 24 saatlik Fourier harmonikleri ve canlı sayaç düzeltmesi.")}</p></div></div>

@@ -311,3 +311,13 @@ def test_every_static_demo_agent_insight_translates_to_turkish() -> None:
     result = json.loads(_node(script))
     assert set(result["ids"]) == expect_all_insights
     assert not result["misses"], f"Untranslated demo insights: {result['misses']}"
+
+
+def test_dynamic_status_and_stress_strings_follow_turkish_toggle() -> None:
+    app = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
+    i18n = (ROOT / "frontend" / "i18n.js").read_text(encoding="utf-8")
+    html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert "MQTT v5: Çevrimiçi" in app and "MQTT v5: Online" in app
+    assert "Ort. Kısıtlama Gecikmesi:" in app and "Avg Throttle Latency:" in app
+    assert "MQTT v5: Çevrimiçi" in i18n
+    assert 'data-i18n="btn_reset"' in html and 'data-i18n="badge_live_charts"' in html

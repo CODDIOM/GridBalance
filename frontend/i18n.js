@@ -8,7 +8,7 @@ const I18N = {
     btn_autopilot_off: "Autopilot: OFF",
     overview_details_lbl: "Telemetry & 24h Scrubber Details ▾",
     dataset_tools_lbl: "Dataset Replay & Manual Load Tools ▾",
-    live_loop_badge: "● Live 2s Loop · ≤ 99 A",
+    live_loop_badge: "● Live 2s Loop · ≤ 99 A", badge_live_charts: "● Live Telemetry Charts",
     kpi_exceedance: "Breaker Exceedance (≤ 99 A)",
     kpi_latency: "Throttle Response Latency",
     kpi_utilization: "Spare Capacity Utilization",
@@ -226,7 +226,7 @@ const I18N = {
     btn_autopilot_off: "Otopilot: KAPALI",
     overview_details_lbl: "Detaylı Telemetri & 24s Zaman Kaydırıcı ▾",
     dataset_tools_lbl: "Veri Seti Tekrarı & Manuel Yük Araçları ▾",
-    live_loop_badge: "● Canlı 2sn Döngü · ≤ 99 A",
+    live_loop_badge: "● Canlı 2sn Döngü · ≤ 99 A", badge_live_charts: "● Canlı Telemetri Grafikleri",
     kpi_exceedance: "Şalter Aşımı (≤ 99 A)",
     kpi_latency: "Kısma Tepki Gecikmesi",
     kpi_utilization: "Kapasite Kullanım Oranı",
@@ -466,6 +466,7 @@ function applyLang(lang) {
   if (srch) srch.placeholder = lang === "tr" ? "ID / EVSE ara…" : "Search ID / EVSE…";
   const btn = document.getElementById("btn-lang");
   if (btn) btn.textContent = lang === "tr" ? "EN" : "TR";
+  const mqttBadge = document.getElementById("mqtt-badge"); if (mqttBadge) { const on = mqttBadge.classList.contains("online"); mqttBadge.textContent = lang === "tr" ? (on ? "MQTT v5: Çevrimiçi" : "MQTT v5: Çevrimdışı") : (on ? "MQTT v5: Online" : "MQTT v5: Offline"); }
   const wsBadge = document.getElementById("ws-badge");
   if (wsBadge && window.IS_STATIC_PAGES) wsBadge.textContent = lang === "tr" ? "Demo: Tarayıcı (2sn)" : "Demo: Browser (2s)";
   else if (wsBadge && wsBadge.classList.contains("online")) wsBadge.textContent = lang === "tr" ? "WS: Canlı (2sn)" : "WS: Live (2s)";

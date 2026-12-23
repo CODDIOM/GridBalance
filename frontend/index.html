@@ -215,7 +215,7 @@
             <select id="sim-speed-select" class="badge select-badge" onchange="setSimSpeed(this.value)">
               <option value="1">Sim: 1x</option><option value="2">Sim: 2x</option><option value="5">Sim: 5x</option><option value="paused" data-i18n="sim_pause">Sim: Pause</option>
             </select>
-            <button class="badge action-btn" onclick="resetDemo()">&#8635; Reset</button>
+            <button class="badge action-btn" onclick="resetDemo()">&#8635; <span data-i18n="btn_reset">Reset</span></button>
           </div>
         </div>
 
@@ -384,7 +384,7 @@
       <section class="card audit-analytics-card">
         <div class="card-header">
           <h2 data-i18n="audit_charts_title">Live Financial Savings &amp; EVSE Energy Mix</h2>
-          <span class="badge live-loop-badge">&#9679; Live Telemetry Charts</span>
+          <span class="badge live-loop-badge" data-i18n="badge_live_charts">&#9679; Live Telemetry Charts</span>
         </div>
         <div class="audit-charts-row">
           <div class="audit-chart-box"><canvas id="auditCostChart"></canvas></div>

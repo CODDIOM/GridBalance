@@ -34,9 +34,12 @@ function updateDashboard(snap, skipChart = false) {
   window._lastSnapshot = snap;
   if (typeof renderAgentPanel === "function") renderAgentPanel(snap);
   if (typeof renderAgentLab === "function") renderAgentLab(snap);
+  const isTr = typeof t === "function" && t("lang_code") === "tr";
   const mqttBadge = document.getElementById("mqtt-badge");
   if (mqttBadge) {
-    mqttBadge.textContent = snap.mqtt_connected ? "MQTT v5: Online" : "MQTT v5: Offline";
+    mqttBadge.textContent = snap.mqtt_connected
+      ? (isTr ? "MQTT v5: Çevrimiçi" : "MQTT v5: Online")
+      : (isTr ? "MQTT v5: Çevrimdışı" : "MQTT v5: Offline");
     mqttBadge.className = `status-pill ${snap.mqtt_connected ? "online" : "offline"}`;
   }
 
@@ -81,7 +84,6 @@ function updateDashboard(snap, skipChart = false) {
   if (__ev_load) __ev_load.textContent = `${snap.managed_ev_load_a.toFixed(1)} A`;
   const __headroom = document.getElementById("headroom");
   if (__headroom) __headroom.textContent = `${snap.headroom_a.toFixed(1)} A`;
-  const isTr = typeof t === "function" && t("lang_code") === "tr";
   const feederLim = Math.round(snap.feeder_limit_a || 100);
   const marginA = snap.safety_margin_a != null ? Number(snap.safety_margin_a) : 1.0;
   const fHdr = document.querySelector(".feeder-card .card-header h2");
@@ -276,8 +278,9 @@ function updateDashboard(snap, skipChart = false) {
       summaryEl.classList.remove("hidden");
       const latMs = snap.kpis.avg_throttle_latency_ms ?? snap.kpis.last_throttle_latency_ms ?? 0;
       const stressSummaryText = document.getElementById("stress-summary-text");
-      if (stressSummaryText) stressSummaryText.textContent =
-        `Exceedance: ${snap.kpis.exceedance_pct.toFixed(1)}% | Avg Throttle Latency: ${latMs.toFixed(1)} ms | Energy Delivered: ${snap.total_energy_kwh.toFixed(3)} kWh | Est. Peak Savings: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`;
+      if (stressSummaryText) stressSummaryText.textContent = isTr
+        ? `Aşım: %${snap.kpis.exceedance_pct.toFixed(1)} | Ort. Kısıtlama Gecikmesi: ${latMs.toFixed(1)} ms | Verilen Enerji: ${snap.total_energy_kwh.toFixed(3)} kWh | Tahmini Tepe Tasarrufu: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`
+        : `Exceedance: ${snap.kpis.exceedance_pct.toFixed(1)}% | Avg Throttle Latency: ${latMs.toFixed(1)} ms | Energy Delivered: ${snap.total_energy_kwh.toFixed(3)} kWh | Est. Peak Savings: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`;
     } else {
       summaryEl.classList.add("hidden");
     }
