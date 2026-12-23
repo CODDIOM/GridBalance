@@ -401,11 +401,11 @@ def get_config(request: Request) -> dict:
 def update_config(request: Request, req: ConfigUpdateRequest) -> dict:
     core = request.app.state.core
     if req.safety_margin_a is not None:
-        core.set_safety_margin(req.safety_margin_a)
+        core.set_safety_margin(round(max(0.5, min(20.0, req.safety_margin_a)), 1))
     if req.tariff_rates is not None:
         for k in ("off_peak", "standard", "peak"):
             if k in req.tariff_rates:
-                core.tariff_rates[k] = max(0.1, float(req.tariff_rates[k]))
+                core.tariff_rates[k] = round(max(0.1, min(25.0, float(req.tariff_rates[k]))), 2)
     core.add_alert("info", "config", "Site configuration updated.")
     return get_config(request)
 
