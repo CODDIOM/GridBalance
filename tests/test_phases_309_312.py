@@ -25,6 +25,27 @@ def test_ocpp201_device_model_endpoint() -> None:
 
         missing = client.get("/api/evse/evse-999/ocpp201")
         assert missing.status_code == 404
+        for suffix in (
+            "remote-start",
+            "remote-stop",
+            "reset",
+            "fault",
+            "trigger-meter",
+            "get-config",
+            "availability",
+            "unlock",
+            "clear-cache",
+            "ocpp201/security-event",
+            "ocpp201/transaction-event",
+            "ocpp201/get-variables",
+            "ocpp201/set-variables",
+            "ocpp201/notify-report",
+            "ocpp201/boot-notification",
+            "ocpp201/heartbeat",
+            "ocpp201/status-notification",
+        ):
+            res = client.post(f"/api/evse/evse-999/{suffix}", json={})
+            assert res.status_code == 404, (suffix, res.status_code)
 
         catalog = client.get("/api/system/endpoints").json()
         assert "/api/evse/{evse_id}/ocpp201" in catalog["endpoints"]

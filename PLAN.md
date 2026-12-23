@@ -1011,3 +1011,7 @@
 - [x] Session rows, billing pills and OCPP call frames were built with raw `innerHTML` interpolation, so a crafted `session_id`, `evse_id`, status, OCPP action or payload could inject markup into the operator console. `frontend/audit.js` now escapes every dynamic field with `auditEsc` and escapes handler arguments with `auditArg`; `frontend/evse-cards.js` does the same for EVSE ids, statuses, phases and model names, and patches cards by `dataset.evse` instead of a CSS selector built from the id.
 - [x] New Playwright check in `tests/test_browser_e2e.py` serves malicious `<img onerror=…>` strings from `/api/sessions` and `/api/ocpp/logs` on a non-demo page, then asserts the text is shown literally, no `<img>` element exists in either list, and the onerror flag is never set.
 - [x] `node --check` on all frontend scripts, browser E2E, full suite, ruff and mypy clean. GitHub Pages serves the same `frontend/` files after push.
+
+## Phase 379 — Unknown EVSE Commands Return 404 ✅
+- [x] EVSE-scoped POST endpoints (`remote-start`, `remote-stop`, `reset`, `fault`, `trigger-meter`, `get-config`, `availability`, `unlock`, `clear-cache`, all OCPP 2.0.1 event endpoints) previously accepted any id and wrote commands, alerts and OCPP logs under it. They now share `_require_evse`, return `404 Unknown EVSE …` for ids outside the fleet, and the existing OCPP device-model test covers every suffix.
+- [x] Removed the now-redundant second lookup in `GET /api/evse/{evse_id}/ocpp201`. Full suite `288 passed, 2 skipped`; ruff and mypy clean.

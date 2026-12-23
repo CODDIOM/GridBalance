@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
@@ -12,6 +12,14 @@ from backend.routers.security import require_api_key
 from shared.models import EVSEStatus, utc_now_iso
 
 router = APIRouter(dependencies=[Depends(require_api_key)])
+
+
+def _require_evse(core: Any, evse_id: str) -> Any:
+    """Reject EVSE-scoped commands for ids that do not exist in the fleet."""
+    evse = core.evses.get(evse_id)
+    if evse is None:
+        raise HTTPException(status_code=404, detail=f"Unknown EVSE {evse_id}")
+    return evse
 
 
 class EVSEActionRequest(BaseModel):
@@ -86,6 +94,7 @@ def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
 @router.post("/api/evse/{evse_id}/remote-start")
 def remote_start_transaction(request: Request, evse_id: str, req: RemoteStartRequest) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     plug_payload: dict = {"type": "plug", "evse_id": evse_id}
     if req.initial_soc is not None:
         soc = round(max(5.0, min(95.0, req.initial_soc)), 1)
@@ -111,6 +120,7 @@ def remote_start_transaction(request: Request, evse_id: str, req: RemoteStartReq
 @router.post("/api/evse/{evse_id}/remote-stop")
 def remote_stop_transaction(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     core._send_sim_action({"type": "unplug", "evse_id": evse_id})
     ocpp_cmd = {"action": "RemoteStopTransaction", "transactionId": 1}
     core.last_commands[evse_id] = ocpp_cmd
@@ -142,6 +152,7 @@ def set_evse_manual_cap(request: Request, evse_id: str, cap_a: Optional[float] =
 @router.post("/api/evse/{evse_id}/reset")
 def reset_evse(request: Request, evse_id: str, reset_type: str = "Soft") -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     # Soft reset restores the bay (same result as the static demo): clear a latched fault and
     # reconnect a dropped MQTT link instead of unplugging the vehicle.
     core._send_sim_action({"type": "clear_fault", "evse_id": evse_id})
@@ -157,6 +168,7 @@ def reset_evse(request: Request, evse_id: str, reset_type: str = "Soft") -> dict
 @router.post("/api/evse/{evse_id}/fault")
 def inject_evse_fault(request: Request, evse_id: str, active: bool = True) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     if active:
         core._send_sim_action({"type": "fault", "evse_id": evse_id})
         if evse_id in core.evses:
@@ -197,6 +209,7 @@ def auto_balance_phases(request: Request) -> dict:
 @router.post("/api/evse/{evse_id}/trigger-meter")
 def trigger_meter_values(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     ev = core.evses.get(evse_id)
     meter = {
         "requestedMessage": "MeterValues",
@@ -213,6 +226,7 @@ def trigger_meter_values(request: Request, evse_id: str) -> dict:
 @router.post("/api/evse/{evse_id}/get-config")
 def get_evse_configuration(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     cfg = {
         "MeterValueSampleInterval": 2,
         "NumberOfConnectors": 1,
@@ -239,6 +253,7 @@ def bulk_evse_action(request: Request, action: str = "plug") -> dict:
 @router.post("/api/evse/{evse_id}/availability")
 def change_evse_availability(request: Request, evse_id: str, type: str = "Operative") -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     inop = type.lower() == "inoperative"
     if evse_id in core.evses:
         ev = core.evses[evse_id]
@@ -256,6 +271,7 @@ def change_evse_availability(request: Request, evse_id: str, type: str = "Operat
 @router.post("/api/evse/{evse_id}/unlock")
 def unlock_connector(request: Request, evse_id: str, connector_id: int = 1) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     if evse_id in core.evses:
         core.evses[evse_id].connected_vehicle = False
     core._send_sim_action({"type": "unplug", "evse_id": evse_id})
@@ -269,6 +285,7 @@ def unlock_connector(request: Request, evse_id: str, connector_id: int = 1) -> d
 @router.post("/api/evse/{evse_id}/clear-cache")
 def clear_ocpp_cache(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     ocpp_cmd = {"action": "ClearCache", "status": "Accepted"}
     core.last_commands[evse_id] = ocpp_cmd
     core.log_ocpp(evse_id, "ClearCache", ocpp_cmd)
@@ -278,6 +295,7 @@ def clear_ocpp_cache(request: Request, evse_id: str) -> dict:
 @router.post("/api/evse/{evse_id}/ocpp201/security-event")
 def ocpp201_security_event(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     core.last_seen[evse_id] = time.monotonic()
     core.offline_detected_at.pop(evse_id, None)
     payload = {"type": "FirmwareUpdated", "techInfo": "OCPP 2.0.1 TLS 1.3 security verification"}
@@ -290,6 +308,7 @@ def ocpp201_security_event(request: Request, evse_id: str) -> dict:
 @router.post("/api/evse/{evse_id}/ocpp201/transaction-event")
 def ocpp201_transaction_event(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     core.last_seen[evse_id] = time.monotonic()
     core.offline_detected_at.pop(evse_id, None)
     ev = core.evses.get(evse_id)
@@ -307,6 +326,7 @@ def ocpp201_transaction_event(request: Request, evse_id: str) -> dict:
 @router.post("/api/evse/{evse_id}/ocpp201/get-variables")
 def ocpp201_get_variables(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     core.last_seen[evse_id] = time.monotonic()
     core.offline_detected_at.pop(evse_id, None)
     ev = core.evses.get(evse_id)
@@ -326,6 +346,7 @@ def ocpp201_set_variables(
     request: Request, evse_id: str, variable: str = "MaxCurrentA", value: str = "16.0"
 ) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     core.last_seen[evse_id] = time.monotonic()
     core.offline_detected_at.pop(evse_id, None)
     if variable == "MaxCurrentA":
@@ -357,6 +378,7 @@ def ocpp201_set_variables(
 @router.post("/api/evse/{evse_id}/ocpp201/notify-report")
 def ocpp201_notify_report(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     core.last_seen[evse_id] = time.monotonic()
     core.offline_detected_at.pop(evse_id, None)
     ev = core.evses.get(evse_id)
@@ -390,6 +412,7 @@ def ocpp201_notify_report(request: Request, evse_id: str) -> dict:
 @router.post("/api/evse/{evse_id}/ocpp201/boot-notification")
 def ocpp201_boot_notification(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     core.last_seen[evse_id] = time.monotonic()
     core.offline_detected_at.pop(evse_id, None)
     payload = {
@@ -412,6 +435,7 @@ def ocpp201_boot_notification(request: Request, evse_id: str) -> dict:
 @router.post("/api/evse/{evse_id}/ocpp201/heartbeat")
 def ocpp201_heartbeat(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     core.last_seen[evse_id] = time.monotonic()
     core.offline_detected_at.pop(evse_id, None)
     payload = {"currentTime": utc_now_iso(), "interval": 6}
@@ -423,9 +447,7 @@ def ocpp201_heartbeat(request: Request, evse_id: str) -> dict:
 @router.get("/api/evse/{evse_id}/ocpp201")
 def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
-    ev = core.evses.get(evse_id)
-    if ev is None:
-        raise HTTPException(status_code=404, detail=f"EVSE '{evse_id}' not found")
+    ev = _require_evse(core, evse_id)
     return {
         "protocol": "ocpp2.0.1",
         "evse_id": evse_id,
@@ -447,6 +469,7 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
 @router.post("/api/evse/{evse_id}/ocpp201/status-notification")
 def ocpp201_status_notification(request: Request, evse_id: str) -> dict:
     core = request.app.state.core
+    _require_evse(core, evse_id)
     ev = core.evses.get(evse_id)
     core.last_seen[evse_id] = time.monotonic()
     core.offline_detected_at.pop(evse_id, None)
