@@ -11,6 +11,7 @@ copy, so an aborted or rejected scenario can never leak into the live dispatch.
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Any, Optional
 
 from backend.load_balancer import evse_phases
@@ -49,8 +50,8 @@ def _evaluate(
 ) -> dict[str, Any]:
     """Simulate one plan and return load, safety and cost metrics."""
     natural = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
-    ceiling = min(core.feeder_limit_a, natural)
-    effective = round(min(ceiling, cap_a), 1) if cap_a is not None else natural
+    ceiling = min(core.feeder_limit_a, natural) if natural is not None else core.feeder_limit_a
+    effective = round(min(ceiling, cap_a), 1) if cap_a is not None else (natural if natural is not None else core.feeder_limit_a)
     net_base = _net_base(core, bess_a, evses)
     tariff_tier, rate = core._tou_tariff()  # noqa: SLF001 - read-only tariff probe
 
@@ -149,14 +150,17 @@ def simulate(core: "ControlCoreState", options: dict[str, Any] | None = None) ->
     cap = options.get("cap_a", core.agent_cap_a)
     if cap is not None:
         try:
-            cap = round(max(MIN_A, min(float(cap), core.feeder_limit_a)), 1)
+            numeric = float(cap)
+            if not math.isfinite(numeric):
+                raise ValueError("non-finite")
+            cap = round(max(MIN_A, min(numeric, core.feeder_limit_a)), 1)
         except (TypeError, ValueError):
             cap = core.agent_cap_a
     try:
         bess = float(options.get("bess_discharge_a", core.bess_discharge_a))
     except (TypeError, ValueError):
         bess = core.bess_discharge_a
-    bess = round(max(0.0, min(bess, 20.0)), 1)
+    bess = round(max(0.0, min(20.0, bess)), 1) if math.isfinite(bess) else core.bess_discharge_a
 
     before = _evaluate(core, evses, core.agent_cap_a, core.bess_discharge_a, core.allocation_mode)
     target = _rebalanced(core, evses) if options.get("rebalance_phases") else evses

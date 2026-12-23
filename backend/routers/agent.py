@@ -106,7 +106,7 @@ def agent_fleet_cap(request: Request, req: FleetCapRequest) -> dict:
         core.admin_override = False
     else:
         natural = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
-        core.agent_cap_a = round(max(IEC_MIN_A, min(float(req.cap_a), FEEDER_HARD_CAP_A, natural)), 1)
+        core.agent_cap_a = round(max(IEC_MIN_A, min(float(req.cap_a), FEEDER_HARD_CAP_A, natural)), 1) if req.cap_a is not None else None
         core.admin_override = True
         core.add_alert("info", "ai-agent", f"Operator fleet cap set to {core.agent_cap_a:.1f} A (Admin Override).")
     core.persist_agent_override()
