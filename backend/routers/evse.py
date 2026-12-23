@@ -261,7 +261,7 @@ def bulk_evse_action(request: Request, action: str = "plug") -> dict:
 def change_evse_availability(request: Request, evse_id: str, type: str = "Operative") -> dict:
     core = request.app.state.core
     _require_evse(core, evse_id)
-    inop = type.lower() == "inoperative"
+    inop = str(type).strip().lower() == "inoperative"
     if evse_id in core.evses:
         ev = core.evses[evse_id]
         ev.status = EVSEStatus.OFFLINE if inop else (EVSEStatus.CHARGING if ev.connected_vehicle else EVSEStatus.IDLE)
