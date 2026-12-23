@@ -53,7 +53,7 @@ class SimSpeedRequest(BaseModel):
 @router.post("/api/derating")
 def set_derating(request: Request, req: DeratingRequest) -> dict:
     core = request.app.state.core
-    core.transformer_temp_c = max(20.0, min(105.0, req.transformer_temp_c))
+    core.transformer_temp_c = round(max(20.0, min(105.0, req.transformer_temp_c)), 1)
     eff = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
     if core.transformer_temp_c > 65.0:
         core.add_alert(
