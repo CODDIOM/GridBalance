@@ -36,7 +36,7 @@ async function inspectOCPP(evseId) {
   const ocppTitle = document.getElementById("ocpp-modal-title");
   const ocppBody = document.getElementById("ocpp-modal-body");
   const ocppModal = document.getElementById("ocpp-modal");
-  if (ocppTitle) ocppTitle.textContent = `${evseId.toUpperCase()} · OCPP 1.6 SetChargingProfile`;
+  if (ocppTitle) ocppTitle.textContent = `${String(evseId).toUpperCase()} · OCPP 1.6 SetChargingProfile`;
   if (ocppBody) ocppBody.textContent = JSON.stringify(data, null, 2);
   if (ocppModal && typeof ocppModal.showModal === "function") ocppModal.showModal();
 }
@@ -401,7 +401,7 @@ async function submitCustomEv(ev) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idTag: "RFID-CUSTOM-01", connectorId: 1, vehicle_model: model, initial_soc: socPct }),
   });
-  if (typeof showActionToast === "function") showActionToast(`${evseId.toUpperCase()} · ${model} (${capKwh.toFixed(1)} kWh)`);
+  if (typeof showActionToast === "function") showActionToast(`${String(evseId).toUpperCase()} · ${model} (${capKwh.toFixed(1)} kWh)`);
   if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
 }
 
@@ -431,6 +431,6 @@ async function plugPresetEV(evseId, model) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idTag: "RFID-FLEET-01", connectorId: 1, vehicle_model: model, initial_soc: initialSoc }),
   });
-  if (typeof showActionToast === "function") showActionToast(`${evseId.toUpperCase()} · ${model} (${(spec?.battery_kwh || 60).toFixed(1)} kWh)`);
+  if (typeof showActionToast === "function") showActionToast(`${String(evseId).toUpperCase()} · ${model} (${(spec?.battery_kwh || 60).toFixed(1)} kWh)`);
   if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
 }
