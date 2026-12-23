@@ -222,7 +222,7 @@
 
   async function setAgentMode(mode) {
     const res = await postAgent("/api/agent/autonomy", { mode });
-    if (res.ok && typeof showActionToast === "function") showActionToast(`${isTr() ? "AI Ajanı modu" : "AI Ops Agent mode"}: ${modeMap()[mode] || mode.toUpperCase()}`);
+    if (res.ok && typeof showActionToast === "function") showActionToast(`${isTr() ? "AI Ajanı modu" : "AI Ops Agent mode"}: ${modeMap()[mode] || String(mode).toUpperCase()}`);
     window._agentSig = null;
     refreshAgentLog();
   }

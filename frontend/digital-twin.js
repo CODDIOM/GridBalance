@@ -70,9 +70,9 @@
     const baysHtml = BAYS.map(
       (b) => `
       <div class="twin-bay-slot" data-twin-bay="${b.id}" style="left:${b.left}%;top:${b.top}%;z-index:${b.z};">
-        <span class="twin-bay-pill" data-twin-pill="${b.id}">${b.id.toUpperCase()}</span>
+        <span class="twin-bay-pill" data-twin-pill="${b.id}">${String(b.id).toUpperCase()}</span>
         <img class="twin-car-img" data-twin-car="${b.id}" src="${base}car-togg.png" alt="${b.id} EV" />
-        <span class="twin-empty-tag" data-twin-empty="${b.id}">+ ${b.id.toUpperCase()}</span>
+        <span class="twin-empty-tag" data-twin-empty="${b.id}">+ ${String(b.id).toUpperCase()}</span>
         <span class="twin-bay-model" data-twin-model="${b.id}"></span>
       </div>`
     ).join("");
@@ -82,7 +82,7 @@
       .map((v) => `<button type="button" class="twin-pill-btn twin-cap-btn" data-cap="${v === null ? "" : v}">${v === null ? "Auto" : `${v} A`}</button>`)
       .join("");
 
-    const bayTabs = BAYS.map((b) => `<button type="button" class="twin-pill-btn twin-bay-tab" data-select-bay="${b.id}">${b.id.toUpperCase()}</button>`).join("");
+    const bayTabs = BAYS.map((b) => `<button type="button" class="twin-pill-btn twin-bay-tab" data-select-bay="${b.id}">${String(b.id).toUpperCase()}</button>`).join("");
     dlg.innerHTML = `
       <div class="ocpp-modal-header">
         <strong id="digital-twin-title"></strong>
@@ -160,7 +160,7 @@
     document.getElementById("twin-btn-fault")?.addEventListener("click", async () => {
       if (typeof setAgentMode === "function") await setAgentMode("auto");
       await fetch(`/api/evse/${selectedId}/fault?active=true`, { method: "POST" });
-      if (typeof showActionToast === "function") showActionToast(lbl(`${selectedId.toUpperCase()} fault injected — AI auto-healing (< 2s)`, `${selectedId.toUpperCase()} arıza verildi — AI < 2 sn'de onaracak`));
+      if (typeof showActionToast === "function") showActionToast(lbl(`${String(selectedId).toUpperCase()} fault injected — AI auto-healing (< 2s)`, `${String(selectedId).toUpperCase()} arıza verildi — AI < 2 sn'de onaracak`));
       if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
       setTimeout(() => patchTwinScene(window._lastSnapshot), 220);
     });
@@ -211,10 +211,10 @@
 
       pill.className = `twin-bay-pill ${isOff ? "fault" : isConn ? "" : "idle"}`;
       pill.textContent = isOff
-        ? `${b.id.toUpperCase()} · FAULT`
+        ? `${String(b.id).toUpperCase()} · FAULT`
         : isConn
-        ? `${b.id.toUpperCase()} · ${cur.toFixed(1)} A · ${Number(e.soc_pct || 0).toFixed(0)}%`
-        : `${b.id.toUpperCase()} · ${lbl("IDLE", "BOŞ")}`;
+        ? `${String(b.id).toUpperCase()} · ${cur.toFixed(1)} A · ${Number(e.soc_pct || 0).toFixed(0)}%`
+        : `${String(b.id).toUpperCase()} · ${lbl("IDLE", "BOŞ")}`;
       if (emptyEl) emptyEl.textContent = lbl("+ Plug EV", "+ Araç Bağla");
       if (mdlEl) mdlEl.textContent = `${model}${e.manual_cap_a != null ? ` 📌${Number(e.manual_cap_a).toFixed(0)}A` : ""}`;
     });

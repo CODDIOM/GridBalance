@@ -156,7 +156,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.55rem;">
           <strong style="font-size:0.9rem;">📡 <span id="pwm-scope-title">${lbl("IEC 61851-1 Control Pilot · Live 1 kHz PWM Oscilloscope (ESP32 HIL)", "IEC 61851-1 Control Pilot · Canlı 1 kHz PWM Osiloskop (ESP32 HIL)")}</span></strong>
           <div style="display:flex;gap:0.3rem;">
-            ${["evse-1", "evse-2", "evse-3", "evse-4"].map((id) => `<button type="button" class="badge action-btn pwm-bay-btn" data-bay="${id}">${id.toUpperCase()}</button>`).join("")}
+            ${["evse-1", "evse-2", "evse-3", "evse-4"].map((id) => `<button type="button" class="badge action-btn pwm-bay-btn" data-bay="${id}">${String(id).toUpperCase()}</button>`).join("")}
           </div>
         </div>
         <div style="display:grid;grid-template-columns:minmax(260px,1.5fr) 1fr;gap:0.75rem;align-items:center;">

@@ -301,7 +301,7 @@ async function triggerOcppGetConfig(evseId = getOcppTargetEvse()) {
 
 async function bulkEvseAction(action) {
   await fetch(`/api/evses/bulk?action=${action}`, { method: "POST" });
-  showActionToast(`Fleet · ${action.toUpperCase()}`);
+  showActionToast(`Fleet · ${String(action).toUpperCase()}`);
 }
 
 async function unlockConnector(evseId = getOcppTargetEvse()) {
