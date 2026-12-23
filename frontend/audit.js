@@ -289,7 +289,7 @@ async function clearOcppLogs() {
 
 async function triggerOcppMeter(evseId = getOcppTargetEvse()) {
   await fetch(`/api/evse/${evseId}/trigger-meter`, { method: "POST" });
-  showActionToast(`${evseId.toUpperCase()} · TriggerMessage MeterValues`);
+  showActionToast(`${String(evseId).toUpperCase()} · TriggerMessage MeterValues`);
   await refreshSessions();
 }
 

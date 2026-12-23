@@ -315,7 +315,7 @@ function updateDashboard(snap, skipChart = false) {
   if (topoEvses) {
     topoEvses.innerHTML = snap.evses
       .map((e) => {
-        const idUp = e.evse_id.toUpperCase();
+        const idUp = String(e.evse_id).toUpperCase();
         const label = e.status === "offline" ? `${idUp} (${isTr ? "Çevrimdışı" : "Offline"})`
           : !e.connected_vehicle ? `${idUp} (${isTr ? "Boş +Bağla" : "Idle +Plug"})`
           : e.status === "paused_by_lb" ? `${idUp} (0A · ${isTr ? "Bekleme" : "Paused"})`
@@ -336,7 +336,7 @@ function updateDashboard(snap, skipChart = false) {
     const activeCnt = snap.evses.filter((e) => e.connected_vehicle).length;
     const totalKw = snap.evses.reduce((s, e) => s + (e.power_kw || 0), 0);
     pFleetBadge.textContent = `${activeCnt} / ${snap.evses.length} ${isTr ? "Bağlı" : "Active"} · ${totalKw.toFixed(1)} kW`;
-    pFleetBody.innerHTML = snap.evses.map((e) => `<span><strong>${escapeHtml(e.evse_id.toUpperCase())}</strong> ${e.connected_vehicle ? `${e.current_a.toFixed(0)}A (${e.soc_pct.toFixed(0)}%)` : (isTr ? "Boş" : "Idle")}</span>`).join("");
+    pFleetBody.innerHTML = snap.evses.map((e) => `<span><strong>${escapeHtml(String(e.evse_id).toUpperCase())}</strong> ${e.connected_vehicle ? `${e.current_a.toFixed(0)}A (${e.soc_pct.toFixed(0)}%)` : (isTr ? "Boş" : "Idle")}</span>`).join("");
   }
   const pDerBadge = document.getElementById("portal-der-badge");
   const pDerBody = document.getElementById("portal-der-body");

@@ -122,7 +122,7 @@
     if (!el) return;
     const evses = snap.evses || [];
     const parts = evses.map((e) => {
-      const id = e.evse_id.toUpperCase();
+      const id = String(e.evse_id).toUpperCase();
       if (e.status === "offline") return `${id} → ${isTr() ? "Çevrimdışı" : "Offline"}`;
       if (!e.connected_vehicle) return `${id} → ${isTr() ? "Boşta" : "Idle"}`;
       const lim = Number(e.allocated_limit_a || 0).toFixed(1);
@@ -163,7 +163,7 @@
     if (verdict) {
       const evSummary = (snap.evses || [])
         .filter((e) => e.connected_vehicle && e.status !== "offline")
-        .map((e) => `${e.evse_id.toUpperCase()} ${Number(e.current_a || 0).toFixed(0)}A`)
+        .map((e) => `${String(e.evse_id).toUpperCase()} ${Number(e.current_a || 0).toFixed(0)}A`)
         .join(" · ");
       const tot = Number(snap.managed_total_a || 0).toFixed(1);
       const lim = Number(snap.effective_feeder_limit_a || snap.feeder_limit_a || 100).toFixed(0);

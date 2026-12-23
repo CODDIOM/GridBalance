@@ -170,7 +170,7 @@
       const tgtOpts = targets.map((p) => `<option value="${p}" ${p === tgt ? "selected" : ""}>${L("Target", "Hedef")} ${p}%</option>`).join("");
       const urgLbl = e.departure_minutes <= 60 ? L("Flex 4h", "Esnek 4s") : L("Urgent 1h", "Acil 1s");
       return `<div class="ai-ev" style="--ev:${COLORS[i % 4]}">
-        <div class="ai-ev-top"><strong>${esc(e.evse_id.toUpperCase())} ${model}</strong>${badge}</div>
+        <div class="ai-ev-top"><strong>${esc(String(e.evse_id).toUpperCase())} ${model}</strong>${badge}</div>
         <div class="ai-ev-soc-row"><span class="ai-ev-soc">${e.soc_pct.toFixed(0)}% → <b>${e.final_soc_pct.toFixed(0)}%</b> <small>(${L("target", "hedef")} ${e.target_soc_pct.toFixed(0)}%)</small></span><span class="ai-ev-now">${L("Now", "Şimdi")} <b>${e.now_current_a.toFixed(0)} A</b></span></div>
         <div class="ai-soc-track"><div class="ai-soc-cur" style="width:${Math.min(100, e.soc_pct)}%"></div><div class="ai-soc-gain" style="width:${Math.min(100 - e.soc_pct, gainPct)}%"></div></div>
         <div class="ai-ev-ctrls"><select class="ai-ev-ctrl" aria-label="Target SoC" data-evse="${esc(e.evse_id)}">${tgtOpts}</select><button type="button" class="ai-ev-urg-btn" data-evse="${esc(e.evse_id)}" data-dep="${e.departure_minutes}">${urgLbl}</button></div>
@@ -200,7 +200,7 @@
     const canvas = document.getElementById("aiPlanChart");
     if (!canvas || typeof Chart === "undefined") return;
     const labels = plan.slots.map((s) => hhmm(s.hour));
-    const bars = Object.keys(plan.series_a).map((id, i) => ({ type: "bar", label: id.toUpperCase(), data: plan.series_a[id], backgroundColor: COLORS[i % 4], borderRadius: 4, maxBarThickness: 18, stack: "ev", yAxisID: "y", order: 2 }));
+    const bars = Object.keys(plan.series_a).map((id, i) => ({ type: "bar", label: String(id).toUpperCase(), data: plan.series_a[id], backgroundColor: COLORS[i % 4], borderRadius: 4, maxBarThickness: 18, stack: "ev", yAxisID: "y", order: 2 }));
     const lines = [
       { type: "line", label: L("Net base load (A)", "Net baz yük (A)"), data: plan.slots.map((s) => s.net_base_a), borderColor: "#475569", backgroundColor: "rgba(100,116,139,0.12)", borderWidth: 2, fill: true, pointRadius: 0, tension: 0.32, stack: "base", yAxisID: "y", order: 1 },
       { type: "line", label: L("EV capacity (A)", "EV kapasitesi (A)"), data: plan.slots.map((s) => s.limit_for_ev_a), borderColor: "#0284c7", borderDash: [5, 4], borderWidth: 2, pointRadius: 0, tension: 0.32, stack: "headroom", yAxisID: "y", order: 1 },
