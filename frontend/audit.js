@@ -84,8 +84,8 @@ async function uploadDatasetCSV(input) {
   const text = await file.text();
   const samples = parseSmartMeterCSV(text);
   if (samples.length > 0) {
-    const minA = Math.min(...samples.map((s) => s.base_load_a)).toFixed(1);
-    const maxA = Math.max(...samples.map((s) => s.base_load_a)).toFixed(1);
+    const minA = Math.min(...samples.map((s) => Number(s.base_load_a))).toFixed(1);
+    const maxA = Math.max(...samples.map((s) => Number(s.base_load_a))).toFixed(1);
     const dsBadge = document.getElementById("dataset-status");
     if (dsBadge) {
       dsBadge.classList.remove("hidden");
