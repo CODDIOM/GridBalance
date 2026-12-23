@@ -336,7 +336,7 @@ function updateDashboard(snap, skipChart = false) {
     const activeCnt = snap.evses.filter((e) => e.connected_vehicle).length;
     const totalKw = snap.evses.reduce((s, e) => s + (e.power_kw || 0), 0);
     pFleetBadge.textContent = `${activeCnt} / ${snap.evses.length} ${isTr ? "Bağlı" : "Active"} · ${totalKw.toFixed(1)} kW`;
-    pFleetBody.innerHTML = snap.evses.map((e) => `<span><strong>${escapeHtml(String(e.evse_id).toUpperCase())}</strong> ${e.connected_vehicle ? `${e.current_a.toFixed(0)}A (${e.soc_pct.toFixed(0)}%)` : (isTr ? "Boş" : "Idle")}</span>`).join("");
+    pFleetBody.innerHTML = snap.evses.map((e) => `<span><strong>${escapeHtml(String(e.evse_id).toUpperCase())}</strong> ${e.connected_vehicle ? `${Number(e.current_a || 0).toFixed(0)}A (${Number(e.soc_pct || 0).toFixed(0)}%)` : (isTr ? "Boş" : "Idle")}</span>`).join("");
   }
   const pDerBadge = document.getElementById("portal-der-badge");
   const pDerBody = document.getElementById("portal-der-body");
