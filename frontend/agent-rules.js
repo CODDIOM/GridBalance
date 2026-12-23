@@ -455,7 +455,7 @@
       notes.push(`Temporary cap narrows the envelope from ${Number(before.effective_limit_a).toFixed(1)} A to ${Number(after.effective_limit_a).toFixed(1)} A.`);
     }
     if (after.phase_imbalance_a < before.phase_imbalance_a - 1) {
-      notes.push(`Rebalancing cuts neutral current by ${(before.phase_imbalance_a - after.phase_imbalance_a).toFixed(1)} A.`);
+      notes.push(`Rebalancing cuts neutral current by ${Number(before.phase_imbalance_a - after.phase_imbalance_a).toFixed(1)} A.`);
     }
     if (bess > (Number(state.bessA) || 0) + 0.1) {
       notes.push(`BESS discharge frees ${(bess - (Number(state.bessA) || 0)).toFixed(1)} A of headroom.`);

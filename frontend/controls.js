@@ -401,7 +401,7 @@ async function submitCustomEv(ev) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idTag: "RFID-CUSTOM-01", connectorId: 1, vehicle_model: model, initial_soc: socPct }),
   });
-  if (typeof showActionToast === "function") showActionToast(`${String(evseId).toUpperCase()} · ${model} (${capKwh.toFixed(1)} kWh)`);
+  if (typeof showActionToast === "function") showActionToast(`${String(evseId).toUpperCase()} · ${model} (${Number(capKwh).toFixed(1)} kWh)`);
   if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
 }
 
@@ -431,6 +431,6 @@ async function plugPresetEV(evseId, model) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idTag: "RFID-FLEET-01", connectorId: 1, vehicle_model: model, initial_soc: initialSoc }),
   });
-  if (typeof showActionToast === "function") showActionToast(`${String(evseId).toUpperCase()} · ${model} (${(spec?.battery_kwh || 60).toFixed(1)} kWh)`);
+  if (typeof showActionToast === "function") showActionToast(`${String(evseId).toUpperCase()} · ${model} (${Number(spec?.battery_kwh || 60).toFixed(1)} kWh)`);
   if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
 }

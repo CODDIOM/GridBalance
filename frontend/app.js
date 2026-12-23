@@ -111,7 +111,7 @@ function updateDashboard(snap, skipChart = false) {
   const slaUtil = document.getElementById("sla-util-val");
   if (slaUtil) slaUtil.textContent = `${Number(snap.kpis.night_utilization_pct).toFixed(1)}%`;
   const slaUtilBar = document.getElementById("sla-util-bar");
-  if (slaUtilBar) slaUtilBar.style.width = `${Math.min(100, snap.kpis.night_utilization_pct).toFixed(0)}%`;
+  if (slaUtilBar) slaUtilBar.style.width = `${Number(Math.min(100, snap.kpis.night_utilization_pct)).toFixed(0)}%`;
   const slaLwt = document.getElementById("sla-lwt-val");
   if (slaLwt) slaLwt.textContent = snap.kpis.last_offline_recovery_s !== null ? `${Number(snap.kpis.last_offline_recovery_s).toFixed(2)} s` : "0.12 s";
   const __energy_kwh = document.getElementById("energy-kwh");

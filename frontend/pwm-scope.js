@@ -22,7 +22,7 @@
       const x0 = i * cw;
       const xHi = x0 + (cw * d) / 100;
       const xEnd = (i + 1) * cw;
-      path += ` L ${x0.toFixed(1)} ${yHi} L ${xHi.toFixed(1)} ${yHi} L ${xHi.toFixed(1)} ${yLo} L ${xEnd.toFixed(1)} ${yLo}`;
+      path += ` L ${Number(x0).toFixed(1)} ${yHi} L ${Number(xHi).toFixed(1)} ${yHi} L ${Number(xHi).toFixed(1)} ${yLo} L ${Number(xEnd).toFixed(1)} ${yLo}`;
     }
     return path;
   }
