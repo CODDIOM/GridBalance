@@ -131,7 +131,7 @@ def test_browser_ui_desktop_and_mobile_smoke():
 
             # Verify Chargers -> expanded EV catalog selection & OCPP 2.0.1 quick-switch
             page.locator("button[data-i18n='nav_chargers']").click()
-            page.locator("select[onchange*=\"plugPresetEV('evse-1'\"]").select_option("Hyundai Ioniq 5")
+            page.locator("select[data-id='evse-1']").select_option("Hyundai Ioniq 5")
             assert "Hyundai Ioniq 5" in page.locator("#evse-grid .evse-card").first.inner_text()
             assert page.evaluate("""() => Array.from(document.querySelectorAll('#evse-grid .evse-card')).every(card => {
                 const cr = card.getBoundingClientRect();
@@ -144,18 +144,18 @@ def test_browser_ui_desktop_and_mobile_smoke():
             adv.locator("summary").click()
             assert adv.get_attribute("open") is not None
             page.evaluate("""() => {
-                window._evSelRef = document.querySelector("select[onchange*=\\"plugPresetEV('evse-3'\\"]");
+                window._evSelRef = document.querySelector("select[data-id='evse-3']");
                 window._evSelRef.focus();
             }""")
             page.wait_for_timeout(2300)
             assert adv.get_attribute("open") is not None
             assert page.evaluate("""() => {
-                const cur = document.querySelector("select[onchange*=\\"plugPresetEV('evse-3'\\"]");
+                const cur = document.querySelector("select[data-id='evse-3']");
                 return cur === window._evSelRef && document.activeElement === cur;
             }""")
             adv.locator("summary").click()
             assert adv.get_attribute("open") is None
-            page.locator("button[onclick=\"openOcppConsole('evse-3')\"]").click()
+            page.locator("button[data-id='evse-3'][onclick*='openOcppConsole']").click()
             assert page.locator("#ocpp-evse-select").input_value() == "evse-3"
             page.locator("button[data-i18n='btn_ocpp2_status']").click()
             assert page.locator("#action-toast").is_visible()
