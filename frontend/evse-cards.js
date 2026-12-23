@@ -56,7 +56,7 @@
       const prioBtn = `<button onclick="togglePriority('${idArg}', ${isVip ? 1 : 3})">${isVip ? "VIP: ON" : "VIP"}</button>`;
       const faultBtn = `<button class="btn-danger" onclick="injectFault('${idArg}', ${e.status !== "offline"})">${e.status === "offline" ? (isTr ? "Arıza Gider" : "Clear Fault") : (isTr ? "Arıza" : "Fault")}</button>`;
       const pinCap = e.manual_cap_a != null ? Number(e.manual_cap_a) : null;
-      const pinBtn = `<button onclick="toggleEvseCapPin('${idArg}', ${pinCap == null ? 16 : "null"})">${pinCap != null ? `📌 ${pinCap.toFixed(0)}A (Clear)` : (isTr ? "📌 16A Sınır" : "📌 Cap 16A")}</button>`;
+      const pinBtn = `<button onclick="toggleEvseCapPin('${idArg}', ${pinCap == null ? 16 : "null"})">${pinCap != null ? `📌 ${Number(pinCap).toFixed(0)}A (Clear)` : (isTr ? "📌 16A Sınır" : "📌 Cap 16A")}</button>`;
 
       const DEFAULT_EV_MODELS = { "evse-1": "Togg T10X", "evse-2": "Tesla Model 3", "evse-3": "Renault Zoe", "evse-4": "BYD Atto 3" };
       window._evModels = window._evModels || { ...DEFAULT_EV_MODELS };
@@ -80,7 +80,7 @@
       const dlmLabel = isThermalGuard ? (isTr ? "Termal" : "Thermal") : isTr ? "DLM" : "DLM Cap";
       const dlmPill =
         e.connected_vehicle && e.status === "charging" && e.allocated_limit_a < 31.5
-          ? `<span class="evse-dlm-pill ${isThermalGuard ? "warn" : ""}">${dlmLabel} ${e.allocated_limit_a.toFixed(1)}A</span>`
+          ? `<span class="evse-dlm-pill ${isThermalGuard ? "warn" : ""}">${dlmLabel} ${Number(e.allocated_limit_a).toFixed(1)}A</span>`
           : "";
       const pwmPct = e.connected_vehicle && e.current_a >= 6 ? Math.min(96, Math.round(e.current_a / 0.6)) : 0;
       const pwmTag = pwmPct > 0 ? `<small class="pwm-tag">${pwmPct}% PWM</small>` : "";
@@ -92,10 +92,10 @@
           : snap.allocation_mode === "soc_priority" && rankMap[e.evse_id]
           ? `<span class="evse-queue-pill rank">#${rankMap[e.evse_id]}</span>`
           : "";
-      const pinPill = pinCap != null ? `<span class="badge" style="color:var(--amber);border-color:var(--amber);">📌 ${pinCap.toFixed(0)}A</span>` : "";
+      const pinPill = pinCap != null ? `<span class="badge" style="color:var(--amber);border-color:var(--amber);">📌 ${Number(pinCap).toFixed(0)}A</span>` : "";
       const headerHtml = `<span class="evse-title">${escHtml(String(e.evse_id).toUpperCase())} <span class="badge">${escHtml(phaseLabel)}</span>${isVip ? ' <span class="badge" style="color:var(--amber);">VIP</span>' : ""}${pinPill}${queuePill}${dlmPill}${vehicleName ? `<small class="evse-model-tag">${escHtml(vehicleName)}</small>` : ""}</span><span class="evse-status status-${escHtml(e.status)}">${escHtml(typeof t === "function" ? t(`status_${e.status}`) : String(e.status || "").replace("_", " "))}</span>`;
-      const metricsHtml = `<div><span class="evse-metric-label">${typeof t === "function" ? t("evse_current") : "Current"}</span><strong>${e.current_a.toFixed(1)} A ${pwmTag}</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_power") : "Power"}</span><strong>${e.power_kw.toFixed(1)} kW</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_cap") : "OCPP Cap"}</span><strong>${e.allocated_limit_a.toFixed(1)} A</strong></div>`;
-      const socHtml = `<div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;"><span>SoC (${isTr ? "Hedef" : "Target"} ${targetSoc.toFixed(0)}% · ${depMin}${isTr ? "dk" : "m"}${etaTxt})</span><span>${e.soc_pct.toFixed(1)}%</span></div><div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>`;
+      const metricsHtml = `<div><span class="evse-metric-label">${typeof t === "function" ? t("evse_current") : "Current"}</span><strong>${Number(e.current_a).toFixed(1)} A ${pwmTag}</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_power") : "Power"}</span><strong>${Number(e.power_kw).toFixed(1)} kW</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_cap") : "OCPP Cap"}</span><strong>${Number(e.allocated_limit_a).toFixed(1)} A</strong></div>`;
+      const socHtml = `<div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;"><span>SoC (${isTr ? "Hedef" : "Target"} ${Number(targetSoc).toFixed(0)}% · ${depMin}${isTr ? "dk" : "m"}${etaTxt})</span><span>${Number(e.soc_pct).toFixed(1)}%</span></div><div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>`;
       const advSummary = `&#9881; ${isTr ? "Gelişmiş Kontroller" : "Advanced Controls"}`;
       const advActions = `${phaseBtn}${prioBtn}${pinBtn}${urgentBtn}<button onclick="toggleTargetSoC('${idArg}', ${targetSoc >= 95 ? 80 : 100})">${isTr ? "Hedef" : "Target"} ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${netBtn}${faultBtn}${resetBtn}`;
 
