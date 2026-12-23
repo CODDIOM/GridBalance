@@ -156,7 +156,7 @@
       const dlg = document.createElement("dialog");
       dlg.id = "ab-compare-modal";
       dlg.className = "ocpp-modal";
-      dlg.innerHTML = `<div class="ocpp-modal-header"><strong id="ab-compare-title">A/B</strong><button type="button" class="ocpp-close-btn" aria-label="Close" onclick="document.getElementById('ab-compare-modal').close()">&times;</button></div><div id="ab-compare-body"></div>`;
+      dlg.innerHTML = `<div class="ocpp-modal-header"><strong id="ab-compare-title">A/B</strong><button type="button" class="ocpp-close-btn" aria-label="Close" onclick="document.getElementById(&quot;ab-compare-modal&quot;).close()">&times;</button></div><div id="ab-compare-body"></div>`;
       document.body.appendChild(dlg);
     }
   }
