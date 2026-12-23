@@ -98,7 +98,7 @@
     if (!lastPlan || !lastPlan.slots) return;
     const evIds = Object.keys(lastPlan.series_a || {});
     const header = ["slot_index", "time_hhmm", "net_base_a", "ev_headroom_a", "epdk_tariff_tl_kwh", ...evIds.map((id) => `${id}_a`)].join(",");
-    const rows = lastPlan.slots.map((s, i) => [i, hhmm(s.hour), s.net_base_a.toFixed(1), s.limit_for_ev_a.toFixed(1), s.price_tl.toFixed(2), ...evIds.map((id) => (lastPlan.series_a[id][i] || 0).toFixed(1))].join(","));
+    const rows = lastPlan.slots.map((s, i) => [i, hhmm(s.hour), Number(s.net_base_a).toFixed(1), Number(s.limit_for_ev_a).toFixed(1), Number(s.price_tl).toFixed(2), ...evIds.map((id) => (lastPlan.series_a[id][i] || 0).toFixed(1))].join(","));
     const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
