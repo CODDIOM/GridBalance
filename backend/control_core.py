@@ -152,9 +152,10 @@ class ControlCoreState:
         self.alerts = self.alerts[:50]
         self.db.log_alert(alert)
     def on_meter_telemetry(self, payload: dict) -> None:
+        if not isinstance(payload, dict):
+            logger.warning("Ignoring non-dict meter telemetry: %r", payload)
+            return
         try:
-            if not isinstance(payload, dict):
-                raise ValueError("non-dict")
             raw_base = float(payload.get("base_load_a", self.base_load_a))
         except (TypeError, ValueError):
             logger.warning("Ignoring malformed meter telemetry: %r", payload)
@@ -163,8 +164,7 @@ class ControlCoreState:
             logger.warning("Ignoring non-finite meter telemetry: %r", payload)
             return
         new_base = round(max(0.0, min(200.0, raw_base)), 1)
-        old_base = self.base_load_a
-        if abs(new_base - old_base) >= 1.0:
+        if abs(new_base - self.base_load_a) >= 1.0:
             self._last_load_change_ts = time.monotonic()
         self.base_load_a = new_base
         if new_base > self._last_cycle_base_a + 0.5:
