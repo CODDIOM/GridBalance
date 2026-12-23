@@ -175,7 +175,7 @@ async function refreshSiteInfo() {
     const sel = document.getElementById("site-selector");
     if (sel && Array.isArray(sites) && sites.length > 0) {
       sel.innerHTML = sites
-        .map((s) => `<option value="${s.site_id}"${s.active ? " selected" : ""}>${s.site_id} · ${s.feeder_limit_a}A</option>`)
+        .map((s) => `<option value="${String(s.site_id).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]))}"${s.active ? " selected" : ""}>${String(s.site_id).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))} · ${Number(s.feeder_limit_a || 0)}A</option>`)
         .join("");
     }
   } catch (_) {}
