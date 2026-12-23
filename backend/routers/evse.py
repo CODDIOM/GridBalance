@@ -176,7 +176,8 @@ def reset_evse(request: Request, evse_id: str, reset_type: str = "Soft") -> dict
 def inject_evse_fault(request: Request, evse_id: str, active: bool = True) -> dict:
     core = request.app.state.core
     _require_evse(core, evse_id)
-    if active:
+    active_flag = bool(active)
+    if active_flag:
         core._send_sim_action({"type": "fault", "evse_id": evse_id})
         if evse_id in core.evses:
             core.evses[evse_id].status = EVSEStatus.OFFLINE
@@ -192,7 +193,7 @@ def inject_evse_fault(request: Request, evse_id: str, active: bool = True) -> di
         core.offline_detected_at.pop(evse_id, None)
         core.add_alert("info", evse_id, f"Fault cleared on {evse_id}; charger restored.")
     core.run_control_cycle()
-    return {"evse_id": evse_id, "fault_active": active}
+    return {"evse_id": evse_id, "fault_active": active_flag}
 
 
 @router.post("/api/phases/auto-balance")
