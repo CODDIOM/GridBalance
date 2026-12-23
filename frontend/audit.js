@@ -147,7 +147,7 @@ async function refreshSessions() {
       if (strip && b.per_evse) {
         const curSel = document.getElementById("session-evse-filter")?.value || "";
         strip.innerHTML = Object.entries(b.per_evse)
-          .map(([id, v]) => `<button type="button" class="phase-pill billing-pill-btn${curSel === id ? " active" : ""}" onclick="toggleSessionEvseFilter('${auditArg(id)}')">${auditEsc(String(id).toUpperCase())} <strong>${Number(v.energy_kwh || 0).toFixed(2)} kWh · ${Number(v.cost_tl || 0).toFixed(2)} TL</strong></button>`)
+          .map(([id, v]) => `<button type="button" class="phase-pill billing-pill-btn${curSel === id ? " active" : ""}" data-id="${auditArg(id)}" onclick="toggleSessionEvseFilter(this.dataset.id)">${auditEsc(String(id).toUpperCase())} <strong>${Number(v.energy_kwh || 0).toFixed(2)} kWh · ${Number(v.cost_tl || 0).toFixed(2)} TL</strong></button>`)
           .join("");
       }
     }
