@@ -50,7 +50,7 @@
     if (!box) return;
     const verdict = String(result.verdict || "safe");
     if (badge) {
-      badge.textContent = tOr(`verdict_${verdict}`, verdict.toUpperCase());
+      badge.textContent = tOr(`verdict_${verdict}`, String(verdict).toUpperCase());
       badge.className = `badge agent-verdict-badge verdict-${esc(verdict)}`;
     }
     const after = result.after || {};
