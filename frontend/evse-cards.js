@@ -35,28 +35,28 @@
         ? typeof t === "function" ? t("unplug_ev") : "Unplug EV"
         : typeof t === "function" ? t("plug_ev") : "Plug EV";
       const plugAction = e.connected_vehicle ? "unplug" : "plug";
-      const plugBtn = `<button onclick="evseAction('${idArg}', '${plugAction}')">${plugText}</button>`;
+      const plugBtn = `<button data-id="${idAttr}" data-action="${plugAction}" onclick="evseAction(this.dataset.id, this.dataset.action)">${plugText}</button>`;
       const netBtn = isOffline
-        ? `<button onclick="evseAction('${idArg}', 'reconnect')">${typeof t === "function" ? t("btn_reconnect") : "Reconnect"}</button>`
-        : `<button class="btn-danger" onclick="evseAction('${idArg}', 'disconnect')">${typeof t === "function" ? t("btn_drop_lwt") : "Drop (LWT)"}</button>`;
+        ? `<button data-id="${idAttr}" onclick="evseAction(this.dataset.id, 'reconnect')">${typeof t === "function" ? t("btn_reconnect") : "Reconnect"}</button>`
+        : `<button class="btn-danger" data-id="${idAttr}" onclick="evseAction(this.dataset.id, 'disconnect')">${typeof t === "function" ? t("btn_drop_lwt") : "Drop (LWT)"}</button>`;
 
       const assignedPhase = e.assigned_phase || "L1";
       const phaseLabel = e.phases === 1 ? `1P-${assignedPhase}` : "3P";
-      const phaseBtn = `<button onclick="togglePhase('${idArg}', ${e.phases}, '${jsArg(assignedPhase)}')">${escHtml(phaseLabel)} &#8644;</button>`;
+      const phaseBtn = `<button data-id="${idAttr}" data-phase="${jsArg(assignedPhase)}" data-phases="${e.phases}" onclick="togglePhase(this.dataset.id, Number(this.dataset.phases), this.dataset.phase)">${escHtml(phaseLabel)} &#8644;</button>`;
       const depMin = e.departure_minutes || 120;
       const targetSoc = e.target_soc_pct || 80;
       const urgentLabel = depMin <= 30 ? (typeof t === "function" ? t("btn_normal") : "Normal") : (typeof t === "function" ? t("btn_urgent") : "Urgent (30m)");
-      const urgentBtn = `<button onclick="setUrgent('${idArg}', ${depMin <= 30 ? 120 : 30})">${urgentLabel}</button>`;
-      const v2gBtn = `<button onclick="toggleV2G('${idArg}', ${!e.v2g_enabled ? "true" : "false"})">${e.v2g_enabled ? "V2G: ON" : "V2G"}</button>`;
+      const urgentBtn = `<button data-id="${idAttr}" data-dep="${depMin <= 30 ? 120 : 30}" onclick="setUrgent(this.dataset.id, Number(this.dataset.dep))">${urgentLabel}</button>`;
+      const v2gBtn = `<button data-id="${idAttr}" data-v2g="${!e.v2g_enabled ? "true" : "false"}" onclick="toggleV2G(this.dataset.id, this.dataset.v2g === 'true')">${e.v2g_enabled ? "V2G: ON" : "V2G"}</button>`;
       const remoteLabel = e.connected_vehicle ? (typeof t === "function" ? t("btn_remote_stop") : "Remote Stop") : (typeof t === "function" ? t("btn_remote_start") : "Remote Start");
-      const ocppRemoteBtn = `<button onclick="remoteStartStop('${idArg}', ${e.connected_vehicle ? "true" : "false"})">${remoteLabel}</button>`;
+      const ocppRemoteBtn = `<button data-id="${idAttr}" data-conn="${e.connected_vehicle ? "true" : "false"}" onclick="remoteStartStop(this.dataset.id, this.dataset.conn === 'true')">${remoteLabel}</button>`;
       const resetLabel = typeof t === "function" ? t("btn_reset") : "Reset";
-      const resetBtn = `<button onclick="resetEVSE('${idArg}')">${resetLabel}</button>`;
+      const resetBtn = `<button data-id="${idAttr}" onclick="resetEVSE(this.dataset.id)">${resetLabel}</button>`;
       const isVip = (e.priority || 1) >= 3;
-      const prioBtn = `<button onclick="togglePriority('${idArg}', ${isVip ? 1 : 3})">${isVip ? "VIP: ON" : "VIP"}</button>`;
-      const faultBtn = `<button class="btn-danger" onclick="injectFault('${idArg}', ${e.status !== "offline"})">${e.status === "offline" ? (isTr ? "Arıza Gider" : "Clear Fault") : (isTr ? "Arıza" : "Fault")}</button>`;
+      const prioBtn = `<button data-id="${idAttr}" data-prio="${isVip ? 1 : 3}" onclick="togglePriority(this.dataset.id, Number(this.dataset.prio))">${isVip ? "VIP: ON" : "VIP"}</button>`;
+      const faultBtn = `<button class="btn-danger" data-id="${idAttr}" data-active="${e.status !== "offline"}" onclick="injectFault(this.dataset.id, this.dataset.active === 'true')">${e.status === "offline" ? (isTr ? "Arıza Gider" : "Clear Fault") : (isTr ? "Arıza" : "Fault")}</button>`;
       const pinCap = e.manual_cap_a != null ? Number(e.manual_cap_a) : null;
-      const pinBtn = `<button onclick="toggleEvseCapPin('${idArg}', ${pinCap == null ? 16 : "null"})">${pinCap != null ? `📌 ${Number(pinCap).toFixed(0)}A (Clear)` : (isTr ? "📌 16A Sınır" : "📌 Cap 16A")}</button>`;
+      const pinBtn = `<button data-id="${idAttr}" data-cap="${pinCap == null ? 16 : "null"}" onclick="toggleEvseCapPin(this.dataset.id, this.dataset.cap === 'null' ? null : Number(this.dataset.cap))">${pinCap != null ? `📌 ${Number(pinCap).toFixed(0)}A (Clear)` : (isTr ? "📌 16A Sınır" : "📌 Cap 16A")}</button>`;
 
       const DEFAULT_EV_MODELS = { "evse-1": "Togg T10X", "evse-2": "Tesla Model 3", "evse-3": "Renault Zoe", "evse-4": "BYD Atto 3" };
       window._evModels = window._evModels || { ...DEFAULT_EV_MODELS };
@@ -68,7 +68,7 @@
       const presetOpts =
         modelList.map((m) => `<option value="${escHtml(m)}" ${vehicleName === m ? "selected" : ""}>${escHtml(m)}</option>`).join("") +
         `<option value="__custom__">${escHtml(customLbl)}</option>`;
-      const presetSelect = `<select aria-label="EV Profile" onchange="plugPresetEV('${idArg}', this.value)" style="font-size:0.72rem;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);">${presetOpts}</select>`;
+      const presetSelect = `<select aria-label="EV Profile" onchange="plugPresetEV(this.dataset.id, this.value)" data-id="${idAttr}" style="font-size:0.72rem;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);">${presetOpts}</select>`;
 
       const BASE_CAP_KWH = { "Togg T10X": 88.5, "Tesla Model 3": 60.0, "Renault Zoe": 52.0, "BYD Atto 3": 60.4 };
       const CAP_KWH = (window._customEvCaps || {})[e.evse_id] || catalog[vehicleName]?.battery_kwh || BASE_CAP_KWH[vehicleName] || 60.0;
@@ -97,7 +97,7 @@
       const metricsHtml = `<div><span class="evse-metric-label">${typeof t === "function" ? t("evse_current") : "Current"}</span><strong>${Number(e.current_a).toFixed(1)} A ${pwmTag}</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_power") : "Power"}</span><strong>${Number(e.power_kw).toFixed(1)} kW</strong></div><div><span class="evse-metric-label">${typeof t === "function" ? t("evse_cap") : "OCPP Cap"}</span><strong>${Number(e.allocated_limit_a).toFixed(1)} A</strong></div>`;
       const socHtml = `<div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;"><span>SoC (${isTr ? "Hedef" : "Target"} ${Number(targetSoc).toFixed(0)}% · ${depMin}${isTr ? "dk" : "m"}${etaTxt})</span><span>${Number(e.soc_pct).toFixed(1)}%</span></div><div class="soc-bar-bg"><div class="soc-bar-fill" style="width:${e.soc_pct}%"></div></div>`;
       const advSummary = `&#9881; ${isTr ? "Gelişmiş Kontroller" : "Advanced Controls"}`;
-      const advActions = `${phaseBtn}${prioBtn}${pinBtn}${urgentBtn}<button onclick="toggleTargetSoC('${idArg}', ${targetSoc >= 95 ? 80 : 100})">${isTr ? "Hedef" : "Target"} ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${netBtn}${faultBtn}${resetBtn}`;
+      const advActions = `${phaseBtn}${prioBtn}${pinBtn}${urgentBtn}<button data-id="${idAttr}" data-soc="${targetSoc >= 95 ? 80 : 100}" onclick="toggleTargetSoC(this.dataset.id, Number(this.dataset.soc))">${isTr ? "Hedef" : "Target"} ${targetSoc >= 95 ? "80%" : "100%"}</button>${v2gBtn}${ocppRemoteBtn}${netBtn}${faultBtn}${resetBtn}`;
 
       if (canPatch) {
         const card = Array.from(evseGrid.querySelectorAll(".evse-card")).find((c) => c.dataset.evse === e.evse_id);
@@ -114,7 +114,7 @@
           if (sel.value !== vehicleName && vehicleName) sel.value = vehicleName;
         }
         const pb = primary?.querySelector("button");
-        if (pb) { pb.textContent = plugText; pb.setAttribute("onclick", `evseAction('${idArg}', '${plugAction}')`); }
+        if (pb) { pb.textContent = plugText; pb.dataset.id = idAttr; pb.dataset.action = plugAction; pb.setAttribute("onclick", "evseAction(this.dataset.id, this.dataset.action)"); }
         const advEl = card.querySelector("details.evse-advanced");
         if (advEl) {
           advEl.querySelector("summary").innerHTML = advSummary;
@@ -127,8 +127,8 @@
           <div class="evse-header">${headerHtml}</div>
           <div class="evse-metrics">${metricsHtml}</div>
           <div class="evse-soc-wrap">${socHtml}</div>
-          <div class="evse-actions-primary">${presetSelect}${plugBtn}<button onclick="inspectOCPP('${idArg}')">OCPP 1.6</button><button onclick="openOcppConsole('${idArg}')">2.0.1</button></div>
-          <details class="evse-advanced" data-evse="${idAttr}"${window._openEvseAdvanced.has(e.evse_id) ? " open" : ""} ontoggle="window._openEvseAdvanced && window._openEvseAdvanced[this.open ? 'add' : 'delete']('${idArg}')"><summary>${advSummary}</summary><div class="evse-actions">${advActions}</div></details>
+          <div class="evse-actions-primary">${presetSelect}${plugBtn}<button data-id="${idAttr}" onclick="inspectOCPP(this.dataset.id)">OCPP 1.6</button><button data-id="${idAttr}" onclick="openOcppConsole(this.dataset.id)">2.0.1</button></div>
+          <details class="evse-advanced" data-evse="${idAttr}"${window._openEvseAdvanced.has(e.evse_id) ? " open" : ""} ontoggle="window._openEvseAdvanced && window._openEvseAdvanced[this.open ? 'add' : 'delete'](this.dataset.id)" data-id="${idAttr}"><summary>${advSummary}</summary><div class="evse-actions">${advActions}</div></details>
         </div>
       `;
     });
