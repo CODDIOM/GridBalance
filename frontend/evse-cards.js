@@ -47,9 +47,9 @@
       const targetSoc = e.target_soc_pct || 80;
       const urgentLabel = depMin <= 30 ? (typeof t === "function" ? t("btn_normal") : "Normal") : (typeof t === "function" ? t("btn_urgent") : "Urgent (30m)");
       const urgentBtn = `<button onclick="setUrgent('${idArg}', ${depMin <= 30 ? 120 : 30})">${urgentLabel}</button>`;
-      const v2gBtn = `<button onclick="toggleV2G('${idArg}', ${!e.v2g_enabled})">${e.v2g_enabled ? "V2G: ON" : "V2G"}</button>`;
+      const v2gBtn = `<button onclick="toggleV2G('${idArg}', ${!e.v2g_enabled ? "true" : "false"})">${e.v2g_enabled ? "V2G: ON" : "V2G"}</button>`;
       const remoteLabel = e.connected_vehicle ? (typeof t === "function" ? t("btn_remote_stop") : "Remote Stop") : (typeof t === "function" ? t("btn_remote_start") : "Remote Start");
-      const ocppRemoteBtn = `<button onclick="remoteStartStop('${idArg}', ${e.connected_vehicle})">${remoteLabel}</button>`;
+      const ocppRemoteBtn = `<button onclick="remoteStartStop('${idArg}', ${e.connected_vehicle ? "true" : "false"})">${remoteLabel}</button>`;
       const resetLabel = typeof t === "function" ? t("btn_reset") : "Reset";
       const resetBtn = `<button onclick="resetEVSE('${idArg}')">${resetLabel}</button>`;
       const isVip = (e.priority || 1) >= 3;
