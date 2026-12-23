@@ -145,7 +145,7 @@
     if (aiStats) aiStats.innerHTML =
       stat(L("Planned cost", "Planlı maliyet"), `${Number(s.planned_cost_tl || 0).toFixed(2)} TL`, `${L("vs", "karşı")} ${Number(s.asap_cost_tl || 0).toFixed(2)} TL ${L("charge-now", "hemen şarj")}`) +
       stat(L("Savings", "Tasarruf"), `${Number(s.savings_tl || 0).toFixed(2)} TL`, `−${Number(s.savings_pct || 0).toFixed(1)}% · ~${yrSavings} TL/${L("yr", "yıl")}`, "good") +
-      stat(L("Vehicles planned", "Planlanan araç"), String(s.evs_planned || 0), `${totalKwh.toFixed(1)} kWh · ${s.all_feasible ? L("all targets reachable", "tüm hedeflere ulaşılır") : L("some targets unreachable", "bazı hedeflere ulaşılamaz")}`, s.all_feasible ? "" : "warn") +
+      stat(L("Vehicles planned", "Planlanan araç"), String(s.evs_planned || 0), `${Number(totalKwh).toFixed(1)} kWh · ${s.all_feasible ? L("all targets reachable", "tüm hedeflere ulaşılır") : L("some targets unreachable", "bazı hedeflere ulaşılamaz")}`, s.all_feasible ? "" : "warn") +
       stat(L("Forecast error", "Tahmin hatası"), mae ? `${Number(mae.hybrid || 0).toFixed(1)} A` : "—", mae ? `${gain}% ${L("lower than persistence", "kalıcılığa göre düşük")} (${Number(mae.persistence || 0).toFixed(1)} A)` : "");
   }
 
@@ -171,12 +171,12 @@
       const urgLbl = e.departure_minutes <= 60 ? L("Flex 4h", "Esnek 4s") : L("Urgent 1h", "Acil 1s");
       return `<div class="ai-ev" style="--ev:${COLORS[i % 4]}">
         <div class="ai-ev-top"><strong>${esc(String(e.evse_id).toUpperCase())} ${model}</strong>${badge}</div>
-        <div class="ai-ev-soc-row"><span class="ai-ev-soc">${e.soc_pct.toFixed(0)}% → <b>${e.final_soc_pct.toFixed(0)}%</b> <small>(${L("target", "hedef")} ${e.target_soc_pct.toFixed(0)}%)</small></span><span class="ai-ev-now">${L("Now", "Şimdi")} <b>${e.now_current_a.toFixed(0)} A</b></span></div>
+        <div class="ai-ev-soc-row"><span class="ai-ev-soc">${Number(e.soc_pct).toFixed(0)}% → <b>${Number(e.final_soc_pct).toFixed(0)}%</b> <small>(${L("target", "hedef")} ${Number(e.target_soc_pct).toFixed(0)}%)</small></span><span class="ai-ev-now">${L("Now", "Şimdi")} <b>${Number(e.now_current_a).toFixed(0)} A</b></span></div>
         <div class="ai-soc-track"><div class="ai-soc-cur" style="width:${Math.min(100, e.soc_pct)}%"></div><div class="ai-soc-gain" style="width:${Math.min(100 - e.soc_pct, gainPct)}%"></div></div>
         <div class="ai-ev-ctrls"><select class="ai-ev-ctrl" aria-label="Target SoC" data-evse="${esc(e.evse_id)}">${tgtOpts}</select><button type="button" class="ai-ev-urg-btn" data-evse="${esc(e.evse_id)}" data-dep="${e.departure_minutes}">${urgLbl}</button></div>
         <div class="ai-ev-foot">
           <div class="ai-ev-meta"><span>${L("Departs", "Kalkış")} ${dur(e.departure_minutes)}</span><span>${L("Done", "Bitiş")} ${fin}</span></div>
-          <div class="ai-ev-cost">${e.planned_cost_tl.toFixed(2)} TL <span>${L("vs", "karşı")} ${e.asap_cost_tl.toFixed(2)} TL</span><em>−${e.savings_tl.toFixed(2)} TL</em></div>
+          <div class="ai-ev-cost">${Number(e.planned_cost_tl).toFixed(2)} TL <span>${L("vs", "karşı")} ${Number(e.asap_cost_tl).toFixed(2)} TL</span><em>−${Number(e.savings_tl).toFixed(2)} TL</em></div>
         </div></div>`;
     }).join("");
   }
@@ -190,7 +190,7 @@
     const gainPill = document.getElementById("ai-model-gain");
     if (gainPill) gainPill.textContent = L(`−${gain}% MAE vs baseline`, `−${gain}% MAE (baz farkı)`);
     const head = hs.map((h) => `<th>+${h} h</th>`).join("");
-    const body = rows.map(([k, name]) => `<tr class="${k === "hybrid" ? "best" : ""}"><td>${name}</td>${hs.map((h) => `<td>${v.mae_a[k][String(h)].toFixed(1)}</td>`).join("")}<td><b>${v.mae_overall_a[k].toFixed(1)}</b></td></tr>`).join("");
+    const body = rows.map(([k, name]) => `<tr class="${k === "hybrid" ? "best" : ""}"><td>${name}</td>${hs.map((h) => `<td>${Number(v.mae_a[k][String(h)]).toFixed(1)}</td>`).join("")}<td><b>${Number(v.mae_overall_a[k]).toFixed(1)}</b></td></tr>`).join("");
     el.innerHTML = `<table class="ai-table"><thead><tr><th>${L("MAE (A)", "MAE (A)")}</th>${head}<th>${L("overall", "genel")}</th></tr></thead><tbody>${body}</tbody></table>
       <p class="ai-note">${L("Leave-one-dataset-out on", "Bir veri seti dışarıda bırakılarak doğrulama:")} ${modelCard.training.samples} ${L("hourly samples from 3 real datasets (indicative validation).", "saatlik örnek, 3 gerçek veri setinden (gösterge doğrulaması).")}</p>`;
   }
