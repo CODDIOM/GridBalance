@@ -72,7 +72,7 @@ def get_schema_migrations(request: Request) -> dict:
 def list_sites(request: Request) -> list[dict]:
     core = request.app.state.core
     snap = core.run_control_cycle()
-    active_evses = sum(1 for e in snap.evses if e.connected_vehicle)
+    active_evses = sum(1 for e in snap.evses if bool(e.connected_vehicle))
     registered = core.db.list_sites()
     result: list[dict] = []
     for row in registered:
