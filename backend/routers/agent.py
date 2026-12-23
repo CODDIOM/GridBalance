@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.agent_copilot import SUGGESTED_QUESTIONS
 from backend.agent_copilot import answer as copilot_answer
@@ -26,10 +26,12 @@ class ApplyRequest(BaseModel):
 
 
 class FleetCapRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     cap_a: Optional[float] = None
 
 
 class WhatIfRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     cap_a: Optional[float] = None
     bess_discharge_a: Optional[float] = None
     allocation_mode: Optional[str] = None

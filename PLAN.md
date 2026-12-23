@@ -1019,3 +1019,8 @@
 ## Phase 380 — Login Attempts Are Rate Limited ✅
 - [x] `POST /api/auth/login` was public and outside `require_api_key`, so API keys could be guessed without any cap. The handler now calls `enforce_rate_limit(request)` before `resolve_role_for_key`, sharing the same per-client and database window as write endpoints.
 - [x] `test_rbac_bearer_login_and_site_activation` now drives two wrong keys to 401 and a third attempt to 429. Targeted tests 26 passed; ruff and mypy clean.
+
+## Phase 381 — Non-Finite Inputs and Dataset Ranges Are Safe ✅
+- [x] Pydantic request models for control, EVSE, and agent endpoints reject `NaN`/`Infinity` (`allow_inf_nan=False`), `POST /api/evse/{id}/cap?cap_a=nan` returns `400`, and uploaded CSV replay rows are clamped to `0–90 A` base load, `0–40 A` solar and `0–4` connected EVs (also re-clamped in the scenario orchestrator).
+- [x] Rejecting a non-finite float exposed a real 500: FastAPI's default validation handler echoed the NaN input and `json.dumps` refused it. A custom `RequestValidationError` handler now maps non-finite floats to labelled strings and returns a clean 422.
+- [x] Existing API and CSV replay tests cover 422/400 and clamp checks. Full suite, ruff and mypy clean.

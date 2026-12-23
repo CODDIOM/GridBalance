@@ -122,6 +122,16 @@ def test_real_campus_dataset_and_custom_csv_replay():
     assert snap["solar_generation_a"] == 10.0
     assert snap["managed_total_a"] <= 99.0
 
+    # Uploaded rows are clamped to the house load envelope, so a bad CSV cannot inject extreme values.
+    clamped = client.post(
+        "/api/dataset/replay",
+        json={"samples": [{"base_load_a": 9999, "solar_a": -5, "evs_connected": 99}]},
+    )
+    assert clamped.json()["count"] == 1
+    clamped_snap = client.get("/api/snapshot").json()
+    assert clamped_snap["base_load_a"] == 90.0
+    assert clamped_snap["solar_generation_a"] == 0.0
+
     demo_js = (ROOT / "frontend" / "demo-sim.js").read_text(encoding="utf-8")
     assert "CAMPUS_DATASET" in demo_js
     assert "/api/dataset/replay" in demo_js

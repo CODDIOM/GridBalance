@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import math
 import time
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from backend.routers.security import get_operator, require_api_key
 from shared.models import AllocationMode
@@ -23,23 +24,28 @@ class ScenarioRequest(BaseModel):
 
 
 class SpotTariffRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     spot_price_tl: Optional[float] = None
 
 
 class DeratingRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     transformer_temp_c: float
 
 
 class SolarRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     solar_generation_a: float
 
 
 class BessRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     bess_discharge_a: float
     bess_soc_pct: Optional[float] = None
 
 
 class SimSpeedRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     speed_multiplier: float = 1.0
     paused: bool = False
 
@@ -182,6 +188,7 @@ def set_spot_tariff(request: Request, req: SpotTariffRequest) -> dict:
 
 
 class BaseLoadRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     base_load_a: float
 
 
@@ -225,7 +232,25 @@ class DatasetReplayRequest(BaseModel):
 @router.post("/api/dataset/replay", dependencies=[Depends(require_api_key)])
 def replay_custom_dataset(request: Request, req: DatasetReplayRequest) -> dict:
     core = request.app.state.core
-    samples = [s for s in (req.samples or []) if isinstance(s, dict)]
+    samples: list[dict] = []
+    for raw in req.samples or []:
+        if not isinstance(raw, dict):
+            continue
+        try:
+            base_a = float(raw.get("base_load_a", 45.0))
+            solar_a = float(raw.get("solar_a", 0.0))
+            evs_connected = int(raw.get("evs_connected", 3))
+        except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(base_a) and math.isfinite(solar_a)):
+            continue
+        entry = dict(raw)
+        entry.update(
+            base_load_a=round(max(0.0, min(90.0, base_a)), 1),
+            solar_a=round(max(0.0, min(40.0, solar_a)), 1),
+            evs_connected=max(0, min(4, evs_connected)),
+        )
+        samples.append(entry)
     if not samples:
         return {"status": "empty", "count": 0}
     core.dataset_samples = samples
@@ -236,6 +261,7 @@ def replay_custom_dataset(request: Request, req: DatasetReplayRequest) -> dict:
 
 
 class GridVoltageRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     voltage_v: float
 
 

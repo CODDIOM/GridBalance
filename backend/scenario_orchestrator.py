@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -59,6 +60,11 @@ def advance_active_scenario(core: ControlCoreState) -> None:
             evs_conn = int(sample.get("evs_connected", 3))
         except (TypeError, ValueError):
             return
+        if not (math.isfinite(base_a) and math.isfinite(solar_a)):
+            return
+        base_a = max(0.0, min(90.0, base_a))
+        solar_a = max(0.0, min(40.0, solar_a))
+        evs_conn = max(0, min(4, evs_conn))
         core.base_load_a = base_a
         core.solar_generation_a = solar_a
         core._send_sim_action({"type": "set_base_load", "base_load_a": base_a})

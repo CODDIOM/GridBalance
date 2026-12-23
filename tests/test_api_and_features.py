@@ -40,6 +40,14 @@ def test_rest_api_endpoints_and_csv_export():
     # Restore nominal temp
     client.post("/api/derating", json={"transformer_temp_c": 45.0})
 
+    # Non-standard JSON floats and non-finite query caps are rejected, not clamped silently.
+    nan_res = client.post(
+        "/api/derating", content='{"transformer_temp_c": NaN}', headers={"Content-Type": "application/json"}
+    )
+    assert nan_res.status_code == 422
+    bad_cap = client.post("/api/evse/evse-1/cap?cap_a=nan")
+    assert bad_cap.status_code == 400
+
     # Sessions & OCPP endpoints
     assert client.get("/api/sessions").status_code == 200
     assert client.get("/api/evse/evse-1/ocpp").status_code == 200

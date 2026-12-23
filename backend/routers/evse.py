@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import math
 import time
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from backend.routers.security import require_api_key
 from shared.models import EVSEStatus, utc_now_iso
@@ -23,6 +24,7 @@ def _require_evse(core: Any, evse_id: str) -> Any:
 
 
 class EVSEActionRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     action: str
     soc_pct: Optional[float] = None
     target_soc_pct: Optional[float] = None
@@ -35,6 +37,7 @@ class EVSEActionRequest(BaseModel):
 
 
 class RemoteStartRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     idTag: str = "RFID-DEMO-01"
     connectorId: int = 1
     vehicle_model: Optional[str] = None
@@ -140,9 +143,12 @@ def set_evse_manual_cap(request: Request, evse_id: str, cap_a: Optional[float] =
         core.add_alert("info", evse_id, f"Per-EVSE manual cap cleared on {evse_id}.")
     else:
         try:
-            pinned = round(max(6.0, min(32.0, float(cap_a))), 1)
+            requested = float(cap_a)
         except (TypeError, ValueError):
             raise HTTPException(status_code=400, detail="cap_a must be a number") from None
+        if not math.isfinite(requested):
+            raise HTTPException(status_code=400, detail="cap_a must be a finite number")
+        pinned = round(max(6.0, min(32.0, requested)), 1)
         core.evses[evse_id].manual_cap_a = pinned
         core.add_alert("info", evse_id, f"Per-EVSE manual cap pinned to {pinned:.1f} A on {evse_id}.")
     core.run_control_cycle()
