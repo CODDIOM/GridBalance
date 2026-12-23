@@ -216,7 +216,7 @@
     const modeEl = document.getElementById("ai-fab-mode");
     if (modeEl) {
       const mMap = isTr() ? { off: "KAPALI", shadow: "GÖLGE", auto: "OTOPİLOT" } : { off: "OFF", shadow: "SHADOW", auto: "AUTO" };
-      modeEl.textContent = mMap[mode] || mode.toUpperCase();
+      modeEl.textContent = mMap[mode] || String(mode).toUpperCase();
     }
     const dot = document.getElementById("ai-fab-dot");
     if (dot) dot.className = `ai-fab-dot sev-${top ? top.severity : "ok"}`;
