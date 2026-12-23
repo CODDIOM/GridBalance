@@ -282,7 +282,8 @@ def unlock_connector(request: Request, evse_id: str, connector_id: int = 1) -> d
     if evse_id in core.evses:
         core.evses[evse_id].connected_vehicle = False
     core._send_sim_action({"type": "unplug", "evse_id": evse_id})
-    ocpp_cmd = {"action": "UnlockConnector", "connectorId": connector_id}
+    connector = connector_id if isinstance(connector_id, int) and connector_id > 0 else 1
+    ocpp_cmd = {"action": "UnlockConnector", "connectorId": connector}
     core.last_commands[evse_id] = ocpp_cmd
     core.log_ocpp(evse_id, "UnlockConnector", ocpp_cmd)
     core.run_control_cycle()
