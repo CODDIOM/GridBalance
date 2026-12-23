@@ -152,7 +152,7 @@ def trigger_scenario(request: Request, req: ScenarioRequest) -> dict:
 @router.post("/api/sim/speed")
 def set_sim_speed(request: Request, req: SimSpeedRequest) -> dict:
     core = request.app.state.core
-    core.sim_speed_multiplier = max(0.5, min(10.0, req.speed_multiplier))
+    core.sim_speed_multiplier = round(max(0.5, min(10.0, req.speed_multiplier)), 1)
     core.sim_paused = req.paused
     core._send_sim_action(
         {
