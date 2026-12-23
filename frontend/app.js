@@ -62,15 +62,15 @@ function updateDashboard(snap, skipChart = false) {
 
   // KPIs (guarded if KPI summary strip is omitted on Overview; mirrored in Audit SLA panel)
   const kpiExc = document.getElementById("kpi-exceedance");
-  if (kpiExc) kpiExc.textContent = `${snap.kpis.exceedance_pct.toFixed(1)}%`;
+  if (kpiExc) kpiExc.textContent = `${Number(snap.kpis.exceedance_pct).toFixed(1)}%`;
   const kpiLat = document.getElementById("kpi-latency");
-  if (kpiLat) kpiLat.textContent = `${snap.kpis.last_throttle_latency_ms.toFixed(1)} ms`;
+  if (kpiLat) kpiLat.textContent = `${Number(snap.kpis.last_throttle_latency_ms).toFixed(1)} ms`;
   const kpiUtil = document.getElementById("kpi-utilization");
-  if (kpiUtil) kpiUtil.textContent = `${snap.kpis.night_utilization_pct.toFixed(1)}%`;
+  if (kpiUtil) kpiUtil.textContent = `${Number(snap.kpis.night_utilization_pct).toFixed(1)}%`;
   const kpiRec = document.getElementById("kpi-recovery");
   if (kpiRec) {
     kpiRec.textContent =
-      snap.kpis.last_offline_recovery_s !== null ? `${snap.kpis.last_offline_recovery_s.toFixed(2)} s` : "-- s";
+      snap.kpis.last_offline_recovery_s !== null ? `${Number(snap.kpis.last_offline_recovery_s).toFixed(2)} s` : "-- s";
   }
 
   // Feeder Overview
@@ -105,15 +105,15 @@ function updateDashboard(snap, skipChart = false) {
   const billTariff = document.getElementById("bill-tariff-tier");
   if (billTariff) billTariff.textContent = `${TIER_MAP[snap.tariff_tier] || snap.tariff_tier} (${snap.tariff_rate_per_kwh.toFixed(2)} TL)`;
   const slaCap = document.getElementById("sla-cap-val");
-  if (slaCap) slaCap.textContent = `${snap.kpis.exceedance_pct.toFixed(1)}% ${isTr ? "Aşım" : "Exceed"}`;
+  if (slaCap) slaCap.textContent = `${Number(snap.kpis.exceedance_pct).toFixed(1)}% ${isTr ? "Aşım" : "Exceed"}`;
   const slaLat = document.getElementById("sla-lat-val");
-  if (slaLat) slaLat.textContent = `${snap.kpis.last_throttle_latency_ms.toFixed(1)} ms`;
+  if (slaLat) slaLat.textContent = `${Number(snap.kpis.last_throttle_latency_ms).toFixed(1)} ms`;
   const slaUtil = document.getElementById("sla-util-val");
-  if (slaUtil) slaUtil.textContent = `${snap.kpis.night_utilization_pct.toFixed(1)}%`;
+  if (slaUtil) slaUtil.textContent = `${Number(snap.kpis.night_utilization_pct).toFixed(1)}%`;
   const slaUtilBar = document.getElementById("sla-util-bar");
   if (slaUtilBar) slaUtilBar.style.width = `${Math.min(100, snap.kpis.night_utilization_pct).toFixed(0)}%`;
   const slaLwt = document.getElementById("sla-lwt-val");
-  if (slaLwt) slaLwt.textContent = snap.kpis.last_offline_recovery_s !== null ? `${snap.kpis.last_offline_recovery_s.toFixed(2)} s` : "0.12 s";
+  if (slaLwt) slaLwt.textContent = snap.kpis.last_offline_recovery_s !== null ? `${Number(snap.kpis.last_offline_recovery_s).toFixed(2)} s` : "0.12 s";
   const __energy_kwh = document.getElementById("energy-kwh");
   if (__energy_kwh) __energy_kwh.textContent = `${snap.total_energy_kwh.toFixed(3)} kWh`;
   const __eff_limit = document.getElementById("eff-limit");
@@ -279,8 +279,8 @@ function updateDashboard(snap, skipChart = false) {
       const latMs = snap.kpis.avg_throttle_latency_ms ?? snap.kpis.last_throttle_latency_ms ?? 0;
       const stressSummaryText = document.getElementById("stress-summary-text");
       if (stressSummaryText) stressSummaryText.textContent = isTr
-        ? `Aşım: %${snap.kpis.exceedance_pct.toFixed(1)} | Ort. Kısıtlama Gecikmesi: ${latMs.toFixed(1)} ms | Verilen Enerji: ${snap.total_energy_kwh.toFixed(3)} kWh | Tahmini Tepe Tasarrufu: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`
-        : `Exceedance: ${snap.kpis.exceedance_pct.toFixed(1)}% | Avg Throttle Latency: ${latMs.toFixed(1)} ms | Energy Delivered: ${snap.total_energy_kwh.toFixed(3)} kWh | Est. Peak Savings: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`;
+        ? `Aşım: %${Number(snap.kpis.exceedance_pct).toFixed(1)} | Ort. Kısıtlama Gecikmesi: ${latMs.toFixed(1)} ms | Verilen Enerji: ${snap.total_energy_kwh.toFixed(3)} kWh | Tahmini Tepe Tasarrufu: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`
+        : `Exceedance: ${Number(snap.kpis.exceedance_pct).toFixed(1)}% | Avg Throttle Latency: ${latMs.toFixed(1)} ms | Energy Delivered: ${snap.total_energy_kwh.toFixed(3)} kWh | Est. Peak Savings: ${snap.estimated_cost_saved_tl.toFixed(2)} TL`;
     } else {
       summaryEl.classList.add("hidden");
     }
