@@ -97,7 +97,7 @@ def set_bess(request: Request, req: BessRequest) -> dict:
 @router.post("/api/mode")
 def set_mode(request: Request, req: ModeRequest) -> dict:
     core = request.app.state.core
-    core.allocation_mode = req.mode
+    core.allocation_mode = req.mode if req.mode in (AllocationMode.EQUAL, AllocationMode.SOC_PRIORITY) else core.allocation_mode
     core.add_alert("info", "operator", f"Allocation mode switched to {req.mode.value.upper()}.")
     return {"allocation_mode": core.allocation_mode}
 
