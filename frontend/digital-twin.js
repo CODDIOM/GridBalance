@@ -252,7 +252,7 @@
       solBtn.textContent = solOn ? lbl("☀ Solar: 15 A", "☀ Güneş: 15 A") : lbl("☀ Solar +15 A", "☀ Güneş +15 A");
     }
     const fltBtn = document.getElementById("twin-btn-fault");
-    if (fltBtn) fltBtn.textContent = lbl(`🛡️ Fault ${sel.evse_id.toUpperCase()} (Auto-Heal)`, `🛡️ ${sel.evse_id.toUpperCase()} Arıza (Oto-Onarım)`);
+    if (fltBtn) fltBtn.textContent = lbl(`🛡️ Fault ${String(sel.evse_id).toUpperCase()} (Auto-Heal)`, `🛡️ ${String(sel.evse_id).toUpperCase()} Arıza (Oto-Onarım)`);
     const rstBtn = document.getElementById("twin-btn-reset");
     if (rstBtn) rstBtn.textContent = lbl("↺ Reset", "↺ Sıfırla");
   }
