@@ -233,7 +233,7 @@
       .slice(0, 4)
       .map(
         (q) =>
-          `<button type="button" class="badge agent-chip" onclick="askAgentCopilot(null, '${esc(q).replace(/'/g, "&#39;")}')">${esc(q)}</button>`
+          `<button type="button" class="badge agent-chip" data-q="${esc(q)}" onclick="askAgentCopilot(null, this.dataset.q)">${esc(q)}</button>`
       )
       .join("");
   }
@@ -325,12 +325,8 @@
       actions = `<div class="agent-copilot-actions"><button type="button" class="badge action-btn agent-apply-btn" data-q="${esc(question || "")}" onclick="confirmCopilotCommand(this.dataset.q)">${esc(tOr("agent_confirm_cmd", "Confirm & Execute"))}</button></div>`;
     } else if (insightId && actionable) {
       actions = `<div class="agent-copilot-actions">
-          <button type="button" class="badge action-btn agent-apply-btn" onclick="applyAgentInsight('${esc(
-            insightId
-          )}')">${esc(tOr("agent_apply_btn", "Apply"))}</button>
-          <button type="button" class="badge action-btn agent-dismiss-btn" onclick="dismissAgentInsight('${esc(
-            insightId
-          )}')">${esc(tOr("agent_dismiss_btn", "Dismiss"))}</button>
+          <button type="button" class="badge action-btn agent-apply-btn" data-id="${esc(insightId)}" onclick="applyAgentInsight(this.dataset.id)">${esc(tOr("agent_apply_btn", "Apply"))}</button>
+          <button type="button" class="badge action-btn agent-dismiss-btn" data-id="${esc(insightId)}" onclick="dismissAgentInsight(this.dataset.id)">${esc(tOr("agent_dismiss_btn", "Dismiss"))}</button>
         </div>`;
     }
     const displayTxt = data.polished || data.answer || "";

@@ -133,7 +133,7 @@
     if (cmd && data.requires_confirmation) {
       actionHtml = `<div class="agent-copilot-actions"><button type="button" class="badge action-btn agent-apply-btn" data-cmd-q="${esc(question)}">${esc(lbl("Confirm & Execute", "Onayla ve Uygula"))}</button></div>`;
     } else if (insId && f.has_action !== false) {
-      actionHtml = `<div class="agent-copilot-actions"><button type="button" class="badge action-btn agent-apply-btn" onclick="applyAgentInsight('${esc(insId)}')">${esc(lbl("Apply", "Uygula"))}</button></div>`;
+      actionHtml = `<div class="agent-copilot-actions"><button type="button" class="badge action-btn agent-apply-btn" data-id="${esc(insId)}" onclick="applyAgentInsight(this.dataset.id)">${esc(lbl("Apply", "Uygula"))}</button></div>`;
     }
     const displayTxt = data.polished || data.answer;
     const llmTag = data.llm ? `<span class="badge ai-llm-pill">✨ gpt-4o-mini</span>` : "";
