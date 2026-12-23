@@ -65,7 +65,6 @@ logger = logging.getLogger("gridbalance.core")
 access_logger = logging.getLogger("gridbalance.access")
 _REQUEST_ID_RE = re.compile(r"[^A-Za-z0-9_.-]")
 
-
 def _request_id(raw: str) -> str:
     cleaned = _REQUEST_ID_RE.sub("", raw or "")[:64]
     return cleaned or uuid.uuid4().hex[:16]
@@ -74,8 +73,6 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 state = ControlCoreState()
 state.is_leader = True
-
-
 
 async def retention_task() -> None:
     """Prune operational history once at startup and then hourly."""
@@ -93,7 +90,6 @@ async def retention_task() -> None:
         except Exception as exc:  # noqa: BLE001 - maintenance must never kill the app
             logger.warning("Retention pruning failed: %s", exc)
         await asyncio.sleep(3600.0)
-
 
 async def backup_task() -> None:
     """Write a timestamped database backup on a fixed interval with rotation."""
@@ -129,7 +125,6 @@ async def backup_task() -> None:
             logger.warning("Scheduled database backup failed: %s", exc)
         await asyncio.sleep(interval_h * 3600.0)
 
-
 async def control_loop_task() -> None:
     while True:
         try:
@@ -147,7 +142,6 @@ async def control_loop_task() -> None:
         except Exception as exc:
             logger.exception("Error in 2s control loop: %s", exc)
         await asyncio.sleep(GRID_CONFIG.control_loop_interval_s)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -217,7 +211,6 @@ async def lifespan(app: FastAPI):
             pass
     state.db.close()
 
-
 _docs = docs_enabled()
 app = FastAPI(
     title="GridBalance-IoT Control Core",
@@ -230,7 +223,6 @@ app = FastAPI(
 )
 app.state.core = state
 
-
 def _finite_json(value: object) -> object:
     """Replace NaN/Infinity before JSON encoding: json.dumps(allow_nan=False) would raise a 500."""
     if isinstance(value, float) and not math.isfinite(value):
@@ -241,7 +233,6 @@ def _finite_json(value: object) -> object:
         return [_finite_json(item) for item in value]
     return value
 
-
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     """Return a clean 422 even when a rejected input contained a non-finite JSON float."""
@@ -250,7 +241,6 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
 # Health and login probes stay public for orchestrators; every other /api route requires
 # an authenticated identity in production (frontend requests already carry Bearer/X-API-Key).
 READ_PUBLIC_PATHS = {"/api/health", "/api/health/ready", "/api/auth/login"}
-
 
 @app.middleware("http")
 async def enforce_production_read_auth(request, call_next):
@@ -268,14 +258,12 @@ async def enforce_production_read_auth(request, call_next):
             return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
     return await call_next(request)
 
-
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
 }
-
 
 @app.middleware("http")
 async def security_headers(request, call_next):
@@ -287,7 +275,6 @@ async def security_headers(request, call_next):
             "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
         )
     return response
-
 
 @app.middleware("http")
 async def request_context(request, call_next):
@@ -326,7 +313,6 @@ async def request_context(request, call_next):
     response.headers["X-Request-ID"] = request_id
     return response
 
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins(),
@@ -345,7 +331,6 @@ app.include_router(leader_router)
 app.include_router(migrations_router)
 app.include_router(restore_router)
 
-
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket) -> None:
     if not verify_ws_token(ws.query_params.get("token")):
@@ -362,7 +347,6 @@ async def websocket_endpoint(ws: WebSocket) -> None:
     except WebSocketDisconnect:
         core.ws_clients.discard(ws)
 
-
 @app.websocket("/ocpp/{evse_id}")
 async def ocpp_endpoint(ws: WebSocket, evse_id: str) -> None:
     token = ws.query_params.get("token")
@@ -373,7 +357,6 @@ async def ocpp_endpoint(ws: WebSocket, evse_id: str) -> None:
         await ws.close(code=1008)
         return
     await handle_ocpp_websocket(ws, evse_id, ws.app.state.core)
-
 
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
