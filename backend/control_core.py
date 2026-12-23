@@ -170,9 +170,10 @@ class ControlCoreState:
         if new_base > self._last_cycle_base_a + 0.5:
             self.run_control_cycle()
     def on_evse_telemetry(self, evse_id: str, payload: dict) -> None:
-        if evse_id not in self.evses:
-            logger.warning("Ignoring telemetry for unknown EVSE %s", evse_id)
+        if evse_id not in self.evses or not isinstance(payload, dict):
+            logger.warning("Ignoring EVSE telemetry from %s: %r", evse_id, payload)
             return
+        payload = {**payload, "evse_id": evse_id}
         try:
             telem = EVSETelemetry(**payload)
         except (ValidationError, TypeError, ValueError) as exc:
