@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -106,7 +107,10 @@ def agent_fleet_cap(request: Request, req: FleetCapRequest) -> dict:
         core.admin_override = False
     else:
         natural = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
-        core.agent_cap_a = round(max(IEC_MIN_A, min(float(req.cap_a), FEEDER_HARD_CAP_A, natural)), 1) if req.cap_a is not None else None
+        numeric_cap = float(req.cap_a) if req.cap_a is not None else None
+        if numeric_cap is not None and not math.isfinite(numeric_cap):
+            raise HTTPException(status_code=400, detail="cap_a must be finite")
+        core.agent_cap_a = round(max(IEC_MIN_A, min(numeric_cap, FEEDER_HARD_CAP_A, natural)), 1)
         core.admin_override = True
         core.add_alert("info", "ai-agent", f"Operator fleet cap set to {core.agent_cap_a:.1f} A (Admin Override).")
     core.persist_agent_override()
