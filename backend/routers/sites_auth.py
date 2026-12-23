@@ -101,7 +101,7 @@ def activate_site(request: Request, site_id: str) -> dict:
     if not matches:
         raise HTTPException(status_code=404, detail="Site not found")
     site = matches[0]
-    core.activate_site(site_id, site["feeder_limit_a"], site["safety_margin_a"])
+    core.activate_site(site_id, round(max(32.0, min(1000.0, site["feeder_limit_a"])), 1), round(max(0.5, min(20.0, site["safety_margin_a"])), 1))
     core.add_alert(
         "info",
         "sites",
