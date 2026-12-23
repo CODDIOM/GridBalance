@@ -1006,3 +1006,8 @@
 ## Phase 377 — Repo-Wide Lint & Type Checks Are Clean ✅
 - [x] `ruff check .` now ignores the third-party `.agents` skill scripts via `extend-exclude` and passes; `mypy` now covers `tests/` and `scripts/` (`explicit_package_bases`), fixing 10 type errors (function-as-type `Presentation`, `Image.LANCZOS`, Playwright viewport dict, untyped `evse`, unused ignores, lambda signature mismatch, dict inference in an agent test, `re.search` union access in `submission_stats`, and `__exit__` return type).
 - [x] CI now runs `ruff check .` and `mypy backend/ shared/ simulators/ edge_hw/ tests/ scripts/`; README commands match. Full run `288 passed, 2 skipped`.
+
+## Phase 378 — Console XSS Hardening ✅
+- [x] Session rows, billing pills and OCPP call frames were built with raw `innerHTML` interpolation, so a crafted `session_id`, `evse_id`, status, OCPP action or payload could inject markup into the operator console. `frontend/audit.js` now escapes every dynamic field with `auditEsc` and escapes handler arguments with `auditArg`; `frontend/evse-cards.js` does the same for EVSE ids, statuses, phases and model names, and patches cards by `dataset.evse` instead of a CSS selector built from the id.
+- [x] New Playwright check in `tests/test_browser_e2e.py` serves malicious `<img onerror=…>` strings from `/api/sessions` and `/api/ocpp/logs` on a non-demo page, then asserts the text is shown literally, no `<img>` element exists in either list, and the onerror flag is never set.
+- [x] `node --check` on all frontend scripts, browser E2E, full suite, ruff and mypy clean. GitHub Pages serves the same `frontend/` files after push.

@@ -1,6 +1,7 @@
 // Dataset CSV uploader (with automatic Kaggle kW/W/MW -> 400V 3-phase A converter) and Audit table.
 const auditIsTr = () => typeof t === "function" && t("lang_code") === "tr";
-
+const auditEsc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const auditArg = (v) => auditEsc(String(v == null ? "" : v).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\r/g, "\\r").replace(/\n/g, "\\n"));
 function parseSmartMeterCSV(text) {
   const lines = text.trim().split(/\r?\n/).filter(Boolean);
   if (lines.length < 2) return [];
@@ -146,7 +147,7 @@ async function refreshSessions() {
       if (strip && b.per_evse) {
         const curSel = document.getElementById("session-evse-filter")?.value || "";
         strip.innerHTML = Object.entries(b.per_evse)
-          .map(([id, v]) => `<button type="button" class="phase-pill billing-pill-btn${curSel === id ? " active" : ""}" onclick="toggleSessionEvseFilter('${id}')">${id.toUpperCase()} <strong>${Number(v.energy_kwh || 0).toFixed(2)} kWh · ${Number(v.cost_tl || 0).toFixed(2)} TL</strong></button>`)
+          .map(([id, v]) => `<button type="button" class="phase-pill billing-pill-btn${curSel === id ? " active" : ""}" onclick="toggleSessionEvseFilter('${auditArg(id)}')">${auditEsc(String(id).toUpperCase())} <strong>${Number(v.energy_kwh || 0).toFixed(2)} kWh · ${Number(v.cost_tl || 0).toFixed(2)} TL</strong></button>`)
           .join("");
       }
     }
@@ -163,13 +164,13 @@ async function refreshSessions() {
         .map(
           (s) => `
         <tr>
-          <td><code>${s.session_id}</code></td>
-          <td>${s.evse_id.toUpperCase()}</td>
+          <td><code>${auditEsc(s.session_id)}</code></td>
+          <td>${auditEsc(String(s.evse_id || "").toUpperCase())}</td>
           <td>${Number(s.energy_kwh || 0).toFixed(3)}</td>
           <td>${Number(s.cost_tl || 0).toFixed(2)} TL</td>
           <td>${Number(s.peak_current_a || 0).toFixed(1)} A</td>
-          <td>${s.throttle_events}</td>
-          <td><span class="evse-status ${s.status === "active" ? "status-charging" : "status-idle"}">${typeof t === "function" ? t(`status_${s.status}`) : s.status}</span></td>
+          <td>${auditEsc(s.throttle_events ?? "")}</td>
+          <td><span class="evse-status ${s.status === "active" ? "status-charging" : "status-idle"}">${auditEsc(typeof t === "function" ? t(`status_${s.status}`) : s.status)}</span></td>
         </tr>`
         )
         .join("");
@@ -189,15 +190,16 @@ async function refreshSessions() {
       if (indexed.length) {
         ocppList.innerHTML = indexed
           .map(({ l, idx }) => {
-            const pTxt = JSON.stringify(l.payload);
-            const cls = /Fault|Inoperative|Reject/i.test(`${l.action} ${pTxt}`) ? " ocpp-item-crit" : /Reset|Security|Unlock/i.test(`${l.action} ${pTxt}`) ? " ocpp-item-warn" : "";
+            const rawPtxt = JSON.stringify(l.payload);
+            const pTxt = auditEsc(rawPtxt);
+            const cls = /Fault|Inoperative|Reject/i.test(`${l.action} ${rawPtxt}`) ? " ocpp-item-crit" : /Reset|Security|Unlock/i.test(`${l.action} ${rawPtxt}`) ? " ocpp-item-warn" : "";
             const healed = l.payload && l.payload.healed_by === "ai-agent" ? `<span class="ai-healed-pill">✨ AI</span>` : "";
-            return `<li class="alert-item info ocpp-clickable${cls}" tabindex="0" role="button" onclick="inspectOcppLog(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectOcppLog(${idx});}"><span class="alert-meta">${new Date(l.timestamp).toLocaleTimeString()} · ${l.evse_id.toUpperCase()} ${healed}</span><strong>[Call] ${l.action}</strong> <code>${pTxt}</code></li>`;
+            return `<li class="alert-item info ocpp-clickable${cls}" tabindex="0" role="button" onclick="inspectOcppLog(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectOcppLog(${idx});}"><span class="alert-meta">${new Date(l.timestamp).toLocaleTimeString()} · ${auditEsc(String(l.evse_id || "").toUpperCase())} ${healed}</span><strong>[Call] ${auditEsc(l.action)}</strong> <code>${pTxt}</code></li>`;
           })
           .join("");
       } else if (logs.length) {
         const noMatch = typeof t === "function" && t("lang_code") === "tr" ? `Filtreye uyan çerçeve yok (${actionFilter}).` : `No frames match filter (${actionFilter}).`;
-        ocppList.innerHTML = `<li class="alert-item info">${noMatch}</li>`;
+        ocppList.innerHTML = `<li class="alert-item info">${auditEsc(noMatch)}</li>`;
       } else {
         const waitMsg = typeof t === "function" && t("lang_code") === "tr" ? "OCPP 1.6J çerçeveleri bekleniyor..." : "Waiting for OCPP 1.6J frames...";
         ocppList.innerHTML = `<li class="alert-item info">${waitMsg}</li>`;

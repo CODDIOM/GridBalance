@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import shutil
 import threading
 import time
@@ -388,6 +390,52 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert page.evaluate(
                 "Array.from(document.querySelectorAll('.topbar *')).every((el) => el.getBoundingClientRect().right <= window.innerWidth + 1)"
             )
+
+            # Untrusted API strings must render as text, never HTML (session/OCPP XSS guard).
+            xss = '<img src=x onerror="window.__gbXss=1">'
+            xss_page = browser.new_page(viewport={"width": 1280, "height": 900})
+            xss_page.route(
+                re.compile(r".*/api/sessions.*"),
+                lambda route: route.fulfill(
+                    status=200,
+                    content_type="application/json",
+                    body=json.dumps([
+                        {
+                            "session_id": xss,
+                            "evse_id": xss,
+                            "energy_kwh": 1.0,
+                            "cost_tl": 1.0,
+                            "peak_current_a": 6.0,
+                            "throttle_events": xss,
+                            "status": xss,
+                        }
+                    ]),
+                ),
+            )
+            xss_page.route(
+                re.compile(r".*/api/ocpp/logs.*"),
+                lambda route: route.fulfill(
+                    status=200,
+                    content_type="application/json",
+                    body=json.dumps([
+                        {"timestamp": "2026-01-01T00:00:00", "evse_id": xss, "action": xss, "payload": {"text": xss}}
+                    ]),
+                ),
+            )
+            # No ?demo=1: the browser's demo fetch shim would bypass the network (and the route).
+            xss_page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
+            xss_page.evaluate("window.__gbXss = null")
+            xss_page.locator("button[data-i18n='nav_audit']").click()
+            xss_page.wait_for_function(
+                "() => document.getElementById('sessions-tbody').innerText.includes('<img')", timeout=5000
+            )
+            xss_page.wait_for_function(
+                "() => document.getElementById('ocpp-live-list').innerText.includes('<img')", timeout=5000
+            )
+            assert xss_page.evaluate("window.__gbXss") is None
+            assert xss_page.locator("#sessions-tbody img").count() == 0
+            assert xss_page.locator("#ocpp-live-list img").count() == 0
+            xss_page.close()
 
             browser.close()
     finally:
