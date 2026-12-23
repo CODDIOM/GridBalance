@@ -192,7 +192,7 @@
       dlg.innerHTML = `
         <div class="ocpp-modal-header">
           <strong id="digital-twin-title">3D Substation Digital Twin</strong>
-          <button type="button" class="ocpp-close-btn" aria-label="Close" onclick="document.getElementById('digital-twin-modal').close()">&times;</button>
+          <button type="button" class="ocpp-close-btn" aria-label="Close" onclick="document.getElementById(&quot;digital-twin-modal&quot;).close()">&times;</button>
         </div>
         <div style="position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#f8fafc;">
           <img src="${imgSrc}" alt="GridBalance-IoT 3D Substation Digital Twin" style="width:100%;height:auto;display:block;max-height:520px;object-fit:cover;" />
