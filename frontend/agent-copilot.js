@@ -383,7 +383,7 @@
     let intent = cmd ? "apply" : decision.intent;
     let body;
     if (!text) {
-      body = { answer: tr ? "Sorunuzu yazın." : "I can explain any recommendation, simulate a fleet cap, report cost/safety/forecast state, and inspect a single charger.", facts: {} };
+      body = { answer: tr ? "Sorunuzu yazın." : "I can explain any recommendation, simulate a fleet cap, report cost/safety/forecast state, inspect a single charger, and plan overnight charging.", facts: {} };
     } else if (cmd) {
       body = commandAnswer(state, cmd, allowActions, tr, hooks);
     } else {
