@@ -27,6 +27,7 @@ from backend.settings import (
     backup_directory,
     backup_keep,
     backup_offsite_enabled,
+    environment,
 )
 from shared.config import APP_VERSION, three_phase_kw
 from shared.models import SystemSnapshot
@@ -81,6 +82,17 @@ def get_system_overview(request: Request) -> dict:
     return _overview_payload(request, core.run_control_cycle())
 
 
+@router.get("/api/system/version")
+def get_system_version() -> dict:
+    """Build and runtime version info for diagnostics and deployment tracking."""
+    import sys
+    return {
+        "version": APP_VERSION,
+        "python": sys.version.split()[0],
+        "environment": environment(),
+    }
+
+
 @router.get("/api/system/endpoints")
 def get_system_endpoints() -> dict:
     return {
@@ -92,6 +104,7 @@ def get_system_endpoints() -> dict:
             "/api/health/ready",
             "/api/summary",
             "/api/system/overview",
+            "/api/system/version",
             "/api/system/endpoints",
             "/api/system/kpis",
             "/api/system/report",
