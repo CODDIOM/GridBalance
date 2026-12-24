@@ -398,7 +398,7 @@
       else if (intent === "offline") body = offlineAnswer(state);
       else if (intent === "bess") body = bessAnswer(state);
       else if (intent === "safety") body = safetyAnswer(state);
-      else if (intent === "help") body = { answer: "Ask me about headroom, cost, safety limits, forecast, a specific EVSE, the BESS, or simulate a fleet cap.", facts: {} };
+      else if (intent === "help") body = { answer: "Ask me about headroom, cost, safety limits, forecast, a specific EVSE, the BESS, overnight charging plan, or simulate a fleet cap.", facts: {} };
       else body = statusAnswer(state);
       if (tr) body = { ...body, answer: localise(intent, body.facts || {}, body.answer) };
     }
