@@ -39,6 +39,12 @@ def health(request: Request) -> dict:
         "feeder_limit_a": core.feeder_limit_a,
     }
 
+@router.get("/api/health/live")
+def health_live() -> dict:
+    """Lightweight liveness probe: always 200 as long as the process is up."""
+    return {"status": "alive", "version": APP_VERSION}
+
+
 @router.get("/api/health/ready")
 def health_ready(request: Request) -> JSONResponse:
     """Liveness/readiness probe: 503 unless the database is reachable and MQTT is healthy."""
