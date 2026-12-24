@@ -59,6 +59,7 @@ def set_derating(request: Request, req: DeratingRequest) -> dict:
             "thermal-guard",
             f"Transformer at {core.transformer_temp_c:.1f}°C — nominal {eff:.1f} A limit restored.",
         )
+    core.run_control_cycle()
     return {"transformer_temp_c": core.transformer_temp_c, "effective_feeder_limit_a": eff}
 
 @router.post("/api/solar")
