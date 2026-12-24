@@ -176,3 +176,10 @@ def agent_log_clear(request: Request) -> dict:
     core = request.app.state.core
     core.ai_agent.log = []
     return {"cleared": True}
+
+
+@router.get("/api/agent/suggestions")
+def agent_suggestions() -> dict:
+    """Suggested copilot questions for the operator UI."""
+    from backend.agent_copilot import SUGGESTED_QUESTIONS
+    return {"suggestions": SUGGESTED_QUESTIONS}
