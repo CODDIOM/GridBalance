@@ -1065,3 +1065,8 @@
 - [x] `docs/JURY_QA.md` Q9 claimed the AI Planner saves `~42%`; the measured figure everywhere else is `66.6 TL` vs `176.4 TL` = `62.2%`, so the question now says `~62%`.
 - [x] `docs/DEMO_SCRIPT.md` skipped the AI Planner tab and never mentioned the PWM oscilloscope or the 3D Substation Digital Twin. Added a dedicated **AI Planner** step (`Apply Plan`, model card) and a twin/PWM line in the Chargers & Control step; the walkthrough renumbered to six steps ending with Production Readiness, and the stale "Auto" label for the agent's Autopilot mode is corrected.
 - [x] Header keeps the `v3.16.0` / `v3.44.0` milestones asserted by `tests/test_phases_241_244.py`. Docs tests and the full suite stay green.
+
+## Phase 390 — Architecture Docs Match the Real Module Layout ✅
+- [x] README and `docs/ARCHITECTURE.md` claimed a `<= 485` line modularity limit, but `tests/test_phases_89_96.py` enforces `<= 500`; both now say `<= 500`.
+- [x] `docs/ARCHITECTURE.md` section 6 now lists the newer modules it skipped: `db_lock.py`, `sim_actions.py`, `audit_store.py`, `settings.py`, `backup.py`, `logging_config.py`, the agent helpers (`agent_rule_utils.py`, `agent_settings_db.py`, `agent_copilot_tr.py`, `agent_intent.py`, `agent_narration.py`, `agent_v2g.py`), router `sites_auth.py`, and frontend files (`evse-cards.js`, `agent-fab.js`, `alert-tr.js`, `agent-tr.js`, `i18n-extra.js`, `digital-twin.js`, `fleet-compare.js`, `pwm-scope.js`, `jury-tour.js`, `tutorial.js`).
+- [x] Docs tests and the full suite stay green; ruff clean.
