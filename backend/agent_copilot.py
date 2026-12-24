@@ -383,7 +383,7 @@ def _answer_help() -> tuple[str, dict[str, Any], list[str]]:
         "state, inspect a single charger, plan overnight charging, and remember the last few turns so "
         "you can ask follow-ups. Try one of the suggested questions."
     )
-    return text, {"intents": ["status", "explain", "cost", "safety", "forecast", "evse", "bess", "offline", "plan", "action", "apply", "dismiss"]}, [
+    return text, {"intents": ["status", "explain", "cost", "safety", "forecast", "evse", "bess", "offline", "plan", "action", "apply", "dismiss", "help"]}, [
         "/api/agent/ask"
     ]
 
