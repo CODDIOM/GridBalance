@@ -136,6 +136,7 @@ def trigger_scenario(request: Request, req: ScenarioRequest) -> dict:
         count = core.load_default_dataset()
         core.add_alert("info", "dataset", f"Replaying Istanbul Campus 24h real meter dataset ({count} intervals).")
 
+    core.run_control_cycle()
     return {"scenario": sc}
 
 @router.post("/api/sim/speed")
