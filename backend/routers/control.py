@@ -271,6 +271,7 @@ def set_auto_bess(request: Request, enabled: bool = True) -> dict:
     core = request.app.state.core
     core.auto_bess_enabled = enabled
     core.add_alert("info", "bess", f"Auto-BESS {'enabled (solar capture + peak shaving)' if enabled else 'disabled (manual mode)'}.")
+    core.run_control_cycle()
     return {"auto_bess_enabled": core.auto_bess_enabled}
 
 @router.post("/api/derating/auto", dependencies=[Depends(require_api_key)])
@@ -278,6 +279,7 @@ def set_auto_thermal(request: Request, enabled: bool = True) -> dict:
     core = request.app.state.core
     core.auto_thermal_enabled = enabled
     core.add_alert("info", "thermal", f"Auto transformer thermal physics {'enabled' if enabled else 'disabled'}.")
+    core.run_control_cycle()
     return {"auto_thermal_enabled": core.auto_thermal_enabled}
 
 @router.post("/api/dataset/preset", dependencies=[Depends(require_api_key)])
