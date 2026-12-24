@@ -1,4 +1,4 @@
-# GridBalance-IoT — Jury Defense Q&A Shield (`v3.85.0`)
+# GridBalance-IoT — Jury Defense Q&A Shield (`v3.90.14`)
 
 Concise, metric-backed English answers to the 10 most common technical questions during academic defense.
 

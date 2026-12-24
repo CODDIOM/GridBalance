@@ -1049,3 +1049,9 @@
 - [x] Every remaining `fetch` URL in `frontend/audit.js`, `frontend/controls.js`, `frontend/app.js` and `frontend/ai-view.js` now passes the EVSE id (and bulk action) through `encodeURIComponent`, so no raw id text reaches a request path.
 - [x] The demo fetch handlers (`frontend/demo-sim.js`, `frontend/demo-state.js`) decode the EVSE/site/dataset path segment with `decodeURIComponent`, keeping demo mode aligned with the encoded requests.
 - [x] `node --check` on every `frontend/*.js` file is clean; full `GRIDBALANCE_BROWSER_E2E=1 GRIDBALANCE_DOCKER_E2E=1 uv run pytest -q` → `290 passed`; ruff and mypy clean.
+
+## Phase 387 — Stale Version & Test-Count Citations in Defense Docs ✅
+- [x] `docs/DEMO_SCRIPT.md` header now reads `v3.16.0 → v3.44.0 → v3.76.0 → v3.90.14` (keeping the v3.16.0/v3.44.0 milestones the phase tests assert).
+- [x] `docs/JURY_QA.md` header cites the current `v3.90.14` instead of `v3.85.0`.
+- [x] `docs/SPEAKER_SCRIPT.md` Slide 9 now says **290** tests instead of the old **244**.
+- [x] Doc tests and the full suite stay green; ruff and mypy clean.
