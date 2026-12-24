@@ -159,7 +159,7 @@
 
     document.getElementById("twin-btn-fault")?.addEventListener("click", async () => {
       if (typeof setAgentMode === "function") await setAgentMode("auto");
-      await fetch(`/api/evse/${selectedId}/fault?active=true`, { method: "POST" });
+      await fetch(`/api/evse/${encodeURIComponent(selectedId)}/fault?active=true`, { method: "POST" });
       if (typeof showActionToast === "function") showActionToast(lbl(`${String(selectedId).toUpperCase()} fault injected — AI auto-healing (< 2s)`, `${String(selectedId).toUpperCase()} arıza verildi — AI < 2 sn'de onaracak`));
       if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
       setTimeout(() => patchTwinScene(window._lastSnapshot), 220);

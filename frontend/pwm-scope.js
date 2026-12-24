@@ -7,6 +7,8 @@
 
   const isTr = () => typeof t === "function" && t("lang_code") === "tr";
   const lbl = (en, tr) => (isTr() ? tr : en);
+  const esc = (v) =>
+    String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function buildSquareWavePath(dutyPct) {
     const d = Math.max(0, Math.min(96, Number(dutyPct || 0)));
@@ -53,7 +55,7 @@
     const meta = document.getElementById("pwm-scope-meta");
     if (meta) {
       meta.innerHTML = `
-        <span><strong>${String(bay.evse_id).toUpperCase()}</strong> · ${cpState}</span>
+        <span><strong>${esc(String(bay.evse_id).toUpperCase())}</strong> · ${cpState}</span>
         <span>${lbl("Duty Cycle", "Doluluk Oranı")}: <strong>${Number(duty).toFixed(1)}%</strong> (${Number(cur).toFixed(1)} A / ${Number(lim).toFixed(1)} A cap)</span>
         <span>ESP32 HIL: <strong>1.00 kHz</strong> · Watchdog <strong>6s OK</strong></span>`;
     }
@@ -74,7 +76,7 @@
     const evs = (snap.evses || []).map((e) => {
       const st = e.status === "offline" ? "#ef4444" : e.connected_vehicle ? "#14b8a6" : "#94a3b8";
       const val = e.status === "offline" ? "OFF" : e.connected_vehicle ? `${Number(e.current_a || 0).toFixed(1)} A` : "IDLE";
-      return `<span style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.5rem;border-radius:999px;background:rgba(15,23,42,0.86);color:#f8fafc;font-size:0.74rem;"><span style="width:7px;height:7px;border-radius:50%;background:${st};"></span>${String(e.evse_id).toUpperCase()}: <strong>${val}</strong></span>`;
+      return `<span style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.5rem;border-radius:999px;background:rgba(15,23,42,0.86);color:#f8fafc;font-size:0.74rem;"><span style="width:7px;height:7px;border-radius:50%;background:${st};"></span>${esc(String(e.evse_id).toUpperCase())}: <strong>${val}</strong></span>`;
     });
     ov.innerHTML = `
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A</span>

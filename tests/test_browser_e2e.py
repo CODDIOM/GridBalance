@@ -435,6 +435,13 @@ def test_browser_ui_desktop_and_mobile_smoke():
             assert xss_page.evaluate("window.__gbXss") is None
             assert xss_page.locator("#sessions-tbody img").count() == 0
             assert xss_page.locator("#ocpp-live-list img").count() == 0
+            xss_page.evaluate(
+                "(x) => window.renderPwmScope({ evses: [{ evse_id: x, status: 'idle', connected_vehicle: false, current_a: 0, allocated_limit_a: 0 }] })",
+                xss,
+            )
+            assert xss_page.evaluate("window.__gbXss") is None
+            assert xss_page.locator("#pwm-scope-meta img").count() == 0
+            assert "<img" in xss_page.locator("#pwm-scope-meta").inner_text().lower()
             xss_page.close()
 
             browser.close()

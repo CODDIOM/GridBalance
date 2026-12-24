@@ -1038,3 +1038,9 @@
 ## Phase 384 — Malformed Alert Frames Cannot Crash the Event Loop ✅
 - [x] `on_alert` with non-string `source` or `message` (for example a list or object from an MQTT alert frame) raised a Pydantic `ValidationError` inside the event-loop callback. Non-dict payloads now fall back to `{}`, severity is normalised to the three allowed literals, and source/message are coerced to bounded strings (`64`/`500` chars).
 - [x] The malformed-payload test covers list/object alert fields and a non-dict payload. Full suite `288 passed, 2 skipped`; ruff and mypy clean; `control_core.py` stays at 498 lines.
+
+## Phase 385 — Final Escape Gaps, URL Encoding & Doc Version Sync ✅
+- [x] `frontend/pwm-scope.js` now escapes EVSE ids before inserting them into the `#pwm-scope-meta` row and the twin live overlay (`esc` helper), closing the last unescaped `innerHTML` EVSE-id interpolation left after the Phase 378 hardening pass.
+- [x] `frontend/fleet-compare.js` and `frontend/digital-twin.js` encode EVSE ids in `fetch` URLs with `encodeURIComponent`.
+- [x] The browser E2E XSS guard now calls `window.renderPwmScope()` with a malicious EVSE id and asserts the PWM meta shows it as literal text with no `<img>` element.
+- [x] The README deliverables bullet and the `docs/FINAL_REPORT.md` range arrow now cite `v3.90.14`; deliverables were rebuilt after the change. Full `GRIDBALANCE_BROWSER_E2E=1 GRIDBALANCE_DOCKER_E2E=1 uv run pytest -q` → `290 passed`; `ruff check .`, `mypy .` and `node --check` are clean.
