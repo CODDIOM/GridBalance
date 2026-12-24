@@ -87,6 +87,7 @@ def evse_action(request: Request, evse_id: str, req: EVSEActionRequest) -> dict:
             evse.v2g_discharge_a = discharge
     core._send_sim_action(payload)
     core.add_alert("info", evse_id, f"Operator action '{req.action}' sent to {evse_id}.")
+    core.run_control_cycle()
     return {"status": "sent", "payload": payload}
 
 @router.post("/api/evse/{evse_id}/remote-start")
@@ -112,6 +113,7 @@ def remote_start_transaction(request: Request, evse_id: str, req: RemoteStartReq
     core.log_ocpp(evse_id, "RemoteStartTransaction", ocpp_cmd)
     model_note = f", model={req.vehicle_model}" if req.vehicle_model else ""
     core.add_alert("info", evse_id, f"OCPP 1.6J RemoteStartTransaction accepted (idTag={req.idTag}{model_note}).")
+    core.run_control_cycle()
     return {"status": "Accepted", "ocpp": ocpp_cmd}
 
 @router.post("/api/evse/{evse_id}/remote-stop")
@@ -123,6 +125,7 @@ def remote_stop_transaction(request: Request, evse_id: str) -> dict:
     core.last_commands[evse_id] = ocpp_cmd
     core.log_ocpp(evse_id, "RemoteStopTransaction", ocpp_cmd)
     core.add_alert("info", evse_id, "OCPP 1.6J RemoteStopTransaction accepted.")
+    core.run_control_cycle()
     return {"status": "Accepted", "ocpp": ocpp_cmd}
 
 @router.post("/api/evse/{evse_id}/cap")
