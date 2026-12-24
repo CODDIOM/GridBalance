@@ -263,6 +263,7 @@ def set_grid_voltage(request: Request, req: GridVoltageRequest) -> dict:
         core.add_alert("warning", "grid-meter", f"Grid voltage swell: {v:.1f} V (nominal 400 V).")
     else:
         core.add_alert("info", "grid-meter", f"Grid voltage set to {v:.1f} V (nominal).")
+    core.run_control_cycle()
     return {"voltage_v": v, "effective_feeder_limit_a": eff, "grid_quality_status": status}
 
 @router.post("/api/bess/auto", dependencies=[Depends(require_api_key)])
