@@ -1124,3 +1124,7 @@
 - [x] `scripts/generate_report.py` docstring no longer calls the benchmark "deterministic": the CSV rows are reproducible, but `compute_latency_ms` is measured at run time.
 - [x] Audited every `/api/...` path mentioned in README and `docs/*.md` (37 paths) against FastAPI's OpenAPI paths (106 API paths); all documented endpoints exist.
 - [x] Full standard suite and ruff pass; no runtime behavior changed.
+
+## Phase 401 — Shared and Simulator Modules Listed in Architecture ✅
+- [x] `docs/ARCHITECTURE.md` now documents `shared/` (`config.py`, `models.py`, `mqtt_config.py`) and `simulators/` (`evse_agent.py`, `meter_agent.py`, `runner.py`) alongside the existing backend, frontend and edge sections.
+- [x] Full standard suite and ruff pass; no runtime behavior changed.
