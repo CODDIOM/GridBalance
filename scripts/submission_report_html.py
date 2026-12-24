@@ -428,7 +428,7 @@ def render_final_report_pdf(assets: dict[str, Path], ui_screenshots: dict[str, P
 <div class="strip-3">
   <div class="stat-card">
     <div class="lbl">1 · Ranked Rules</div>
-    <div class="val">12 + fallback</div>
+    <div class="val">13 ranked</div>
     <div class="desc">Voltage, thermal, imbalance, congestion, BESS, solar, tariff and plan rules, each with a confidence score.</div>
   </div>
   <div class="stat-card good">

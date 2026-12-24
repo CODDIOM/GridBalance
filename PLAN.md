@@ -1128,3 +1128,8 @@
 ## Phase 401 — Shared and Simulator Modules Listed in Architecture ✅
 - [x] `docs/ARCHITECTURE.md` now documents `shared/` (`config.py`, `models.py`, `mqtt_config.py`) and `simulators/` (`evse_agent.py`, `meter_agent.py`, `runner.py`) alongside the existing backend, frontend and edge sections.
 - [x] Full standard suite and ruff pass; no runtime behavior changed.
+
+## Phase 402 — Report Agent Rule Count Corrected ✅
+- [x] `scripts/submission_report_html.py` pillar card now reads "13 ranked" instead of "12 + fallback", matching the 13 AI Ops Agent rules (R0–R12) cited in README, ARCHITECTURE, FINAL_REPORT, SLIDES and the deck.
+- [x] Rebuilt `deliverables/GridBalance-IoT_Final_Report.pdf` and the submission ZIP; PPTX and `sunum.pdf` content unchanged, so their previous bytes were kept.
+- [x] Full standard suite (288 passed, 2 skipped), ruff and mypy clean.
