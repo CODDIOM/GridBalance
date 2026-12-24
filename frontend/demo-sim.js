@@ -443,7 +443,7 @@ if (window.IS_STATIC_PAGES) {
         if (url === "/api/system/backups" && opts.method !== "POST") { return jsonOk({ configured: false, directory: null, backups: [] }); }
         if (url.startsWith("/api/system/backup") && opts.method === "POST") { return new Response(JSON.stringify({ detail: "GRIDBALANCE_BACKUP_DIR is not configured; set it to enable backups." }), { status: 400 }); }
         if (url === "/api/health") { return new Response(JSON.stringify({ status: "ok", version: DEMO_VERSION, environment: "demo", database_ok: true, mqtt_connected: true, total_cycles: demoState.cycles, active_evses: demoState.evses.filter((e) => e.connected_vehicle).length, active_scenario: demoState.scenario, dataset_hour: demoState.datasetHour || null, feeder_limit_a: demoState.feederLimitA || 100.0 }), { status: 200 }); }
-        if (url === "/api/health/live") { return new Response(JSON.stringify({ status: "alive", version: DEMO_VERSION }), { status: 200 }); }
+        if (url === "/api/health/live") { return new Response(JSON.stringify({ status: "alive", version: DEMO_VERSION, environment: "demo" }), { status: 200 }); }
         if (url === "/api/leader" || url === "/api/system/leader" || url === "/api/leadership" || url === "/api/leader/status") { return jsonOk({ enabled: true, status: "leader", is_leader: true, instance_id: "demo-node", leader_instance_id: "demo-node", current_leader: "demo-node", leader: "demo-node", lease_seconds: 10, leader_elected: true }); }
         if (url === "/api/leader/acquire" || url === "/api/system/leader/acquire") { return jsonOk({ status: "acquired", is_leader: true }); }
         if (url === "/api/leader/release" || url === "/api/system/leader/release") { return jsonOk({ status: "released", is_leader: false }); }

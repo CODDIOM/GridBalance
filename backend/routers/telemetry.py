@@ -42,7 +42,7 @@ def health(request: Request) -> dict:
 @router.get("/api/health/live")
 def health_live() -> dict:
     """Lightweight liveness probe: always 200 as long as the process is up."""
-    return {"status": "alive", "version": APP_VERSION}
+    return {"status": "alive", "version": APP_VERSION, "environment": environment()}
 
 
 @router.get("/api/health/ready")
