@@ -208,6 +208,7 @@ def reset_demo(request: Request) -> dict:
     core.persist_agent_override()
     core.ai_agent.log = []
     core.add_alert("info", "operator", "Demo KPIs, DER offsets, and alert feed reset.", operator=get_operator(request))
+    core.run_control_cycle()
     return {"status": "reset"}
 
 class DatasetReplayRequest(BaseModel):
