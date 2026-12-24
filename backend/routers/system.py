@@ -101,6 +101,7 @@ def get_system_endpoints() -> dict:
         "agent": "AI Ops Agent (rule-based, explainable, guardrailed)",
         "endpoints": [
             "/api/health",
+            "/api/health/live",
             "/api/health/ready",
             "/api/summary",
             "/api/system/overview",
@@ -143,6 +144,9 @@ def get_system_endpoints() -> dict:
             "/api/agent/dismiss",
             "/api/agent/memory",
             "/api/agent/log",
+            "/api/agent/insights",
+            "/api/agent/suggestions",
+            "/api/agent/capabilities",
             "/api/system/backup",
             "/api/system/backups",
             "/api/system/backup/offsite",
