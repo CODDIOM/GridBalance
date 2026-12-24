@@ -183,3 +183,10 @@ def agent_suggestions() -> dict:
     """Suggested copilot questions for the operator UI."""
     from backend.agent_copilot import SUGGESTED_QUESTIONS
     return {"suggestions": SUGGESTED_QUESTIONS}
+
+
+@router.get("/api/agent/insights")
+def agent_insights(request: Request) -> dict:
+    """Current AI Ops Agent insights and recommendations."""
+    core = request.app.state.core
+    return {"insights": core.ai_agent.insights or [], "mode": core.ai_agent.mode}
