@@ -1091,3 +1091,10 @@
 - [x] `GRIDBALANCE_DB_PATH` is read by `control_core.py`, `backup.py`, `backup_db.py` and `restore_db.py`, but it was missing from `.env.example`. Added it under the broker/database block with its default (`gridbalance.db`).
 - [x] README now states that when `DATABASE_URL` is empty the core uses SQLite at `GRIDBALANCE_DB_PATH` and backups/restores resolve the same path.
 - [x] `.env.example` keys now cover every runtime `GRIDBALANCE_*` variable except intentional backup S3 aliases and Alertmanager-only Slack vars. Full suite and ruff stay green.
+
+## Phase 395 — Presenter Script and Demo Guide Match the 14-Slide Deck ✅
+- [x] `scripts/submission_sunum_pdf.py`: speaker split now reads `Slides 1–3, 7, 12–14` for Berat, matching `docs/SPEAKER_SCRIPT.md` and the 14-slide deck.
+- [x] Slide 11 speech now names the fourth view (AI Planner: forecast, 48-slot tariff schedule, Apply Plan); cue notes the slide shows 3 cards and AI Planner opens live; pointer action names the 3 cards.
+- [x] Live Demo Quick Runbook adds an AI Planner step with Apply Plan.
+- [x] `docs/DEMO_GUIDE.md` adds the AI Planner step before the 60s stress test; validation table and Pure Light Theme text stay.
+- [x] Rebuilt `deliverables/sunum.pdf` only; report/PPTX content was identical so timestamp-only binaries were restored. Deck sync tests and ruff/mypy pass.

@@ -173,14 +173,16 @@ SLIDE_SCRIPTS: list[dict[str, object]] = [
             "Our Nordic-Slate Web Console separates workflows into four full-viewport views. Overview shows the 100 A "
             "radial gauge, live Base Load slider, interactive Feeder-to-EVSE topology, and 3 quick-navigate mini-chart "
             "portals. Chargers & Control gives 4-bay EVSE cards with DLM Cap badges, instant Plug/Unplug reactivity, and "
-            "dual 3-phase charts. Audit & Sessions delivers our 2-column cockpit with Savings charts, SHA-256 alerts, "
-            "live OCPP console, and COM473 SLA 100% pass bars."
+            "dual 3-phase charts. AI Planner holds the forecast and the 48-slot tariff schedule with one-click Apply "
+            "Plan, and Audit & Sessions delivers our 2-column cockpit with Savings charts, SHA-256 alerts, live OCPP "
+            "console, and COM473 SLA 100% pass bars."
         ),
         "cues": [
             "Live Demo tip: Click Overview -> Run 60s Stress Test, or adjust Base Load / Unplug EVSE-2 to prove reactivity.",
+            "This slide shows 3 cards (Overview, Chargers, Audit); open AI Planner live to show the 48-slot plan and Apply Plan.",
             "Playwright verified at 2560x1440, 1920x1080, and 390x844 mobile with 0 errors and 0 overflow.",
         ],
-        "action": "Point across the 3 view screenshots left-to-right, then switch browser tab for live demo.",
+        "action": "Point across the 3 view cards (Overview, Chargers & Control, Audit & Sessions) left-to-right, then switch browser tab for the live demo including AI Planner.",
     },
     {
         "num": 12,
@@ -397,7 +399,7 @@ def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
   <div class="info-box">
     <h4>Recommended Speaker Split</h4>
     <ul>
-      <li><strong>Slides 1–3, 7, 12–13:</strong> Berat Erol Çelik (Problem, Core Engine, RBAC/Audit, Stress/KPIs)</li>
+      <li><strong>Slides 1–3, 7, 12–14:</strong> Berat Erol Çelik (Problem, Core Engine, RBAC/Audit, AI Agent, Stress/KPIs)</li>
       <li><strong>Slides 4–6, 8–9:</strong> Umut Odabaş (Scope, 4-Tier Arch, MQTT ACL/LWT, Autopilot DER, Edge/OCPP)</li>
       <li><strong>Slides 10–11 &amp; Live Demo:</strong> Elif Yaren Evin (Kaggle Replay, 4-View CPO UI Walkthrough)</li>
     </ul>
@@ -408,6 +410,7 @@ def render_sunum_pdf(thumbs_dir: Path, out_pdf: Path) -> Path:
       <li>Open <code>coddiom.github.io/GridBalance/</code> (or local <code>uv run python scripts/run_demo.py</code>)</li>
       <li><strong>Overview:</strong> Drag <em>Base Load</em> slider or click <em>Run 60s Stress Test</em> -> feeder stays &le; 99 A.</li>
       <li><strong>Chargers &amp; Control:</strong> Click <em>Unplug / Plug EV</em> -> watch <em>DLM Cap</em> &amp; charts rebalance live.</li>
+      <li><strong>AI Planner:</strong> Show the 48-slot forecast and click <em>Apply Plan</em> -> sync EVSE schedules and OCPP caps.</li>
       <li><strong>Audit &amp; Sessions:</strong> Point at <em>SHA-256: Valid</em>, Savings charts, &amp; <em>COM473 SLA 100% PASS</em>.</li>
     </ul>
   </div>

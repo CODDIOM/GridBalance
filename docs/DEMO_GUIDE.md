@@ -24,7 +24,8 @@ docker compose up --build
 4. **6 A IEC 61851-1 Floor & SoC Priority:** Click **6 A Floor Test (80 A)** and switch to **SoC-Priority** mode to show the highest-SoC vehicle pausing gracefully instead of violating the `6 A` pilot floor.
 5. **MQTT v5 LWT Fail-Safe (`< 6 s`):** Click **Drop (LWT)** on any active EVSE card; show immediate `32 A` reservation release in the Alert Feed.
 6. **OCPP 1.6J / 2.0.1 & Compliance Exports:** Click **OCPP 1.6** or **`2.0.1`** on any EVSE card to inspect live JSON profiles, trigger `BootNotification` / `Heartbeat` / `StatusNotification` / `SetVariables`, verify **`SHA-256: Valid`** audit integrity, and open **`API JSON ▾`** / `/metrics`.
-7. **60-Second Stress Test:** Click **Run 60s Stress Test** to walk through all 4 stages automatically and display the **Zero Breaker Trips** summary banner.
+7. **AI Planner (24h Forecast & 48-Slot Schedule):** Open the **AI Planner** view, show the `10.94 A` MAE forecast and `66.6 TL` vs `176.4 TL` (`62.2%` saving) plan, then click **Apply Plan** (`POST /api/ai/apply`) to sync EVSE schedules and OCPP caps.
+8. **60-Second Stress Test:** Click **Run 60s Stress Test** to walk through all 4 stages automatically and display the **Zero Breaker Trips** summary banner.
 
 ---
 
