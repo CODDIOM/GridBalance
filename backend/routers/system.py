@@ -140,6 +140,7 @@ def get_system_endpoints() -> dict:
             "/api/agent/apply",
             "/api/agent/autonomy",
             "/api/agent/cap",
+            "/api/agent/override",
             "/api/agent/whatif",
             "/api/agent/ask",
             "/api/agent/dismiss",
