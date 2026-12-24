@@ -1119,3 +1119,8 @@
 - [x] `scripts/submission_report_html.py` no longer says CI sets both E2E flags. It now states that the MQTT stress test uses a local Mosquitto binary or `GRIDBALANCE_DOCKER_E2E=1` for Docker, the browser E2E test sets `GRIDBALANCE_BROWSER_E2E=1`, and CI installs Mosquitto and sets the browser flag.
 - [x] `README.md` test section notes the Mosquitto binary / `GRIDBALANCE_DOCKER_E2E=1` and `GRIDBALANCE_BROWSER_E2E=1` behavior; `docs/FINAL_REPORT.md` explains the CI path accurately.
 - [x] Rebuilt `deliverables/GridBalance-IoT_Final_Report.pdf`, its bundle copy and the submission ZIP; PPTX and `sunum.pdf` were content-identical, so their previous bytes were kept. Full standard suite passes.
+
+## Phase 400 — Benchmark Script Docstring and Endpoint Audit ✅
+- [x] `scripts/generate_report.py` docstring no longer calls the benchmark "deterministic": the CSV rows are reproducible, but `compute_latency_ms` is measured at run time.
+- [x] Audited every `/api/...` path mentioned in README and `docs/*.md` (37 paths) against FastAPI's OpenAPI paths (106 API paths); all documented endpoints exist.
+- [x] Full standard suite and ruff pass; no runtime behavior changed.

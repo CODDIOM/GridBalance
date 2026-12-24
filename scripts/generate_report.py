@@ -1,4 +1,4 @@
-"""Generates deterministic 60-second stress-test CSV and Markdown benchmark report for COM473."""
+"""Generates the 60-second stress-test CSV and Markdown benchmark report for COM473."""
 
 from __future__ import annotations
 
