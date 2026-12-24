@@ -30,6 +30,7 @@
     "When should the EVs charge overnight?",
     "Are all chargers online?",
     "Show me the safety limits.",
+    "Apply the top recommendation.",
   ];
 
   const hit = (text, words) => words.some((w) => text.includes(w));
