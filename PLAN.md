@@ -1109,3 +1109,8 @@
 - [x] README now says "85 Turkish alert rules render all 78 extracted backend/demo alert templates" and "5 regression tests" (was 87 templates / 4 tests).
 - [x] `docs/FINAL_REPORT.md` now cites "five translation-coverage regression tests", "78 extracted alert templates against 85 Turkish alert rules", and "five deliverable-structure tests".
 - [x] Coverage, deliverables and full standard suites pass; ruff clean.
+
+## Phase 398 — MQTT Client Security Variables Documented ✅
+- [x] `.env.example` now lists `MQTT_USERNAME`, `MQTT_PASSWORD` and `MQTT_TLS_CA` under the broker block with a note that `shared/mqtt_config.py` reads them.
+- [x] README production section now states where MQTT v5 credentials and TLS 1.3 CA come from and that `MQTT_HOST` / `MQTT_PORT` select the broker.
+- [x] Runtime env scan now shows only build/test-only script variables and intentional S3/offsite aliases outside `.env.example`; full standard suite and ruff pass.
