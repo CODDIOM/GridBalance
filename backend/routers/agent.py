@@ -71,7 +71,9 @@ def agent_apply(request: Request, req: ApplyRequest) -> dict:
         "operator", f"{operator} applied '{result['action']}'."
     )
     result["operator"] = operator
+    core.run_control_cycle()
     return result
+
 
 @router.post("/api/agent/autonomy")
 def agent_autonomy(request: Request, req: AutonomyRequest) -> dict:
