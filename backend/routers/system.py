@@ -115,6 +115,7 @@ def get_system_endpoints() -> dict:
             "/api/datasets",
             "/api/fleet/profiles",
             "/api/analytics/efficiency",
+            "/api/benchmark",
             "/api/audit/verify",
             "/api/ai/model",
             "/api/ai/forecast",
