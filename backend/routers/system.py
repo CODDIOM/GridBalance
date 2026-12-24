@@ -64,6 +64,7 @@ def _overview_payload(request: Request, snap: SystemSnapshot) -> dict:
     eff = _efficiency_payload(core, snap)
     return {
         "version": APP_VERSION,
+        "environment": environment(),
         "health_status": "ok",
         "active_scenario": summary.get("active_scenario"),
         "dataset_hour": summary.get("dataset_hour"),
