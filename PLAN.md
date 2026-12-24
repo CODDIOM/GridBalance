@@ -1060,3 +1060,8 @@
 - [x] `docs/SPEAKER_SCRIPT.md` described an old 10-slide flow (with a garbled "Slide 10–12" block before "Slide 10 — Conclusion"). Rewritten so slides 1–14 match `docs/SLIDES.md` and `scripts/submission_sunum_pdf.py`: title/team, problem, adaptive allocation, production scope, architecture, security & fail-safe, application security, Autopilot/DER/EPDK, field edge & protocols, real data replay, web console, AI Ops Agent, scale proof, final results.
 - [x] Speaker split table updated to the real deck (Berat: 1–3, 7, 12–14; Umut: 4–6, 8–9; Elif Yaren: 10–11 + live demo).
 - [x] Same **290** tests, **0.015 ms** latency, **< 0.5 s** LWT and **6–32 A / <= 99 A** bounds as the deck; the verbatim English script still points to `deliverables/sunum.pdf`. Docs tests and the full suite stay green.
+
+## Phase 389 — Demo Script Covers the 4th View & Q&A Savings Metric Fixed ✅
+- [x] `docs/JURY_QA.md` Q9 claimed the AI Planner saves `~42%`; the measured figure everywhere else is `66.6 TL` vs `176.4 TL` = `62.2%`, so the question now says `~62%`.
+- [x] `docs/DEMO_SCRIPT.md` skipped the AI Planner tab and never mentioned the PWM oscilloscope or the 3D Substation Digital Twin. Added a dedicated **AI Planner** step (`Apply Plan`, model card) and a twin/PWM line in the Chargers & Control step; the walkthrough renumbered to six steps ending with Production Readiness, and the stale "Auto" label for the agent's Autopilot mode is corrected.
+- [x] Header keeps the `v3.16.0` / `v3.44.0` milestones asserted by `tests/test_phases_241_244.py`. Docs tests and the full suite stay green.

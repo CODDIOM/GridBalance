@@ -26,7 +26,7 @@ Concise, metric-backed English answers to the 10 most common technical questions
 8. **Why support both OCPP 1.6J and OCPP 2.0.1?**
    - OCPP 1.6J (`SetChargingProfile`, `RemoteStartTransaction`, `Reset`) guarantees compatibility with existing commercial wallboxes, while OCPP 2.0.1 (`SecurityEventNotification`, `TransactionEvent`, `GetVariables`/`SetVariables`, ISO 15118 Plug & Charge) ensures future-proof security and device management.
 
-9. **How does the AI Planner save ~42% on charging costs?**
+9. **How does the AI Planner save ~62% on charging costs?**
    - It combines a **Ridge Regression + live residual correction** base-load forecaster (validated via leave-one-dataset-out on 3 real Kaggle/campus datasets) with **Turkey's EPDK 3-tier Time-of-Use tariff** (`1.85 / 3.20 / 4.90 TL/kWh`), shifting flexible charging into off-peak night slots while guaranteeing departure SoC targets.
 
 10. **What prevents a compromised EVSE from spoofing commands to another charger?**
