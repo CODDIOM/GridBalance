@@ -126,7 +126,7 @@
   }
 
   function applyDemoOcppSetVariables(demoState, url, addAlert) {
-    const id = url.split("/")[3];
+    const id = decodeURIComponent(url.split("/")[3] || "");
     const qs = new URLSearchParams(url.split("?")[1] || "");
     const variable = qs.get("variable") || "MaxCurrentA";
     const value = qs.get("value") || "16.0";
@@ -327,7 +327,7 @@
   }
 
   function applyDemoEvseCap(demoState, url, addAlert) {
-    const id = url.split("/")[3];
+    const id = decodeURIComponent(url.split("/")[3] || "");
     const ev = demoState.evses.find((x) => x.evse_id === id);
     if (!ev) return { status: 404, body: { detail: `Unknown EVSE ${id}` } };
     const qs = new URLSearchParams(url.split("?")[1] || "");

@@ -406,10 +406,10 @@ function updateDashboard(snap, skipChart = false) {
 }
 
 const postJSON = (url, data) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-const injectFault = (evseId, active) => fetch(`/api/evse/${evseId}/fault?active=${active}`, { method: "POST" });
+const injectFault = (evseId, active) => fetch(`/api/evse/${encodeURIComponent(evseId)}/fault?active=${active}`, { method: "POST" });
 const toggleAutoBess = () => fetch(`/api/bess/auto?enabled=${!Boolean(window._autoBessEnabled)}`, { method: "POST" });
 const toggleAutoThermal = () => fetch(`/api/derating/auto?enabled=${!Boolean(window._autoThermalEnabled)}`, { method: "POST" });
-const toggleTargetSoC = (evseId, targetSoc) => postJSON(`/api/evse/${evseId}/action`, { action: "set_schedule", target_soc_pct: targetSoc });
+const toggleTargetSoC = (evseId, targetSoc) => postJSON(`/api/evse/${encodeURIComponent(evseId)}/action`, { action: "set_schedule", target_soc_pct: targetSoc });
 const autoBalancePhases = () => fetch("/api/phases/auto-balance", { method: "POST" });
 const setDerating = (temp) => postJSON("/api/derating", { transformer_temp_c: Number(temp) });
 const setSolar = (amps) => postJSON("/api/solar", { solar_generation_a: Number(amps) });

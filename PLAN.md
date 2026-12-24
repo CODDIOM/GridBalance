@@ -1044,3 +1044,8 @@
 - [x] `frontend/fleet-compare.js` and `frontend/digital-twin.js` encode EVSE ids in `fetch` URLs with `encodeURIComponent`.
 - [x] The browser E2E XSS guard now calls `window.renderPwmScope()` with a malicious EVSE id and asserts the PWM meta shows it as literal text with no `<img>` element.
 - [x] The README deliverables bullet and the `docs/FINAL_REPORT.md` range arrow now cite `v3.90.14`; deliverables were rebuilt after the change. Full `GRIDBALANCE_BROWSER_E2E=1 GRIDBALANCE_DOCKER_E2E=1 uv run pytest -q` → `290 passed`; `ruff check .`, `mypy .` and `node --check` are clean.
+
+## Phase 386 — Remaining EVSE URLs Encoded & Demo Decoding Parity ✅
+- [x] Every remaining `fetch` URL in `frontend/audit.js`, `frontend/controls.js`, `frontend/app.js` and `frontend/ai-view.js` now passes the EVSE id (and bulk action) through `encodeURIComponent`, so no raw id text reaches a request path.
+- [x] The demo fetch handlers (`frontend/demo-sim.js`, `frontend/demo-state.js`) decode the EVSE/site/dataset path segment with `decodeURIComponent`, keeping demo mode aligned with the encoded requests.
+- [x] `node --check` on every `frontend/*.js` file is clean; full `GRIDBALANCE_BROWSER_E2E=1 GRIDBALANCE_DOCKER_E2E=1 uv run pytest -q` → `290 passed`; ruff and mypy clean.

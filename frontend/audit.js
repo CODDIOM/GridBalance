@@ -288,84 +288,84 @@ async function clearOcppLogs() {
 }
 
 async function triggerOcppMeter(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/trigger-meter`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/trigger-meter`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · TriggerMessage MeterValues`);
   await refreshSessions();
 }
 
 async function triggerOcppGetConfig(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/get-config`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/get-config`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · GetConfiguration`);
   await refreshSessions();
 }
 
 async function bulkEvseAction(action) {
-  await fetch(`/api/evses/bulk?action=${action}`, { method: "POST" });
+  await fetch(`/api/evses/bulk?action=${encodeURIComponent(action)}`, { method: "POST" });
   showActionToast(`Fleet · ${String(action).toUpperCase()}`);
 }
 
 async function unlockConnector(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/unlock`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/unlock`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · UnlockConnector`);
   await refreshSessions();
 }
 
 async function clearOcppCache(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/clear-cache`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/clear-cache`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · ClearCache`);
   await refreshSessions();
 }
 
 async function triggerOcpp2Security(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/ocpp201/security-event`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/ocpp201/security-event`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · 2.0.1 SecurityEvent`);
   await refreshSessions();
 }
 
 async function triggerOcpp2Tx(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/ocpp201/transaction-event`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/ocpp201/transaction-event`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · 2.0.1 TransactionEvent`);
   await refreshSessions();
 }
 
 async function triggerOcpp2Vars(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/ocpp201/get-variables`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/ocpp201/get-variables`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · 2.0.1 GetVariables`);
   await refreshSessions();
 }
 
 async function triggerOcpp2SetVars(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/ocpp201/set-variables`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/ocpp201/set-variables`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · 2.0.1 SetVariables`);
   await refreshSessions();
 }
 
 async function triggerOcpp2Report(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/ocpp201/notify-report`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/ocpp201/notify-report`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · 2.0.1 NotifyReport`);
   await refreshSessions();
 }
 
 async function triggerOcpp2Boot(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/ocpp201/boot-notification`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/ocpp201/boot-notification`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · 2.0.1 BootNotification`);
   await refreshSessions();
 }
 
 async function triggerOcpp2Heartbeat(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/ocpp201/heartbeat`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/ocpp201/heartbeat`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · 2.0.1 Heartbeat`);
   await refreshSessions();
 }
 
 async function triggerOcpp2Status(evseId = getOcppTargetEvse()) {
-  await fetch(`/api/evse/${evseId}/ocpp201/status-notification`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/ocpp201/status-notification`, { method: "POST" });
   showActionToast(`${String(evseId).toUpperCase()} · 2.0.1 StatusNotification`);
   await refreshSessions();
 }
 
 async function inspectOcpp2Model(evseId = getOcppTargetEvse()) {
-  const res = await fetch(`/api/evse/${evseId}/ocpp201`);
+  const res = await fetch(`/api/evse/${encodeURIComponent(evseId)}/ocpp201`);
   const data = await res.json();
   const auditTitle = document.getElementById("ocpp-modal-title");
   const auditBody = document.getElementById("ocpp-modal-body");

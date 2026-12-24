@@ -69,7 +69,7 @@
 
   async function updateEvSchedule(evseId, patch) {
     const headers = { "Content-Type": "application/json", ...(typeof authHeaders === "function" ? authHeaders() : {}) };
-    await fetch(`/api/evse/${evseId}/action`, { method: "POST", headers, body: JSON.stringify({ action: "set_schedule", ...patch }) });
+    await fetch(`/api/evse/${encodeURIComponent(evseId)}/action`, { method: "POST", headers, body: JSON.stringify({ action: "set_schedule", ...patch }) });
     if (patch.departure_minutes !== undefined && parkWindow !== "asis") {
       parkWindow = "asis";
       const winSel = document.getElementById("ai-window");

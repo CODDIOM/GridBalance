@@ -31,7 +31,7 @@
 })();
 
 async function inspectOCPP(evseId) {
-  const res = await fetch(`/api/evse/${evseId}/ocpp`);
+  const res = await fetch(`/api/evse/${encodeURIComponent(evseId)}/ocpp`);
   const data = await res.json();
   const ocppTitle = document.getElementById("ocpp-modal-title");
   const ocppBody = document.getElementById("ocpp-modal-body");
@@ -42,7 +42,7 @@ async function inspectOCPP(evseId) {
 }
 
 async function resetEVSE(evseId) {
-  await fetch(`/api/evse/${evseId}/reset`, {
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/reset`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type: "Soft" }),
@@ -50,7 +50,7 @@ async function resetEVSE(evseId) {
 }
 
 async function togglePriority(evseId, priority) {
-  await fetch(`/api/evse/${evseId}/action`, {
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "set_priority", priority }),
@@ -95,7 +95,7 @@ async function refreshSnapshotNow() {
 }
 
 async function evseAction(evseId, action) {
-  await fetch(`/api/evse/${evseId}/action`, {
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action }),
@@ -119,7 +119,7 @@ async function togglePhase(evseId, currentPhases, currentAssigned) {
     phases = 3;
     assigned_phase = "L1";
   }
-  await fetch(`/api/evse/${evseId}/action`, {
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "set_phase", phases, assigned_phase }),
@@ -127,7 +127,7 @@ async function togglePhase(evseId, currentPhases, currentAssigned) {
 }
 
 async function setUrgent(evseId, departure_minutes) {
-  await fetch(`/api/evse/${evseId}/action`, {
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "set_schedule", target_soc_pct: 90.0, departure_minutes }),
@@ -135,7 +135,7 @@ async function setUrgent(evseId, departure_minutes) {
 }
 
 async function toggleV2G(evseId, v2g_enabled) {
-  await fetch(`/api/evse/${evseId}/action`, {
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "set_v2g", v2g_enabled, v2g_discharge_a: v2g_enabled ? 10.0 : 0.0 }),
@@ -143,7 +143,7 @@ async function toggleV2G(evseId, v2g_enabled) {
 }
 
 async function remoteStartStop(evseId, isConnected) {
-  const endpoint = isConnected ? `/api/evse/${evseId}/remote-stop` : `/api/evse/${evseId}/remote-start`;
+  const endpoint = isConnected ? `/api/evse/${encodeURIComponent(evseId)}/remote-stop` : `/api/evse/${encodeURIComponent(evseId)}/remote-start`;
   await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -299,7 +299,7 @@ async function setBaseLoad(val) {
 
 async function toggleEvseCapPin(evseId, capA) {
   const qs = capA == null ? "" : `?cap_a=${encodeURIComponent(capA)}`;
-  await fetch(`/api/evse/${evseId}/cap${qs}`, { method: "POST" });
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/cap${qs}`, { method: "POST" });
   if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
 }
 
@@ -396,7 +396,7 @@ async function submitCustomEv(ev) {
   window._evModels[evseId] = model;
   window._customEvCaps[evseId] = capKwh;
   document.getElementById("custom-ev-modal")?.close();
-  await fetch(`/api/evse/${evseId}/remote-start`, {
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/remote-start`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idTag: "RFID-CUSTOM-01", connectorId: 1, vehicle_model: model, initial_soc: socPct }),
@@ -426,7 +426,7 @@ async function plugPresetEV(evseId, model) {
   window._evModels = window._evModels || {};
   window._evModels[evseId] = model;
   if (window._customEvCaps) delete window._customEvCaps[evseId];
-  await fetch(`/api/evse/${evseId}/remote-start`, {
+  await fetch(`/api/evse/${encodeURIComponent(evseId)}/remote-start`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idTag: "RFID-FLEET-01", connectorId: 1, vehicle_model: model, initial_soc: initialSoc }),
