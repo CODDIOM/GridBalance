@@ -1055,3 +1055,8 @@
 - [x] `docs/JURY_QA.md` header cites the current `v3.90.14` instead of `v3.85.0`.
 - [x] `docs/SPEAKER_SCRIPT.md` Slide 9 now says **290** tests instead of the old **244**.
 - [x] Doc tests and the full suite stay green; ruff and mypy clean.
+
+## Phase 388 — Presenter Script Aligned With the 14-Slide Deck ✅
+- [x] `docs/SPEAKER_SCRIPT.md` described an old 10-slide flow (with a garbled "Slide 10–12" block before "Slide 10 — Conclusion"). Rewritten so slides 1–14 match `docs/SLIDES.md` and `scripts/submission_sunum_pdf.py`: title/team, problem, adaptive allocation, production scope, architecture, security & fail-safe, application security, Autopilot/DER/EPDK, field edge & protocols, real data replay, web console, AI Ops Agent, scale proof, final results.
+- [x] Speaker split table updated to the real deck (Berat: 1–3, 7, 12–14; Umut: 4–6, 8–9; Elif Yaren: 10–11 + live demo).
+- [x] Same **290** tests, **0.015 ms** latency, **< 0.5 s** LWT and **6–32 A / <= 99 A** bounds as the deck; the verbatim English script still points to `deliverables/sunum.pdf`. Docs tests and the full suite stay green.
