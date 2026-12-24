@@ -1081,3 +1081,8 @@
 ## Phase 392 — Slide Outline Versions Match the Built Deck ✅
 - [x] `docs/SLIDES.md` labelled Slide 11 as `v3.85.0` and Slide 12 as `v3.81.0`, but `scripts/build_submission.py` stamps both slides with the live `APP_VERSION` (`v3.90.14`) and the built PPTX shows it. The outline now cites `v3.90.14` for both.
 - [x] Checked every other slide heading against the built deck order (1–14) and title text; no other mismatches remain. Docs tests and the full suite stay green.
+
+## Phase 393 — Reset Demo Clears the Real Agent Chat ✅
+- [x] `resetDemo()` in `frontend/controls.js` removed the wrong storage key (`gridbalance_agent_chat`) and cleared non-existent containers (`#agent-chat-history`), so the persisted conversation (`gridbalance-agent-chat`) and the visible chat turns survived a demo reset.
+- [x] It now removes `gridbalance-agent-chat`, clears `#agent-copilot-answer` (and its `data-turns` flag), clears `#ai-fab-messages` and calls `_syncFabChat()` so the copilot drawer returns to its empty hint.
+- [x] The browser E2E now clicks `resetDemo()` and asserts the storage key is gone and no user bubbles remain. `GRIDBALANCE_BROWSER_E2E=1` browser test passed; full `GRIDBALANCE_BROWSER_E2E=1 GRIDBALANCE_DOCKER_E2E=1 uv run pytest -q` → `290 passed`; ruff and mypy clean.

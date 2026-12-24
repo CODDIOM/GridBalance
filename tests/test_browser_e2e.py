@@ -391,6 +391,12 @@ def test_browser_ui_desktop_and_mobile_smoke():
                 "Array.from(document.querySelectorAll('.topbar *')).every((el) => el.getBoundingClientRect().right <= window.innerWidth + 1)"
             )
 
+            # Reset demo wipes the stored conversation (correct localStorage key) and visible turns.
+            assert page.evaluate("localStorage.getItem('gridbalance-agent-chat') !== null")
+            page.evaluate("window.resetDemo()")
+            page.wait_for_function("localStorage.getItem('gridbalance-agent-chat') === null", timeout=5000)
+            assert page.locator("#agent-copilot-answer .agent-bubble-user").count() == 0
+
             # Untrusted API strings must render as text, never HTML (session/OCPP XSS guard).
             xss = '<img src=x onerror="window.__gbXss=1">'
             xss_page = browser.new_page(viewport={"width": 1280, "height": 900})

@@ -330,11 +330,12 @@ async function toggleAdminOverride() {
 async function resetDemo() {
   if (typeof window.toggleFleetFlow === "function") window.toggleFleetFlow(false);
   await fetch("/api/reset-demo", { method: "POST" });
-  const chatHist = document.getElementById("agent-chat-history");
-  if (chatHist) chatHist.innerHTML = "";
+  const chatBox = document.getElementById("agent-copilot-answer");
+  if (chatBox) { chatBox.innerHTML = ""; delete chatBox.dataset.turns; }
   const fabMsgs = document.getElementById("ai-fab-messages");
   if (fabMsgs) fabMsgs.innerHTML = "";
-  try { localStorage.removeItem("gridbalance_agent_chat"); } catch (_) {}
+  try { localStorage.removeItem("gridbalance-agent-chat"); } catch (_) {}
+  if (typeof window._syncFabChat === "function") window._syncFabChat();
   window._agentSig = null;
   if (typeof refreshAgentLog === "function") refreshAgentLog();
   if (typeof refreshSnapshotNow === "function") await refreshSnapshotNow();
