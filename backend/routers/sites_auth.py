@@ -101,6 +101,7 @@ def activate_site(request: Request, site_id: str) -> dict:
         f"Switched active substation to '{site_id}' ({site['feeder_limit_a']:.1f} A).",
         operator=get_operator(request),
     )
+    core.run_control_cycle()
     return {"status": "activated", "active_site_id": site_id, "feeder_limit_a": site["feeder_limit_a"]}
 
 @router.post("/api/sites", dependencies=[Depends(require_admin)])

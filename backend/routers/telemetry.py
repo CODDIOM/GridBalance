@@ -388,6 +388,7 @@ def update_config(request: Request, req: ConfigUpdateRequest) -> dict:
             if k in req.tariff_rates:
                 core.tariff_rates[k] = round(max(0.1, min(25.0, float(req.tariff_rates[k]))), 2)
     core.add_alert("info", "config", "Site configuration updated.")
+    core.run_control_cycle()
     return get_config(request)
 
 @router.get("/api/analytics")
