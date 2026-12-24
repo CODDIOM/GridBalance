@@ -3,7 +3,7 @@
 Concise, metric-backed English answers to the 10 most common technical questions during academic defense.
 
 1. **What happens if the MQTT v5 broker or backend crashes mid-charge?**
-   - Every EVSE edge controller runs an independent **6-second hardware watchdog** (`edge_hw/esp32_evse/`). If no control heartbeat arrives within 6 s, the charger autonomously fails safe to the **IEC 61851-1 6 A minimum** (or pauses), and MQTT Last Will & Testament (**LWT**) alerts the dashboard in **`< 0.5 s`**.
+   - Every EVSE edge controller runs an independent **6-second watchdog** (`simulators/evse_agent.py` in the virtual edge, `edge_hw/esp32_cp_pwm.ino` in the ESP32 firmware). If no control heartbeat arrives within 6 s, the charger autonomously fails safe to the **IEC 61851-1 6 A minimum** (or pauses), and MQTT Last Will & Testament (**LWT**) alerts the dashboard in **`< 0.5 s`**.
 
 2. **Why is 6 A the minimum charging current in IEC 61851-1?**
    - Under IEC 61851-1, a Control Pilot (CP) 1 kHz PWM duty cycle of **10%** corresponds to **6 A** (`I = Duty% × 0.6`). Below 6 A, onboard EV chargers drop out of State C and abort the charging session; GridBalance therefore strictly enforces **`6 A – 32 A`** or clean pause (`0 A`).

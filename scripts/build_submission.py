@@ -141,7 +141,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
         "and < 0.5 s Last Will and Testament (LWT) fail-safe capacity release."
     )
 
-    # Slide 12 (originally index 6) -> 60-Second Stress Test & 100-EVSE Scale
+    # Slide 13 (originally index 6, moved by _move_slide) -> 60-Second Stress Test & 100-EVSE Scale
     s_stress = prs.slides[6]
     _replace_text(s_stress.shapes[0], "12 • SIMULATION & SCALE PROOF")
     _add_text(s_stress, 0.67, 6.62, 12.0, 0.28, "Verified 0.015 ms avg loop latency (4-EVSE) and < 50 ms avg cycle across 100 mixed 1P/3P EVSEs (>40× faster than 2s SLA).", size=10.8, bold=True, color=TEAL)
@@ -150,7 +150,7 @@ def build_final_presentation(assets: dict[str, Path], ui_shots: dict[str, Path],
         "HVAC Surge (+15 A = 156 A avoided) -> 1 EV completes; zero trips and < 50 ms even at 100 EVSEs."
     )
 
-    # Slide 13 (originally index 7) -> Final Validated Results
+    # Slide 14 (originally index 7, moved by _move_slide) -> Final Validated Results
     s_final = prs.slides[7]
     s_final.shapes.add_picture(str(assets["logo"]), Inches(0.67), Inches(0.55), width=Inches(0.65))
     _replace_text(

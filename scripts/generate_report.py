@@ -39,7 +39,7 @@ def main() -> None:
     latencies_ms: list[float] = []
     exceedances = 0
 
-    # Simulate 30 two-second cycles (0s .. 58s) matching Slide 7
+    # Simulate 30 two-second cycles (0s .. 58s) matching Slide 13 (Simulation & Scale Proof)
     for step in range(30):
         t_s = step * 2
         if t_s < 10:

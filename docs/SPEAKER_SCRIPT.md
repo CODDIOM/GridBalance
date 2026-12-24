@@ -67,7 +67,7 @@
 ## 3. Muhtemel Jüri Soruları & Kısa Cevaplar (Q&A)
 
 * **S1: "Elektrik kesintisi veya internet kopmasında araçlar 32 A çekmeye devam ederse sigorta atmaz mı?"**
-  * *Cevap:* Hayır. Hem broker tarafında **MQTT v5 LWT + 6s heartbeat timeout** ile offline aracın rezervasyonu `< 0.5 s` içinde düşürülür, hem de edge ajanı (`evse_agent.py`) backend'den 6 saniye komut alamazsa yerel olarak **IEC 61851-1 6 A güvenli moda** düşer.
+  * *Cevap:* Hayır. Hem broker tarafında **MQTT v5 LWT + 6s heartbeat timeout** ile offline aracın rezervasyonu `< 0.5 s` içinde düşürülür, hem de edge ajanı (`simulators/evse_agent.py`) backend'den 6 saniye komut alamazsa yerel olarak **IEC 61851-1 6 A güvenli moda** düşer.
 * **S2: "Neden 6 A altına indiğinde tüm araçları kısmak yerine en yüksek SoC'li aracı durduruyorsunuz?"**
   * *Cevap:* **IEC 61851-1 Mode 3** standardına göre AC şarjda minimum pilot sinyali **6 A**'dir; 6 A altında PWM sinyali şarjı durdurur. Bu yüzden en dolu aracı (`paused_by_lb`) geçici olarak duraklatıp diğerlerinin kesintisiz şarj olmasını sağlıyoruz.
 * **S3: "Gerçek donanıma nasıl bağlanabilir?"**

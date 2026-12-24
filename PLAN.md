@@ -1070,3 +1070,10 @@
 - [x] README and `docs/ARCHITECTURE.md` claimed a `<= 485` line modularity limit, but `tests/test_phases_89_96.py` enforces `<= 500`; both now say `<= 500`.
 - [x] `docs/ARCHITECTURE.md` section 6 now lists the newer modules it skipped: `db_lock.py`, `sim_actions.py`, `audit_store.py`, `settings.py`, `backup.py`, `logging_config.py`, the agent helpers (`agent_rule_utils.py`, `agent_settings_db.py`, `agent_copilot_tr.py`, `agent_intent.py`, `agent_narration.py`, `agent_v2g.py`), router `sites_auth.py`, and frontend files (`evse-cards.js`, `agent-fab.js`, `alert-tr.js`, `agent-tr.js`, `i18n-extra.js`, `digital-twin.js`, `fleet-compare.js`, `pwm-scope.js`, `jury-tour.js`, `tutorial.js`).
 - [x] Docs tests and the full suite stay green; ruff clean.
+
+## Phase 391 — Broken File References and Stale Slide Comments Fixed ✅
+- [x] `docs/JURY_QA.md` cited a non-existent `edge_hw/esp32_evse/` folder for the 6 s watchdog. It now points to the real `simulators/evse_agent.py` and `edge_hw/esp32_cp_pwm.ino`.
+- [x] `docs/SPEAKER_SCRIPT.md` Q&A named `evse_agent.py` without its folder; now `simulators/evse_agent.py`.
+- [x] `scripts/generate_report.py` said its 60 s trace matched "Slide 7"; the stress proof is Slide 13.
+- [x] `scripts/build_submission.py` comments called the stress and results slides 12/13 before the reorder; updated to their final Slide 13 / 14 labels.
+- [x] Docs tests, full suite and ruff stay green.
