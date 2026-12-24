@@ -1129,6 +1129,10 @@
 - [x] `docs/ARCHITECTURE.md` now documents `shared/` (`config.py`, `models.py`, `mqtt_config.py`) and `simulators/` (`evse_agent.py`, `meter_agent.py`, `runner.py`) alongside the existing backend, frontend and edge sections.
 - [x] Full standard suite and ruff pass; no runtime behavior changed.
 
+## Phase 403 — Architecture Shorthand Path Qualified ✅
+- [x] `docs/ARCHITECTURE.md` cited `` `routers/ai.py` `` in the AI Planner section without the `backend/` prefix, so the backticked path did not resolve from the repo root. Expanded to `` `backend/routers/ai.py` ``; the file exists at that path.
+- [x] Re-ran the backticked-file-path scan over README and `docs/*.md`: the only remaining non-resolving token is the `/openapi.json` URL endpoint, which is intentional. ruff, mypy, `node --check` on every `frontend/*.js`, and the standard suite (`288 passed, 2 skipped`) stay green; working tree clean.
+
 ## Phase 402 — Report Agent Rule Count Corrected ✅
 - [x] `scripts/submission_report_html.py` pillar card now reads "13 ranked" instead of "12 + fallback", matching the 13 AI Ops Agent rules (R0–R12) cited in README, ARCHITECTURE, FINAL_REPORT, SLIDES and the deck.
 - [x] Rebuilt `deliverables/GridBalance-IoT_Final_Report.pdf` and the submission ZIP; PPTX and `sunum.pdf` content unchanged, so their previous bytes were kept.
