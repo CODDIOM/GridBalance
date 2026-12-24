@@ -1103,3 +1103,9 @@
 - [x] `docs/ARCHITECTURE.md` section 6 now lists `leader_election.py` and `leader_store.py`, plus the four one-line re-export shims (`leader.py`, `leader_lock.py`, `leadership.py`, `election.py`).
 - [x] `docs/FINAL_REPORT.md` reference docs line now links `DEMO_SCRIPT.md`, `SPEAKER_SCRIPT.md` and `JURY_QA.md` beside the existing docs.
 - [x] Scans confirm every backticked file path in README/docs resolves, all 27 static asset URLs exist, all inline HTML/JS click handlers are defined, and frontend/backend module lists match the files.
+
+## Phase 397 — Translation Coverage Counts Corrected in Docs ✅
+- [x] Verified the real numbers: `frontend/alert-tr.js` has 85 Turkish rules; the coverage test extracts 78 unique backend/demo alert templates; `tests/test_tr_translation_coverage.py` has 5 tests and `tests/test_submission_deliverables.py` has 5 tests.
+- [x] README now says "85 Turkish alert rules render all 78 extracted backend/demo alert templates" and "5 regression tests" (was 87 templates / 4 tests).
+- [x] `docs/FINAL_REPORT.md` now cites "five translation-coverage regression tests", "78 extracted alert templates against 85 Turkish alert rules", and "five deliverable-structure tests".
+- [x] Coverage, deliverables and full standard suites pass; ruff clean.
