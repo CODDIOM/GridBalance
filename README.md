@@ -175,6 +175,7 @@ uv run ruff check .
 uv run mypy backend/ shared/ simulators/ edge_hw/ tests/ scripts/
 uv run pytest -v
 ```
+The MQTT stress test uses a system Mosquitto binary; without one, set `GRIDBALANCE_DOCKER_E2E=1` to run it through Docker. The headless browser E2E test runs when `GRIDBALANCE_BROWSER_E2E=1`.
 
 ## v3.48.0 Highlights
 - **Operational alerting (`v3.48.0`):** `infra/monitoring/alerts.yml` ships Prometheus rules for scrape failure, database loss, MQTT disconnection, stalled control loops, the `99 A` managed-load ceiling, low headroom, breaker exceedance, and missing/stale backups; every rule only references series exported by `/metrics`.

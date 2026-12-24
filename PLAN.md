@@ -1114,3 +1114,8 @@
 - [x] `.env.example` now lists `MQTT_USERNAME`, `MQTT_PASSWORD` and `MQTT_TLS_CA` under the broker block with a note that `shared/mqtt_config.py` reads them.
 - [x] README production section now states where MQTT v5 credentials and TLS 1.3 CA come from and that `MQTT_HOST` / `MQTT_PORT` select the broker.
 - [x] Runtime env scan now shows only build/test-only script variables and intentional S3/offsite aliases outside `.env.example`; full standard suite and ruff pass.
+
+## Phase 399 — Report Text Describes CI Test Flags Correctly ✅
+- [x] `scripts/submission_report_html.py` no longer says CI sets both E2E flags. It now states that the MQTT stress test uses a local Mosquitto binary or `GRIDBALANCE_DOCKER_E2E=1` for Docker, the browser E2E test sets `GRIDBALANCE_BROWSER_E2E=1`, and CI installs Mosquitto and sets the browser flag.
+- [x] `README.md` test section notes the Mosquitto binary / `GRIDBALANCE_DOCKER_E2E=1` and `GRIDBALANCE_BROWSER_E2E=1` behavior; `docs/FINAL_REPORT.md` explains the CI path accurately.
+- [x] Rebuilt `deliverables/GridBalance-IoT_Final_Report.pdf`, its bundle copy and the submission ZIP; PPTX and `sunum.pdf` were content-identical, so their previous bytes were kept. Full standard suite passes.
