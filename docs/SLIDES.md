@@ -46,12 +46,12 @@ Source of truth: `scripts/build_submission.py`. The presenter speech for each sl
 - Ingested Kaggle datasets: building load, EV charging sessions, solar generation.
 - 24 h smart-meter replay drives the same engine as the live site, so every profile is reproducible.
 
-## Slide 11 — `10` Web Operator Console (`v3.85.0`)
+## Slide 11 — `10` Web Operator Console (`v3.90.14`)
 - Four full-viewport views with dynamic `100 A` / `160 A` substation gauge, **3D Substation Digital Twin** model, live **IEC 61851-1 1 kHz PWM Oscilloscope**, and dual 3-phase charts.
 - **Unmanaged vs. Autopilot A/B Compare** modal, **Live Fleet Flow**, **Grid Resilience Demo**, 1-Click 5-Step Guided Demo Tour, **Speaker Notes HUD** (`?presenter=1`), and live AI allocation readout + **Admin Override (Final Say)**.
 - Verified by Playwright at `2560×1440`, `1920×1080` and `390×844`.
 
-## Slide 12 — `11` AI Ops Agent (`v3.81.0`)
+## Slide 12 — `11` AI Ops Agent (`v3.90.14`)
 - The console shows the agent as a **conversation**: the top recommendation is a bubble with confidence, evidence and **Apply** / **Dismiss**; a typed question answers in the same thread (in English or Turkish, with optional hallucination-guarded `gpt-4o-mini` Q&A). The last eight turns survive a reload (`localStorage`), and **Clear chat** wipes them.
 - **13 ranked rules + autonomous self-healing (`R10` OCPP `Reset`, `R8` cap release, `R7` solar capture) + V2G** fuse forecast, thermal drift, voltage, imbalance, SoC fleet, tariff and the 24 h plan; every action passes one executor clamped to `6–32 A` per charger, `SoC > 25%` V2G floor, and `<= 99 A` on the feeder.
 - **Unified Autopilot** pairs DER controls (`SoC-Priority`, `Auto-BESS`, `Thermal Guard`) with agent `auto` execution (max once per 5 min cooldown), outcome-memory calibration, and Grafana panels 13–14.

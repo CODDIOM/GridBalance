@@ -1077,3 +1077,7 @@
 - [x] `scripts/generate_report.py` said its 60 s trace matched "Slide 7"; the stress proof is Slide 13.
 - [x] `scripts/build_submission.py` comments called the stress and results slides 12/13 before the reorder; updated to their final Slide 13 / 14 labels.
 - [x] Docs tests, full suite and ruff stay green.
+
+## Phase 392 — Slide Outline Versions Match the Built Deck ✅
+- [x] `docs/SLIDES.md` labelled Slide 11 as `v3.85.0` and Slide 12 as `v3.81.0`, but `scripts/build_submission.py` stamps both slides with the live `APP_VERSION` (`v3.90.14`) and the built PPTX shows it. The outline now cites `v3.90.14` for both.
+- [x] Checked every other slide heading against the built deck order (1–14) and title text; no other mismatches remain. Docs tests and the full suite stay green.
