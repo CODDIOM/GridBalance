@@ -192,3 +192,13 @@ def agent_insights(request: Request) -> dict:
     """Current AI Ops Agent insights and recommendations."""
     core = request.app.state.core
     return {"insights": core.ai_agent.insights or [], "mode": core.ai_agent.mode}
+
+
+@router.get("/api/agent/capabilities")
+def agent_capabilities() -> dict:
+    """Advertise the copilot's supported intents and direct commands."""
+    return {
+        "intents": ["status", "explain", "cost", "safety", "forecast", "evse", "bess", "offline", "plan", "action", "apply", "dismiss", "help"],
+        "commands": ["apply_plan", "autopilot_on", "autopilot_off"],
+        "endpoints": ["/api/agent/ask", "/api/agent/status", "/api/agent/run", "/api/agent/apply", "/api/agent/autonomy", "/api/agent/cap", "/api/agent/whatif", "/api/agent/insights", "/api/agent/suggestions", "/api/agent/memory", "/api/agent/log"],
+    }
