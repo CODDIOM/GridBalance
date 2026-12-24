@@ -116,7 +116,7 @@ uv run uvicorn backend.main:app --host 0.0.0.0 --port 8000 --proxy-headers
 
 - Unauthenticated REST **reads and writes**, `/ws` and production `/ocpp/*` streams are rejected when no keys exist; they never fall back to admin. Health and login probes stay public for orchestrators.
 - `GET /api/health/ready` returns `503` when the database is unreachable, the 2 s control loop stalls (> 6 s without a cycle), or MQTT is down while `GRIDBALANCE_REQUIRE_MQTT=1` (the production default).
-- A configured but unreachable `DATABASE_URL` **aborts startup** in production instead of silently falling back to a local SQLite file.
+- A configured but unreachable `DATABASE_URL` **aborts startup** in production instead of silently falling back to a local SQLite file. When `DATABASE_URL` is empty, the core uses SQLite at `GRIDBALANCE_DB_PATH` (default `gridbalance.db`); backups and restores resolve the same path.
 - Interactive API docs are disabled in production unless `GRIDBALANCE_ENABLE_DOCS=1`.
 - Every response carries `X-Request-ID` (incoming IDs are sanitized and echoed) and access logs include request id, method, path, status, duration and client. Set `GRIDBALANCE_LOG_JSON=1` for JSON log lines.
 - The container image runs as an unprivileged `gridbalance` user and ships a `HEALTHCHECK` against `/api/health`; CI builds the image, smoke-tests it, and asserts production mode refuses to start without secrets.

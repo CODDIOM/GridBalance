@@ -1086,3 +1086,8 @@
 - [x] `resetDemo()` in `frontend/controls.js` removed the wrong storage key (`gridbalance_agent_chat`) and cleared non-existent containers (`#agent-chat-history`), so the persisted conversation (`gridbalance-agent-chat`) and the visible chat turns survived a demo reset.
 - [x] It now removes `gridbalance-agent-chat`, clears `#agent-copilot-answer` (and its `data-turns` flag), clears `#ai-fab-messages` and calls `_syncFabChat()` so the copilot drawer returns to its empty hint.
 - [x] The browser E2E now clicks `resetDemo()` and asserts the storage key is gone and no user bubbles remain. `GRIDBALANCE_BROWSER_E2E=1` browser test passed; full `GRIDBALANCE_BROWSER_E2E=1 GRIDBALANCE_DOCKER_E2E=1 uv run pytest -q` → `290 passed`; ruff and mypy clean.
+
+## Phase 394 — SQLite Path Setting Documented ✅
+- [x] `GRIDBALANCE_DB_PATH` is read by `control_core.py`, `backup.py`, `backup_db.py` and `restore_db.py`, but it was missing from `.env.example`. Added it under the broker/database block with its default (`gridbalance.db`).
+- [x] README now states that when `DATABASE_URL` is empty the core uses SQLite at `GRIDBALANCE_DB_PATH` and backups/restores resolve the same path.
+- [x] `.env.example` keys now cover every runtime `GRIDBALANCE_*` variable except intentional backup S3 aliases and Alertmanager-only Slack vars. Full suite and ruff stay green.
