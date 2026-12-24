@@ -1098,3 +1098,8 @@
 - [x] Live Demo Quick Runbook adds an AI Planner step with Apply Plan.
 - [x] `docs/DEMO_GUIDE.md` adds the AI Planner step before the 60s stress test; validation table and Pure Light Theme text stay.
 - [x] Rebuilt `deliverables/sunum.pdf` only; report/PPTX content was identical so timestamp-only binaries were restored. Deck sync tests and ruff/mypy pass.
+
+## Phase 396 — Architecture Module List and Report Doc Links Complete ✅
+- [x] `docs/ARCHITECTURE.md` section 6 now lists `leader_election.py` and `leader_store.py`, plus the four one-line re-export shims (`leader.py`, `leader_lock.py`, `leadership.py`, `election.py`).
+- [x] `docs/FINAL_REPORT.md` reference docs line now links `DEMO_SCRIPT.md`, `SPEAKER_SCRIPT.md` and `JURY_QA.md` beside the existing docs.
+- [x] Scans confirm every backticked file path in README/docs resolves, all 27 static asset URLs exist, all inline HTML/JS click handlers are defined, and frontend/backend module lists match the files.
