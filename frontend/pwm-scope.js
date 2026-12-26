@@ -113,7 +113,7 @@
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C · ƒ ${freq} Hz · Imb ${imb} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">💰 ${tariff}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">🔋 ${energy} kWh · 💰 ${costSaved} TL</span>
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">KPIs exc ${exceedPct}% · thr ${throttleMs}ms · recov ${recovStr}</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">KPIs exc ${exceedPct}% (n=${Number((snap.kpis && snap.kpis.exceedance_count) || 0)}) · thr ${throttleMs}ms · recov ${recovStr}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${congRisk === 'high' ? '#f87171' : congRisk === 'medium' ? '#fbbf24' : '#5eead4'};font-size:0.75rem;">Congestion: ${congRisk}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">Pred Base 5m: ${predBase5m} A</span>${faultedCount ? `      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#f87171;font-size:0.75rem;">Faults: ${faultedCount}</span>` : ""}
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">Headroom ${headroom} A</span>
