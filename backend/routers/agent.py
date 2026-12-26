@@ -53,6 +53,8 @@ def agent_status(request: Request) -> dict:
     payload["effective_feeder_limit_a"] = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
     payload["managed_total_a"] = round(core.base_load_a, 2)
     payload["mqtt_connected"] = bool(core.mqtt and core.mqtt.connected)
+    payload["voltage_v"] = round(core.voltage_v, 1)
+    payload["transformer_temp_c"] = round(core.transformer_temp_c, 1)
     payload["suggested_questions"] = SUGGESTED_QUESTIONS
     return payload
 
