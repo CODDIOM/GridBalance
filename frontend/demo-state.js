@@ -409,7 +409,7 @@
       effective_feeder_limit_a: Number(s.effective_feeder_limit_a || demoNaturalLimit(demoState)), managed_total_a: Number(s.managed_total_a || 0),
       managed_power_kw: Number(s.managed_power_kw || 0), unmanaged_power_kw: Number(s.unmanaged_power_kw || 0), solar_kw: kw(s.solar_generation_a), net_base_kw: kw(s.net_base_load_a),
       solar_share_pct: Number(Math.min(100, (Number(s.solar_generation_a || 0) / gross) * 100).toFixed(1)), avg_soc_pct: avgSoc, ready_evs: ready,
-      exceedance_pct: Number((s.kpis && s.kpis.exceedance_pct) || 0), co2_avoided_kg: Number((Number(s.total_energy_kwh || demoState.energyKwh || 0) * 0.42).toFixed(2)),
+      exceedance_pct: Number((s.kpis && s.kpis.exceedance_pct) || 0), co2_avoided_kg: Number((Number(s.total_energy_kwh || demoState.energyKwh || 0) * 0.42).toFixed(2)), co2_avoided_trees_eq: Number(((Number(s.total_energy_kwh || demoState.energyKwh || 0) * 0.42) / 21.0).toFixed(3)),
       grid_co2_kg_per_kwh: 0.42, estimated_cost_saved_tl: Number(Number(s.estimated_cost_saved_tl ?? demoState.costSavedTl ?? 0).toFixed(2)),
       active_chargers: evses.filter((e) => e.status === "charging").length, tariff_tier: s.tariff_tier || demoState.tariffTier || "standard", tariff_rate_per_kwh: Number(s.tariff_rate_per_kwh || demoState.tariffRate || 3.2), total_energy_kwh: Number(s.total_energy_kwh || demoState.energyKwh || 0), phase_imbalance_a: Number(s.phase_imbalance_a || 0), mqtt_connected: true, agent_mode: s.agent_mode || demoState.agentMode || "shadow", transformer_temp_c: Number(s.transformer_temp_c || demoState.tempC || 45), voltage_v: Number(s.voltage_v || demoState.voltageV || 400), frequency_hz: Number((50 - Math.max(0, (400 - Number(s.voltage_v || demoState.voltageV || 400)) * 0.005)).toFixed(2)), power_factor: 0.98 };
   }
@@ -426,7 +426,7 @@
     const summary = demoSummary(demoState, snap, version), eff = demoEfficiency(demoState, snap, version), epdk = demoEpdkTariffs(demoState);
     return { version, health_status: "ok", active_scenario: summary.active_scenario, dataset_hour: summary.dataset_hour,
       epdk_active_tier: epdk.active_tier, epdk_rate_tl_per_kwh: epdk.active_rate_tl_per_kwh, peak_shaving_kw: eff.peak_shaving_kw,
-      solar_share_pct: summary.solar_share_pct, avg_soc_pct: summary.avg_soc_pct, co2_avoided_kg: summary.co2_avoided_kg,
+      solar_share_pct: summary.solar_share_pct, avg_soc_pct: summary.avg_soc_pct, co2_avoided_kg: summary.co2_avoided_kg, co2_avoided_trees_eq: summary.co2_avoided_trees_eq,
       managed_power_kw: summary.managed_power_kw, unmanaged_power_kw: summary.unmanaged_power_kw, phase_imbalance_a: summary.phase_imbalance_a, mqtt_connected: summary.mqtt_connected, agent_mode: summary.agent_mode, transformer_temp_c: summary.transformer_temp_c, voltage_v: summary.voltage_v, frequency_hz: Number((50 - Math.max(0, (400 - (summary.voltage_v || 400)) * 0.005)).toFixed(2)), power_factor: 0.98 };
   }
   function demoKpis(snap, version) {
