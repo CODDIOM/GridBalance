@@ -76,6 +76,8 @@ def _overview_payload(request: Request, snap: SystemSnapshot) -> dict:
         "epdk_rate_tl_per_kwh": epdk.get("active_rate_tl_per_kwh"),
         "peak_shaving_kw": eff.get("peak_shaving_kw", 0.0),
         "solar_share_pct": summary.get("solar_share_pct", 0.0),
+        "solar_generation_a": summary.get("solar_generation_a", 0.0),
+        "bess_discharge_a": summary.get("bess_discharge_a", 0.0),
         "avg_soc_pct": summary.get("avg_soc_pct", 0.0),
         "co2_avoided_kg": summary.get("co2_avoided_kg", 0.0),
         "co2_avoided_trees_eq": summary.get("co2_avoided_trees_eq", 0.0),
