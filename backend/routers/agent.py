@@ -56,6 +56,8 @@ def agent_status(request: Request) -> dict:
     payload["mqtt_connected"] = bool(core.mqtt and core.mqtt.connected)
     payload["voltage_v"] = round(core.voltage_v, 1)
     payload["transformer_temp_c"] = round(core.transformer_temp_c, 1)
+    payload["active_scenario"] = core.active_scenario
+    payload["dataset_hour"] = core.dataset_hour
     payload["suggested_questions"] = SUGGESTED_QUESTIONS
     return payload
 

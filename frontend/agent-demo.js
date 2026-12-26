@@ -185,6 +185,8 @@
         mqtt_connected: true,
         voltage_v: demoState.voltageV || 400,
         transformer_temp_c: demoState.tempC || 45,
+        active_scenario: demoState.activeScenario || "custom",
+        dataset_hour: demoState.datasetHour || null,
         guardrails: { evse_min_a: 6, evse_max_a: 32, feeder_hard_cap_a: 99, bess_max_discharge_a: 20, auto_confidence_floor: 0.8 },
         insights: insights.slice(0, 6),
         log: (demoState.agentLog || []).slice(0, 10),
