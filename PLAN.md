@@ -1208,3 +1208,9 @@
 - [x] Bounds & history: 1–64 character safe event types, ISO timestamps rejected when future or older than 30 days, control-free `techInfo` ≤512 chars, 50-event per-EVSE history pruning oldest entries first and monotonic per-EVSE sequences.
 - [x] Wired `backend/ocpp_ws.py`: `SecurityEventNotification` now uses the module; 2 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes a `security_events` summary (`count`, `critical`, `last`, newest-first `events`).
 - [x] Added `tests/test_ocpp_security_events.py` (5 tests). Bumped `APP_VERSION` to `3.102.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
+
+## Phase 416 — OCPP 2.0.1 Device-Model Variable Management (`v3.103.0`) ✅
+- [x] Added `backend/ocpp_variables.py`: `VariableStore` (`get_variables`, `set_variables`, `record_report`, `summary`), typed `SmartChargingCtrlr`/`EVSE` registry, per-item status results, `handle_variable_action` dispatcher and per-core weakref registry.
+- [x] Validation and safety: get batches 1–32 / set batches 1–16, safe component/variable names, IEC 6–32 A `MaxCurrentA`, allowed values for `Phases`/`AssignedPhase`/`V2GEnabled`/`TargetSoCPct`, read-only rejection, live EVSE state updates + bounded overrides, `NotifyReport` requestId/seqNo/reportData validation and 5-report history.
+- [x] Wired `backend/ocpp_ws.py`: `GetVariables`, `SetVariables`, `NotifyReport` now dispatch to the module; 5 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes a `device_variables` summary.
+- [x] Added `tests/test_ocpp_variables.py` (5 tests). Bumped `APP_VERSION` to `3.103.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.

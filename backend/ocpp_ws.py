@@ -34,6 +34,7 @@ from backend.ocpp_transactions import (
     note_transaction_end,
     note_transaction_start,
 )
+from backend.ocpp_variables import VARIABLE_ACTIONS, handle_variable_action
 from shared.config import three_phase_kw
 from shared.models import EVSEStatus, utc_now_iso
 
@@ -232,48 +233,6 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         if token_info is not None:
             response["idTokenInfo"] = token_info
         return json.dumps([3, unique_id, response])
-
-    if action == "GetVariables":
-        req_vars = payload.get("getVariableData", [])
-        results = []
-        for item in req_vars:
-            var_name = str(item.get("variable", {}).get("name", ""))
-            if var_name == "MaxCurrentA":
-                limit_str = f"{core.evses[evse_id].allocated_limit_a if evse_id in core.evses else 32.0:.1f}"
-                results.append({"attributeStatus": "Accepted", "component": item.get("component", {}), "variable": item.get("variable", {}), "attributeValue": limit_str})
-            elif var_name == "ChargingRateUnit":
-                results.append({"attributeStatus": "Accepted", "component": item.get("component", {}), "variable": item.get("variable", {}), "attributeValue": "A"})
-            else:
-                results.append({"attributeStatus": "UnknownVariable", "component": item.get("component", {}), "variable": item.get("variable", {})})
-        return json.dumps([3, unique_id, {"getVariableResult": results}])
-
-    if action == "SetVariables":
-        set_vars = payload.get("setVariableData", [])
-        set_results = []
-        for item in set_vars:
-            var_obj = item.get("variable", {})
-            var_name = str(var_obj.get("name", ""))
-            raw_val = str(item.get("attributeValue", ""))
-            if var_name == "MaxCurrentA":
-                try:
-                    limit_a = float(raw_val)
-                except ValueError:
-                    limit_a = -1.0
-                if 6.0 <= limit_a <= 32.0:
-                    if evse_id in core.evses:
-                        core.evses[evse_id].allocated_limit_a = limit_a
-                    status = "Accepted"
-                else:
-                    status = "Rejected"
-            else:
-                status = "Accepted"
-            set_results.append({"attributeStatus": status, "component": item.get("component", {}), "variable": var_obj})
-        core.log_ocpp(evse_id, "SetVariables", payload)
-        return json.dumps([3, unique_id, {"setVariableResult": set_results}])
-
-    if action == "NotifyReport":
-        core.log_ocpp(evse_id, "NotifyReport", payload)
-        return json.dumps([3, unique_id, {}])
 
     if action == "SignCertificate":
         csr = payload.get("csr", "")
@@ -475,6 +434,8 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         return handle_log_action(evse_id, unique_id, action, payload, core)
     if action in DISPLAY_ACTIONS:
         return handle_display_action(evse_id, unique_id, action, payload, core)
+    if action in VARIABLE_ACTIONS:
+        return handle_variable_action(evse_id, unique_id, action, payload, core)
 
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 
