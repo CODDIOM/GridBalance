@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from backend.ocpp_auth import get_auth_store
 from backend.ocpp_availability import get_availability_store
 from backend.ocpp_certificates import get_certificate_store
+from backend.ocpp_data_transfer import get_data_transfer_store
 from backend.ocpp_display import get_display_store
 from backend.ocpp_events import get_event_store
 from backend.ocpp_firmware import get_firmware_store
@@ -363,14 +364,10 @@ def ocpp201_set_variables(
         if evse_id in core.evses:
             core.evses[evse_id].allocated_limit_a = round(max(6.0, min(32.0, limit_a)), 1)
     payload = {
-        "setVariableResult": [
-            {
-                "attributeStatus": "Accepted",
-                "component": "SmartChargingCtrlr",
-                "variable": variable,
-                "attributeValue": value,
-            }
-        ]
+        "setVariableResult": [{
+            "attributeStatus": "Accepted", "component": "SmartChargingCtrlr",
+            "variable": variable, "attributeValue": value,
+        }]
     }
     core.last_commands[evse_id] = payload
     core.log_ocpp(evse_id, "SetVariables", payload)
@@ -476,6 +473,7 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
         "availability": get_availability_store(core).summary(evse_id),
         "network_profiles": get_network_store(core).summary(evse_id),
         "unlocks": get_unlock_store(core).summary(evse_id),
+        "data_transfer": get_data_transfer_store(core).summary(evse_id),
         "device_variables": get_variable_store(core).summary(evse_id),
     }
 

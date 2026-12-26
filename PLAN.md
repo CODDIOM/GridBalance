@@ -1238,3 +1238,9 @@
 - [x] Validation and bounds: required `connectorId` 0–16, optional non-negative `evseId`, malformed payloads return `FormationViolation`, connectors 0/1 inferred `Locked`/`Unlocked` from the connected-vehicle flag, 50-entry per-EVSE attempt history with monotonic sequences and sorted connector summary.
 - [x] Wired `backend/ocpp_ws.py`: `UnlockConnector` now dispatches to the module; 4 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes an `unlocks` summary (`count`, `unlocks`, sorted `connectors`, `last`, newest-first `history`).
 - [x] Added `tests/test_ocpp_unlock.py` (5 tests). Bumped `APP_VERSION` to `3.107.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
+
+## Phase 421 — OCPP 2.0.1 Vendor DataTransfer Dispatch (`v3.108.0`) ✅
+- [x] Added `backend/ocpp_data_transfer.py`: `DataTransferStore` (`record`, `summary`), vendorId/messageId/data schema validation, GridBalance `Ping`/`GetStatus`/`V2GDispatch` handlers, UnknownVendorId/UnknownMessageId/Rejected outcomes, `handle_data_transfer_action` dispatcher and per-core weakref registry.
+- [x] Safety and bounds: vendorId 1–255, messageId 1–50, data ≤512 control-free, V2GDispatch JSON enabled bool + amps 6.0–16.0 A applied to live V2G state and simulator sync, 50-transfer per-EVSE history with monotonic sequences.
+- [x] Wired `backend/ocpp_ws.py`: `DataTransfer` now dispatches to the module; 4 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes a `data_transfer` summary (`count`, `accepted`, `last`, newest-first `history`).
+- [x] Added `tests/test_ocpp_data_transfer.py` (5 tests). Bumped `APP_VERSION` to `3.108.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
