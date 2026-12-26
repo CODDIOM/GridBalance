@@ -53,6 +53,9 @@
       .twin-bay-slot.empty .twin-soc-bar { opacity:0; }
       .twin-cable { position:absolute; bottom:14%; left:50%; width:3px; height:22%; transform:translateX(-50%); border-radius:2px; background:linear-gradient(180deg,#2dd4bf,rgba(45,212,191,0.15)); opacity:0; pointer-events:none; transition:opacity .25s ease; }
       .twin-bay-slot.charging .twin-cable { opacity:1; animation:twinCablePulse 0.9s ease-in-out infinite; }
+      .twin-bay-slot.charging .twin-car-img { animation:twinCarBob 1.6s ease-in-out infinite; }
+      @keyframes twinCarBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+      .twin-bay-slot.selected { filter: drop-shadow(0 0 12px rgba(20,184,166,0.6)); }
       @keyframes twinCablePulse { 0%,100% { opacity:0.35; } 50% { opacity:1; } }
       .twin-phase-badge { position:absolute; top:-38px; left:50%; transform:translateX(-50%); padding:0.06rem 0.38rem; border-radius:999px; background:rgba(15,23,42,0.86); color:#fcd34d; font-size:0.62rem; font-weight:700; pointer-events:none; white-space:nowrap; }
       .twin-empty-tag { position:absolute; padding:0.22rem 0.55rem; border-radius:999px; background:rgba(255,255,255,0.92); border:1.5px dashed #94a3b8; color:#475569; font-size:0.72rem; font-weight:600; pointer-events:auto; cursor:pointer; transition:opacity .22s ease; }
