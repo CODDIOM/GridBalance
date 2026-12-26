@@ -105,6 +105,8 @@ def health_ready(request: Request) -> JSONResponse:
                 "control_loop_age_s": loop_age,
                 "uptime_s": core.uptime_s(),
                 "total_cycles": core.kpis.total_cycles,
+                "transformer_temp_c": round(core.transformer_temp_c, 1),
+                "voltage_v": round(core.voltage_v, 1),
             },
         },
     )
