@@ -49,6 +49,10 @@ def agent_status(request: Request) -> dict:
     payload = core.ai_agent.status()
     payload["fleet_cap_a"] = core.agent_cap_a
     payload["site_id"] = core.active_site_id
+    payload["feeder_limit_a"] = core.feeder_limit_a
+    payload["effective_feeder_limit_a"] = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
+    payload["managed_total_a"] = round(core.base_load_a, 2)
+    payload["mqtt_connected"] = bool(core.mqtt and core.mqtt.connected)
     payload["suggested_questions"] = SUGGESTED_QUESTIONS
     return payload
 
