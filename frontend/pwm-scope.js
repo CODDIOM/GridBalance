@@ -87,6 +87,7 @@
     const total = Number(snap.managed_total_a || 0).toFixed(1);
     const unmanagedKw = Number(snap.unmanaged_power_kw || 0).toFixed(1);
     const limit = Number(snap.effective_feeder_limit_a || snap.feeder_limit_a || 100).toFixed(0);
+    const feederLimit = Number(snap.feeder_limit_a || 100).toFixed(0);
     const headroom = Math.max(0, Number(limit) - Number(total)).toFixed(1);
     const peakShaved = Math.max(0, Number(snap.unmanaged_total_a || 0) - Number(snap.managed_total_a || 0)).toFixed(1);
     const solar = Number(snap.solar_generation_a || 0).toFixed(1);
@@ -121,7 +122,7 @@
       return `<span style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.5rem;border-radius:999px;background:rgba(15,23,42,0.86);color:#f8fafc;font-size:0.74rem;"><span style="width:7px;height:7px;border-radius:50%;background:${st};"></span>${esc(String(e.evse_id).toUpperCase())}: <strong>${val}</strong></span>`;
     });
     ov.innerHTML = `
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A (unm ${unmanagedKw} kW)</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A (limit ${feederLimit} A · unm ${unmanagedKw} kW)</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A (${solarShare}%) · 🔋 BESS ${bess} A (SoC ${bessSoc}%)${Number(v2g) > 0 ? ` · ⚡ V2G ${v2g} A` : ""}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C · ƒ ${freq} Hz · Imb ${imb} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">💰 ${tariff} (${tariffRate} TL/kWh)</span>
