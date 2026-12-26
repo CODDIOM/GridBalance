@@ -75,6 +75,8 @@
     const limit = Number(snap.effective_feeder_limit_a || snap.feeder_limit_a || 100).toFixed(0);
     const solar = Number(snap.solar_generation_a || 0).toFixed(1);
     const bess = Number(snap.bess_discharge_a || 0).toFixed(1);
+    const temp = Number(snap.transformer_temp_c || 45).toFixed(0);
+    const tempColor = Number(temp) >= 78 ? "#f87171" : Number(temp) >= 65 ? "#fbbf24" : "#5eead4";
     const evs = (snap.evses || []).map((e) => {
       const st = e.status === "offline" ? "#ef4444" : e.connected_vehicle ? "#14b8a6" : "#94a3b8";
       const val = e.status === "offline" ? "OFF" : e.connected_vehicle ? `${Number(e.current_a || 0).toFixed(1)} A` : "IDLE";
@@ -83,6 +85,7 @@
     ov.innerHTML = `
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A · 🔋 BESS ${bess} A</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C</span>
       ${evs.join("")}`;
   }
 
