@@ -72,6 +72,12 @@ def agent_run(request: Request) -> dict:
     result["headroom_a"] = round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2)
     result["active_scenario"] = core.active_scenario
     result["dataset_hour"] = core.dataset_hour
+    result["bess_soc_pct"] = round(core.bess_soc_pct, 1)
+    result["solar_generation_a"] = round(core.solar_generation_a, 2)
+    result["v2g_total_a"] = round(sum(e.v2g_discharge_a for e in core.evses.values() if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status.value != "offline"), 2)
+    result["mqtt_connected"] = bool(core.mqtt and core.mqtt.connected)
+    result["voltage_v"] = round(core.voltage_v, 1)
+    result["transformer_temp_c"] = round(core.transformer_temp_c, 1)
     return result
 
 @router.post("/api/agent/apply")
@@ -120,7 +126,7 @@ def agent_fleet_cap(request: Request, req: FleetCapRequest) -> dict:
         core.add_alert("info", "ai-agent", f"Operator fleet cap set to {core.agent_cap_a:.1f} A (Admin Override).")
     core.persist_agent_override()
     core.run_control_cycle()
-    return {"fleet_cap_a": core.agent_cap_a, "admin_override": core.admin_override, "evse_bounds_a": [IEC_MIN_A, IEC_MAX_A], "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v), "managed_total_a": round(core.base_load_a, 2), "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2)}
+    return {"fleet_cap_a": core.agent_cap_a, "admin_override": core.admin_override, "evse_bounds_a": [IEC_MIN_A, IEC_MAX_A], "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v), "managed_total_a": round(core.base_load_a, 2), "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2), "voltage_v": round(core.voltage_v, 1), "transformer_temp_c": round(core.transformer_temp_c, 1), "bess_soc_pct": round(core.bess_soc_pct, 1), "solar_generation_a": round(core.solar_generation_a, 2), "v2g_total_a": round(sum(e.v2g_discharge_a for e in core.evses.values() if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status.value != "offline"), 2), "mqtt_connected": bool(core.mqtt and core.mqtt.connected), "active_scenario": core.active_scenario, "dataset_hour": core.dataset_hour}
 
 @router.post("/api/agent/override")
 def agent_admin_override(request: Request, active: bool = True) -> dict:
@@ -205,7 +211,7 @@ def agent_suggestions() -> dict:
 def agent_insights(request: Request) -> dict:
     """Current AI Ops Agent insights and recommendations."""
     core = request.app.state.core
-    return {"insights": core.ai_agent.insights or [], "mode": core.ai_agent.mode, "apply_count": core.ai_agent.apply_count, "cap_a": core.agent_cap_a}
+    return {"insights": core.ai_agent.insights or [], "mode": core.ai_agent.mode, "apply_count": core.ai_agent.apply_count, "cap_a": core.agent_cap_a, "feeder_limit_a": core.feeder_limit_a, "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v), "managed_total_a": round(core.base_load_a, 2), "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2), "bess_soc_pct": round(core.bess_soc_pct, 1), "solar_generation_a": round(core.solar_generation_a, 2), "v2g_total_a": round(sum(e.v2g_discharge_a for e in core.evses.values() if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status.value != "offline"), 2), "voltage_v": round(core.voltage_v, 1), "transformer_temp_c": round(core.transformer_temp_c, 1), "mqtt_connected": bool(core.mqtt and core.mqtt.connected), "active_scenario": core.active_scenario, "dataset_hour": core.dataset_hour}
 
 
 @router.get("/api/agent/capabilities")

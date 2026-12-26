@@ -79,6 +79,10 @@ def health_live(request: Request) -> dict:
         "managed_total_a": round(core.base_load_a, 2),
         "base_load_a": round(core.base_load_a, 2),
         "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2),
+        "solar_generation_a": round(core.solar_generation_a, 2),
+        "bess_discharge_a": round(core.bess_discharge_a, 2),
+        "v2g_total_a": round(sum(e.v2g_discharge_a for e in core.evses.values() if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status.value != "offline"), 2),
+        "net_base_load_a": round(max(0.0, core.base_load_a - core.solar_generation_a - core.bess_discharge_a - sum(e.v2g_discharge_a for e in core.evses.values() if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status.value != "offline")), 2),
     }
 
 
