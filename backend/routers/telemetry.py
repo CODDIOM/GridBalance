@@ -39,6 +39,7 @@ def health(request: Request) -> dict:
         "feeder_limit_a": core.feeder_limit_a,
         "uptime_s": round(core.uptime_s(), 1),
         "control_loop_age_s": (None if core.loop_age_s() is None else round(core.loop_age_s(), 2)),
+        "grid_quality_status": core._grid_quality_status(),
     }
 
 @router.get("/api/health/live")
@@ -54,6 +55,7 @@ def health_live(request: Request) -> dict:
         "timestamp": _dt.datetime.now(_dt.timezone.utc).isoformat(),
         "uptime_s": round(core.uptime_s(), 1),
         "control_loop_age_s": (None if loop_age is None else round(loop_age, 2)),
+        "grid_quality_status": core._grid_quality_status(),
     }
 
 
