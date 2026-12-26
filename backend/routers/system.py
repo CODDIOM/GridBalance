@@ -79,6 +79,7 @@ def _overview_payload(request: Request, snap: SystemSnapshot) -> dict:
         "avg_soc_pct": summary.get("avg_soc_pct", 0.0),
         "co2_avoided_kg": summary.get("co2_avoided_kg", 0.0),
         "co2_avoided_trees_eq": summary.get("co2_avoided_trees_eq", 0.0),
+        "estimated_cost_saved_tl": summary.get("estimated_cost_saved_tl", 0.0),
         "managed_power_kw": summary.get("managed_power_kw", 0.0),
         "unmanaged_power_kw": summary.get("unmanaged_power_kw", 0.0),
         "phase_imbalance_a": summary.get("phase_imbalance_a", 0.0),
