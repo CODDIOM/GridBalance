@@ -50,6 +50,7 @@
       .twin-bay-slot.empty .twin-car-img { opacity:0; transform:translate(16px,12px) scale(0.88); }
       .twin-soc-bar { position:absolute; bottom:-6px; left:50%; transform:translateX(-50%); width:62%; height:4px; border-radius:2px; background:rgba(15,23,42,0.18); overflow:hidden; pointer-events:none; }
       .twin-soc-fill { height:100%; border-radius:2px; background:linear-gradient(90deg,#14b8a6,#2dd4bf); transition:width .35s ease; }
+      .twin-soc-target { position:absolute; top:0; bottom:0; width:2px; background:rgba(251,191,36,0.95); transform:translateX(-50%); pointer-events:none; box-shadow:0 0 3px rgba(251,191,36,0.6); }
       .twin-bay-slot.empty .twin-soc-bar { opacity:0; }
       .twin-cable { position:absolute; bottom:14%; left:50%; width:3px; height:22%; transform:translateX(-50%); border-radius:2px; background:linear-gradient(180deg,#2dd4bf,rgba(45,212,191,0.15)); opacity:0; pointer-events:none; transition:opacity .25s ease; }
       .twin-bay-slot.charging .twin-cable { opacity:1; animation:twinCablePulse 0.9s ease-in-out infinite; }
@@ -108,7 +109,7 @@
         <img class="twin-car-img" data-twin-car="${b.id}" src="${base}car-togg.png" alt="${b.id} EV" />
         <span class="twin-cable" data-twin-cable="${b.id}"></span>
         <span class="twin-phase-badge" data-twin-phase="${b.id}"></span>
-        <span class="twin-soc-bar" data-twin-soc="${b.id}"><span class="twin-soc-fill" data-twin-socfill="${b.id}" style="width:50%;"></span></span>
+        <span class="twin-soc-bar" data-twin-soc="${b.id}"><span class="twin-soc-fill" data-twin-socfill="${b.id}" style="width:50%;"></span><span class="twin-soc-target" data-twin-soctarget="${b.id}"></span></span>
         <span class="twin-empty-tag" data-twin-empty="${b.id}">+ ${String(b.id).toUpperCase()}</span>
         <span class="twin-bay-model" data-twin-model="${b.id}"></span>
       </div>`
@@ -301,6 +302,8 @@
         const socColor = sp < 20 ? "#ef4444" : sp < 50 ? "#f59e0b" : "#14b8a6";
         socFill.style.background = socColor;
       }
+      const socTarget = dlg.querySelector(`[data-twin-soctarget="${b.id}"]`);
+      if (socTarget) socTarget.style.left = `${Math.max(0, Math.min(100, Number(e.target_soc_pct || 80)))}%`;
       if (mdlEl) mdlEl.textContent = `${model}${e.manual_cap_a != null ? ` 📌${Number(e.manual_cap_a).toFixed(0)}A` : ""}`;
     });
 
