@@ -420,7 +420,7 @@
     const lf = Math.min(100, (Number(s.managed_total_a || 0) / Math.max(1.0, demoNaturalLimit(demoState))) * 100);
     return { version, peak_shaving_kw: Number(shaved.toFixed(2)), load_factor_pct: Number(lf.toFixed(1)), solar_share_pct: Number(Math.min(100, (Number(s.solar_generation_a || 0) / gross) * 100).toFixed(1)), epdk_peak_savings_pct: Math.round((((peakRate - offRate) / Math.max(0.01, peakRate)) * 100) * 10) / 10, co2_avoided_kg: Number((Number(s.total_energy_kwh || demoState.energyKwh || 0) * 0.42).toFixed(2)),
       co2_avoided_trees_eq: Number(((Number(s.total_energy_kwh || demoState.energyKwh || 0) * 0.42) / 21.0).toFixed(3)),
-      total_energy_kwh: Number(s.total_energy_kwh || demoState.energyKwh || 0), estimated_cost_saved_tl: Number(Number(s.estimated_cost_saved_tl ?? demoState.costSavedTl ?? 0).toFixed(2)) };
+      total_energy_kwh: Number(s.total_energy_kwh || demoState.energyKwh || 0), estimated_cost_saved_tl: Number(Number(s.estimated_cost_saved_tl ?? demoState.costSavedTl ?? 0).toFixed(2)), peak_shaved_a: Number(Number(demoState.peakShavedA || 0).toFixed(2)), managed_total_a: Number(s.managed_total_a || 0), headroom_a: Number(Math.max(0, demoNaturalLimit(demoState) - (s.base_load_a || 0)).toFixed(2)) };
   }
   function demoOverview(demoState, snap, version) {
     const summary = demoSummary(demoState, snap, version), eff = demoEfficiency(demoState, snap, version), epdk = demoEpdkTariffs(demoState);

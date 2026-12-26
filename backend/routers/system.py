@@ -52,6 +52,9 @@ def _efficiency_payload(core: Any, snap: SystemSnapshot) -> dict:
         "co2_avoided_trees_eq": round((snap.total_energy_kwh * 0.42) / 21.0, 3),
         "total_energy_kwh": snap.total_energy_kwh,
         "estimated_cost_saved_tl": snap.estimated_cost_saved_tl,
+        "peak_shaved_a": round(core.peak_shaved_a, 2),
+        "managed_total_a": round(snap.managed_total_a, 2),
+        "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2),
     }
 
 
