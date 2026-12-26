@@ -79,6 +79,8 @@ def _overview_payload(request: Request, snap: SystemSnapshot) -> dict:
         "phase_imbalance_a": summary.get("phase_imbalance_a", 0.0),
         "mqtt_connected": summary.get("mqtt_connected", False),
         "agent_mode": summary.get("agent_mode", "shadow"),
+        "transformer_temp_c": summary.get("transformer_temp_c", 45.0),
+        "voltage_v": summary.get("voltage_v", 400.0),
     }
 
 

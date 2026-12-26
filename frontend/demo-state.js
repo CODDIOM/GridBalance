@@ -427,7 +427,7 @@
     return { version, health_status: "ok", active_scenario: summary.active_scenario, dataset_hour: summary.dataset_hour,
       epdk_active_tier: epdk.active_tier, epdk_rate_tl_per_kwh: epdk.active_rate_tl_per_kwh, peak_shaving_kw: eff.peak_shaving_kw,
       solar_share_pct: summary.solar_share_pct, avg_soc_pct: summary.avg_soc_pct, co2_avoided_kg: summary.co2_avoided_kg,
-      managed_power_kw: summary.managed_power_kw, unmanaged_power_kw: summary.unmanaged_power_kw, phase_imbalance_a: summary.phase_imbalance_a, mqtt_connected: summary.mqtt_connected, agent_mode: summary.agent_mode };
+      managed_power_kw: summary.managed_power_kw, unmanaged_power_kw: summary.unmanaged_power_kw, phase_imbalance_a: summary.phase_imbalance_a, mqtt_connected: summary.mqtt_connected, agent_mode: summary.agent_mode, transformer_temp_c: summary.transformer_temp_c, voltage_v: summary.voltage_v };
   }
   function demoKpis(snap, version) {
     const k = (snap && snap.kpis) || {}, exceed = Number(k.exceedance_pct || 0), avgMs = Number(k.avg_throttle_latency_ms || 0);
