@@ -73,6 +73,11 @@
       .twin-peak-overlay { position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .25s ease; background:radial-gradient(ellipse at center, rgba(239,68,68,0.18) 0%, transparent 70%); }
       .twin-stage.peak .twin-peak-overlay { opacity:1; animation:twinPeakPulse 1.2s ease-in-out infinite; }
       @keyframes twinPeakPulse { 0%,100% { opacity:0.15; } 50% { opacity:0.45; } }
+      .twin-flow { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:8; }
+      .twin-flow line { stroke:rgba(148,163,184,0.25); stroke-width:0.45; stroke-linecap:round; stroke-dasharray:1.2 1.2; }
+      .twin-flow line.active { stroke:url(#twin-flow-grad); stroke-width:0.7; stroke-dasharray:1.6 1.1; animation:twinFlowDash 1s linear infinite; filter:drop-shadow(0 0 0.4px rgba(45,212,191,0.8)); }
+      .twin-flow circle { fill:#5eead4; opacity:0.75; }
+      @keyframes twinFlowDash { to { stroke-dashoffset: -5.4; } }
       .twin-hud.warn strong { color:#fbbf24 !important; }
       .twin-hud.crit strong { color:#f87171 !important; }
       @media (max-width: 640px) {
@@ -85,6 +90,8 @@
       }
       @media (prefers-reduced-motion: reduce) {
         .twin-bay-slot.charging .twin-cable { animation:none; opacity:1; }
+        .twin-flow line.active { animation:none; }
+        .twin-bay-slot.charging .twin-car-img { animation:none; }
         .twin-car-img { transition:none; }
       }
     `;
@@ -123,6 +130,14 @@
         <div id="twin-hud" class="twin-hud"></div>
         <div id="twin-hint" class="twin-hint"></div>
         <div id="twin-peak-overlay" class="twin-peak-overlay"></div>
+        <svg id="twin-flow" class="twin-flow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="twin-flow-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#14b8a6"/></linearGradient></defs>
+          <line id="twin-flow-evse-1" x1="29" y1="30" x2="48.5" y2="69.5" />
+          <line id="twin-flow-evse-2" x1="29" y1="30" x2="56.8" y2="63.0" />
+          <line id="twin-flow-evse-3" x1="29" y1="30" x2="65.2" y2="56.5" />
+          <line id="twin-flow-evse-4" x1="29" y1="30" x2="73.5" y2="50.0" />
+          <circle id="twin-flow-node" cx="29" cy="30" r="1.2" />
+        </svg>
         ${baysHtml}
       </div>
       <div id="twin-bay-controls" class="twin-ctrl-bar">
@@ -260,6 +275,8 @@
       slot.classList.toggle("empty", !isConn);
       slot.classList.toggle("charging", isConn && cur > 0.1 && !isOff);
       slot.classList.toggle("selected", selectedId === b.id);
+      const flowLine = dlg.querySelector(`#twin-flow-${b.id}`);
+      if (flowLine) flowLine.classList.toggle("active", isConn && cur > 0.1 && !isOff);
       const wantSrc = `${base}${sp.file}`;
       if (carImg.getAttribute("src") !== wantSrc) carImg.setAttribute("src", wantSrc);
       carImg.style.filter = sp.filter === "none" ? "drop-shadow(0 8px 10px rgba(15,23,42,0.28))" : `${sp.filter} drop-shadow(0 8px 10px rgba(15,23,42,0.28))`;
