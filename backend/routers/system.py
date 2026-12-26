@@ -84,6 +84,8 @@ def _overview_payload(request: Request, snap: SystemSnapshot) -> dict:
         "agent_mode": summary.get("agent_mode", "shadow"),
         "transformer_temp_c": summary.get("transformer_temp_c", 45.0),
         "voltage_v": summary.get("voltage_v", 400.0),
+        "frequency_hz": round(50.0 - max(0.0, (400.0 - core.voltage_v) * 0.005), 2),
+        "power_factor": 0.98,
     }
 
 
