@@ -259,7 +259,7 @@
       hud.innerHTML = `<strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span style="color:${tempColor};">🌡 ${tempC}°C</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A</span>`;
     }
     const hint = document.getElementById("twin-hint");
-    if (hint) hint.textContent = lbl("Click any car or empty bay", "Herhangi bir araca veya boş yere tıklayın");
+    if (hint) hint.textContent = lbl("Click cars · ←/→ keys · T opens twin", "Araçlara tıkla · ←/→ tuşları · T ikizi açar");
 
     BAYS.forEach((b) => {
       const e = evMap[b.id] || { evse_id: b.id, connected_vehicle: false, current_a: 0, soc_pct: 50, status: "idle" };
