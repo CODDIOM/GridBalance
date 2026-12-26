@@ -52,7 +52,9 @@ def build_billing(core: ControlCoreState) -> dict:
         "estimated_cost_saved_tl": round(core.estimated_cost_saved_tl, 2),
         "projected_monthly_savings_tl": round(core.estimated_cost_saved_tl * 30.0, 2),
         "co2_avoided_kg": round(core.total_energy_kwh * 0.42, 2),
+        "co2_avoided_trees_eq": round(core.total_energy_kwh * 0.42 / 21.0, 3),
         "managed_power_kw": round(core.base_load_a * core.voltage_v * 1.732 / 1000.0, 2),
+        "managed_total_a": round(core.base_load_a, 2),
         "per_evse": per_evse,
     }
 
