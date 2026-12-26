@@ -5,6 +5,7 @@
  */
 (function () {
   let selectedId = "evse-1";
+  let lastPatchAt = 0;
 
   const isTr = () => typeof t === "function" && t("lang_code") === "tr";
   const lbl = (en, tr) => (isTr() ? tr : en);
@@ -266,6 +267,9 @@
     const voltV = Number(snap.grid_voltage_v || 400).toFixed(0);
     const derating = Number(tempC) >= 65;
     const tempColor = Number(tempC) >= 78 ? "#f87171" : derating ? "#fbbf24" : "#cbd5e1";
+    const snapTs = snap && snap.timestamp ? new Date(snap.timestamp).getTime() : Date.now();
+    const ageS = Math.max(0, (Date.now() - snapTs) / 1000);
+    const stale = ageS > 5;
     const hud = document.getElementById("twin-hud");
     if (hud) {
       const connCount = (snap.evses || []).filter((e) => e && e.connected_vehicle).length;
@@ -279,7 +283,7 @@
       const imb = (Math.max(...phVals) - Math.min(...phVals)).toFixed(1);
       const ph = `L1 ${phVals[0].toFixed(0)} · L2 ${phVals[1].toFixed(0)} · L3 ${phVals[2].toFixed(0)} · Imb ${imb} A`;
       const headroomA = Math.max(0, Number(limitA) - Number(totalA)).toFixed(1);
-      hud.innerHTML = `<span class="twin-live-dot"></span><strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>EVs: ${connCount}/4</span><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span style="color:${tempColor};">🌡 ${tempC}°C${derating ? ' ⚠ DERATING' : ''}</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A</span><span style="color:#64748b;">⏱ ${new Date().toLocaleTimeString()}</span>`;
+      hud.innerHTML = `<span class="twin-live-dot"></span><strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>EVs: ${connCount}/4</span><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span style="color:${tempColor};">🌡 ${tempC}°C${derating ? ' ⚠ DERATING' : ''}</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A</span><span style="color:${stale ? '#f87171' : '#64748b'};">⏱ ${new Date().toLocaleTimeString()}${stale ? ' · stale ' + ageS.toFixed(0) + 's' : ''}</span>`;
     }
     const hint = document.getElementById("twin-hint");
     if (hint) hint.textContent = lbl("Click cars · ←/→ bays · S solar · F fault · R reset", "Araçlara tıkla · ←/→ bölmeler · S güneş · F arıza · R sıfırla");
