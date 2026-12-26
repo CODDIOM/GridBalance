@@ -57,6 +57,8 @@
       .twin-bay-slot.charging .twin-car-img { animation:twinCarBob 1.6s ease-in-out infinite; }
       @keyframes twinCarBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
       .twin-bay-slot.selected { filter: drop-shadow(0 0 12px rgba(20,184,166,0.6)); }
+      .twin-bay-slot.faulted { animation: twinFaultShake 0.45s ease-in-out 2; }
+      @keyframes twinFaultShake { 0%,100% { transform: translate(-50%,-50%); } 25% { transform: translate(calc(-50% - 3px), -50%); } 75% { transform: translate(calc(-50% + 3px), -50%); } }
       @keyframes twinCablePulse { 0%,100% { opacity:0.35; } 50% { opacity:1; } }
       .twin-phase-badge { position:absolute; top:-38px; left:50%; transform:translateX(-50%); padding:0.06rem 0.38rem; border-radius:999px; background:rgba(15,23,42,0.86); color:#fcd34d; font-size:0.62rem; font-weight:700; pointer-events:none; white-space:nowrap; }
       .twin-empty-tag { position:absolute; padding:0.22rem 0.55rem; border-radius:999px; background:rgba(255,255,255,0.92); border:1.5px dashed #94a3b8; color:#475569; font-size:0.72rem; font-weight:600; pointer-events:auto; cursor:pointer; transition:opacity .22s ease; }
@@ -93,6 +95,7 @@
         .twin-bay-slot.charging .twin-cable { animation:none; opacity:1; }
         .twin-flow line.active { animation:none; }
         .twin-bay-slot.charging .twin-car-img { animation:none; }
+        .twin-bay-slot.faulted { animation:none; }
         .twin-car-img { transition:none; }
       }
     `;
@@ -280,6 +283,7 @@
       slot.classList.toggle("empty", !isConn);
       slot.classList.toggle("charging", isConn && cur > 0.1 && !isOff);
       slot.classList.toggle("selected", selectedId === b.id);
+      slot.classList.toggle("faulted", isOff);
       const flowLine = dlg.querySelector(`#twin-flow-${b.id}`);
       if (flowLine) flowLine.classList.toggle("active", isConn && cur > 0.1 && !isOff);
       const wantSrc = `${base}${sp.file}`;
