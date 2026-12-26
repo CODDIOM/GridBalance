@@ -252,7 +252,9 @@
       hud.classList.toggle("crit", ratio >= 0.99);
       const stage = document.getElementById("twin-stage");
       if (stage) stage.classList.toggle("peak", ratio >= 0.99);
-      hud.innerHTML = `<strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span>🌡 ${tempC}°C · ⚡ ${voltV}V</span>`;
+      const phases = (snap.phase_loads_a && typeof snap.phase_loads_a === "object") ? snap.phase_loads_a : { L1: 0, L2: 0, L3: 0 };
+      const ph = `L1 ${Number(phases.L1 || 0).toFixed(0)} · L2 ${Number(phases.L2 || 0).toFixed(0)} · L3 ${Number(phases.L3 || 0).toFixed(0)}`;
+      hud.innerHTML = `<strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span>🌡 ${tempC}°C · ⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span>`;
     }
     const hint = document.getElementById("twin-hint");
     if (hint) hint.textContent = lbl("Click any car or empty bay", "Herhangi bir araca veya boş yere tıklayın");
