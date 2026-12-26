@@ -67,6 +67,20 @@
       .twin-pill-btn { padding:0.3rem 0.65rem; border-radius:7px; border:1px solid var(--border); background:#fff; color:var(--text); font-size:0.78rem; cursor:pointer; font-weight:500; }
       .twin-pill-btn.active { background:var(--teal); color:#fff; border-color:var(--teal); }
       .twin-pill-btn.danger { color:#b91c1c; border-color:rgba(239,68,68,0.45); }
+      .twin-hud.warn strong { color:#fbbf24 !important; }
+      .twin-hud.crit strong { color:#f87171 !important; }
+      @media (max-width: 640px) {
+        .twin-stage { aspect-ratio: 4/3; }
+        .twin-hud { font-size:0.68rem; gap:0.35rem; padding:0.28rem 0.5rem; }
+        .twin-hint { display:none; }
+        .twin-bay-pill { font-size:0.6rem; top:-18px; }
+        .twin-phase-badge { display:none; }
+        .twin-ctrl-bar { font-size:0.74rem; padding:0.5rem 0.55rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .twin-bay-slot.charging .twin-cable { animation:none; opacity:1; }
+        .twin-car-img { transition:none; }
+      }
     `;
     document.head.appendChild(st);
   }
@@ -210,7 +224,12 @@
     const tempC = Number(snap.transformer_temp_c || 45).toFixed(0);
     const voltV = Number(snap.grid_voltage_v || 400).toFixed(0);
     const hud = document.getElementById("twin-hud");
-    if (hud) hud.innerHTML = `<strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span>🌡 ${tempC}°C · ⚡ ${voltV}V</span>`;
+    if (hud) {
+      const ratio = Number(limitA) > 0 ? Number(totalA) / Number(limitA) : 0;
+      hud.classList.toggle("warn", ratio >= 0.85 && ratio < 0.99);
+      hud.classList.toggle("crit", ratio >= 0.99);
+      hud.innerHTML = `<strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span>🌡 ${tempC}°C · ⚡ ${voltV}V</span>`;
+    }
     const hint = document.getElementById("twin-hint");
     if (hint) hint.textContent = lbl("Click any car or empty bay", "Herhangi bir araca veya boş yere tıklayın");
 
