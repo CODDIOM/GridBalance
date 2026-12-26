@@ -174,9 +174,12 @@ def _kpis_payload(snap: SystemSnapshot) -> dict:
         },
         "measured": {
             "exceedance_pct": k.exceedance_pct,
+            "exceedance_count": k.exceedance_count,
             "avg_throttle_latency_ms": k.avg_throttle_latency_ms,
+            "last_throttle_latency_ms": k.last_throttle_latency_ms,
             "off_peak_utilization_pct": k.night_utilization_pct,
             "lwt_recovery_s": k.last_offline_recovery_s,
+            "total_cycles": k.total_cycles,
         },
         "all_targets_met": k.exceedance_pct == 0.0 and k.avg_throttle_latency_ms < 2000.0,
     }
