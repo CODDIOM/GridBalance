@@ -411,7 +411,7 @@
       solar_share_pct: Number(Math.min(100, (Number(s.solar_generation_a || 0) / gross) * 100).toFixed(1)), avg_soc_pct: avgSoc, ready_evs: ready,
       exceedance_pct: Number((s.kpis && s.kpis.exceedance_pct) || 0), co2_avoided_kg: Number((Number(s.total_energy_kwh || demoState.energyKwh || 0) * 0.42).toFixed(2)),
       grid_co2_kg_per_kwh: 0.42, estimated_cost_saved_tl: Number(Number(s.estimated_cost_saved_tl ?? demoState.costSavedTl ?? 0).toFixed(2)),
-      active_chargers: evses.filter((e) => e.status === "charging").length, tariff_tier: s.tariff_tier || demoState.tariffTier || "standard", tariff_rate_per_kwh: Number(s.tariff_rate_per_kwh || demoState.tariffRate || 3.2), total_energy_kwh: Number(s.total_energy_kwh || demoState.energyKwh || 0), phase_imbalance_a: Number(s.phase_imbalance_a || 0), mqtt_connected: true, agent_mode: s.agent_mode || demoState.agentMode || "shadow" };
+      active_chargers: evses.filter((e) => e.status === "charging").length, tariff_tier: s.tariff_tier || demoState.tariffTier || "standard", tariff_rate_per_kwh: Number(s.tariff_rate_per_kwh || demoState.tariffRate || 3.2), total_energy_kwh: Number(s.total_energy_kwh || demoState.energyKwh || 0), phase_imbalance_a: Number(s.phase_imbalance_a || 0), mqtt_connected: true, agent_mode: s.agent_mode || demoState.agentMode || "shadow", transformer_temp_c: Number(s.transformer_temp_c || demoState.tempC || 45), voltage_v: Number(s.voltage_v || demoState.voltageV || 400) };
   }
   function demoEfficiency(demoState, snap, version) {
     const s = snap || demoState.lastSnapshot || {}, rates = demoState.tariffRates || { off_peak: 1.85, standard: 3.2, peak: 4.9 };

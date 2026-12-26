@@ -145,6 +145,8 @@ def build_summary_payload(core: Any, snap: SystemSnapshot) -> dict:
         "phase_imbalance_a": snap.phase_imbalance_a,
         "mqtt_connected": snap.mqtt_connected,
         "agent_mode": snap.agent_mode,
+        "transformer_temp_c": snap.transformer_temp_c,
+        "voltage_v": snap.voltage_v,
     }
 
 @router.get("/api/summary")
