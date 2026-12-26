@@ -85,6 +85,7 @@ def _overview_payload(request: Request, snap: SystemSnapshot) -> dict:
         "managed_power_kw": summary.get("managed_power_kw", 0.0),
         "managed_total_a": summary.get("managed_total_a", 0.0),
         "base_load_a": summary.get("base_load_a", 0.0),
+        "effective_feeder_limit_a": summary.get("effective_feeder_limit_a", 0.0),
         "v2g_total_a": round(snap.v2g_total_a, 2),
         "unmanaged_power_kw": summary.get("unmanaged_power_kw", 0.0),
         "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2),
