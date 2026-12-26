@@ -38,6 +38,7 @@ def health(request: Request) -> dict:
         "active_scenario": core.active_scenario,
         "dataset_hour": core.dataset_hour,
         "feeder_limit_a": core.feeder_limit_a,
+        "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v),
         "uptime_s": round(core.uptime_s(), 1),
         "control_loop_age_s": (None if core.loop_age_s() is None else round(core.loop_age_s(), 2)),
         "grid_quality_status": core._grid_quality_status(),
@@ -47,6 +48,7 @@ def health(request: Request) -> dict:
         "voltage_v": round(core.voltage_v, 1),
         "active_chargers": sum(1 for e in core.evses.values() if e.status.value == "charging"),
         "bess_soc_pct": round(core.bess_soc_pct, 1),
+        "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v),
     }
 
 
@@ -71,6 +73,7 @@ def health_live(request: Request) -> dict:
         "voltage_v": round(core.voltage_v, 1),
         "active_chargers": sum(1 for e in core.evses.values() if e.status.value == "charging"),
         "bess_soc_pct": round(core.bess_soc_pct, 1),
+        "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v),
     }
 
 
@@ -107,6 +110,7 @@ def health_ready(request: Request) -> JSONResponse:
                 "total_cycles": core.kpis.total_cycles,
                 "transformer_temp_c": round(core.transformer_temp_c, 1),
                 "voltage_v": round(core.voltage_v, 1),
+                "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v),
             },
         },
     )
