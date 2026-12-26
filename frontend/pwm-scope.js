@@ -52,7 +52,7 @@
       wave.setAttribute("d", buildSquareWavePath(duty));
       wave.setAttribute("stroke", bay.status === "offline" ? "#f87171" : duty > 0 ? "#2dd4bf" : "#94a3b8");
     }
-    const volt = Number((window._lastSnapshot && window._lastSnapshot.grid_voltage_v) || 400);
+    const volt = Number((window._lastSnapshot && window._lastSnapshot.voltage_v) || 400);
     const freq = Number((window._lastSnapshot && window._lastSnapshot.frequency_hz) || 50);
     const pf = Number((window._lastSnapshot && window._lastSnapshot.power_factor) || 0.98);
     const imb = Number((snap.phase_imbalance_a) || 0).toFixed(1);

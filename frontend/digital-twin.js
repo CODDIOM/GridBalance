@@ -275,7 +275,7 @@
     const bessSoc = Number(snap.bess_soc_pct || 80).toFixed(0);
     const v2gA = Number(snap.v2g_total_a || 0).toFixed(0);
     const tempC = Number(snap.transformer_temp_c || 45).toFixed(0);
-    const voltV = Number(snap.grid_voltage_v || 400).toFixed(0);
+    const voltV = Number(snap.voltage_v || 400).toFixed(0);
     const managedKw = Number(snap.managed_power_kw || 0).toFixed(1);
     const unmanagedKw = Number(snap.unmanaged_power_kw || 0).toFixed(1);
     const tariffTier = String(snap.tariff_tier || "standard");
