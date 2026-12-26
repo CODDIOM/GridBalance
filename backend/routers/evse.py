@@ -21,6 +21,7 @@ from backend.ocpp_network import get_network_store
 from backend.ocpp_reservation import get_reservation_store
 from backend.ocpp_security_events import get_security_event_store
 from backend.ocpp_transactions import get_transaction_registry
+from backend.ocpp_unlock import get_unlock_store
 from backend.ocpp_variables import get_variable_store
 from backend.routers.security import require_api_key
 from shared.models import EVSEStatus, utc_now_iso
@@ -320,8 +321,7 @@ def ocpp201_transaction_event(request: Request, evse_id: str) -> dict:
     core.offline_detected_at.pop(evse_id, None)
     ev = core.evses.get(evse_id)
     payload = {
-        "eventType": "Updated",
-        "triggerReason": "MeterValuePeriodic",
+        "eventType": "Updated", "triggerReason": "MeterValuePeriodic",
         "current_a": round(max(0.0, min(100.0, ev.current_a if ev else 0.0)), 2),
         "soc_pct": round(max(0.0, min(100.0, ev.soc_pct if ev else 0.0)), 1),
     }
@@ -337,12 +337,10 @@ def ocpp201_get_variables(request: Request, evse_id: str) -> dict:
     core.offline_detected_at.pop(evse_id, None)
     ev = core.evses.get(evse_id)
     limit = round(max(6.0, min(32.0, ev.allocated_limit_a if ev else 32.0)), 1)
-    payload = {
-        "getVariableResult": [
-            {"attributeStatus": "Accepted", "variable": "MaxCurrentA", "attributeValue": f"{limit:.1f}"},
-            {"attributeStatus": "Accepted", "variable": "ChargingRateUnit", "attributeValue": "A"},
-        ]
-    }
+    payload = {"getVariableResult": [
+        {"attributeStatus": "Accepted", "variable": "MaxCurrentA", "attributeValue": f"{limit:.1f}"},
+        {"attributeStatus": "Accepted", "variable": "ChargingRateUnit", "attributeValue": "A"},
+    ]}
     core.last_commands[evse_id] = payload
     core.log_ocpp(evse_id, "GetVariables", payload)
     return {"status": "Accepted", "evse_id": evse_id, "protocol": "ocpp2.0.1", "payload": payload}
@@ -477,6 +475,7 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
         "events": get_event_store(core).summary(evse_id),
         "availability": get_availability_store(core).summary(evse_id),
         "network_profiles": get_network_store(core).summary(evse_id),
+        "unlocks": get_unlock_store(core).summary(evse_id),
         "device_variables": get_variable_store(core).summary(evse_id),
     }
 

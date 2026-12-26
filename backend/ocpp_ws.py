@@ -37,6 +37,7 @@ from backend.ocpp_transactions import (
     note_transaction_end,
     note_transaction_start,
 )
+from backend.ocpp_unlock import UNLOCK_ACTIONS, handle_unlock_action
 from backend.ocpp_variables import VARIABLE_ACTIONS, handle_variable_action
 from shared.config import three_phase_kw
 from shared.models import EVSEStatus, utc_now_iso
@@ -445,6 +446,8 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         return handle_event_action(evse_id, unique_id, action, payload, core)
     if action in NETWORK_ACTIONS:
         return handle_network_action(evse_id, unique_id, action, payload, core)
+    if action in UNLOCK_ACTIONS:
+        return handle_unlock_action(evse_id, unique_id, action, payload, core)
 
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 

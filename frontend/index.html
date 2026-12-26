@@ -6,7 +6,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=3.106.0" /><link rel="stylesheet" href="/static/ai-planner.css?v=3.106.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.107.0" /><link rel="stylesheet" href="/static/ai-planner.css?v=3.107.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -344,7 +344,7 @@
 
     <!-- VIEW 3: AUDIT & SESSIONS -->
     <div id="view-audit" class="view-section hidden">
-      <div id="print-report-meta" style="display:none;font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;">GridBalance-IoT v3.106.0 · 100 A 3-Phase EVSE Audit Report</div>
+      <div id="print-report-meta" style="display:none;font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;">GridBalance-IoT v3.107.0 · 100 A 3-Phase EVSE Audit Report</div>
       <div class="audit-cockpit-grid">
       <div class="audit-main-col">
       <section class="card audit-main-card">
@@ -481,20 +481,20 @@
   <dialog id="ocpp-modal" class="ocpp-modal"><div class="ocpp-modal-header"><h3 id="ocpp-modal-title">OCPP 1.6 SetChargingProfile</h3><div class="ocpp-modal-actions"><button id="btn-copy-modal-json" type="button" class="badge action-btn" data-i18n="btn_copy_json" onclick="copyModalJson()">Copy JSON</button><button class="ocpp-close-btn" onclick="document.getElementById('ocpp-modal').close()">&times;</button></div></div><pre id="ocpp-modal-body" class="ocpp-pre"></pre></dialog>
   <dialog id="auth-modal" class="ocpp-modal" style="max-width:380px;"><div class="ocpp-modal-header"><h3 data-i18n="auth_title">&#128274; Operator RBAC Sign-In</h3><button class="ocpp-close-btn" onclick="document.getElementById('auth-modal').close()">&times;</button></div><form onsubmit="submitOperatorLogin(event)" style="display:flex;flex-direction:column;gap:0.6rem;padding-top:0.4rem;"><label style="font-size:0.78rem;color:var(--muted);"><span data-i18n="auth_operator_id">Operator ID</span> <input id="auth-username" type="text" value="admin" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><label style="font-size:0.78rem;color:var(--muted);"><span data-i18n="auth_api_key">API / Role Key</span> <input id="auth-apikey" type="password" placeholder="Optional in open demo mode" data-i18n-placeholder="auth_key_placeholder" style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.2rem;"><button type="button" class="badge action-btn" onclick="logoutOperator()" data-i18n="auth_sign_out">Sign Out</button><button type="submit" class="badge action-btn" style="background:var(--accent);color:#fff;border-color:var(--accent);" data-i18n="auth_sign_in">Sign In</button></div></form></dialog>
   <dialog id="custom-ev-modal" class="ocpp-modal" style="max-width:380px;"><div class="ocpp-modal-header"><h3 data-i18n="custom_ev_title">&#128663; Custom EV Profile</h3><button class="ocpp-close-btn" onclick="document.getElementById('custom-ev-modal').close()">&times;</button></div><form onsubmit="submitCustomEv(event)" style="display:flex;flex-direction:column;gap:0.6rem;padding-top:0.4rem;"><label style="font-size:0.78rem;color:var(--muted);"><span data-i18n="custom_ev_model">Vehicle Model</span> <input id="custom-ev-name" type="text" value="Porsche Taycan" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><label style="font-size:0.78rem;color:var(--muted);"><span data-i18n="custom_ev_kwh">Battery Capacity (kWh)</span> <input id="custom-ev-kwh" type="number" min="10" max="250" step="0.1" value="93.4" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><label style="font-size:0.78rem;color:var(--muted);"><span data-i18n="custom_ev_soc">Initial SoC (%)</span> <input id="custom-ev-soc" type="number" min="5" max="95" step="1" value="25" required style="width:100%;margin-top:0.2rem;padding:0.45rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" /></label><div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.2rem;"><button type="button" class="badge action-btn" onclick="document.getElementById('custom-ev-modal').close()" data-i18n="btn_cancel">Cancel</button><button type="submit" class="badge action-btn" style="background:var(--teal);color:#fff;border-color:var(--teal);" data-i18n="btn_plug_ev">Plug EV</button></div></form></dialog>
-  <script src="/static/i18n.js?v=3.106.0"></script>
-  <script src="/static/alert-tr.js?v=3.106.0"></script><script src="/static/agent-tr.js?v=3.106.0"></script><script src="/static/i18n-extra.js?v=3.106.0"></script>
-  <script src="/static/chart.js?v=3.106.0"></script>
-  <script src="/static/ai-model.js?v=3.106.0"></script><script src="/static/ai-planner.js?v=3.106.0"></script>
-  <script src="/static/demo-state.js?v=3.106.0"></script>
-  <script src="/static/agent-rules.js?v=3.106.0"></script>
-  <script src="/static/agent-copilot.js?v=3.106.0"></script>
-  <script src="/static/agent-demo.js?v=3.106.0"></script>
-  <script src="/static/demo-sim.js?v=3.106.0"></script>
-  <script src="/static/audit.js?v=3.106.0"></script>
-  <script src="/static/controls.js?v=3.106.0"></script>
-  <script src="/static/ai-view.js?v=3.106.0"></script>
-  <script src="/static/evse-cards.js?v=3.106.0"></script><script src="/static/app.js?v=3.106.0"></script>
-  <script src="/static/agent.js?v=3.106.0"></script>
-  <script src="/static/agent-lab.js?v=3.106.0"></script><script src="/static/agent-fab.js?v=3.106.0"></script><script src="/static/jury-tour.js?v=3.106.0"></script><script src="/static/fleet-compare.js?v=3.106.0"></script><script src="/static/pwm-scope.js?v=3.106.0"></script><script src="/static/digital-twin.js?v=3.106.0"></script><script src="/static/tutorial.js?v=3.106.0"></script>
+  <script src="/static/i18n.js?v=3.107.0"></script>
+  <script src="/static/alert-tr.js?v=3.107.0"></script><script src="/static/agent-tr.js?v=3.107.0"></script><script src="/static/i18n-extra.js?v=3.107.0"></script>
+  <script src="/static/chart.js?v=3.107.0"></script>
+  <script src="/static/ai-model.js?v=3.107.0"></script><script src="/static/ai-planner.js?v=3.107.0"></script>
+  <script src="/static/demo-state.js?v=3.107.0"></script>
+  <script src="/static/agent-rules.js?v=3.107.0"></script>
+  <script src="/static/agent-copilot.js?v=3.107.0"></script>
+  <script src="/static/agent-demo.js?v=3.107.0"></script>
+  <script src="/static/demo-sim.js?v=3.107.0"></script>
+  <script src="/static/audit.js?v=3.107.0"></script>
+  <script src="/static/controls.js?v=3.107.0"></script>
+  <script src="/static/ai-view.js?v=3.107.0"></script>
+  <script src="/static/evse-cards.js?v=3.107.0"></script><script src="/static/app.js?v=3.107.0"></script>
+  <script src="/static/agent.js?v=3.107.0"></script>
+  <script src="/static/agent-lab.js?v=3.107.0"></script><script src="/static/agent-fab.js?v=3.107.0"></script><script src="/static/jury-tour.js?v=3.107.0"></script><script src="/static/fleet-compare.js?v=3.107.0"></script><script src="/static/pwm-scope.js?v=3.107.0"></script><script src="/static/digital-twin.js?v=3.107.0"></script><script src="/static/tutorial.js?v=3.107.0"></script>
 </body>
 </html>

@@ -1232,3 +1232,9 @@
 - [x] Validation and bounds: `configurationSlot` 1–32, `ocppVersion`/`ocppInterface`/`ocppTransport` whitelists, credential-free `ws(s)` CSMS URL ≤512 chars, `messageTimeout` 1–300, `securityProfile` 0–3, optional identity/basicAuth/vpn validation, `FormationViolation` on malformed payloads, 16-profile per-EVSE cap with slot replacement, bounded 50-entry history with monotonic sequences.
 - [x] Wired `backend/ocpp_ws.py`: `SetNetworkProfile` now dispatches to the module; 2 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes a `network_profiles` summary (`slotCount`, `activeSlot`, sorted `slots`, `count`, `last`, newest-first `history`).
 - [x] Added `tests/test_ocpp_network.py` (5 tests). Bumped `APP_VERSION` to `3.106.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
+
+## Phase 420 — OCPP 2.0.1 Connector Unlock Lifecycle (`v3.107.0`) ✅
+- [x] Added `backend/ocpp_unlock.py`: `UnlockStore` (`apply`, `summary`), connectorId/evseId validation, transaction-aware `OngoingAuthorizedTransaction` guard, `UnknownConnector` handling, `handle_unlock_action` dispatcher and per-core weakref registry.
+- [x] Validation and bounds: required `connectorId` 0–16, optional non-negative `evseId`, malformed payloads return `FormationViolation`, connectors 0/1 inferred `Locked`/`Unlocked` from the connected-vehicle flag, 50-entry per-EVSE attempt history with monotonic sequences and sorted connector summary.
+- [x] Wired `backend/ocpp_ws.py`: `UnlockConnector` now dispatches to the module; 4 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes an `unlocks` summary (`count`, `unlocks`, sorted `connectors`, `last`, newest-first `history`).
+- [x] Added `tests/test_ocpp_unlock.py` (5 tests). Bumped `APP_VERSION` to `3.107.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
