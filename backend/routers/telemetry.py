@@ -34,6 +34,7 @@ def health(request: Request) -> dict:
         "database_ok": core.db.ping(),
         "total_cycles": core.kpis.total_cycles,
         "active_evses": sum(1 for e in core.evses.values() if e.connected_vehicle),
+        "ready_ev_count": sum(1 for e in core.evses.values() if e.connected_vehicle and e.soc_pct >= e.target_soc_pct),
         "active_scenario": core.active_scenario,
         "dataset_hour": core.dataset_hour,
         "feeder_limit_a": core.feeder_limit_a,
