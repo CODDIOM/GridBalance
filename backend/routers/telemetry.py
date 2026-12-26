@@ -49,6 +49,7 @@ def health(request: Request) -> dict:
         "active_chargers": sum(1 for e in core.evses.values() if e.status.value == "charging"),
         "bess_soc_pct": round(core.bess_soc_pct, 1),
         "managed_total_a": round(core.base_load_a, 2),
+        "base_load_a": round(core.base_load_a, 2),
         "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2),
     }
 
@@ -76,6 +77,7 @@ def health_live(request: Request) -> dict:
                 "bess_soc_pct": round(core.bess_soc_pct, 1),
         "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v),
         "managed_total_a": round(core.base_load_a, 2),
+        "base_load_a": round(core.base_load_a, 2),
         "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2),
     }
 
@@ -116,6 +118,7 @@ def health_ready(request: Request) -> JSONResponse:
                 "voltage_v": round(core.voltage_v, 1),
                 "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v),
                 "managed_total_a": round(core.base_load_a, 2),
+                "base_load_a": round(core.base_load_a, 2),
                 "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2),
             },
         },
