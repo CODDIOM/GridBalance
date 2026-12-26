@@ -80,6 +80,8 @@
       .twin-flow line { stroke:rgba(148,163,184,0.25); stroke-width:0.45; stroke-linecap:round; stroke-dasharray:1.2 1.2; }
       .twin-flow line.active { stroke:url(#twin-flow-grad); stroke-width:0.7; stroke-dasharray:1.6 1.1; animation:twinFlowDash 1s linear infinite; filter:drop-shadow(0 0 0.4px rgba(45,212,191,0.8)); }
       .twin-flow circle { fill:#5eead4; opacity:0.75; }
+      .twin-live-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#22c55e; box-shadow:0 0 6px #22c55e; animation:twinLivePulse 1.4s ease-in-out infinite; margin-right:4px; vertical-align:middle; }
+      @keyframes twinLivePulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.45; transform:scale(0.7); } }
       @keyframes twinFlowDash { to { stroke-dashoffset: -5.4; } }
       .twin-hud.warn strong { color:#fbbf24 !important; }
       .twin-hud.crit strong { color:#f87171 !important; }
@@ -261,7 +263,7 @@
       const phases = (snap.phase_loads_a && typeof snap.phase_loads_a === "object") ? snap.phase_loads_a : { L1: 0, L2: 0, L3: 0 };
       const ph = `L1 ${Number(phases.L1 || 0).toFixed(0)} · L2 ${Number(phases.L2 || 0).toFixed(0)} · L3 ${Number(phases.L3 || 0).toFixed(0)}`;
       const headroomA = Math.max(0, Number(limitA) - Number(totalA)).toFixed(1);
-      hud.innerHTML = `<strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>EVs: ${connCount}/4</span><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span style="color:${tempColor};">🌡 ${tempC}°C</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A</span><span style="color:#64748b;">⏱ ${new Date().toLocaleTimeString()}</span>`;
+      hud.innerHTML = `<span class="twin-live-dot"></span><strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>EVs: ${connCount}/4</span><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span style="color:${tempColor};">🌡 ${tempC}°C</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A</span><span style="color:#64748b;">⏱ ${new Date().toLocaleTimeString()}</span>`;
     }
     const hint = document.getElementById("twin-hint");
     if (hint) hint.textContent = lbl("Click cars · ←/→ keys · T opens twin", "Araçlara tıkla · ←/→ tuşları · T ikizi açar");
