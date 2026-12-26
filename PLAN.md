@@ -1190,3 +1190,9 @@
 - [x] Guardrails: positive registry-unique `remoteStartId`, bounded/control-char-free idToken, local authorization list enforcement, reservation enforcement/consumption, occupied-connector rejection, monotonic per-EVSE transaction IDs, bounded 128-entry history with ending-record pruning.
 - [x] Wired `backend/ocpp_ws.py`: `RequestStartTransaction` / `RequestStopTransaction` actions and `TransactionEvent(Started/Ended)` registry sync; 4 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes `transactions` summary.
 - [x] Added `tests/test_ocpp_transactions.py` (5 tests). Bumped `APP_VERSION` to `3.99.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
+
+## Phase 413 — OCPP 2.0.1 Display Message Lifecycle (`v3.100.0`) ✅
+- [x] Added `backend/ocpp_display.py`: `DisplayMessageStore` (`set_message`, `clear_message`, `list_messages`, `summary`), validation helpers, `handle_display_action` dispatcher and per-core weakref registry.
+- [x] Validation and bounds: positive id, priority/state/format whitelists with granular statuses, safe language/content lengths, http(s) URI enforcement, ISO start/end windows, positive transaction ids, lazy expiry purge and 12-message per-EVSE capacity with in-place replacement.
+- [x] Wired `backend/ocpp_ws.py`: `SetDisplayMessage`, `GetDisplayMessages`, `ClearDisplayMessage` actions; 5 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes a `display_messages` summary.
+- [x] Added `tests/test_ocpp_display.py` (5 tests). Bumped `APP_VERSION` to `3.100.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
