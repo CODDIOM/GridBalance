@@ -134,6 +134,7 @@ def build_summary_payload(core: Any, snap: SystemSnapshot) -> dict:
         "feeder_limit_a": snap.feeder_limit_a,
         "effective_feeder_limit_a": snap.effective_feeder_limit_a,
         "managed_total_a": snap.managed_total_a,
+        "headroom_a": snap.headroom_a,
         "managed_power_kw": snap.managed_power_kw,
         "unmanaged_power_kw": snap.unmanaged_power_kw,
         "solar_kw": three_phase_kw(snap.solar_generation_a, snap.voltage_v),
