@@ -25,6 +25,12 @@ from backend.ocpp_security import (
     verify_frame_signature,
 )
 from backend.ocpp_smart_charging import ProfileStore, profile_cap_a, validate_charging_profile
+from backend.ocpp_transactions import (
+    TRANSACTION_ACTIONS,
+    handle_transaction_action,
+    note_transaction_end,
+    note_transaction_start,
+)
 from shared.config import three_phase_kw
 from shared.models import EVSEStatus, utc_now_iso
 
@@ -38,20 +44,16 @@ _GUARDS_LOCK = threading.Lock()
 
 def _replay_guard(core: ControlCoreState) -> ReplayGuard:
     with _GUARDS_LOCK:
-        guard = _GUARDS.get(core)
-        if guard is None:
-            guard = ReplayGuard()
-            _GUARDS[core] = guard
-        return guard
+        if core not in _GUARDS:
+            _GUARDS[core] = ReplayGuard()
+        return _GUARDS[core]
 
 
 def _profile_store(core: ControlCoreState) -> ProfileStore:
     with _GUARDS_LOCK:
-        store = _PROFILES.get(core)
-        if store is None:
-            store = ProfileStore()
-            _PROFILES[core] = store
-        return store
+        if core not in _PROFILES:
+            _PROFILES[core] = ProfileStore()
+        return _PROFILES[core]
 
 
 def _sync_profile_cap(core: ControlCoreState, evse_id: str) -> None:
@@ -228,8 +230,10 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
                 reservations.consume(evse_id, token, connector_id=1)
                 core.add_alert("info", evse_id, f"OCPP 2.0.1 reservation consumed (token={token}).")
             core._send_sim_action({"type": "plug", "evse_id": evse_id})
+            note_transaction_start(core, evse_id, token)
         elif event_type == "Ended":
             core._send_sim_action({"type": "unplug", "evse_id": evse_id})
+            note_transaction_end(core, evse_id)
         core.log_ocpp(evse_id, f"TransactionEvent:{event_type}", payload)
         response: dict[str, object] = {"totalCost": 0.0, "chargingPriority": 0}
         if token_info is not None:
@@ -473,6 +477,9 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
 
     if action in MONITORING_ACTIONS:
         return handle_monitoring_action(evse_id, unique_id, action, payload, core)
+
+    if action in TRANSACTION_ACTIONS:
+        return handle_transaction_action(evse_id, unique_id, action, payload, core)
 
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 

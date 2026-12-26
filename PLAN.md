@@ -1184,3 +1184,9 @@
 - [x] Added `backend/ocpp_monitoring.py`: `MonitoringStore` (`set_monitoring`, `clear_monitoring`, `report`, `evaluate`, `summary`), validation/status helpers, `evaluate_monitors` and `handle_monitoring_action` dispatchers, per-core weakref registry.
 - [x] Wired `backend/ocpp_ws.py`: `SetVariableMonitoring`, `ClearVariableMonitoring`, `GetMonitoringReport` actions plus monitor evaluation on `MeterValues` frames; 3 localized alert rules added in `frontend/alert-tr.js`.
 - [x] Exposed `monitors` summary in existing `GET /api/evse/{evse_id}/ocpp201`; added `tests/test_ocpp_monitoring.py` (5 tests). Bumped `APP_VERSION` to `3.98.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
+
+## Phase 412 — OCPP 2.0.1 Remote Transaction Control (`v3.99.0`) ✅
+- [x] Added `backend/ocpp_transactions.py`: `TransactionRegistry` (`start`, `stop`, `note_start`, `note_end`, `summary`), `note_transaction_start` / `note_transaction_end` station sync helpers, `handle_transaction_action` dispatcher and per-core weakref registry.
+- [x] Guardrails: positive registry-unique `remoteStartId`, bounded/control-char-free idToken, local authorization list enforcement, reservation enforcement/consumption, occupied-connector rejection, monotonic per-EVSE transaction IDs, bounded 128-entry history with ending-record pruning.
+- [x] Wired `backend/ocpp_ws.py`: `RequestStartTransaction` / `RequestStopTransaction` actions and `TransactionEvent(Started/Ended)` registry sync; 4 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes `transactions` summary.
+- [x] Added `tests/test_ocpp_transactions.py` (5 tests). Bumped `APP_VERSION` to `3.99.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
