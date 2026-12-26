@@ -94,6 +94,8 @@
     const costSaved = Number(snap.estimated_cost_saved_tl || 0).toFixed(2);
     const exceedPct = Number((snap.kpis && snap.kpis.exceedance_pct) || 0).toFixed(1);
     const throttleMs = Number((snap.kpis && snap.kpis.avg_throttle_latency_ms) || 0).toFixed(0);
+    const lastRecov = (snap.kpis && snap.kpis.last_offline_recovery_s);
+    const recovStr = lastRecov == null ? "n/a" : Number(lastRecov).toFixed(1) + "s";
     const tempColor = Number(temp) >= 78 ? "#f87171" : Number(temp) >= 65 ? "#fbbf24" : "#5eead4";
     const faultedCount = (snap.evses || []).filter((e) => e && e.status === "offline").length;
     const evs = (snap.evses || []).map((e) => {
@@ -107,7 +109,7 @@
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C · ƒ ${freq} Hz · Imb ${imb} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">💰 ${tariff}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">🔋 ${energy} kWh · 💰 ${costSaved} TL</span>
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">KPIs exc ${exceedPct}% · thr ${throttleMs}ms</span>${faultedCount ? `      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#f87171;font-size:0.75rem;">Faults: ${faultedCount}</span>` : ""}
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">KPIs exc ${exceedPct}% · thr ${throttleMs}ms · recov ${recovStr}</span>${faultedCount ? `      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#f87171;font-size:0.75rem;">Faults: ${faultedCount}</span>` : ""}
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">Headroom ${headroom} A</span>
       ${evs.join("")}`;
   }
