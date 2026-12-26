@@ -197,7 +197,7 @@ def agent_suggestions() -> dict:
 def agent_insights(request: Request) -> dict:
     """Current AI Ops Agent insights and recommendations."""
     core = request.app.state.core
-    return {"insights": core.ai_agent.insights or [], "mode": core.ai_agent.mode}
+    return {"insights": core.ai_agent.insights or [], "mode": core.ai_agent.mode, "apply_count": core.ai_agent.apply_count, "cap_a": core.agent_cap_a}
 
 
 @router.get("/api/agent/capabilities")
