@@ -9,7 +9,7 @@
   const hhmm = (h) => { const m = Math.round(((h % 24) + 24) % 24 * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
   const dur = (min) => `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, "0")}m`;
   const COLORS = ["#0d9488", "#0284c7", "#7c6cf0", "#f59e0b"];
-  let chart = null, timer = null, modelCard = null, parkWindow = "overnight", lastPlan = null;
+  let chart = null, timer = null, modelCard = null, parkWindow = "overnight", objective = "cost", lastPlan = null;
 
   function build() {
     const nav = document.querySelector(".main-nav");
@@ -44,6 +44,8 @@
             <div class="ai-chart-actions">
               <label class="ai-whatif">${L("Parking", "Park")}
                 <select id="ai-window"><option value="asis" ${parkWindow === "asis" ? "selected" : ""}>${L("as configured", "cihaz ayarı")}</option><option value="overnight" ${parkWindow === "overnight" ? "selected" : ""}>${L("overnight (07:00)", "gece boyu (07:00)")}</option><option value="12" ${parkWindow === "12" ? "selected" : ""}>12 h</option><option value="24" ${parkWindow === "24" ? "selected" : ""}>24 h</option></select></label>
+              <label class="ai-whatif">${L("Objective", "Amaç")}
+                <select id="ai-objective" title="${L("Cost-optimal, carbon-optimal or balanced slot order", "Maliyet, karbon veya dengeli dilim sırası")}"><option value="cost" ${objective === "cost" ? "selected" : ""}>${L("Cost", "Maliyet")}</option><option value="carbon" ${objective === "carbon" ? "selected" : ""}>${L("Carbon", "Karbon")}</option><option value="balanced" ${objective === "balanced" ? "selected" : ""}>${L("Balanced", "Dengeli")}</option></select></label>
               <span class="badge" id="ai-advisory">${L("Advisory", "Danışman")}</span>
               <button type="button" class="badge action-btn" id="btn-ai-export" title="${L("Download 24h Schedule CSV", "24 Saatlik Planı CSV İndir")}">&#8681; CSV</button>
               <button type="button" class="badge action-btn" id="btn-ai-export-json" title="${L("Download 24h Plan JSON", "24 Saatlik Planı JSON İndir")}">&#8681; JSON</button>
@@ -81,6 +83,7 @@
 
   function bindControls() {
     document.getElementById("ai-window")?.addEventListener("change", (ev) => { parkWindow = ev.target.value; refresh(); });
+    document.getElementById("ai-objective")?.addEventListener("change", (ev) => { objective = ev.target.value; refresh(); });
     document.getElementById("btn-ai-export")?.addEventListener("click", exportPlanCsv);
     document.getElementById("btn-ai-export-json")?.addEventListener("click", exportPlanJson);
     document.getElementById("btn-ai-apply")?.addEventListener("click", applyPlan);
@@ -97,8 +100,8 @@
   function exportPlanCsv() {
     if (!lastPlan || !lastPlan.slots) return;
     const evIds = Object.keys(lastPlan.series_a || {});
-    const header = ["slot_index", "time_hhmm", "net_base_a", "ev_headroom_a", "epdk_tariff_tl_kwh", ...evIds.map((id) => `${id}_a`)].join(",");
-    const rows = lastPlan.slots.map((s, i) => [i, hhmm(s.hour), Number(s.net_base_a).toFixed(1), Number(s.limit_for_ev_a).toFixed(1), Number(s.price_tl).toFixed(2), ...evIds.map((id) => (lastPlan.series_a[id][i] || 0).toFixed(1))].join(","));
+    const header = ["slot_index", "time_hhmm", "net_base_a", "ev_headroom_a", "epdk_tariff_tl_kwh", "carbon_g_kwh", ...evIds.map((id) => `${id}_a`)].join(",");
+    const rows = lastPlan.slots.map((s, i) => [i, hhmm(s.hour), Number(s.net_base_a).toFixed(1), Number(s.limit_for_ev_a).toFixed(1), Number(s.price_tl).toFixed(2), Number(s.carbon_g_per_kwh ?? 0).toFixed(1), ...evIds.map((id) => (lastPlan.series_a[id][i] || 0).toFixed(1))].join(","));
     const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -144,7 +147,7 @@
     const aiStats = document.getElementById("ai-stats");
     if (aiStats) aiStats.innerHTML =
       stat(L("Planned cost", "Planlı maliyet"), `${Number(s.planned_cost_tl || 0).toFixed(2)} TL`, `${L("vs", "karşı")} ${Number(s.asap_cost_tl || 0).toFixed(2)} TL ${L("charge-now", "hemen şarj")}`) +
-      stat(L("Savings", "Tasarruf"), `${Number(s.savings_tl || 0).toFixed(2)} TL`, `−${Number(s.savings_pct || 0).toFixed(1)}% · ~${yrSavings} TL/${L("yr", "yıl")}`, "good") +
+      stat(L("Savings", "Tasarruf"), `${Number(s.savings_tl || 0).toFixed(2)} TL`, `−${Number(s.savings_pct || 0).toFixed(1)}% · CO₂ −${Number(s.co2_saved_kg || 0).toFixed(2)} kg · ~${yrSavings} TL/${L("yr", "yıl")}`, "good") +
       stat(L("Vehicles planned", "Planlanan araç"), String(s.evs_planned || 0), `${Number(totalKwh).toFixed(1)} kWh · ${s.all_feasible ? L("all targets reachable", "tüm hedeflere ulaşılır") : L("some targets unreachable", "bazı hedeflere ulaşılamaz")}`, s.all_feasible ? "" : "warn") +
       stat(L("Forecast error", "Tahmin hatası"), mae ? `${Number(mae.hybrid || 0).toFixed(1)} A` : "—", mae ? `${gain}% ${L("lower than persistence", "kalıcılığa göre düşük")} (${Number(mae.persistence || 0).toFixed(1)} A)` : "");
   }
@@ -238,7 +241,7 @@
     if (btn) btn.disabled = true;
     try {
       const headers = typeof authHeaders === "function" ? authHeaders() : {};
-      const res = await fetch(`/api/ai/apply?window=${encodeURIComponent(parkWindow)}`, { method: "POST", headers });
+      const res = await fetch(`/api/ai/apply?window=${encodeURIComponent(parkWindow)}&objective=${encodeURIComponent(objective)}`, { method: "POST", headers });
       const data = await res.json();
       if (data.applied) {
         const updated = Array.isArray(data.evses_updated) ? data.evses_updated : [];
@@ -256,7 +259,7 @@
   async function refresh() {
     try {
       if (!modelCard) modelCard = await (await fetch("/api/ai/model")).json();
-      const plan = await (await fetch(`/api/ai/plan?window=${encodeURIComponent(parkWindow)}`)).json();
+      const plan = await (await fetch(`/api/ai/plan?window=${encodeURIComponent(parkWindow)}&objective=${encodeURIComponent(objective)}`)).json();
       lastPlan = plan;
       renderStats(plan); renderEvs(plan); renderModel(); renderChart(plan);
       if (chart) chart.resize();

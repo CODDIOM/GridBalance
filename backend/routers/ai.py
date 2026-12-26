@@ -19,7 +19,11 @@ def _now_hour(core: Any, hour: Optional[float]) -> float:
 
 
 def _plan(
-    request: Request, hour: Optional[float], evses_override: Optional[list[dict]] = None, window: Optional[str] = None
+    request: Request,
+    hour: Optional[float],
+    evses_override: Optional[list[dict]] = None,
+    window: Optional[str] = None,
+    objective: str = "cost",
 ) -> dict:
     core = request.app.state.core
     evses = evses_override
@@ -39,6 +43,7 @@ def _plan(
         tariffs=core.tariff_rates,
         spot_price=core.spot_price_override_tl,
         voltage_v=core.voltage_v,
+        objective=objective,
     )
 
 
@@ -65,9 +70,10 @@ def get_ai_plan(
     request: Request,
     hour: Optional[float] = Query(default=None, ge=0.0, le=24.0),
     window: Optional[str] = Query(default=None, pattern=r"^(asis|overnight|\d{1,2}(\.\d)?)$"),
+    objective: str = Query(default="cost", pattern=r"^(cost|carbon|balanced)$"),
 ) -> dict:
-    """window = what-if parking time: 'asis' (default), 'overnight' (until 07:00) or hours such as '12'."""
-    return _plan(request, hour, window=window)
+    """window = what-if parking time; objective = cost (default), carbon or balanced trade-off."""
+    return _plan(request, hour, window=window, objective=objective)
 
 
 @router.post("/api/ai/apply", dependencies=[Depends(require_api_key)])
@@ -75,9 +81,10 @@ def apply_ai_plan(
     request: Request,
     hour: Optional[float] = Query(default=None, ge=0.0, le=24.0),
     window: Optional[str] = Query(default=None, pattern=r"^(asis|overnight|\d{1,2}(\.\d)?)$"),
+    objective: str = Query(default="cost", pattern=r"^(cost|carbon|balanced)$"),
 ) -> dict:
     """Apply the AI forecast schedule's departure windows, priorities, and OCPP profile caps safely."""
     core = request.app.state.core
     operator = get_operator(request)
-    plan = _plan(request, hour, window=window)
+    plan = _plan(request, hour, window=window, objective=objective)
     return apply_plan_to_core(core, plan, operator=operator, trigger_cycle=True)

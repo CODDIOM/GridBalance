@@ -6,7 +6,7 @@ window.IS_STATIC_PAGES = location.hostname.endsWith("github.io") || location.pro
 
 if (window.IS_STATIC_PAGES) {
   (function () {
-    const DEMO_VERSION = "3.91.0";
+    const DEMO_VERSION = "3.92.0";
     window.GRIDBALANCE_VERSION = `v${DEMO_VERSION}`;
     const H = window.GridBalanceDemoHelpers;
     const PHASES = H.PHASES;
@@ -318,13 +318,14 @@ if (window.IS_STATIC_PAGES) {
         }
         if (url.split("?")[0] === "/api/ai/model") { const { weights, ...card } = window.GridBalanceAIModel; return new Response(JSON.stringify({ ...card, n_weights: weights.length }), { status: 200 }); }
         if (url.split("?")[0] === "/api/ai/plan" || url.split("?")[0] === "/api/ai/forecast" || url.split("?")[0] === "/api/ai/apply") {
-          const path = url.split("?")[0], params = new URLSearchParams(url.split("?")[1] || ""), hourParam = params.get("hour"), win = params.get("window");
+          const path = url.split("?")[0], params = new URLSearchParams(url.split("?")[1] || ""), hourParam = params.get("hour"), win = params.get("window"), obj = params.get("objective");
           if (hourParam !== null && (hourParam.trim() === "" || Number.isNaN(Number(hourParam)) || Number(hourParam) < 0 || Number(hourParam) > 24)) return new Response(JSON.stringify({ detail: "hour must be between 0 and 24" }), { status: 422 });
           if (win !== null && !/^(asis|overnight|\d{1,2}(\.\d)?)$/.test(win)) return new Response(JSON.stringify({ detail: "invalid window" }), { status: 422 });
+          if (obj !== null && obj !== "" && !/^(cost|carbon|balanced)$/.test(obj)) return new Response(JSON.stringify({ detail: "invalid objective" }), { status: 422 });
           const hr = hourParam !== null ? Number(hourParam) % 24 : demoState.datasetHour && demoState.datasetHour.includes(":") ? Number(demoState.datasetHour.split(":")[0]) + Number(demoState.datasetHour.split(":")[1]) / 60 : new Date().getHours() + new Date().getMinutes() / 60;
           const dep = window.GridBalanceAI.windowMinutes(win, hr);
           const evs = path === "/api/ai/forecast" ? [] : demoState.evses.map((e) => (dep === null ? e : { ...e, departure_minutes: dep }));
-          const plan = window.GridBalanceAI.buildPlan({ evses: evs, nowHour: hr, currentGrossA: demoState.baseLoadA, feederLimitA: H.demoNaturalLimit(demoState), marginA: H.demoSafetyMargin(demoState), tariffs: demoState.tariffRates, spotPrice: demoState.spotPrice, voltageV: demoState.voltageV });
+          const plan = window.GridBalanceAI.buildPlan({ evses: evs, nowHour: hr, currentGrossA: demoState.baseLoadA, feederLimitA: H.demoNaturalLimit(demoState), marginA: H.demoSafetyMargin(demoState), tariffs: demoState.tariffRates, spotPrice: demoState.spotPrice, voltageV: demoState.voltageV, objective: obj || "cost" });
           if (path === "/api/ai/apply") {
             const res = window.GridBalanceAI.applyDemoPlan(demoState, plan, addAlert);
             if (typeof window.updateDashboard === "function") setTimeout(() => window.updateDashboard(stepDemo()), 0);

@@ -22,6 +22,32 @@ N_SLOTS = 48
 MIN_A = 6.0
 MAX_A = 32.0
 DEFAULT_TARIFFS = {"off_peak": 1.85, "standard": 3.20, "peak": 4.90}
+CARBON_OBJECTIVES = ("cost", "carbon", "balanced")
+
+# Representative hourly Turkish grid carbon intensity (gCO2/kWh): fossil-heavy overnight and
+# evening peak, lower midday share while solar is available. Deterministic offline planning
+# factor (the live telemetry endpoints use the 0.42 kg/kWh EPDK average).
+_CARBON_ANCHORS = (
+    (0.0, 470.0),
+    (4.0, 500.0),
+    (6.0, 520.0),
+    (8.0, 470.0),
+    (11.0, 360.0),
+    (14.0, 330.0),
+    (17.0, 390.0),
+    (20.0, 520.0),
+    (22.0, 490.0),
+    (24.0, 470.0),
+)
+
+
+def carbon_intensity_g(hour: float) -> float:
+    """Return the representative grid carbon intensity (gCO2/kWh) at a fractional hour."""
+    h = float(hour) % 24.0
+    for (h0, v0), (h1, v1) in zip(_CARBON_ANCHORS, _CARBON_ANCHORS[1:]):
+        if h0 <= h <= h1:
+            return round(v0 + (v1 - v0) * (h - h0) / (h1 - h0), 1)
+    return round(_CARBON_ANCHORS[-1][1], 1)
 
 
 def current_hour(core: Any) -> float:
@@ -109,13 +135,26 @@ def build_plan(
     spot_price: float | None = None,
     voltage_v: float = 400.0,
     battery_kwh: float = 60.0,
+    objective: str = "cost",
 ) -> dict[str, Any]:
     tariffs = tariffs or DEFAULT_TARIFFS
+    objective = objective if objective in CARBON_OBJECTIVES else "cost"
     model = load_model()
     curve = forecast_curve(now_hour, current_gross_a, N_SLOTS, SLOT_MIN / 60.0, model)
     net = [max(0.0, c["gross_a"] - c["solar_a"]) for c in curve]
     headroom = [max(0.0, feeder_limit_a - margin_a - n) for n in net]
     prices = [spot_price if spot_price is not None else tariffs[tariff_tier(c["hour"])] for c in curve]
+    carbons = [carbon_intensity_g(c["hour"]) for c in curve]
+    if objective == "carbon":
+        order_key: Any = lambda s, p: (carbons[s], s)  # noqa: E731
+    elif objective == "balanced":
+        p_lo, p_hi = min(prices), max(prices)
+        c_lo, c_hi = min(carbons), max(carbons)
+        p_span = (p_hi - p_lo) or 1.0
+        c_span = (c_hi - c_lo) or 1.0
+        order_key = lambda s, p: ((p[s] - p_lo) / p_span + (carbons[s] - c_lo) / c_span, s)  # noqa: E731
+    else:
+        order_key = lambda s, p: (p[s], s)  # noqa: E731
 
     if not isinstance(evses, list):
         evses = []
@@ -157,7 +196,7 @@ def build_plan(
         [max(0.0, min(float(SLOT_MIN), cast(int, ev["departure_minutes"]) - s * SLOT_MIN)) / 60.0 for s in range(N_SLOTS)] for ev in evs
     ]
 
-    smart = _allocate(evs, headroom, durations, lambda s, p: (p[s], s), prices, voltage_v)
+    smart = _allocate(evs, headroom, durations, order_key, prices, voltage_v)
     asap = _allocate(evs, headroom, durations, lambda s, p: (s, 0.0), prices, voltage_v)
 
     plans = []
@@ -173,6 +212,8 @@ def build_plan(
             last = max(used)
             finish_min = int(last * SLOT_MIN + min(SLOT_MIN, int(cast(int, ev["departure_minutes"])) - last * SLOT_MIN))
         final_soc = cast(float, ev["soc_pct"]) + kwh_total / battery_kwh * 100.0
+        planned_co2_g = sum(sm["kwh"][s] * carbons[s] for s in range(N_SLOTS))
+        asap_co2_g = sum(base["kwh"][s] * carbons[s] for s in range(N_SLOTS))
         series[ev_id] = [_r2(a) for a in sm["amps"]]
         plans.append(
             {
@@ -190,14 +231,21 @@ def build_plan(
                 "planned_cost_tl": _r2(sm["cost"]),
                 "asap_cost_tl": _r2(base["cost"]),
                 "savings_tl": _r2(base["cost"] - sm["cost"]),
+                "planned_co2_g": _r2(planned_co2_g),
+                "asap_co2_g": _r2(asap_co2_g),
+                "co2_saved_g": _r2(asap_co2_g - planned_co2_g),
             }
         )
 
     total_plan = sum(p["planned_cost_tl"] for p in plans)
     total_asap = sum(p["asap_cost_tl"] for p in plans)
+    total_planned_co2_g = sum(p["planned_co2_g"] for p in plans)
+    total_asap_co2_g = sum(p["asap_co2_g"] for p in plans)
+    total_planned_kwh = sum(p["planned_kwh"] for p in plans)
     total_amps = [_r2(sum(series[k][s] for k in series)) for s in range(N_SLOTS)]
     return {
         "model": model["model"],
+        "objective": objective,
         "now_hour": _r2(now_hour % 24.0),
         "slot_minutes": SLOT_MIN,
         "slots": [
@@ -206,6 +254,7 @@ def build_plan(
                 "hour": _r2(curve[s]["hour"]),
                 "price_tl": _r2(prices[s]),
                 "tier": "spot" if spot_price is not None else tariff_tier(curve[s]["hour"]),
+                "carbon_g_per_kwh": _r2(carbons[s]),
                 "gross_base_a": _r2(curve[s]["gross_a"]),
                 "solar_a": _r2(curve[s]["solar_a"]),
                 "net_base_a": _r2(net[s]),
@@ -221,6 +270,12 @@ def build_plan(
             "asap_cost_tl": _r2(total_asap),
             "savings_tl": _r2(total_asap - total_plan),
             "savings_pct": _r2(((total_asap - total_plan) / total_asap * 100.0) if total_asap > 0 else 0.0),
+            "planned_co2_kg": _r2(total_planned_co2_g / 1000.0),
+            "asap_co2_kg": _r2(total_asap_co2_g / 1000.0),
+            "co2_saved_kg": _r2((total_asap_co2_g - total_planned_co2_g) / 1000.0),
+            "co2_saved_pct": _r2(((total_asap_co2_g - total_planned_co2_g) / total_asap_co2_g * 100.0) if total_asap_co2_g > 0 else 0.0),
+            "carbon_intensity_g_per_kwh": _r2(total_planned_co2_g / total_planned_kwh) if total_planned_kwh > 0 else 0.0,
+            "objective": objective,
             "all_feasible": all(p["feasible"] for p in plans),
             "evs_planned": len(plans),
             "peak_planned_total_a": max(total_amps) if total_amps else 0.0,
