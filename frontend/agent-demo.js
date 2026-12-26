@@ -261,7 +261,7 @@
         demoState.agentCapA = Math.max(6, Math.min(ceiling, Number.isFinite(requested) ? requested : ceiling));
         demoState.adminOverride = true;
       }
-      return json({ fleet_cap_a: demoState.agentCapA, admin_override: Boolean(demoState.adminOverride), evse_bounds_a: [6, 32] });
+      return json({ fleet_cap_a: demoState.agentCapA, admin_override: Boolean(demoState.adminOverride), evse_bounds_a: [6, 32], effective_feeder_limit_a: H.demoNaturalLimit(demoState), managed_total_a: Number(demoState.managedTotalA || 0) });
     }
 
     if (url.startsWith("/api/agent/override")) {

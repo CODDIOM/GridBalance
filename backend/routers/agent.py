@@ -112,7 +112,7 @@ def agent_fleet_cap(request: Request, req: FleetCapRequest) -> dict:
         core.add_alert("info", "ai-agent", f"Operator fleet cap set to {core.agent_cap_a:.1f} A (Admin Override).")
     core.persist_agent_override()
     core.run_control_cycle()
-    return {"fleet_cap_a": core.agent_cap_a, "admin_override": core.admin_override, "evse_bounds_a": [IEC_MIN_A, IEC_MAX_A]}
+    return {"fleet_cap_a": core.agent_cap_a, "admin_override": core.admin_override, "evse_bounds_a": [IEC_MIN_A, IEC_MAX_A], "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v), "managed_total_a": round(core.base_load_a, 2)}
 
 @router.post("/api/agent/override")
 def agent_admin_override(request: Request, active: bool = True) -> dict:
