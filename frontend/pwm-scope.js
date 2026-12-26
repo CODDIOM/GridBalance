@@ -76,6 +76,7 @@
     const headroom = Math.max(0, Number(limit) - Number(total)).toFixed(1);
     const solar = Number(snap.solar_generation_a || 0).toFixed(1);
     const bess = Number(snap.bess_discharge_a || 0).toFixed(1);
+    const bessSoc = Number(snap.bess_soc_pct || 80).toFixed(0);
     const v2g = Number(snap.v2g_total_a || 0).toFixed(1);
     const temp = Number(snap.transformer_temp_c || 45).toFixed(0);
     const tempColor = Number(temp) >= 78 ? "#f87171" : Number(temp) >= 65 ? "#fbbf24" : "#5eead4";
@@ -86,7 +87,7 @@
     });
     ov.innerHTML = `
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A</span>
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A · 🔋 BESS ${bess} A${Number(v2g) > 0 ? ` · ⚡ V2G ${v2g} A` : ""}</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A · 🔋 BESS ${bess} A (SoC ${bessSoc}%)${Number(v2g) > 0 ? ` · ⚡ V2G ${v2g} A` : ""}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">Headroom ${headroom} A</span>
       ${evs.join("")}`;
