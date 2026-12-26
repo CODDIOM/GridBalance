@@ -1202,3 +1202,9 @@
 - [x] Lifecycle: positive unique `requestId`, credential-free http(s) `remoteLocation` bound, retries/interval bounds, ISO non-future time windows, single active job cancellation (`AcceptedCanceled`), deterministic filenames, 20-job per-EVSE history pruning and strict `LogStatusNotification` transition validation.
 - [x] Wired `backend/ocpp_ws.py`: `GetLog` and `LogStatusNotification` actions; 6 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes a `logs` summary.
 - [x] Added `tests/test_ocpp_logs.py` (5 tests). Bumped `APP_VERSION` to `3.101.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
+
+## Phase 415 — OCPP 2.0.1 Security Event Lifecycle (`v3.102.0`) ✅
+- [x] Added `backend/ocpp_security_events.py`: `SecurityEventStore` (`record`, `summary`), payload/timestamp/techInfo validation and critical/warning classification, `handle_security_event_action` dispatcher and per-core weakref registry.
+- [x] Bounds & history: 1–64 character safe event types, ISO timestamps rejected when future or older than 30 days, control-free `techInfo` ≤512 chars, 50-event per-EVSE history pruning oldest entries first and monotonic per-EVSE sequences.
+- [x] Wired `backend/ocpp_ws.py`: `SecurityEventNotification` now uses the module; 2 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes a `security_events` summary (`count`, `critical`, `last`, newest-first `events`).
+- [x] Added `tests/test_ocpp_security_events.py` (5 tests). Bumped `APP_VERSION` to `3.102.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.

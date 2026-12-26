@@ -58,6 +58,8 @@
     [/^OCPP 2\.0\.1 log upload (.+) \(request (.+)\)\.$/, "OCPP 2.0.1 log yüklemesi $1 (istek $2)."],
     [/^OCPP 2\.0\.1 log upload idle\.$/, "OCPP 2.0.1 log yüklemesi boşta."],
     [/^OCPP 2\.0\.1 log status rejected \((.+)\)\.$/, "OCPP 2.0.1 log durumu reddedildi ($1)."],
+    [/^OCPP 2\.0\.1 security event (.+) recorded \((.+)\)\.$/, "OCPP 2.0.1 güvenlik olayı $1 kaydedildi ($2)."],
+    [/^OCPP 2\.0\.1 SecurityEventNotification rejected \((.+)\)\.$/, "OCPP 2.0.1 SecurityEventNotification reddedildi ($1)."],
     [/^OCPP 2\.0\.1 RequestStartTransaction accepted \(transaction (.+), token (.+)\)\.$/, "OCPP 2.0.1 RequestStartTransaction kabul edildi (işlem $1, token $2)."],
     [/^OCPP 2\.0\.1 RequestStartTransaction rejected \((.+)\)\.$/, "OCPP 2.0.1 RequestStartTransaction reddedildi ($1)."],
     [/^OCPP 2\.0\.1 RequestStopTransaction accepted \(transaction (.+)\)\.$/, "OCPP 2.0.1 RequestStopTransaction kabul edildi (işlem $1)."],

@@ -26,6 +26,7 @@ from backend.ocpp_security import (
     verify_certificate,
     verify_frame_signature,
 )
+from backend.ocpp_security_events import SECURITY_EVENT_ACTIONS, handle_security_event_action
 from backend.ocpp_smart_charging import ProfileStore, profile_cap_a, validate_charging_profile
 from backend.ocpp_transactions import (
     TRANSACTION_ACTIONS,
@@ -194,14 +195,6 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         core._send_sim_action({"type": "unplug", "evse_id": evse_id})
         core.add_alert("warning", evse_id, f"OCPP WS Reset ({reset_type}) accepted.")
         return json.dumps([3, unique_id, {"status": "Accepted"}])
-
-    if action == "SecurityEventNotification":
-        sec_type = str(payload.get("type", "SecurityEvent"))
-        tech_info = str(payload.get("techInfo", "OCPP 2.0.1 security notice"))
-        is_crit = any(k in sec_type.lower() for k in ("tamper", "invalid", "fail"))
-        core.add_alert("critical" if is_crit else "warning", evse_id, f"OCPP SecurityEvent ({sec_type}): {tech_info}")
-        core.log_ocpp(evse_id, "SecurityEventNotification", payload)
-        return json.dumps([3, unique_id, {}])
 
     if action == "TransactionEvent":
         event_type = str(payload.get("eventType", "Updated"))
@@ -476,6 +469,8 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         return handle_monitoring_action(evse_id, unique_id, action, payload, core)
     if action in TRANSACTION_ACTIONS:
         return handle_transaction_action(evse_id, unique_id, action, payload, core)
+    if action in SECURITY_EVENT_ACTIONS:
+        return handle_security_event_action(evse_id, unique_id, action, payload, core)
     if action in LOG_ACTIONS:
         return handle_log_action(evse_id, unique_id, action, payload, core)
     if action in DISPLAY_ACTIONS:

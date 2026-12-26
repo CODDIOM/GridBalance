@@ -16,6 +16,7 @@ from backend.ocpp_firmware import get_firmware_store
 from backend.ocpp_logs import get_log_store
 from backend.ocpp_monitoring import get_monitoring_store
 from backend.ocpp_reservation import get_reservation_store
+from backend.ocpp_security_events import get_security_event_store
 from backend.ocpp_transactions import get_transaction_registry
 from backend.routers.security import require_api_key
 from shared.models import EVSEStatus, utc_now_iso
@@ -468,6 +469,7 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
         "transactions": get_transaction_registry(core).summary(evse_id),
         "display_messages": get_display_store(core).summary(evse_id),
         "logs": get_log_store(core).summary(evse_id),
+        "security_events": get_security_event_store(core).summary(evse_id),
     }
 
 @router.post("/api/evse/{evse_id}/ocpp201/status-notification")
