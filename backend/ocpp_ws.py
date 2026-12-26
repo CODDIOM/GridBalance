@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from fastapi import WebSocket, WebSocketDisconnect
 
 from backend.ocpp_auth import extract_id_token, get_auth_store
+from backend.ocpp_reservation import get_reservation_store
 from backend.ocpp_security import (
     ReplayGuard,
     issue_certificate,
@@ -210,6 +211,18 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
                 core.log_ocpp(evse_id, f"TransactionEvent:{event_type}", {**payload, "authorizationStatus": auth_status})
                 return json.dumps([3, unique_id, {"totalCost": 0.0, "chargingPriority": 0, "idTokenInfo": token_info}])
         if event_type == "Started":
+            reservations = get_reservation_store(core)
+            reserved_ok, reservation = reservations.match(evse_id, token, connector_id=1)
+            if not reserved_ok:
+                response_block: dict[str, object] = {"totalCost": 0.0, "chargingPriority": 0}
+                if token:
+                    response_block["idTokenInfo"] = {"status": "NotAtThisTime"}
+                core.add_alert("warning", evse_id, "OCPP 2.0.1 transaction blocked: connector reserved for another token.")
+                core.log_ocpp(evse_id, f"TransactionEvent:{event_type}", {**payload, "authorizationStatus": "NotAtThisTime"})
+                return json.dumps([3, unique_id, response_block])
+            if reservation is not None:
+                reservations.consume(evse_id, token, connector_id=1)
+                core.add_alert("info", evse_id, f"OCPP 2.0.1 reservation consumed (token={token}).")
             core._send_sim_action({"type": "plug", "evse_id": evse_id})
         elif event_type == "Ended":
             core._send_sim_action({"type": "unplug", "evse_id": evse_id})
@@ -364,6 +377,38 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         )
         return json.dumps([3, unique_id, {"status": "Accepted", **schedule}])
 
+    if action == "ReserveNow":
+        token, _token_type = extract_id_token(payload)
+        auth_status, _ = get_auth_store(core).authorize(token) if token else ("Invalid", None)
+        evse_hold = core.evses.get(evse_id)
+        occupied = bool(evse_hold and evse_hold.connected_vehicle)
+        reservation_store = get_reservation_store(core)
+        if auth_status != "Accepted":
+            status, record, reason = "Rejected", None, f"token status {auth_status}"
+        else:
+            status, record, reason = reservation_store.reserve(evse_id, payload, occupied=occupied)
+        core.log_ocpp(evse_id, "ReserveNow", {"reservationId": payload.get("reservationId"), "token": token, "status": status, "reason": reason})
+        if status == "Accepted" and record is not None:
+            core.add_alert("info", evse_id, f"OCPP 2.0.1 ReserveNow accepted (reservation {record['reservationId']}, token {token}).")
+        else:
+            core.add_alert("warning", evse_id, f"OCPP 2.0.1 ReserveNow rejected ({status}).")
+        return json.dumps([3, unique_id, {"status": status}])
+
+    if action == "CancelReservation":
+        cancelled_hold = get_reservation_store(core).cancel(evse_id, payload.get("reservationId"))
+        status = "Accepted" if cancelled_hold is not None else "Rejected"
+        core.log_ocpp(evse_id, "CancelReservation", {"reservationId": payload.get("reservationId"), "status": status})
+        if cancelled_hold is not None:
+            core.add_alert("info", evse_id, f"OCPP 2.0.1 reservation cancelled (reservation {cancelled_hold['reservationId']}).")
+        return json.dumps([3, unique_id, {"status": status}])
+
+    if action == "ReservationStatusUpdate":
+        status, _removed = get_reservation_store(core).handle_status_update(evse_id, payload)
+        core.log_ocpp(evse_id, "ReservationStatusUpdate", {**payload, "result": status})
+        if status == "Rejected":
+            return json.dumps([4, unique_id, "FormationViolation", "Invalid ReservationStatusUpdate", {}])
+        return json.dumps([3, unique_id, {}])
+
     if action == "SendLocalList":
         auth_store = get_auth_store(core)
         status, detail = auth_store.send_local_list(payload)
@@ -382,6 +427,10 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         auth_status, entry = auth_store.authorize(token, token_type, now_ts=now_ts)
         if not token:
             auth_status = "Invalid"
+        if auth_status == "Accepted" and token:
+            reserved_ok, _reservation = get_reservation_store(core).match(evse_id, token, connector_id=1, now_ts=now_ts)
+            if not reserved_ok:
+                auth_status = "NotAtThisTime"
         auth_store.record_authorization(evse_id, token, auth_status, now_ts=now_ts)
         core.log_ocpp(evse_id, "Authorize", {"type": token_type, "idToken": token, "status": auth_status})
         if auth_status != "Accepted":
