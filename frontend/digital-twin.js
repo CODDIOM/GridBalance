@@ -275,7 +275,9 @@
       const stage = document.getElementById("twin-stage");
       if (stage) stage.classList.toggle("peak", ratio >= 0.99);
       const phases = (snap.phase_loads_a && typeof snap.phase_loads_a === "object") ? snap.phase_loads_a : { L1: 0, L2: 0, L3: 0 };
-      const ph = `L1 ${Number(phases.L1 || 0).toFixed(0)} · L2 ${Number(phases.L2 || 0).toFixed(0)} · L3 ${Number(phases.L3 || 0).toFixed(0)}`;
+      const phVals = [Number(phases.L1 || 0), Number(phases.L2 || 0), Number(phases.L3 || 0)];
+      const imb = (Math.max(...phVals) - Math.min(...phVals)).toFixed(1);
+      const ph = `L1 ${phVals[0].toFixed(0)} · L2 ${phVals[1].toFixed(0)} · L3 ${phVals[2].toFixed(0)} · Imb ${imb} A`;
       const headroomA = Math.max(0, Number(limitA) - Number(totalA)).toFixed(1);
       hud.innerHTML = `<span class="twin-live-dot"></span><strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>EVs: ${connCount}/4</span><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span style="color:${tempColor};">🌡 ${tempC}°C${derating ? ' ⚠ DERATING' : ''}</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A</span><span style="color:#64748b;">⏱ ${new Date().toLocaleTimeString()}</span>`;
     }
