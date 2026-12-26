@@ -142,6 +142,8 @@ def build_summary_payload(core: Any, snap: SystemSnapshot) -> dict:
         "managed_power_kw": snap.managed_power_kw,
         "unmanaged_power_kw": snap.unmanaged_power_kw,
         "solar_kw": three_phase_kw(snap.solar_generation_a, snap.voltage_v),
+        "solar_generation_a": snap.solar_generation_a,
+        "bess_discharge_a": snap.bess_discharge_a,
         "net_base_kw": three_phase_kw(snap.net_base_load_a, snap.voltage_v),
         "solar_share_pct": round(min(100.0, (snap.solar_generation_a / gross_load_a) * 100.0), 1),
         "avg_soc_pct": avg_soc,
