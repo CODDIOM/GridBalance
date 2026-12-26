@@ -69,6 +69,8 @@
     [/^OCPP 2\.0\.1 NotifyEvent recorded \(([\d]+) events, seqNo ([\d]+)\)\.$/, "OCPP 2.0.1 NotifyEvent kaydedildi ($1 olay, seqNo $2)."],
     [/^OCPP 2\.0\.1 ChangeAvailability accepted \(connector (.+) -> (.+)\)\.$/, "OCPP 2.0.1 ChangeAvailability kabul edildi (konnektör $1 -> $2)."],
     [/^OCPP 2\.0\.1 ChangeAvailability rejected \((.+)\)\.$/, "OCPP 2.0.1 ChangeAvailability reddedildi ($1)."],
+    [/^OCPP 2\.0\.1 SetNetworkProfile accepted \(slot (.+), (.+)\)\.$/, "OCPP 2.0.1 SetNetworkProfile kabul edildi (yuva $1, $2)."],
+    [/^OCPP 2\.0\.1 SetNetworkProfile rejected \((.+)\)\.$/, "OCPP 2.0.1 SetNetworkProfile reddedildi ($1)."],
     [/^OCPP 2\.0\.1 RequestStartTransaction accepted \(transaction (.+), token (.+)\)\.$/, "OCPP 2.0.1 RequestStartTransaction kabul edildi (işlem $1, token $2)."],
     [/^OCPP 2\.0\.1 RequestStartTransaction rejected \((.+)\)\.$/, "OCPP 2.0.1 RequestStartTransaction reddedildi ($1)."],
     [/^OCPP 2\.0\.1 RequestStopTransaction accepted \(transaction (.+)\)\.$/, "OCPP 2.0.1 RequestStopTransaction kabul edildi (işlem $1)."],

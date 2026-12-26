@@ -1226,3 +1226,9 @@
 - [x] Validation and bounds: 0–16 connector ids, case-insensitive `Operative`/`Inoperative` canonicalization, legacy `type`/`connectorId` compatibility, conflicting connector rejection, 50-entry per-EVSE history with monotonic sequences and sorted per-connector summary.
 - [x] Wired `backend/ocpp_ws.py`: `ChangeAvailability` now dispatches to the module; 2 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes an `availability` summary (`count`, `inoperative`, `connectors`, `last`, newest-first `history`).
 - [x] Added `tests/test_ocpp_availability.py` (5 tests). Bumped `APP_VERSION` to `3.105.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
+
+## Phase 419 — OCPP 2.0.1 Network Profile Management (`v3.106.0`) ✅
+- [x] Added `backend/ocpp_network.py`: `NetworkProfileStore` (`set_profile`, `summary`), slot/connectionData/URL/auth/VPN validation, secret-redacted profile storage, `handle_network_action` dispatcher and per-core weakref registry.
+- [x] Validation and bounds: `configurationSlot` 1–32, `ocppVersion`/`ocppInterface`/`ocppTransport` whitelists, credential-free `ws(s)` CSMS URL ≤512 chars, `messageTimeout` 1–300, `securityProfile` 0–3, optional identity/basicAuth/vpn validation, `FormationViolation` on malformed payloads, 16-profile per-EVSE cap with slot replacement, bounded 50-entry history with monotonic sequences.
+- [x] Wired `backend/ocpp_ws.py`: `SetNetworkProfile` now dispatches to the module; 2 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes a `network_profiles` summary (`slotCount`, `activeSlot`, sorted `slots`, `count`, `last`, newest-first `history`).
+- [x] Added `tests/test_ocpp_network.py` (5 tests). Bumped `APP_VERSION` to `3.106.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.

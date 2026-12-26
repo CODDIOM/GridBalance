@@ -19,6 +19,7 @@ from backend.ocpp_events import EVENT_ACTIONS, handle_event_action
 from backend.ocpp_firmware import FIRMWARE_FAILURE_STATUSES, get_firmware_store
 from backend.ocpp_logs import LOG_ACTIONS, handle_log_action
 from backend.ocpp_monitoring import MONITORING_ACTIONS, evaluate_monitors, handle_monitoring_action
+from backend.ocpp_network import NETWORK_ACTIONS, handle_network_action
 from backend.ocpp_reservation import get_reservation_store
 from backend.ocpp_security import (
     ReplayGuard,
@@ -442,6 +443,8 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         return handle_variable_action(evse_id, unique_id, action, payload, core)
     if action in EVENT_ACTIONS:
         return handle_event_action(evse_id, unique_id, action, payload, core)
+    if action in NETWORK_ACTIONS:
+        return handle_network_action(evse_id, unique_id, action, payload, core)
 
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 
