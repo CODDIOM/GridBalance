@@ -109,6 +109,7 @@
     const congRisk = String((snap.forecast && snap.forecast.congestion_risk) || "low");
     const agentMode = String(snap.agent_mode || "shadow");
     const agentCap = snap.agent_cap_a == null ? "none" : Number(snap.agent_cap_a).toFixed(0) + "A";
+    const agentApplyCount = Number(snap.agent_apply_count || 0);
     const mqttOk = Boolean(snap.mqtt_connected);
     const predBase5m = Number((snap.forecast && snap.forecast.predicted_base_5m_a) || snap.base_load_a || 0).toFixed(1);
     const tempColor = Number(temp) >= 78 ? "#f87171" : Number(temp) >= 65 ? "#fbbf24" : "#5eead4";
@@ -127,7 +128,7 @@
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">KPIs exc ${exceedPct}% (n=${Number((snap.kpis && snap.kpis.exceedance_count) || 0)}) · thr ${throttleMs}ms (last ${Number((snap.kpis && snap.kpis.last_throttle_latency_ms) || 0).toFixed(0)}) · recov ${recovStr}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${congRisk === 'high' ? '#f87171' : congRisk === 'medium' ? '#fbbf24' : '#5eead4'};font-size:0.75rem;">Congestion: ${congRisk}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">Pred Base 5m: ${predBase5m} A</span>
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">Agent: ${agentMode} · cap ${agentCap}</span>${faultedCount ? `      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#f87171;font-size:0.75rem;">Faults: ${faultedCount}</span>` : ""}
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">Agent: ${agentMode} · cap ${agentCap} · applies ${agentApplyCount}</span>${faultedCount ? `      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#f87171;font-size:0.75rem;">Faults: ${faultedCount}</span>` : ""}
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">Headroom ${headroom} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${mqttOk ? '#22c55e' : '#f87171'};font-size:0.75rem;">MQTT ${mqttOk ? 'online' : 'offline'}</span>
       ${evs.join("")}`;
