@@ -13,6 +13,7 @@ from backend.ocpp_auth import get_auth_store
 from backend.ocpp_certificates import get_certificate_store
 from backend.ocpp_display import get_display_store
 from backend.ocpp_firmware import get_firmware_store
+from backend.ocpp_logs import get_log_store
 from backend.ocpp_monitoring import get_monitoring_store
 from backend.ocpp_reservation import get_reservation_store
 from backend.ocpp_transactions import get_transaction_registry
@@ -466,6 +467,7 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
         "monitors": get_monitoring_store(core).summary(evse_id),
         "transactions": get_transaction_registry(core).summary(evse_id),
         "display_messages": get_display_store(core).summary(evse_id),
+        "logs": get_log_store(core).summary(evse_id),
     }
 
 @router.post("/api/evse/{evse_id}/ocpp201/status-notification")

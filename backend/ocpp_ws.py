@@ -15,6 +15,7 @@ from backend.ocpp_auth import extract_id_token, get_auth_store
 from backend.ocpp_certificates import CERTIFICATE_ACTIONS, handle_certificate_action
 from backend.ocpp_display import DISPLAY_ACTIONS, handle_display_action
 from backend.ocpp_firmware import FIRMWARE_FAILURE_STATUSES, get_firmware_store
+from backend.ocpp_logs import LOG_ACTIONS, handle_log_action
 from backend.ocpp_monitoring import MONITORING_ACTIONS, evaluate_monitors, handle_monitoring_action
 from backend.ocpp_reservation import get_reservation_store
 from backend.ocpp_security import (
@@ -63,9 +64,7 @@ def _sync_profile_cap(core: ControlCoreState, evse_id: str) -> None:
 
 
 def _optional_int(value: object) -> int | None:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
+    if isinstance(value, int) and not isinstance(value, bool):
         return value
     if isinstance(value, float) and value.is_integer():
         return int(value)
@@ -311,13 +310,11 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         return json.dumps([3, unique_id, {"status": "Accepted", "exiResponse": exi_response}])
 
     if action == "GetCertificateStatus":
-        valid_cert = False
         raw_cert = payload.get("certificate")
-        if isinstance(raw_cert, str) and raw_cert:
-            try:
-                valid_cert = verify_certificate(json.loads(raw_cert))
-            except (json.JSONDecodeError, TypeError, ValueError):
-                valid_cert = False
+        try:
+            valid_cert = bool(isinstance(raw_cert, str) and raw_cert and verify_certificate(json.loads(raw_cert)))
+        except (json.JSONDecodeError, TypeError, ValueError):
+            valid_cert = False
         cert_status = "Good" if valid_cert else "Unknown"
         ocsp_result = base64.b64encode(json.dumps({"certificateStatus": cert_status}).encode("utf-8")).decode("ascii")
         core.log_ocpp(evse_id, "GetCertificateStatus", {"certificateStatus": cert_status})
@@ -479,6 +476,8 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         return handle_monitoring_action(evse_id, unique_id, action, payload, core)
     if action in TRANSACTION_ACTIONS:
         return handle_transaction_action(evse_id, unique_id, action, payload, core)
+    if action in LOG_ACTIONS:
+        return handle_log_action(evse_id, unique_id, action, payload, core)
     if action in DISPLAY_ACTIONS:
         return handle_display_action(evse_id, unique_id, action, payload, core)
 

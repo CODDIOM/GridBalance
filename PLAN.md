@@ -1196,3 +1196,9 @@
 - [x] Validation and bounds: positive id, priority/state/format whitelists with granular statuses, safe language/content lengths, http(s) URI enforcement, ISO start/end windows, positive transaction ids, lazy expiry purge and 12-message per-EVSE capacity with in-place replacement.
 - [x] Wired `backend/ocpp_ws.py`: `SetDisplayMessage`, `GetDisplayMessages`, `ClearDisplayMessage` actions; 5 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes a `display_messages` summary.
 - [x] Added `tests/test_ocpp_display.py` (5 tests). Bumped `APP_VERSION` to `3.100.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
+
+## Phase 414 — OCPP 2.0.1 Log Collection Lifecycle (`v3.101.0`) ✅
+- [x] Added `backend/ocpp_logs.py`: `LogStore` (`request_log`, `apply_status`, `summary`), URL/window/bounds validation helpers, `handle_log_action` dispatcher and per-core weakref registry.
+- [x] Lifecycle: positive unique `requestId`, credential-free http(s) `remoteLocation` bound, retries/interval bounds, ISO non-future time windows, single active job cancellation (`AcceptedCanceled`), deterministic filenames, 20-job per-EVSE history pruning and strict `LogStatusNotification` transition validation.
+- [x] Wired `backend/ocpp_ws.py`: `GetLog` and `LogStatusNotification` actions; 6 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes a `logs` summary.
+- [x] Added `tests/test_ocpp_logs.py` (5 tests). Bumped `APP_VERSION` to `3.101.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
