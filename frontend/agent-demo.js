@@ -217,6 +217,8 @@
         effective_feeder_limit_a: H.demoNaturalLimit(demoState),
         managed_total_a: Number(demoState.managedTotalA || 0),
         headroom_a: Number(Math.max(0, (demoState.feederLimitA || 100) - (demoState.managedTotalA || 0)).toFixed(2)),
+        active_scenario: demoState.activeScenario || "custom",
+        dataset_hour: demoState.datasetHour || null,
         executed,
       });
     }
