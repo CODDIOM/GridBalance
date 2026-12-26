@@ -295,7 +295,12 @@
       const phaseBadge = dlg.querySelector(`[data-twin-phase="${b.id}"]`);
       if (phaseBadge) phaseBadge.textContent = isConn ? (Number(e.phases) === 1 ? `${e.assigned_phase || "L1"} · 1P` : "3P") : "";
       const socFill = dlg.querySelector(`[data-twin-socfill="${b.id}"]`);
-      if (socFill) socFill.style.width = `${Math.max(0, Math.min(100, Number(e.soc_pct || 0)))}%`;
+      if (socFill) {
+        const sp = Math.max(0, Math.min(100, Number(e.soc_pct || 0)));
+        socFill.style.width = `${sp}%`;
+        const socColor = sp < 20 ? "#ef4444" : sp < 50 ? "#f59e0b" : "#14b8a6";
+        socFill.style.background = socColor;
+      }
       if (mdlEl) mdlEl.textContent = `${model}${e.manual_cap_a != null ? ` 📌${Number(e.manual_cap_a).toFixed(0)}A` : ""}`;
     });
 
