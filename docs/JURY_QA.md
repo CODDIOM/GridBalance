@@ -1,4 +1,4 @@
-# GridBalance-IoT — Jury Defense Q&A Shield (`v3.90.14`)
+# GridBalance-IoT — Jury Defense Q&A Shield (`v3.91.0`)
 
 Concise, metric-backed English answers to the 10 most common technical questions during academic defense.
 
@@ -18,7 +18,7 @@ Concise, metric-backed English answers to the 10 most common technical questions
    - **Yes — final say always stays with the operator.** Clicking **Admin Override** (`POST /api/agent/override`) or setting a manual fleet cap locks the operator's decision so `R8-release-cap` never overwrites it, while still enforcing hard electrical safety bounds (`<= 99 A`).
 
 6. **How does the system scale beyond 4 chargers?**
-   - In `tests/test_scale_and_integrity.py`, we benchmarked **100 mixed 1-phase/3-phase EVSEs** with dynamic load balancing and phase-aware clamping: average loop latency is **`0.015 ms`** for 4 bays and **`< 50 ms`** for 100 bays, well inside the 2,000 ms control SLA.
+   - `backend/scale_harness.py` and `scripts/scale_benchmark.py` drive deterministic **100 / 500 / 1000 EVSE** fleets (mixed 1-phase/3-phase) through the production `LoadBalancer` with base-load waves, EVSE dropouts, 94 A surges and thermal/voltage derating. `docs/SCALE_REPORT.md` records **0 over-limit phase violations** and **0 bounds violations** on every cycle, with p95 cycle latency `~2 ms` (100 EVSEs), `~47 ms` (500) and `~180 ms` (1000) against the `2,000 ms` control SLA. The 100-EVSE latency SLA is also regression-tested in `tests/test_scale_and_integrity.py` and the 500-EVSE safety envelope in `tests/test_scale_and_ocpp_security.py`.
 
 7. **How is audit log tampering detected?**
    - Every alert and operator/AI action is chained via **SHA-256 cryptographic hashes** (`prev_hash → hash`). `/api/audit/verify` recomputes the entire chain on demand and flags any single-byte modification immediately.
@@ -30,4 +30,4 @@ Concise, metric-backed English answers to the 10 most common technical questions
    - It combines a **Ridge Regression + live residual correction** base-load forecaster (validated via leave-one-dataset-out on 3 real Kaggle/campus datasets) with **Turkey's EPDK 3-tier Time-of-Use tariff** (`1.85 / 3.20 / 4.90 TL/kWh`), shifting flexible charging into off-peak night slots while guaranteeing departure SoC targets.
 
 10. **What prevents a compromised EVSE from spoofing commands to another charger?**
-    - Mosquitto v5 enforces **TLS 1.3** and **per-device topic ACLs** (`infra/mosquitto/acl.conf`): each EVSE can only publish telemetry to its own `evse/{id}/telemetry` topic and subscribe to its own `evse/{id}/command` topic—verified live in `tests/test_security_acl.py`.
+    - Mosquitto v5 enforces **TLS 1.3** and **per-device topic ACLs** (`infra/mosquitto/acl.conf`): each EVSE can only publish telemetry to its own `evse/{id}/telemetry` topic and subscribe to its own `evse/{id}/command` topic—verified live in `tests/test_security_acl.py`. On the OCPP WebSocket path, `backend/ocpp_security.py` adds **Security Profile 2**: HMAC-SHA256 signed certificates (`SignCertificate`, `Get15118EVCertificate`, `GetCertificateStatus`) and optional signed CALL frames with timestamp-skew checks plus a bounded per-core replay guard that rejects duplicate `uniqueId`s/nonces with a `SecurityError`; `GRIDBALANCE_OCPP_REQUIRE_SIGNED=1` refuses unsigned frames.

@@ -2,18 +2,40 @@
 
 from __future__ import annotations
 
-import hashlib
+import base64
 import json
+import threading
 import time
+import weakref
 from typing import TYPE_CHECKING
 
 from fastapi import WebSocket, WebSocketDisconnect
 
+from backend.ocpp_security import (
+    ReplayGuard,
+    issue_certificate,
+    require_signed_frames,
+    validate_csr,
+    verify_certificate,
+    verify_frame_signature,
+)
 from shared.config import three_phase_kw
 from shared.models import EVSEStatus, utc_now_iso
 
 if TYPE_CHECKING:
     from backend.control_core import ControlCoreState
+
+_GUARDS: weakref.WeakKeyDictionary[object, ReplayGuard] = weakref.WeakKeyDictionary()
+_GUARDS_LOCK = threading.Lock()
+
+
+def _replay_guard(core: ControlCoreState) -> ReplayGuard:
+    with _GUARDS_LOCK:
+        guard = _GUARDS.get(core)
+        if guard is None:
+            guard = ReplayGuard()
+            _GUARDS[core] = guard
+        return guard
 
 _OCPP_STATUS_MAP: dict[str, EVSEStatus] = {
     "Available": EVSEStatus.IDLE,
@@ -40,7 +62,25 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
     unique_id = str(frame[1])
     action = str(frame[2])
     payload = frame[3] if isinstance(frame[3], dict) else {}
+    security = frame[4] if len(frame) >= 5 and isinstance(frame[4], dict) else None
     now_iso = utc_now_iso()
+
+    guard = _replay_guard(core)
+    if not guard.accept(evse_id, f"uid:{unique_id}"):
+        core.add_alert("warning", evse_id, f"OCPP replay blocked: duplicate uniqueId {unique_id}.")
+        return json.dumps([4, unique_id, "SecurityError", "Duplicate uniqueId rejected", {}])
+    if security is not None:
+        signed_ok, signed_detail = verify_frame_signature(unique_id, action, payload, security)
+        if not signed_ok:
+            core.add_alert("warning", evse_id, f"OCPP signature rejected ({signed_detail}).")
+            return json.dumps([4, unique_id, "SecurityError", signed_detail, {}])
+        nonce = str(security.get("nonce", ""))
+        if not guard.accept(evse_id, f"nonce:{nonce}"):
+            core.add_alert("warning", evse_id, f"OCPP replay blocked: duplicate nonce {nonce}.")
+            return json.dumps([4, unique_id, "SecurityError", "Replayed nonce rejected", {}])
+    elif require_signed_frames():
+        core.add_alert("warning", evse_id, "OCPP signature missing on signed-only profile.")
+        return json.dumps([4, unique_id, "SecurityError", "Signed frame required", {}])
 
     if action == "BootNotification":
         core.last_seen[evse_id] = time.monotonic()
@@ -181,17 +221,44 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         return json.dumps([3, unique_id, {}])
 
     if action == "SignCertificate":
-        csr = str(payload.get("csr", ""))
-        fingerprint = hashlib.sha256(csr.encode("utf-8")).hexdigest()[:16] if csr else "empty"
-        core.log_ocpp(evse_id, "SignCertificate", {"certificateType": payload.get("certificateType", "ChargingStationCertificate"), "csrSha256": fingerprint})
-        core.add_alert("info", evse_id, f"OCPP 2.0.1 SignCertificate accepted (csr={fingerprint}).")
-        return json.dumps([3, unique_id, {"status": "Accepted"}])
+        csr = payload.get("csr", "")
+        cert_type = str(payload.get("certificateType", "ChargingStationCertificate"))
+        valid, reason = validate_csr(csr)
+        if not valid:
+            core.log_ocpp(evse_id, "SignCertificate", {"certificateType": cert_type, "status": "Rejected", "reason": reason})
+            core.add_alert("warning", evse_id, f"OCPP 2.0.1 SignCertificate rejected ({reason}).")
+            return json.dumps([3, unique_id, {"status": "Rejected"}])
+        cert = issue_certificate(evse_id, csr, cert_type)
+        core.log_ocpp(
+            evse_id,
+            "SignCertificate",
+            {"certificateType": cert_type, "csrSha256": cert["csrSha256"][:16], "serial": cert["serial"], "status": "Accepted"},
+        )
+        core.add_alert("info", evse_id, f"OCPP 2.0.1 SignCertificate accepted (csr={cert['csrSha256'][:16]}).")
+        return json.dumps([3, unique_id, {"status": "Accepted", "certificate": json.dumps(cert, sort_keys=True, separators=(",", ":"))}])
 
     if action == "Get15118EVCertificate":
         iso_schema = str(payload.get("iso15118SchemaVersion", "urn:iso:15118:2:2013:MsgDef"))
         act = str(payload.get("action", "Install"))
-        core.log_ocpp(evse_id, "Get15118EVCertificate", {"action": act, "schema": iso_schema})
-        return json.dumps([3, unique_id, {"status": "Accepted", "exiResponse": "ISO15118-CONTRACT-EXI-OK"}])
+        csr_src = str(payload.get("exiRequest", "") or f"contract-{evse_id}")
+        contract_cert = issue_certificate(evse_id, csr_src, "ContractCertificate")
+        bundle = {"status": "Accepted", "schema": iso_schema, "action": act, "certificate": contract_cert}
+        exi_response = base64.b64encode(json.dumps(bundle, sort_keys=True, separators=(",", ":")).encode("utf-8")).decode("ascii")
+        core.log_ocpp(evse_id, "Get15118EVCertificate", {"action": act, "schema": iso_schema, "serial": contract_cert["serial"]})
+        return json.dumps([3, unique_id, {"status": "Accepted", "exiResponse": exi_response}])
+
+    if action == "GetCertificateStatus":
+        valid_cert = False
+        raw_cert = payload.get("certificate")
+        if isinstance(raw_cert, str) and raw_cert:
+            try:
+                valid_cert = verify_certificate(json.loads(raw_cert))
+            except (json.JSONDecodeError, TypeError, ValueError):
+                valid_cert = False
+        cert_status = "Good" if valid_cert else "Unknown"
+        ocsp_result = base64.b64encode(json.dumps({"certificateStatus": cert_status}).encode("utf-8")).decode("ascii")
+        core.log_ocpp(evse_id, "GetCertificateStatus", {"certificateStatus": cert_status})
+        return json.dumps([3, unique_id, {"status": "Accepted", "ocspResult": ocsp_result}])
 
     if action == "Authorize":
         id_token = payload.get("idToken", {}) if isinstance(payload.get("idToken"), dict) else {}
