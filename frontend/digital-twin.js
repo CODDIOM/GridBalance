@@ -196,6 +196,7 @@
     });
 
     dlg.addEventListener("keydown", (ev) => {
+      const key = (ev.key || "").toLowerCase();
       if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
         const idx = BAYS.findIndex((b) => b.id === selectedId);
         const next = ev.key === "ArrowRight" ? (idx + 1) % BAYS.length : (idx - 1 + BAYS.length) % BAYS.length;
@@ -205,6 +206,18 @@
       } else if (ev.key === "Enter") {
         const plugBtn = document.getElementById("twin-plug-btn");
         if (plugBtn) plugBtn.click();
+        ev.preventDefault();
+      } else if (key === "s") {
+        const solBtn = document.getElementById("twin-btn-solar");
+        if (solBtn) solBtn.click();
+        ev.preventDefault();
+      } else if (key === "f") {
+        const fltBtn = document.getElementById("twin-btn-fault");
+        if (fltBtn) fltBtn.click();
+        ev.preventDefault();
+      } else if (key === "r") {
+        const rstBtn = document.getElementById("twin-btn-reset");
+        if (rstBtn) rstBtn.click();
         ev.preventDefault();
       }
     });
@@ -267,7 +280,7 @@
       hud.innerHTML = `<span class="twin-live-dot"></span><strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>EVs: ${connCount}/4</span><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span style="color:${tempColor};">🌡 ${tempC}°C${derating ? ' ⚠ DERATING' : ''}</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A</span><span style="color:#64748b;">⏱ ${new Date().toLocaleTimeString()}</span>`;
     }
     const hint = document.getElementById("twin-hint");
-    if (hint) hint.textContent = lbl("Click cars · ←/→ keys · T opens twin", "Araçlara tıkla · ←/→ tuşları · T ikizi açar");
+    if (hint) hint.textContent = lbl("Click cars · ←/→ bays · S solar · F fault · R reset", "Araçlara tıkla · ←/→ bölmeler · S güneş · F arıza · R sıfırla");
 
     BAYS.forEach((b) => {
       const e = evMap[b.id] || { evse_id: b.id, connected_vehicle: false, current_a: 0, soc_pct: 50, status: "idle" };
