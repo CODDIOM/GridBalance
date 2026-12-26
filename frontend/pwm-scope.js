@@ -130,6 +130,7 @@
       btn.type = "button";
       btn.className = "badge action-btn";
       btn.textContent = lbl("🧊 3D Twin", "🧊 3B Model");
+      btn.setAttribute("aria-label", lbl("Open 3D Substation Digital Twin", "3B Trafo Dijital İkizini Aç"));
       btn.addEventListener("click", openDigitalTwinModal);
       const ab = document.getElementById("btn-ab-compare");
       actions.insertBefore(btn, ab || actions.firstChild);
