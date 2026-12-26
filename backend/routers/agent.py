@@ -58,6 +58,9 @@ def agent_status(request: Request) -> dict:
     payload["transformer_temp_c"] = round(core.transformer_temp_c, 1)
     payload["active_scenario"] = core.active_scenario
     payload["dataset_hour"] = core.dataset_hour
+    payload["bess_soc_pct"] = round(core.bess_soc_pct, 1)
+    payload["solar_generation_a"] = round(core.solar_generation_a, 2)
+    payload["v2g_total_a"] = round(sum(e.v2g_discharge_a for e in core.evses.values() if e.v2g_enabled and e.connected_vehicle and e.soc_pct > 25.0 and e.status.value != "offline"), 2)
     payload["suggested_questions"] = SUGGESTED_QUESTIONS
     return payload
 
