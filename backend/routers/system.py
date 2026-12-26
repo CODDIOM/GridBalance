@@ -94,6 +94,8 @@ def _overview_payload(request: Request, snap: SystemSnapshot) -> dict:
         "auto_bess_enabled": summary.get("auto_bess_enabled", False),
         "auto_thermal_enabled": summary.get("auto_thermal_enabled", False),
         "admin_override": snap.admin_override,
+        "agent_apply_count": snap.agent_apply_count,
+        "agent_insight_count": len(snap.agent_insights or []),
         "phase_imbalance_a": summary.get("phase_imbalance_a", 0.0),
         "mqtt_connected": summary.get("mqtt_connected", False),
         "agent_mode": summary.get("agent_mode", "shadow"),
