@@ -382,6 +382,7 @@
   }
 
   function openInteractiveDigitalTwin() {
+    twinAutoRefresh = true;
     injectTwinStyles();
     let dlg = document.getElementById("digital-twin-modal");
     if (!dlg) {
