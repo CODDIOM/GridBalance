@@ -57,7 +57,7 @@
     const meta = document.getElementById("pwm-scope-meta");
     if (meta) {
       meta.innerHTML = `
-        <span><strong>${esc(String(bay.evse_id).toUpperCase())}</strong> · ${cpState}</span>
+        <span><strong>${esc(String(bay.evse_id).toUpperCase())}</strong> · ${cpState} · ${Number(bay.phases) === 1 ? esc(String(bay.assigned_phase || "L1")) + " 1P" : "3P"}</span>
         <span>${lbl("Duty Cycle", "Doluluk Oranı")}: <strong>${Number(duty).toFixed(1)}%</strong> (${Number(cur).toFixed(1)} A / ${Number(lim).toFixed(1)} A cap)</span>
         <span>ESP32 HIL: <strong>1.00 kHz</strong> · Watchdog <strong>6s OK</strong>${voltBadge}</span>`;
     }
