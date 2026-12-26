@@ -155,6 +155,7 @@ def build_summary_payload(core: Any, snap: SystemSnapshot) -> dict:
         "ready_evs": ready_evs,
         "exceedance_pct": snap.kpis.exceedance_pct,
         "co2_avoided_kg": analytics.get("co2_avoided_kg", 0.0),
+        "peak_shaved_a": analytics.get("peak_shaved_a", 0.0),
         "co2_avoided_trees_eq": analytics.get("co2_avoided_trees_eq", 0.0),
         "peak_shaving_kw": analytics.get("peak_shaving_kw", 0.0),
         "grid_co2_kg_per_kwh": 0.42,
