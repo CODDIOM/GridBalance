@@ -43,6 +43,8 @@ def health(request: Request) -> dict:
         "grid_quality_status": core._grid_quality_status(),
         "frequency_hz": round(50.0 - max(0.0, (400.0 - core.voltage_v) * 0.005), 2),
         "power_factor": 0.98,
+        "active_chargers": sum(1 for e in core.evses.values() if e.status.value == "charging"),
+        "bess_soc_pct": round(core.bess_soc_pct, 1),
     }
 
 
@@ -63,6 +65,8 @@ def health_live(request: Request) -> dict:
         "grid_quality_status": core._grid_quality_status(),
         "frequency_hz": round(50.0 - max(0.0, (400.0 - core.voltage_v) * 0.005), 2),
         "power_factor": 0.98,
+        "active_chargers": sum(1 for e in core.evses.values() if e.status.value == "charging"),
+        "bess_soc_pct": round(core.bess_soc_pct, 1),
     }
 
 
