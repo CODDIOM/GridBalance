@@ -6,6 +6,7 @@
 (function () {
   let selectedId = "evse-1";
   let lastPatchAt = 0;
+  let twinAutoRefresh = true;
 
   const isTr = () => typeof t === "function" && t("lang_code") === "tr";
   const lbl = (en, tr) => (isTr() ? tr : en);
@@ -165,6 +166,7 @@
             <button type="button" id="twin-btn-fault" class="twin-pill-btn danger">🛡️ Fault (Auto-Heal)</button>
           </div>
           <button type="button" id="twin-btn-reset" class="twin-pill-btn">↺ Reset</button>
+          <button type="button" id="twin-btn-pause" class="twin-pill-btn">⏸ Pause</button>
         </div>
       </div>`;
 
@@ -248,6 +250,13 @@
     document.getElementById("twin-btn-reset")?.addEventListener("click", async () => {
       if (typeof resetDemo === "function") await resetDemo();
       setTimeout(() => patchTwinScene(window._lastSnapshot), 220);
+    });
+
+    document.getElementById("twin-btn-pause")?.addEventListener("click", () => {
+      twinAutoRefresh = !twinAutoRefresh;
+      const btn = document.getElementById("twin-btn-pause");
+      if (btn) btn.textContent = twinAutoRefresh ? lbl("⏸ Pause", "⏸ Duraklat") : lbl("▶ Resume", "▶ Devam");
+      if (twinAutoRefresh) patchTwinScene(window._lastSnapshot);
     });
   }
 
@@ -394,6 +403,6 @@
 
   setInterval(() => {
     const dlg = document.getElementById("digital-twin-modal");
-    if (dlg && dlg.open && window._lastSnapshot) patchTwinScene(window._lastSnapshot);
+    if (dlg && dlg.open && window._lastSnapshot && twinAutoRefresh) patchTwinScene(window._lastSnapshot);
   }, 1500);
 })();
