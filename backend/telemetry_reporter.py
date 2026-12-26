@@ -58,6 +58,12 @@ def build_billing(core: ControlCoreState) -> dict:
         "bess_discharge_a": round(core.bess_discharge_a, 2),
         "bess_soc_pct": round(core.bess_soc_pct, 1),
         "solar_generation_a": round(core.solar_generation_a, 2),
+        "voltage_v": round(core.voltage_v, 1),
+        "transformer_temp_c": round(core.transformer_temp_c, 1),
+        "frequency_hz": round(50.0 - max(0.0, (400.0 - core.voltage_v) * 0.005), 2),
+        "power_factor": 0.98,
+        "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2),
+        "peak_shaved_a": round(core.peak_shaved_a, 2),
         "per_evse": per_evse,
     }
 
