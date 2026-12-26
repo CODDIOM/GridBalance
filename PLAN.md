@@ -1179,3 +1179,8 @@
 - [x] Validation: HMAC-SHA256 signature + validity window via `verify_certificate`, supported certificate-type whitelist, type-mismatch rejection, 8192-char payload bound, control-character guard, 3-certificate chain bound, 8-certificate per-EVSE capacity with atomic chain install, idempotent re-install by SHA-256 hash.
 - [x] Wired `backend/ocpp_ws.py` for `InstallCertificate`, `DeleteCertificate`, `GetInstalledCertificateIds`, `CertificateSigned` with `log_ocpp` and 6 localized alerts in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes the `certificates` summary.
 - [x] Added `tests/test_ocpp_certificates.py` (5 tests). Bumped `APP_VERSION` to `3.97.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
+
+## Phase 411 — OCPP 2.0.1 Variable Monitoring & Threshold Alerting (`v3.98.0`) ✅
+- [x] Added `backend/ocpp_monitoring.py`: `MonitoringStore` (`set_monitoring`, `clear_monitoring`, `report`, `evaluate`, `summary`), validation/status helpers, `evaluate_monitors` and `handle_monitoring_action` dispatchers, per-core weakref registry.
+- [x] Wired `backend/ocpp_ws.py`: `SetVariableMonitoring`, `ClearVariableMonitoring`, `GetMonitoringReport` actions plus monitor evaluation on `MeterValues` frames; 3 localized alert rules added in `frontend/alert-tr.js`.
+- [x] Exposed `monitors` summary in existing `GET /api/evse/{evse_id}/ocpp201`; added `tests/test_ocpp_monitoring.py` (5 tests). Bumped `APP_VERSION` to `3.98.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.

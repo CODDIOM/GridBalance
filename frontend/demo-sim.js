@@ -6,7 +6,7 @@ window.IS_STATIC_PAGES = location.hostname.endsWith("github.io") || location.pro
 
 if (window.IS_STATIC_PAGES) {
   (function () {
-    const DEMO_VERSION = "3.97.0";
+    const DEMO_VERSION = "3.98.0";
     window.GRIDBALANCE_VERSION = `v${DEMO_VERSION}`;
     const H = window.GridBalanceDemoHelpers;
     const PHASES = H.PHASES;

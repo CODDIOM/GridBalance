@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from backend.ocpp_auth import get_auth_store
 from backend.ocpp_certificates import get_certificate_store
 from backend.ocpp_firmware import get_firmware_store
+from backend.ocpp_monitoring import get_monitoring_store
 from backend.ocpp_reservation import get_reservation_store
 from backend.routers.security import require_api_key
 from shared.models import EVSEStatus, utc_now_iso
@@ -460,6 +461,7 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
         "reservations": get_reservation_store(core).summary(evse_id),
         "firmware": get_firmware_store(core).summary(evse_id),
         "certificates": get_certificate_store(core).summary(evse_id),
+        "monitors": get_monitoring_store(core).summary(evse_id),
     }
 
 @router.post("/api/evse/{evse_id}/ocpp201/status-notification")

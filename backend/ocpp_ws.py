@@ -14,6 +14,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from backend.ocpp_auth import extract_id_token, get_auth_store
 from backend.ocpp_certificates import CERTIFICATE_ACTIONS, handle_certificate_action
 from backend.ocpp_firmware import FIRMWARE_FAILURE_STATUSES, get_firmware_store
+from backend.ocpp_monitoring import MONITORING_ACTIONS, evaluate_monitors, handle_monitoring_action
 from backend.ocpp_reservation import get_reservation_store
 from backend.ocpp_security import (
     ReplayGuard,
@@ -157,6 +158,7 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
                 }
             )
             core.on_evse_telemetry(evse_id, updated.model_dump())
+            evaluate_monitors(core, evse_id, {"CurrentA": updated.current_a, "SoCPct": updated.soc_pct, "MaxCurrentA": evse.allocated_limit_a})
         return json.dumps([3, unique_id, {}])
 
     if action == "RemoteStartTransaction":
@@ -468,6 +470,9 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
 
     if action in CERTIFICATE_ACTIONS:
         return handle_certificate_action(evse_id, unique_id, action, payload, core)
+
+    if action in MONITORING_ACTIONS:
+        return handle_monitoring_action(evse_id, unique_id, action, payload, core)
 
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 
