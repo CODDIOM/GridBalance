@@ -163,6 +163,7 @@ def build_summary_payload(core: Any, snap: SystemSnapshot) -> dict:
         "tariff_tier": snap.tariff_tier,
         "tariff_rate_per_kwh": snap.tariff_rate_per_kwh,
         "total_energy_kwh": snap.total_energy_kwh,
+        "phase_loads_a": snap.phase_loads_a,
         "phase_imbalance_a": snap.phase_imbalance_a,
         "mqtt_connected": snap.mqtt_connected,
         "agent_mode": snap.agent_mode,
