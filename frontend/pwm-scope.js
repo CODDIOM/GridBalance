@@ -88,6 +88,7 @@
     const unmanagedKw = Number(snap.unmanaged_power_kw || 0).toFixed(1);
     const limit = Number(snap.effective_feeder_limit_a || snap.feeder_limit_a || 100).toFixed(0);
     const headroom = Math.max(0, Number(limit) - Number(total)).toFixed(1);
+    const peakShaved = Math.max(0, Number(snap.unmanaged_total_a || 0) - Number(snap.managed_total_a || 0)).toFixed(1);
     const solar = Number(snap.solar_generation_a || 0).toFixed(1);
     const grossLoad = Math.max(0.1, Number(snap.base_load_a || 0) + Number(snap.managed_ev_load_a || 0));
     const solarShare = Math.min(100, (Number(snap.solar_generation_a || 0) / grossLoad) * 100).toFixed(1);
@@ -130,6 +131,7 @@
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">Pred Base 5m: ${predBase5m} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">Agent: ${agentMode} · cap ${agentCap} · applies ${agentApplyCount}</span>${faultedCount ? `      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#f87171;font-size:0.75rem;">Faults: ${faultedCount}</span>` : ""}
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">Headroom ${headroom} A</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">Peak Shaved ${peakShaved} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${mqttOk ? '#22c55e' : '#f87171'};font-size:0.75rem;">MQTT ${mqttOk ? 'online' : 'offline'}</span>
       ${evs.join("")}`;
   }
