@@ -48,6 +48,10 @@
       .twin-bay-slot.selected .twin-bay-pill { border-color:#2dd4bf; box-shadow:0 0 0 2px rgba(45,212,191,0.35); }
       .twin-car-img { width:100%; height:auto; display:block; pointer-events:none; filter:drop-shadow(0 8px 10px rgba(15,23,42,0.28)); transition:opacity .32s ease, transform .32s cubic-bezier(.22,1,.36,1); }
       .twin-bay-slot.empty .twin-car-img { opacity:0; transform:translate(16px,12px) scale(0.88); }
+      .twin-cable { position:absolute; bottom:14%; left:50%; width:3px; height:22%; transform:translateX(-50%); border-radius:2px; background:linear-gradient(180deg,#2dd4bf,rgba(45,212,191,0.15)); opacity:0; pointer-events:none; transition:opacity .25s ease; }
+      .twin-bay-slot.charging .twin-cable { opacity:1; animation:twinCablePulse 0.9s ease-in-out infinite; }
+      @keyframes twinCablePulse { 0%,100% { opacity:0.35; } 50% { opacity:1; } }
+      .twin-phase-badge { position:absolute; top:-38px; left:50%; transform:translateX(-50%); padding:0.06rem 0.38rem; border-radius:999px; background:rgba(15,23,42,0.86); color:#fcd34d; font-size:0.62rem; font-weight:700; pointer-events:none; white-space:nowrap; }
       .twin-empty-tag { position:absolute; padding:0.22rem 0.55rem; border-radius:999px; background:rgba(255,255,255,0.92); border:1.5px dashed #94a3b8; color:#475569; font-size:0.72rem; font-weight:600; pointer-events:auto; cursor:pointer; transition:opacity .22s ease; }
       .twin-bay-slot:not(.empty) .twin-empty-tag { opacity:0; pointer-events:none; }
       .twin-bay-pill { position:absolute; top:-22px; left:50%; transform:translateX(-50%); white-space:nowrap; padding:0.18rem 0.52rem; border-radius:999px; background:rgba(15,23,42,0.92); color:#5eead4; border:1.5px solid transparent; font-size:0.7rem; font-weight:700; pointer-events:auto; cursor:pointer; }
@@ -72,6 +76,8 @@
       <div class="twin-bay-slot" data-twin-bay="${b.id}" style="left:${b.left}%;top:${b.top}%;z-index:${b.z};">
         <span class="twin-bay-pill" data-twin-pill="${b.id}">${String(b.id).toUpperCase()}</span>
         <img class="twin-car-img" data-twin-car="${b.id}" src="${base}car-togg.png" alt="${b.id} EV" />
+        <span class="twin-cable" data-twin-cable="${b.id}"></span>
+        <span class="twin-phase-badge" data-twin-phase="${b.id}"></span>
         <span class="twin-empty-tag" data-twin-empty="${b.id}">+ ${String(b.id).toUpperCase()}</span>
         <span class="twin-bay-model" data-twin-model="${b.id}"></span>
       </div>`
@@ -183,8 +189,10 @@
     const baseA = Number(snap.base_load_a || 0).toFixed(1);
     const solarA = Number(snap.solar_generation_a || 0).toFixed(0);
     const bessA = Number(snap.bess_discharge_a || 0).toFixed(0);
+    const tempC = Number(snap.transformer_temp_c || 45).toFixed(0);
+    const voltV = Number(snap.grid_voltage_v || 400).toFixed(0);
     const hud = document.getElementById("twin-hud");
-    if (hud) hud.innerHTML = `<strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span>`;
+    if (hud) hud.innerHTML = `<strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span>🌡 ${tempC}°C · ⚡ ${voltV}V</span>`;
     const hint = document.getElementById("twin-hint");
     if (hint) hint.textContent = lbl("Click any car or empty bay", "Herhangi bir araca veya boş yere tıklayın");
 
@@ -204,6 +212,7 @@
       const sp = CAR_SPRITES[model] || CAR_SPRITES["Tesla Model 3"];
 
       slot.classList.toggle("empty", !isConn);
+      slot.classList.toggle("charging", isConn && cur > 0.1 && !isOff);
       slot.classList.toggle("selected", selectedId === b.id);
       const wantSrc = `${base}${sp.file}`;
       if (carImg.getAttribute("src") !== wantSrc) carImg.setAttribute("src", wantSrc);
@@ -216,6 +225,8 @@
         ? `${String(b.id).toUpperCase()} · ${cur.toFixed(1)} A · ${Number(e.soc_pct || 0).toFixed(0)}%`
         : `${String(b.id).toUpperCase()} · ${lbl("IDLE", "BOŞ")}`;
       if (emptyEl) emptyEl.textContent = lbl("+ Plug EV", "+ Araç Bağla");
+      const phaseBadge = dlg.querySelector(`[data-twin-phase="${b.id}"]`);
+      if (phaseBadge) phaseBadge.textContent = isConn ? (Number(e.phases) === 1 ? `${e.assigned_phase || "L1"} · 1P` : "3P") : "";
       if (mdlEl) mdlEl.textContent = `${model}${e.manual_cap_a != null ? ` 📌${Number(e.manual_cap_a).toFixed(0)}A` : ""}`;
     });
 
