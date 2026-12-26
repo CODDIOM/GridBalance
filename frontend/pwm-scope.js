@@ -103,7 +103,8 @@
     const tariffRate = Number(snap.tariff_rate_per_kwh || 0).toFixed(2);
     const energy = Number(snap.total_energy_kwh || 0).toFixed(2);
     const costSaved = Number(snap.estimated_cost_saved_tl || 0).toFixed(2);
-    const co2Avoided = Number((snap.total_energy_kwh || 0) * 0.42).toFixed(2);
+    const co2Avoided = Number(snap.co2_avoided_kg || (snap.total_energy_kwh || 0) * 0.42).toFixed(2);
+    const co2Trees = Number(snap.co2_avoided_trees_eq || ((snap.total_energy_kwh || 0) * 0.42) / 21.0).toFixed(1);
     const exceedPct = Number((snap.kpis && snap.kpis.exceedance_pct) || 0).toFixed(1);
     const throttleMs = Number((snap.kpis && snap.kpis.avg_throttle_latency_ms) || 0).toFixed(0);
     const lastRecov = (snap.kpis && snap.kpis.last_offline_recovery_s);
@@ -127,7 +128,7 @@
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A (${solarShare}%) · 🔋 BESS ${bess} A (SoC ${bessSoc}%)${Number(v2g) > 0 ? ` · ⚡ V2G ${v2g} A` : ""}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C · ƒ ${freq} Hz · Imb ${imb} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">💰 ${tariff} (${tariffRate} TL/kWh)</span>
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">🔋 ${energy} kWh · 💰 ${costSaved} TL · 🌱 ${co2Avoided} kg</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">🔋 ${energy} kWh · 💰 ${costSaved} TL · 🌱 ${co2Avoided} kg (${co2Trees} trees)</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">KPIs exc ${exceedPct}% (n=${Number((snap.kpis && snap.kpis.exceedance_count) || 0)}) · thr ${throttleMs}ms (last ${Number((snap.kpis && snap.kpis.last_throttle_latency_ms) || 0).toFixed(0)}) · recov ${recovStr}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${congRisk === 'high' ? '#f87171' : congRisk === 'medium' ? '#fbbf24' : '#5eead4'};font-size:0.75rem;">Congestion: ${congRisk}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">Pred Base 5m: ${predBase5m} A</span>
