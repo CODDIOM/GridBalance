@@ -83,6 +83,8 @@
     const limit = Number(snap.effective_feeder_limit_a || snap.feeder_limit_a || 100).toFixed(0);
     const headroom = Math.max(0, Number(limit) - Number(total)).toFixed(1);
     const solar = Number(snap.solar_generation_a || 0).toFixed(1);
+    const grossLoad = Math.max(0.1, Number(snap.base_load_a || 0) + Number(snap.managed_ev_load_a || 0));
+    const solarShare = Math.min(100, (Number(snap.solar_generation_a || 0) / grossLoad) * 100).toFixed(1);
     const bess = Number(snap.bess_discharge_a || 0).toFixed(1);
     const bessSoc = Number(snap.bess_soc_pct || 80).toFixed(0);
     const v2g = Number(snap.v2g_total_a || 0).toFixed(1);
@@ -106,7 +108,7 @@
     });
     ov.innerHTML = `
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A (unm ${unmanagedKw} kW)</span>
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A · 🔋 BESS ${bess} A (SoC ${bessSoc}%)${Number(v2g) > 0 ? ` · ⚡ V2G ${v2g} A` : ""}</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A (${solarShare}%) · 🔋 BESS ${bess} A (SoC ${bessSoc}%)${Number(v2g) > 0 ? ` · ⚡ V2G ${v2g} A` : ""}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C · ƒ ${freq} Hz · Imb ${imb} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">💰 ${tariff}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">🔋 ${energy} kWh · 💰 ${costSaved} TL</span>
