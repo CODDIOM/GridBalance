@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from backend.ocpp_auth import get_auth_store
 from backend.ocpp_certificates import get_certificate_store
 from backend.ocpp_display import get_display_store
+from backend.ocpp_events import get_event_store
 from backend.ocpp_firmware import get_firmware_store
 from backend.ocpp_logs import get_log_store
 from backend.ocpp_monitoring import get_monitoring_store
@@ -471,6 +472,7 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
         "display_messages": get_display_store(core).summary(evse_id),
         "logs": get_log_store(core).summary(evse_id),
         "security_events": get_security_event_store(core).summary(evse_id),
+        "events": get_event_store(core).summary(evse_id),
         "device_variables": get_variable_store(core).summary(evse_id),
     }
 

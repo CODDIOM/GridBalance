@@ -1214,3 +1214,9 @@
 - [x] Validation and safety: get batches 1–32 / set batches 1–16, safe component/variable names, IEC 6–32 A `MaxCurrentA`, allowed values for `Phases`/`AssignedPhase`/`V2GEnabled`/`TargetSoCPct`, read-only rejection, live EVSE state updates + bounded overrides, `NotifyReport` requestId/seqNo/reportData validation and 5-report history.
 - [x] Wired `backend/ocpp_ws.py`: `GetVariables`, `SetVariables`, `NotifyReport` now dispatch to the module; 5 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes a `device_variables` summary.
 - [x] Added `tests/test_ocpp_variables.py` (5 tests). Bumped `APP_VERSION` to `3.103.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
+
+## Phase 417 — OCPP 2.0.1 Device-Model Event Ingestion (`v3.104.0`) ✅
+- [x] Added `backend/ocpp_events.py`: `EventStore` (`record`, `summary`), generatedAt/seqNo/tbc/eventData validation, component/variable/EVSE metadata parsing, `handle_event_action` dispatcher and per-core weakref registry.
+- [x] Validation and bounds: 30-day non-future timestamp windows, entry timestamps constrained to `generatedAt`, 1–32 event entries with trigger and notification-type whitelists, bounded `actualValue`/`techCode`/`techInfo`, optional `cleared`/`transactionId`/`variableMonitoringId`, 100-event per-EVSE history with monotonic sequences.
+- [x] Wired `backend/ocpp_ws.py`: `NotifyEvent` now dispatches to the module; 2 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes an `events` summary (`count`, `cleared`, `last`, newest-first `events`).
+- [x] Added `tests/test_ocpp_events.py` (5 tests). Bumped `APP_VERSION` to `3.104.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.

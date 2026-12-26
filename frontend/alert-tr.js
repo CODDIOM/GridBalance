@@ -65,6 +65,8 @@
     [/^OCPP 2\.0\.1 SetVariables applied \((.+) accepted, (.+) rejected\)\.$/, "OCPP 2.0.1 SetVariables uygulandı ($1 kabul, $2 reddedildi)."],
     [/^OCPP 2\.0\.1 NotifyReport rejected \((.+)\)\.$/, "OCPP 2.0.1 NotifyReport reddedildi ($1)."],
     [/^OCPP 2\.0\.1 NotifyReport received \(request (.+), (.+) variables\)\.$/, "OCPP 2.0.1 NotifyReport alındı (istek $1, $2 değişken)."],
+    [/^OCPP 2\.0\.1 NotifyEvent rejected \((.+)\)\.$/, "OCPP 2.0.1 NotifyEvent reddedildi ($1)."],
+    [/^OCPP 2\.0\.1 NotifyEvent recorded \(([\d]+) events, seqNo ([\d]+)\)\.$/, "OCPP 2.0.1 NotifyEvent kaydedildi ($1 olay, seqNo $2)."],
     [/^OCPP 2\.0\.1 RequestStartTransaction accepted \(transaction (.+), token (.+)\)\.$/, "OCPP 2.0.1 RequestStartTransaction kabul edildi (işlem $1, token $2)."],
     [/^OCPP 2\.0\.1 RequestStartTransaction rejected \((.+)\)\.$/, "OCPP 2.0.1 RequestStartTransaction reddedildi ($1)."],
     [/^OCPP 2\.0\.1 RequestStopTransaction accepted \(transaction (.+)\)\.$/, "OCPP 2.0.1 RequestStopTransaction kabul edildi (işlem $1)."],

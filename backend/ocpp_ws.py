@@ -14,6 +14,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from backend.ocpp_auth import extract_id_token, get_auth_store
 from backend.ocpp_certificates import CERTIFICATE_ACTIONS, handle_certificate_action
 from backend.ocpp_display import DISPLAY_ACTIONS, handle_display_action
+from backend.ocpp_events import EVENT_ACTIONS, handle_event_action
 from backend.ocpp_firmware import FIRMWARE_FAILURE_STATUSES, get_firmware_store
 from backend.ocpp_logs import LOG_ACTIONS, handle_log_action
 from backend.ocpp_monitoring import MONITORING_ACTIONS, evaluate_monitors, handle_monitoring_action
@@ -436,6 +437,8 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         return handle_display_action(evse_id, unique_id, action, payload, core)
     if action in VARIABLE_ACTIONS:
         return handle_variable_action(evse_id, unique_id, action, payload, core)
+    if action in EVENT_ACTIONS:
+        return handle_event_action(evse_id, unique_id, action, payload, core)
 
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 
