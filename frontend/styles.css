@@ -598,8 +598,11 @@ h1, h2, h3, .card-header h2, .brand h1 {
   border: 1px solid var(--teal);
   border-radius: 12px;
   padding: 1.25rem;
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
   max-width: 620px;
   width: 92%;
+  max-height: 90dvh;
+  overflow: auto;
 }
 
 .ocpp-modal::backdrop {
