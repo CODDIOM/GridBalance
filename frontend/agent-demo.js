@@ -211,6 +211,8 @@
         narrative: demoState.agentNarrative,
         mode: demoState.agentMode || "shadow",
         fleet_cap_a: demoState.agentCapA,
+        effective_feeder_limit_a: H.demoNaturalLimit(demoState),
+        managed_total_a: Number(demoState.managedTotalA || 0),
         executed,
       });
     }
