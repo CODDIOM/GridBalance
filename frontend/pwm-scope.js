@@ -52,12 +52,14 @@
       wave.setAttribute("d", buildSquareWavePath(duty));
       wave.setAttribute("stroke", bay.status === "offline" ? "#f87171" : duty > 0 ? "#2dd4bf" : "#94a3b8");
     }
+    const volt = Number((window._lastSnapshot && window._lastSnapshot.grid_voltage_v) || 400);
+    const voltBadge = volt < 380 ? ` · <span style="color:#f87171;font-weight:700;">⚠ ${volt.toFixed(0)} V sag</span>` : volt > 415 ? ` · <span style="color:#fbbf24;font-weight:700;">⚠ ${volt.toFixed(0)} V swell</span>` : ` · ${volt.toFixed(0)} V`;
     const meta = document.getElementById("pwm-scope-meta");
     if (meta) {
       meta.innerHTML = `
         <span><strong>${esc(String(bay.evse_id).toUpperCase())}</strong> · ${cpState}</span>
         <span>${lbl("Duty Cycle", "Doluluk Oranı")}: <strong>${Number(duty).toFixed(1)}%</strong> (${Number(cur).toFixed(1)} A / ${Number(lim).toFixed(1)} A cap)</span>
-        <span>ESP32 HIL: <strong>1.00 kHz</strong> · Watchdog <strong>6s OK</strong></span>`;
+        <span>ESP32 HIL: <strong>1.00 kHz</strong> · Watchdog <strong>6s OK</strong>${voltBadge}</span>`;
     }
     card.querySelectorAll(".pwm-bay-btn").forEach((b) => {
       const act = b.dataset.bay === bay.evse_id;
