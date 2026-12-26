@@ -418,9 +418,7 @@
     const peakRate = Number(rates.peak ?? 4.9), offRate = Number(rates.off_peak ?? 1.85), gross = Math.max(0.1, Number(s.base_load_a || 0) + Number(s.managed_ev_load_a || 0));
     const shaved = Math.max(0, Number(s.unmanaged_power_kw || 0) - Number(s.managed_power_kw || 0));
     const lf = Math.min(100, (Number(s.managed_total_a || 0) / Math.max(1.0, demoNaturalLimit(demoState))) * 100);
-    return { version, peak_shaving_kw: Number(shaved.toFixed(2)), load_factor_pct: Number(lf.toFixed(1)),
-      solar_share_pct: Number(Math.min(100, (Number(s.solar_generation_a || 0) / gross) * 100).toFixed(1)),
-      epdk_peak_savings_pct: Math.round((((peakRate - offRate) / Math.max(0.01, peakRate)) * 100) * 10) / 10 };
+    return { version, peak_shaving_kw: Number(shaved.toFixed(2)), load_factor_pct: Number(lf.toFixed(1)), solar_share_pct: Number(Math.min(100, (Number(s.solar_generation_a || 0) / gross) * 100).toFixed(1)), epdk_peak_savings_pct: Math.round((((peakRate - offRate) / Math.max(0.01, peakRate)) * 100) * 10) / 10, co2_avoided_kg: Number((Number(s.total_energy_kwh || demoState.energyKwh || 0) * 0.42).toFixed(2)), total_energy_kwh: Number(s.total_energy_kwh || demoState.energyKwh || 0), estimated_cost_saved_tl: Number(Number(s.estimated_cost_saved_tl ?? demoState.costSavedTl ?? 0).toFixed(2)) };
   }
   function demoOverview(demoState, snap, version) {
     const summary = demoSummary(demoState, snap, version), eff = demoEfficiency(demoState, snap, version), epdk = demoEpdkTariffs(demoState);

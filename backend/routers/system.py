@@ -48,6 +48,9 @@ def _efficiency_payload(core: Any, snap: SystemSnapshot) -> dict:
         "load_factor_pct": analytics.get("feeder_load_factor_pct", 0.0),
         "solar_share_pct": round(min(100.0, (snap.solar_generation_a / gross_load_a) * 100.0), 1),
         "epdk_peak_savings_pct": savings_pct,
+        "co2_avoided_kg": round(snap.total_energy_kwh * 0.42, 2),
+        "total_energy_kwh": snap.total_energy_kwh,
+        "estimated_cost_saved_tl": snap.estimated_cost_saved_tl,
     }
 
 
