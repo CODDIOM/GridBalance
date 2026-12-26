@@ -70,6 +70,9 @@
       .twin-pill-btn { padding:0.3rem 0.65rem; border-radius:7px; border:1px solid var(--border); background:#fff; color:var(--text); font-size:0.78rem; cursor:pointer; font-weight:500; }
       .twin-pill-btn.active { background:var(--teal); color:#fff; border-color:var(--teal); }
       .twin-pill-btn.danger { color:#b91c1c; border-color:rgba(239,68,68,0.45); }
+      .twin-peak-overlay { position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .25s ease; background:radial-gradient(ellipse at center, rgba(239,68,68,0.18) 0%, transparent 70%); }
+      .twin-stage.peak .twin-peak-overlay { opacity:1; animation:twinPeakPulse 1.2s ease-in-out infinite; }
+      @keyframes twinPeakPulse { 0%,100% { opacity:0.15; } 50% { opacity:0.45; } }
       .twin-hud.warn strong { color:#fbbf24 !important; }
       .twin-hud.crit strong { color:#f87171 !important; }
       @media (max-width: 640px) {
@@ -119,6 +122,7 @@
         <img class="twin-bg" src="${base}substation-empty.jpg" alt="3D EV Charging Substation" />
         <div id="twin-hud" class="twin-hud"></div>
         <div id="twin-hint" class="twin-hint"></div>
+        <div id="twin-peak-overlay" class="twin-peak-overlay"></div>
         ${baysHtml}
       </div>
       <div id="twin-bay-controls" class="twin-ctrl-bar">
@@ -231,6 +235,8 @@
       const ratio = Number(limitA) > 0 ? Number(totalA) / Number(limitA) : 0;
       hud.classList.toggle("warn", ratio >= 0.85 && ratio < 0.99);
       hud.classList.toggle("crit", ratio >= 0.99);
+      const stage = document.getElementById("twin-stage");
+      if (stage) stage.classList.toggle("peak", ratio >= 0.99);
       hud.innerHTML = `<strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span>🌡 ${tempC}°C · ⚡ ${voltV}V</span>`;
     }
     const hint = document.getElementById("twin-hint");

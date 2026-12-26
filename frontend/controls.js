@@ -329,6 +329,7 @@ async function toggleAdminOverride() {
 
 async function resetDemo() {
   if (typeof window.toggleFleetFlow === "function") window.toggleFleetFlow(false);
+  document.getElementById("digital-twin-modal")?.close();
   await fetch("/api/reset-demo", { method: "POST" });
   const chatBox = document.getElementById("agent-copilot-answer");
   if (chatBox) { chatBox.innerHTML = ""; delete chatBox.dataset.turns; }
