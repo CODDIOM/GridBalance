@@ -57,6 +57,7 @@
     const pf = Number((window._lastSnapshot && window._lastSnapshot.power_factor) || 0.98);
     const imb = Number((snap.phase_imbalance_a) || 0).toFixed(1);
     const tariff = String(snap.tariff_tier || "standard");
+    const tariffRate = Number(snap.tariff_rate_per_kwh || 0).toFixed(2);
     const temp = Number(snap.transformer_temp_c || 45).toFixed(0);
     const safetyMargin = Number(snap.safety_margin_a || 1).toFixed(1);
     const managedKw = Number(snap.managed_power_kw || 0).toFixed(1);
@@ -71,7 +72,7 @@
         <span>ƒ ${freq.toFixed(2)} Hz · PF ${pf.toFixed(2)}</span>
         <span>Imb ${imb} A · 🌡 ${temp}°C · Safety ${safetyMargin} A</span>
         <span>⚡ ${managedKw} kW · Headroom ${headroomA} A</span>
-        <span>💰 ${tariff}</span>`;
+        <span>💰 ${tariff} (${tariffRate} TL/kWh)</span>`;
     }
     card.querySelectorAll(".pwm-bay-btn").forEach((b) => {
       const act = b.dataset.bay === bay.evse_id;
@@ -97,6 +98,7 @@
     const freq = Number(snap.frequency_hz || 50).toFixed(2);
     const imb = Number(snap.phase_imbalance_a || 0).toFixed(1);
     const tariff = String(snap.tariff_tier || "standard");
+    const tariffRate = Number(snap.tariff_rate_per_kwh || 0).toFixed(2);
     const energy = Number(snap.total_energy_kwh || 0).toFixed(2);
     const costSaved = Number(snap.estimated_cost_saved_tl || 0).toFixed(2);
     const exceedPct = Number((snap.kpis && snap.kpis.exceedance_pct) || 0).toFixed(1);
@@ -119,7 +121,7 @@
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A (unm ${unmanagedKw} kW)</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A (${solarShare}%) · 🔋 BESS ${bess} A (SoC ${bessSoc}%)${Number(v2g) > 0 ? ` · ⚡ V2G ${v2g} A` : ""}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C · ƒ ${freq} Hz · Imb ${imb} A</span>
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">💰 ${tariff}</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">💰 ${tariff} (${tariffRate} TL/kWh)</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">🔋 ${energy} kWh · 💰 ${costSaved} TL</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">KPIs exc ${exceedPct}% (n=${Number((snap.kpis && snap.kpis.exceedance_count) || 0)}) · thr ${throttleMs}ms (last ${Number((snap.kpis && snap.kpis.last_throttle_latency_ms) || 0).toFixed(0)}) · recov ${recovStr}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${congRisk === 'high' ? '#f87171' : congRisk === 'medium' ? '#fbbf24' : '#5eead4'};font-size:0.75rem;">Congestion: ${congRisk}</span>
