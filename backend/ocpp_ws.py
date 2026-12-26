@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from fastapi import WebSocket, WebSocketDisconnect
 
 from backend.ocpp_auth import extract_id_token, get_auth_store
+from backend.ocpp_certificates import CERTIFICATE_ACTIONS, handle_certificate_action
 from backend.ocpp_firmware import FIRMWARE_FAILURE_STATUSES, get_firmware_store
 from backend.ocpp_reservation import get_reservation_store
 from backend.ocpp_security import (
@@ -464,6 +465,9 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         if entry and isinstance(entry.get("expiresAt"), str):
             info["cacheExpiryDateTime"] = entry["expiresAt"]
         return json.dumps([3, unique_id, {"idTokenInfo": info, "certificateStatus": "Accepted"}])
+
+    if action in CERTIFICATE_ACTIONS:
+        return handle_certificate_action(evse_id, unique_id, action, payload, core)
 
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 

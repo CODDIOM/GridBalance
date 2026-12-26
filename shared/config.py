@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 # Single source of truth for the public application version reported by every API surface.
-APP_VERSION = "3.96.0"
+APP_VERSION = "3.97.0"
 
 
 @dataclass(frozen=True)
