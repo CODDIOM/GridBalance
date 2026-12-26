@@ -41,7 +41,10 @@ def health(request: Request) -> dict:
         "uptime_s": round(core.uptime_s(), 1),
         "control_loop_age_s": (None if core.loop_age_s() is None else round(core.loop_age_s(), 2)),
         "grid_quality_status": core._grid_quality_status(),
+        "frequency_hz": round(50.0 - max(0.0, (400.0 - core.voltage_v) * 0.005), 2),
+        "power_factor": 0.98,
     }
+
 
 @router.get("/api/health/live")
 def health_live(request: Request) -> dict:
@@ -57,6 +60,8 @@ def health_live(request: Request) -> dict:
         "uptime_s": round(core.uptime_s(), 1),
         "control_loop_age_s": (None if loop_age is None else round(loop_age, 2)),
         "grid_quality_status": core._grid_quality_status(),
+        "frequency_hz": round(50.0 - max(0.0, (400.0 - core.voltage_v) * 0.005), 2),
+        "power_factor": 0.98,
     }
 
 

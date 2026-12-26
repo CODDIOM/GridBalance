@@ -53,13 +53,18 @@
       wave.setAttribute("stroke", bay.status === "offline" ? "#f87171" : duty > 0 ? "#2dd4bf" : "#94a3b8");
     }
     const volt = Number((window._lastSnapshot && window._lastSnapshot.grid_voltage_v) || 400);
+    const freq = Number((window._lastSnapshot && window._lastSnapshot.frequency_hz) || 50);
+    const pf = Number((window._lastSnapshot && window._lastSnapshot.power_factor) || 0.98);
+    const imb = Number((snap.phase_imbalance_a) || 0).toFixed(1);
     const voltBadge = volt < 380 ? ` · <span style="color:#f87171;font-weight:700;">⚠ ${volt.toFixed(0)} V sag</span>` : volt > 415 ? ` · <span style="color:#fbbf24;font-weight:700;">⚠ ${volt.toFixed(0)} V swell</span>` : ` · ${volt.toFixed(0)} V`;
     const meta = document.getElementById("pwm-scope-meta");
     if (meta) {
       meta.innerHTML = `
         <span><strong>${esc(String(bay.evse_id).toUpperCase())}</strong> · ${cpState} · ${Number(bay.phases) === 1 ? esc(String(bay.assigned_phase || "L1")) + " 1P" : "3P"}</span>
         <span>${lbl("Duty Cycle", "Doluluk Oranı")}: <strong>${Number(duty).toFixed(1)}%</strong> (${Number(cur).toFixed(1)} A / ${Number(lim).toFixed(1)} A cap)</span>
-        <span>ESP32 HIL: <strong>1.00 kHz</strong> · Watchdog <strong>6s OK</strong>${voltBadge}</span>`;
+        <span>ESP32 HIL: <strong>1.00 kHz</strong> · Watchdog <strong>6s OK</strong>${voltBadge}</span>
+        <span>ƒ ${freq.toFixed(2)} Hz · PF ${pf.toFixed(2)}</span>
+        <span>Imb ${imb} A</span>`;
     }
     card.querySelectorAll(".pwm-bay-btn").forEach((b) => {
       const act = b.dataset.bay === bay.evse_id;
@@ -79,6 +84,9 @@
     const bessSoc = Number(snap.bess_soc_pct || 80).toFixed(0);
     const v2g = Number(snap.v2g_total_a || 0).toFixed(1);
     const temp = Number(snap.transformer_temp_c || 45).toFixed(0);
+    const freq = Number(snap.frequency_hz || 50).toFixed(2);
+    const imb = Number(snap.phase_imbalance_a || 0).toFixed(1);
+    const tariff = String(snap.tariff_tier || "standard");
     const tempColor = Number(temp) >= 78 ? "#f87171" : Number(temp) >= 65 ? "#fbbf24" : "#5eead4";
     const faultedCount = (snap.evses || []).filter((e) => e && e.status === "offline").length;
     const evs = (snap.evses || []).map((e) => {
@@ -89,7 +97,8 @@
     ov.innerHTML = `
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A · 🔋 BESS ${bess} A (SoC ${bessSoc}%)${Number(v2g) > 0 ? ` · ⚡ V2G ${v2g} A` : ""}</span>
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C</span>${faultedCount ? `      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#f87171;font-size:0.75rem;">Faults: ${faultedCount}</span>` : ""}
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C · ƒ ${freq} Hz · Imb ${imb} A</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">💰 ${tariff}</span>${faultedCount ? `      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#f87171;font-size:0.75rem;">Faults: ${faultedCount}</span>` : ""}
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">Headroom ${headroom} A</span>
       ${evs.join("")}`;
   }
