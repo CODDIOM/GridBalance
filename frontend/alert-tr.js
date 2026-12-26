@@ -30,6 +30,7 @@
     [/^OCPP 2\.0\.1 SecurityEvent verified\.$/, "OCPP 2.0.1 SecurityEvent doğrulandı."],
     [/^OCPP 2\.0\.1 SetVariables \((.+)=(.+)\) applied\.$/, "OCPP 2.0.1 SetVariables ($1=$2) uygulandı."],
     [/^OCPP 2\.0\.1 SetVariables applied\.$/, "OCPP 2.0.1 SetVariables uygulandı."],
+    [/^OCPP 2\.0\.1 SetChargingProfile accepted \(limit [\d.]+ A, stack \d+\)\.$/, "OCPP 2.0.1 SetChargingProfile kabul edildi (limit $1 A, yığın $2)."],
     [/^OCPP 2\.0\.1 BootNotification Accepted \(interval=10s\)\.$/, "OCPP 2.0.1 BootNotification kabul edildi (aralık=10s)."],
     [/^OCPP 2\.0\.1 BootNotification Accepted\.$/, "OCPP 2.0.1 BootNotification kabul edildi."],
     [/^OCPP 1\.6 Soft Reset executed; EVSE restored\.$/, "OCPP 1.6 Soft Reset çalıştırıldı; EVSE geri geldi."],

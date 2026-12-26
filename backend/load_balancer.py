@@ -92,17 +92,21 @@ class LoadBalancer:
             limit_a - base_load_a - margin,
         )
 
-        # Eligible EVs: connected, not full, not offline, not discharging V2G
+        # Eligible EVs: connected, not full, not offline, not discharging V2G, not paused by OCPP profile
+        profile_paused = [
+            e.evse_id for e in evses if e.connected_vehicle and e.profile_cap_a is not None and e.profile_cap_a <= 0.0
+        ]
         eligible = [
             e
             for e in evses
             if e.connected_vehicle
             and not (e.v2g_enabled and e.v2g_discharge_a > 0.0)
+            and not (e.profile_cap_a is not None and e.profile_cap_a <= 0.0)
             and e.status not in (EVSEStatus.IDLE, EVSEStatus.FULL, EVSEStatus.OFFLINE)
         ]
 
         allocations: dict[str, float] = {e.evse_id: 0.0 for e in evses}
-        paused_ids: list[str] = []
+        paused_ids: list[str] = list(profile_paused)
 
         if not eligible:
             return AllocationResult(
@@ -170,6 +174,7 @@ class LoadBalancer:
                 max_a,
                 bms_taper_cap_a(e.soc_pct),
                 max(min_a, float(e.manual_cap_a)) if e.manual_cap_a is not None else max_a,
+                max(min_a, float(e.profile_cap_a)) if e.profile_cap_a is not None else max_a,
             )
             for e in active
         }

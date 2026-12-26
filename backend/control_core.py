@@ -186,8 +186,9 @@ class ControlCoreState:
             self.kpis.last_offline_recovery_s = round(now - self.offline_detected_at.pop(evse_id), 2)
             self.add_alert("info", evse_id, f"{evse_id} reconnected and re-synced in {self.kpis.last_offline_recovery_s:.2f} s.")
         prev = self.evses.get(evse_id)
-        if telem.manual_cap_a is None and prev is not None:
-            telem.manual_cap_a = prev.manual_cap_a
+        for field in ("manual_cap_a", "profile_cap_a"):
+            if prev is not None and getattr(telem, field) is None:
+                setattr(telem, field, getattr(prev, field))
         if prev and prev.connected_vehicle != telem.connected_vehicle:
             self._last_load_change_ts = now
         self.evses[evse_id] = telem

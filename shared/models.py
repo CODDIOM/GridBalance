@@ -51,6 +51,7 @@ class EVSETelemetry(BaseModel):
     v2g_discharge_a: float = Field(default=0.0, ge=0.0, le=16.0)
     allocated_limit_a: float = Field(default=32.0, ge=0.0, le=32.0)
     manual_cap_a: Optional[float] = Field(default=None, ge=6.0, le=32.0)
+    profile_cap_a: Optional[float] = Field(default=None, ge=0.0, le=32.0)
     connected_vehicle: bool = True
     timestamp: str = Field(default_factory=utc_now_iso)
 

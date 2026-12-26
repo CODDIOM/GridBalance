@@ -19,6 +19,7 @@ from backend.ocpp_security import (
     verify_certificate,
     verify_frame_signature,
 )
+from backend.ocpp_smart_charging import ProfileStore, profile_cap_a, validate_charging_profile
 from shared.config import three_phase_kw
 from shared.models import EVSEStatus, utc_now_iso
 
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
     from backend.control_core import ControlCoreState
 
 _GUARDS: weakref.WeakKeyDictionary[object, ReplayGuard] = weakref.WeakKeyDictionary()
+_PROFILES: weakref.WeakKeyDictionary[object, ProfileStore] = weakref.WeakKeyDictionary()
 _GUARDS_LOCK = threading.Lock()
 
 
@@ -36,6 +38,30 @@ def _replay_guard(core: ControlCoreState) -> ReplayGuard:
             guard = ReplayGuard()
             _GUARDS[core] = guard
         return guard
+
+
+def _profile_store(core: ControlCoreState) -> ProfileStore:
+    with _GUARDS_LOCK:
+        store = _PROFILES.get(core)
+        if store is None:
+            store = ProfileStore()
+            _PROFILES[core] = store
+        return store
+
+
+def _sync_profile_cap(core: ControlCoreState, evse_id: str) -> None:
+    if evse_id in core.evses:
+        core.evses[evse_id].profile_cap_a = profile_cap_a(_profile_store(core), evse_id)
+
+
+def _optional_int(value: object) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return None
 
 _OCPP_STATUS_MAP: dict[str, EVSEStatus] = {
     "Available": EVSEStatus.IDLE,
@@ -259,6 +285,69 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         ocsp_result = base64.b64encode(json.dumps({"certificateStatus": cert_status}).encode("utf-8")).decode("ascii")
         core.log_ocpp(evse_id, "GetCertificateStatus", {"certificateStatus": cert_status})
         return json.dumps([3, unique_id, {"status": "Accepted", "ocspResult": ocsp_result}])
+
+    if action == "SetChargingProfile":
+        connector_id = _optional_int(payload.get("connectorId", payload.get("evseId", 1)))
+        raw_profile = payload.get("csChargingProfiles") if isinstance(payload.get("csChargingProfiles"), dict) else payload.get("chargingProfile")
+        ok, reason, profile = validate_charging_profile(raw_profile, 1 if connector_id is None else max(0, connector_id))
+        if not ok or profile is None:
+            core.log_ocpp(evse_id, "SetChargingProfile", {"status": "Rejected", "reason": reason})
+            return json.dumps([3, unique_id, {"status": "Rejected"}])
+        store = _profile_store(core)
+        stored, store_err = store.set(evse_id, profile)
+        if not stored:
+            core.log_ocpp(evse_id, "SetChargingProfile", {"status": "Rejected", "reason": store_err})
+            return json.dumps([3, unique_id, {"status": "Rejected"}])
+        _sync_profile_cap(core, evse_id)
+        active_cap, _ = store.active(evse_id)
+        core.log_ocpp(
+            evse_id,
+            "SetChargingProfile",
+            {
+                "profileId": profile["chargingProfileId"],
+                "stackLevel": profile["stackLevel"],
+                "purpose": profile["chargingProfilePurpose"],
+                "connectorId": profile["connectorId"],
+                "limitA": profile["periods"][0]["limit_a"],
+                "status": "Accepted",
+            },
+        )
+        if active_cap is not None:
+            core.add_alert("info", evse_id, f"OCPP 2.0.1 SetChargingProfile accepted (limit {active_cap:.1f} A, stack {profile['stackLevel']}).")
+        return json.dumps([3, unique_id, {"status": "Accepted"}])
+
+    if action == "ClearChargingProfile":
+        store = _profile_store(core)
+        removed = store.clear(
+            evse_id,
+            profile_id=_optional_int(payload.get("chargingProfileId", payload.get("id"))),
+            connector_id=_optional_int(payload.get("connectorId")),
+            purpose=str(payload["chargingProfilePurpose"]) if payload.get("chargingProfilePurpose") is not None else None,
+            stack_level=_optional_int(payload.get("stackLevel")),
+        )
+        _sync_profile_cap(core, evse_id)
+        status = "Accepted" if removed else "Unknown"
+        core.log_ocpp(evse_id, "ClearChargingProfile", {"removed": len(removed), "status": status})
+        return json.dumps([3, unique_id, {"status": status}])
+
+    if action == "GetChargingProfiles":
+        profiles_out = _profile_store(core).profiles(evse_id)
+        core.log_ocpp(evse_id, "GetChargingProfiles", {"count": len(profiles_out)})
+        return json.dumps(
+            [3, unique_id, {"status": "Accepted" if profiles_out else "NoProfiles", "chargingProfiles": profiles_out}]
+        )
+
+    if action == "GetCompositeSchedule":
+        connector_id = _optional_int(payload.get("connectorId")) or 0
+        duration_raw = _optional_int(payload.get("duration"))
+        duration = 3600 if duration_raw is None else max(1, min(86400, duration_raw))
+        schedule = _profile_store(core).composite(evse_id, connector_id=connector_id, duration_s=duration)
+        core.log_ocpp(
+            evse_id,
+            "GetCompositeSchedule",
+            {"connectorId": connector_id, "duration": duration, "periods": len(schedule["chargingSchedule"]["chargingSchedulePeriod"])},
+        )
+        return json.dumps([3, unique_id, {"status": "Accepted", **schedule}])
 
     if action == "Authorize":
         id_token = payload.get("idToken", {}) if isinstance(payload.get("idToken"), dict) else {}
