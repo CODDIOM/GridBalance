@@ -80,6 +80,7 @@
     const v2g = Number(snap.v2g_total_a || 0).toFixed(1);
     const temp = Number(snap.transformer_temp_c || 45).toFixed(0);
     const tempColor = Number(temp) >= 78 ? "#f87171" : Number(temp) >= 65 ? "#fbbf24" : "#5eead4";
+    const faultedCount = (snap.evses || []).filter((e) => e && e.status === "offline").length;
     const evs = (snap.evses || []).map((e) => {
       const st = e.status === "offline" ? "#ef4444" : e.connected_vehicle ? "#14b8a6" : "#94a3b8";
       const val = e.status === "offline" ? "OFF" : e.connected_vehicle ? `${Number(e.current_a || 0).toFixed(1)} A` : "IDLE";
@@ -88,7 +89,7 @@
     ov.innerHTML = `
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A · 🔋 BESS ${bess} A (SoC ${bessSoc}%)${Number(v2g) > 0 ? ` · ⚡ V2G ${v2g} A` : ""}</span>
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C</span>${faultedCount ? `      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#f87171;font-size:0.75rem;">Faults: ${faultedCount}</span>` : ""}
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">Headroom ${headroom} A</span>
       ${evs.join("")}`;
   }
