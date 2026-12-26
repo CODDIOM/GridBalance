@@ -48,7 +48,6 @@ def health(request: Request) -> dict:
         "voltage_v": round(core.voltage_v, 1),
         "active_chargers": sum(1 for e in core.evses.values() if e.status.value == "charging"),
         "bess_soc_pct": round(core.bess_soc_pct, 1),
-        "effective_feeder_limit_a": core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v),
     }
 
 
