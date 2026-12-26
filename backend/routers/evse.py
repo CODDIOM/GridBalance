@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
 from backend.ocpp_auth import get_auth_store
+from backend.ocpp_availability import get_availability_store
 from backend.ocpp_certificates import get_certificate_store
 from backend.ocpp_display import get_display_store
 from backend.ocpp_events import get_event_store
@@ -473,6 +474,7 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
         "logs": get_log_store(core).summary(evse_id),
         "security_events": get_security_event_store(core).summary(evse_id),
         "events": get_event_store(core).summary(evse_id),
+        "availability": get_availability_store(core).summary(evse_id),
         "device_variables": get_variable_store(core).summary(evse_id),
     }
 
@@ -490,10 +492,8 @@ def ocpp201_status_notification(request: Request, evse_id: str) -> dict:
         elif ev.connected_vehicle:
             connector_status = "Occupied"
     payload = {
-        "timestamp": utc_now_iso(),
-        "connectorStatus": connector_status,
-        "evseId": evse_id,
-        "connectorId": 1,
+        "timestamp": utc_now_iso(), "connectorStatus": connector_status,
+        "evseId": evse_id, "connectorId": 1,
     }
     core.last_commands[evse_id] = payload
     core.log_ocpp(evse_id, "StatusNotification", payload)

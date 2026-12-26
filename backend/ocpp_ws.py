@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from fastapi import WebSocket, WebSocketDisconnect
 
 from backend.ocpp_auth import extract_id_token, get_auth_store
+from backend.ocpp_availability import AVAILABILITY_ACTIONS, handle_availability_action
 from backend.ocpp_certificates import CERTIFICATE_ACTIONS, handle_certificate_action
 from backend.ocpp_display import DISPLAY_ACTIONS, handle_display_action
 from backend.ocpp_events import EVENT_ACTIONS, handle_event_action
@@ -425,6 +426,8 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
 
     if action in CERTIFICATE_ACTIONS:
         return handle_certificate_action(evse_id, unique_id, action, payload, core)
+    if action in AVAILABILITY_ACTIONS:
+        return handle_availability_action(evse_id, unique_id, action, payload, core)
     if action in MONITORING_ACTIONS:
         return handle_monitoring_action(evse_id, unique_id, action, payload, core)
     if action in TRANSACTION_ACTIONS:

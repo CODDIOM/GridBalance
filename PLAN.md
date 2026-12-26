@@ -1220,3 +1220,9 @@
 - [x] Validation and bounds: 30-day non-future timestamp windows, entry timestamps constrained to `generatedAt`, 1–32 event entries with trigger and notification-type whitelists, bounded `actualValue`/`techCode`/`techInfo`, optional `cleared`/`transactionId`/`variableMonitoringId`, 100-event per-EVSE history with monotonic sequences.
 - [x] Wired `backend/ocpp_ws.py`: `NotifyEvent` now dispatches to the module; 2 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes an `events` summary (`count`, `cleared`, `last`, newest-first `events`).
 - [x] Added `tests/test_ocpp_events.py` (5 tests). Bumped `APP_VERSION` to `3.104.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
+
+## Phase 418 — OCPP 2.0.1 Connector Availability Lifecycle (`v3.105.0`) ✅
+- [x] Added `backend/ocpp_availability.py`: `AvailabilityStore` (`apply`, `summary`), operationalStatus/evse/connectorId validation, live EVSE state enforcement, `handle_availability_action` dispatcher and per-core weakref registry.
+- [x] Validation and bounds: 0–16 connector ids, case-insensitive `Operative`/`Inoperative` canonicalization, legacy `type`/`connectorId` compatibility, conflicting connector rejection, 50-entry per-EVSE history with monotonic sequences and sorted per-connector summary.
+- [x] Wired `backend/ocpp_ws.py`: `ChangeAvailability` now dispatches to the module; 2 localized alert rules in `frontend/alert-tr.js`; `GET /api/evse/{evse_id}/ocpp201` now exposes an `availability` summary (`count`, `inoperative`, `connectors`, `last`, newest-first `history`).
+- [x] Added `tests/test_ocpp_availability.py` (5 tests). Bumped `APP_VERSION` to `3.105.0`, updated README/ARCHITECTURE/JURY_QA and regenerated `docs/SCALE_REPORT.md`.
