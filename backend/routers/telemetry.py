@@ -44,7 +44,8 @@ def health(request: Request) -> dict:
 @router.get("/api/health/live")
 def health_live() -> dict:
     """Lightweight liveness probe: always 200 as long as the process is up."""
-    return {"status": "alive", "version": APP_VERSION, "environment": environment()}
+    import datetime as _dt
+    return {"status": "alive", "version": APP_VERSION, "environment": environment(), "timestamp": _dt.datetime.now(_dt.timezone.utc).isoformat()}
 
 
 @router.get("/api/health/ready")
