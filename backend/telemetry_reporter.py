@@ -55,6 +55,9 @@ def build_billing(core: ControlCoreState) -> dict:
         "co2_avoided_trees_eq": round(core.total_energy_kwh * 0.42 / 21.0, 3),
         "managed_power_kw": round(core.base_load_a * core.voltage_v * 1.732 / 1000.0, 2),
         "managed_total_a": round(core.base_load_a, 2),
+        "bess_discharge_a": round(core.bess_discharge_a, 2),
+        "bess_soc_pct": round(core.bess_soc_pct, 1),
+        "solar_generation_a": round(core.solar_generation_a, 2),
         "per_evse": per_evse,
     }
 
