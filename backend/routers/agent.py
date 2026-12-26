@@ -67,6 +67,7 @@ def agent_run(request: Request) -> dict:
     result["fleet_cap_a"] = core.agent_cap_a
     result["effective_feeder_limit_a"] = core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v)
     result["managed_total_a"] = round(core.base_load_a, 2)
+    result["headroom_a"] = round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2)
     return result
 
 @router.post("/api/agent/apply")
