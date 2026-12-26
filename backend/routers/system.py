@@ -90,6 +90,7 @@ def _overview_payload(request: Request, snap: SystemSnapshot) -> dict:
         "v2g_total_a": round(snap.v2g_total_a, 2),
         "unmanaged_power_kw": summary.get("unmanaged_power_kw", 0.0),
         "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2),
+        "phase_loads_a": summary.get("phase_loads_a", {"L1": 0.0, "L2": 0.0, "L3": 0.0}),
         "phase_imbalance_a": summary.get("phase_imbalance_a", 0.0),
         "mqtt_connected": summary.get("mqtt_connected", False),
         "agent_mode": summary.get("agent_mode", "shadow"),
