@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from fastapi import WebSocket, WebSocketDisconnect
 
 from backend.ocpp_auth import extract_id_token, get_auth_store
+from backend.ocpp_firmware import FIRMWARE_FAILURE_STATUSES, get_firmware_store
 from backend.ocpp_reservation import get_reservation_store
 from backend.ocpp_security import (
     ReplayGuard,
@@ -376,6 +377,30 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
             {"connectorId": connector_id, "duration": duration, "periods": len(schedule["chargingSchedule"]["chargingSchedulePeriod"])},
         )
         return json.dumps([3, unique_id, {"status": "Accepted", **schedule}])
+
+    if action == "UpdateFirmware":
+        firmware_store = get_firmware_store(core)
+        status, reason, manifest = firmware_store.schedule_update(evse_id, payload)
+        core.log_ocpp(evse_id, "UpdateFirmware", {"status": status, "version": manifest["version"] if manifest else None, "reason": reason})
+        if status == "Accepted" and manifest is not None:
+            core.add_alert("info", evse_id, f"OCPP 2.0.1 UpdateFirmware accepted ({manifest['version']}).")
+        else:
+            core.add_alert("warning", evse_id, f"OCPP 2.0.1 UpdateFirmware rejected ({reason}).")
+        return json.dumps([3, unique_id, {"status": status}])
+
+    if action == "FirmwareStatusNotification":
+        firmware_store = get_firmware_store(core)
+        status_ok, status_reason = firmware_store.apply_status(evse_id, payload)
+        firmware_summary = firmware_store.summary(evse_id)
+        core.log_ocpp(evse_id, "FirmwareStatusNotification", {"status": payload.get("status"), "result": "Accepted" if status_ok else "Rejected", "reason": status_reason})
+        if not status_ok:
+            core.add_alert("warning", evse_id, f"OCPP 2.0.1 firmware status rejected ({status_reason}).")
+            return json.dumps([4, unique_id, "FormationViolation", status_reason, {}])
+        if firmware_summary["status"] == "Installed":
+            core.add_alert("info", evse_id, f"OCPP 2.0.1 firmware installed ({firmware_summary['currentVersion']}).")
+        elif firmware_summary["status"] in FIRMWARE_FAILURE_STATUSES:
+            core.add_alert("warning", evse_id, f"OCPP 2.0.1 firmware update failed ({firmware_summary['status']}).")
+        return json.dumps([3, unique_id, {}])
 
     if action == "ReserveNow":
         token, _token_type = extract_id_token(payload)

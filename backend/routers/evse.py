@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
 from backend.ocpp_auth import get_auth_store
+from backend.ocpp_firmware import get_firmware_store
 from backend.ocpp_reservation import get_reservation_store
 from backend.routers.security import require_api_key
 from shared.models import EVSEStatus, utc_now_iso
@@ -442,7 +443,7 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
     return {
         "protocol": "ocpp2.0.1",
         "evse_id": evse_id,
-        "chargingStation": {"model": "GridBalance-AC32", "vendorName": "GridBalance-IoT", "firmwareVersion": "v3.32.0"},
+        "chargingStation": {"model": "GridBalance-AC32", "vendorName": "GridBalance-IoT", "firmwareVersion": get_firmware_store(core).current_version(evse_id)},
         "variables": {
             "MaxCurrentA": ev.allocated_limit_a,
             "ChargingRateUnit": "A",
@@ -456,6 +457,7 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
         "last_command": core.last_commands.get(evse_id),
         "local_auth_list": get_auth_store(core).summary(evse_id),
         "reservations": get_reservation_store(core).summary(evse_id),
+        "firmware": get_firmware_store(core).summary(evse_id),
     }
 
 @router.post("/api/evse/{evse_id}/ocpp201/status-notification")

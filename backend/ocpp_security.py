@@ -136,6 +136,19 @@ def verify_certificate(cert: Any, now: float | None = None) -> bool:
     return hmac.compare_digest(str(cert.get("signature", "")), expected)
 
 
+def firmware_manifest_signature(version: str, sha256_hex: str, location: str) -> str:
+    """HMAC-SHA256 signature over a firmware manifest (version|sha256|location)."""
+    canonical = f"{version}|{sha256_hex.lower()}|{location}"
+    return hmac.new(_security_secret(), canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def verify_firmware_signature(version: str, sha256_hex: str, location: str, signature: Any) -> bool:
+    """Verify the signed firmware manifest before allowing a download/install."""
+    if not isinstance(signature, str) or not signature:
+        return False
+    return hmac.compare_digest(signature.lower(), firmware_manifest_signature(version, sha256_hex, location))
+
+
 def _frame_signing_input(unique_id: str, action: str, timestamp: int, nonce: str, payload: Any) -> bytes:
     payload_digest = hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()
     return f"{unique_id}|{action}|{timestamp}|{nonce}|{payload_digest}".encode("utf-8")
