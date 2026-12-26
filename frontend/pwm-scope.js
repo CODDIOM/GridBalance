@@ -79,6 +79,7 @@
     const ov = document.getElementById("twin-live-overlay");
     if (!ov || !snap) return;
     const total = Number(snap.managed_total_a || 0).toFixed(1);
+    const unmanagedKw = Number(snap.unmanaged_power_kw || 0).toFixed(1);
     const limit = Number(snap.effective_feeder_limit_a || snap.feeder_limit_a || 100).toFixed(0);
     const headroom = Math.max(0, Number(limit) - Number(total)).toFixed(1);
     const solar = Number(snap.solar_generation_a || 0).toFixed(1);
@@ -91,6 +92,8 @@
     const tariff = String(snap.tariff_tier || "standard");
     const energy = Number(snap.total_energy_kwh || 0).toFixed(2);
     const costSaved = Number(snap.estimated_cost_saved_tl || 0).toFixed(2);
+    const exceedPct = Number((snap.kpis && snap.kpis.exceedance_pct) || 0).toFixed(1);
+    const throttleMs = Number((snap.kpis && snap.kpis.avg_throttle_latency_ms) || 0).toFixed(0);
     const tempColor = Number(temp) >= 78 ? "#f87171" : Number(temp) >= 65 ? "#fbbf24" : "#5eead4";
     const faultedCount = (snap.evses || []).filter((e) => e && e.status === "offline").length;
     const evs = (snap.evses || []).map((e) => {
@@ -99,11 +102,12 @@
       return `<span style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.5rem;border-radius:999px;background:rgba(15,23,42,0.86);color:#f8fafc;font-size:0.74rem;"><span style="width:7px;height:7px;border-radius:50%;background:${st};"></span>${esc(String(e.evse_id).toUpperCase())}: <strong>${val}</strong></span>`;
     });
     ov.innerHTML = `
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;font-weight:600;">⚡ Feeder: ${total} / ${limit} A (unm ${unmanagedKw} kW)</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">☀ Solar ${solar} A · 🔋 BESS ${bess} A (SoC ${bessSoc}%)${Number(v2g) > 0 ? ` · ⚡ V2G ${v2g} A` : ""}</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:${tempColor};font-size:0.75rem;">🌡 ${temp}°C · ƒ ${freq} Hz · Imb ${imb} A</span>
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:0.75rem;">💰 ${tariff}</span>
-      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">🔋 ${energy} kWh · 💰 ${costSaved} TL</span>${faultedCount ? `      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#f87171;font-size:0.75rem;">Faults: ${faultedCount}</span>` : ""}
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">🔋 ${energy} kWh · 💰 ${costSaved} TL</span>
+      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#94a3b8;font-size:0.75rem;">KPIs exc ${exceedPct}% · thr ${throttleMs}ms</span>${faultedCount ? `      <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#f87171;font-size:0.75rem;">Faults: ${faultedCount}</span>` : ""}
       <span style="padding:0.22rem 0.55rem;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:0.75rem;">Headroom ${headroom} A</span>
       ${evs.join("")}`;
   }
