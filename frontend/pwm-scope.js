@@ -57,6 +57,10 @@
     const pf = Number((window._lastSnapshot && window._lastSnapshot.power_factor) || 0.98);
     const imb = Number((snap.phase_imbalance_a) || 0).toFixed(1);
     const tariff = String(snap.tariff_tier || "standard");
+    const temp = Number(snap.transformer_temp_c || 45).toFixed(0);
+    const safetyMargin = Number(snap.safety_margin_a || 1).toFixed(1);
+    const managedKw = Number(snap.managed_power_kw || 0).toFixed(1);
+    const headroomA = Math.max(0, Number(snap.effective_feeder_limit_a || snap.feeder_limit_a || 100) - Number(snap.managed_total_a || 0)).toFixed(1);
     const voltBadge = volt < 380 ? ` · <span style="color:#f87171;font-weight:700;">⚠ ${volt.toFixed(0)} V sag</span>` : volt > 415 ? ` · <span style="color:#fbbf24;font-weight:700;">⚠ ${volt.toFixed(0)} V swell</span>` : ` · ${volt.toFixed(0)} V`;
     const meta = document.getElementById("pwm-scope-meta");
     if (meta) {
@@ -65,7 +69,8 @@
         <span>${lbl("Duty Cycle", "Doluluk Oranı")}: <strong>${Number(duty).toFixed(1)}%</strong> (${Number(cur).toFixed(1)} A / ${Number(lim).toFixed(1)} A cap)</span>
         <span>ESP32 HIL: <strong>1.00 kHz</strong> · Watchdog <strong>6s OK</strong>${voltBadge}</span>
         <span>ƒ ${freq.toFixed(2)} Hz · PF ${pf.toFixed(2)}</span>
-        <span>Imb ${imb} A</span>
+        <span>Imb ${imb} A · 🌡 ${temp}°C · Safety ${safetyMargin} A</span>
+        <span>⚡ ${managedKw} kW · Headroom ${headroomA} A</span>
         <span>💰 ${tariff}</span>`;
     }
     card.querySelectorAll(".pwm-bay-btn").forEach((b) => {
