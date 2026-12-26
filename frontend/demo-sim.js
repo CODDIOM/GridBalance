@@ -491,10 +491,8 @@ if (window.IS_STATIC_PAGES) {
 
     window.stepDemo = stepDemo;
     window.startBrowserDemo = function () {
-      const wsBadge = document.getElementById("ws-badge");
-      if (wsBadge) { wsBadge.textContent = typeof t === "function" && t("lang_code") === "tr" ? "Demo: Tarayıcı (2sn)" : "Demo: Browser (2s)"; wsBadge.className = "status-pill online"; }
-      const mqttBadge = document.getElementById("mqtt-badge");
-      if (mqttBadge) { mqttBadge.textContent = typeof t === "function" && t("lang_code") === "tr" ? "MQTT v5: Çevrimiçi (Demo)" : "MQTT v5: Online (Demo)"; mqttBadge.className = "status-pill online"; }
+      const wsBadge = document.getElementById("ws-badge"); if (wsBadge) { wsBadge.textContent = typeof t === "function" && t("lang_code") === "tr" ? "Demo: Tarayıcı (2sn)" : "Demo: Browser (2s)"; wsBadge.className = "status-pill online"; }
+      const mqttBadge = document.getElementById("mqtt-badge"); if (mqttBadge) { mqttBadge.textContent = typeof t === "function" && t("lang_code") === "tr" ? "MQTT v5: Çevrimiçi (Demo)" : "MQTT v5: Online (Demo)"; mqttBadge.className = "status-pill online"; }
       if (typeof updateDashboard === "function") updateDashboard(stepDemo());
       setInterval(() => { if (typeof updateDashboard === "function") updateDashboard(stepDemo()); }, 2000);
     };
