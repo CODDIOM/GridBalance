@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from fastapi import WebSocket, WebSocketDisconnect
 
+from backend.ocpp_auth import extract_id_token, get_auth_store
 from backend.ocpp_security import (
     ReplayGuard,
     issue_certificate,
@@ -197,12 +198,26 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
 
     if action == "TransactionEvent":
         event_type = str(payload.get("eventType", "Updated"))
+        token, token_type = extract_id_token(payload)
+        token_info: dict[str, str] | None = None
+        if token:
+            auth_store = get_auth_store(core)
+            auth_status, _entry = auth_store.authorize(token, token_type)
+            auth_store.record_authorization(evse_id, token, auth_status)
+            token_info = {"status": auth_status}
+            if event_type == "Started" and auth_status != "Accepted":
+                core.add_alert("warning", evse_id, f"OCPP authorization rejected ({auth_status}) for {token}.")
+                core.log_ocpp(evse_id, f"TransactionEvent:{event_type}", {**payload, "authorizationStatus": auth_status})
+                return json.dumps([3, unique_id, {"totalCost": 0.0, "chargingPriority": 0, "idTokenInfo": token_info}])
         if event_type == "Started":
             core._send_sim_action({"type": "plug", "evse_id": evse_id})
         elif event_type == "Ended":
             core._send_sim_action({"type": "unplug", "evse_id": evse_id})
         core.log_ocpp(evse_id, f"TransactionEvent:{event_type}", payload)
-        return json.dumps([3, unique_id, {"totalCost": 0.0, "chargingPriority": 0}])
+        response: dict[str, object] = {"totalCost": 0.0, "chargingPriority": 0}
+        if token_info is not None:
+            response["idTokenInfo"] = token_info
+        return json.dumps([3, unique_id, response])
 
     if action == "GetVariables":
         req_vars = payload.get("getVariableData", [])
@@ -349,12 +364,32 @@ def process_ocpp_frame(evse_id: str, raw: str, core: ControlCoreState) -> str | 
         )
         return json.dumps([3, unique_id, {"status": "Accepted", **schedule}])
 
+    if action == "SendLocalList":
+        auth_store = get_auth_store(core)
+        status, detail = auth_store.send_local_list(payload)
+        core.log_ocpp(evse_id, "SendLocalList", {"status": status, **detail})
+        return json.dumps([3, unique_id, {"status": status}])
+
+    if action == "GetLocalListVersion":
+        version = get_auth_store(core).version
+        core.log_ocpp(evse_id, "GetLocalListVersion", {"version": version})
+        return json.dumps([3, unique_id, {"version": version, "listVersion": version}])
+
     if action == "Authorize":
-        id_token = payload.get("idToken", {}) if isinstance(payload.get("idToken"), dict) else {}
-        token_type = str(id_token.get("type", "ISO14443"))
-        token_val = str(id_token.get("idToken", payload.get("idTag", "RFID")))
-        core.log_ocpp(evse_id, "Authorize", {"type": token_type, "idToken": token_val})
-        return json.dumps([3, unique_id, {"idTokenInfo": {"status": "Accepted"}, "certificateStatus": "Accepted"}])
+        token, token_type = extract_id_token(payload)
+        auth_store = get_auth_store(core)
+        now_ts = time.time()
+        auth_status, entry = auth_store.authorize(token, token_type, now_ts=now_ts)
+        if not token:
+            auth_status = "Invalid"
+        auth_store.record_authorization(evse_id, token, auth_status, now_ts=now_ts)
+        core.log_ocpp(evse_id, "Authorize", {"type": token_type, "idToken": token, "status": auth_status})
+        if auth_status != "Accepted":
+            core.add_alert("warning", evse_id, f"OCPP authorization rejected ({auth_status}) for {token or 'empty'}.")
+        info: dict[str, str] = {"status": auth_status}
+        if entry and isinstance(entry.get("expiresAt"), str):
+            info["cacheExpiryDateTime"] = entry["expiresAt"]
+        return json.dumps([3, unique_id, {"idTokenInfo": info, "certificateStatus": "Accepted"}])
 
     return json.dumps([4, unique_id, "NotImplemented", f"Action '{action}' is not supported", {}])
 

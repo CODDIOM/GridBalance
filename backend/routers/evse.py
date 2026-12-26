@@ -9,6 +9,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
+from backend.ocpp_auth import get_auth_store
 from backend.routers.security import require_api_key
 from shared.models import EVSEStatus, utc_now_iso
 
@@ -452,6 +453,7 @@ def get_ocpp201_device_model(request: Request, evse_id: str) -> dict:
             "ConnectedVehicle": ev.connected_vehicle,
         },
         "last_command": core.last_commands.get(evse_id),
+        "local_auth_list": get_auth_store(core).summary(evse_id),
     }
 
 @router.post("/api/evse/{evse_id}/ocpp201/status-notification")
