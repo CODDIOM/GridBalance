@@ -151,6 +151,8 @@ def build_summary_payload(core: Any, snap: SystemSnapshot) -> dict:
         "agent_mode": snap.agent_mode,
         "transformer_temp_c": snap.transformer_temp_c,
         "voltage_v": snap.voltage_v,
+        "frequency_hz": round(50.0 - max(0.0, (400.0 - core.voltage_v) * 0.005), 2),
+        "power_factor": 0.98,
     }
 
 @router.get("/api/summary")
