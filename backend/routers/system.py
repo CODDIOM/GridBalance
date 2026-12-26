@@ -211,6 +211,7 @@ def get_system_report(request: Request) -> JSONResponse:
         "kpis": _kpis_payload(snap),
         "epdk_tariffs": get_epdk_tariffs(request),
         "solar_forecast": get_solar_forecast(request),
+        "efficiency": _efficiency_payload(request.app.state.core, snap),
     }
     return JSONResponse(
         content=report,
