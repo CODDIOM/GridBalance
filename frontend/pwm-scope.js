@@ -56,6 +56,7 @@
     const freq = Number((window._lastSnapshot && window._lastSnapshot.frequency_hz) || 50);
     const pf = Number((window._lastSnapshot && window._lastSnapshot.power_factor) || 0.98);
     const imb = Number((snap.phase_imbalance_a) || 0).toFixed(1);
+    const tariff = String(snap.tariff_tier || "standard");
     const voltBadge = volt < 380 ? ` · <span style="color:#f87171;font-weight:700;">⚠ ${volt.toFixed(0)} V sag</span>` : volt > 415 ? ` · <span style="color:#fbbf24;font-weight:700;">⚠ ${volt.toFixed(0)} V swell</span>` : ` · ${volt.toFixed(0)} V`;
     const meta = document.getElementById("pwm-scope-meta");
     if (meta) {
@@ -64,7 +65,8 @@
         <span>${lbl("Duty Cycle", "Doluluk Oranı")}: <strong>${Number(duty).toFixed(1)}%</strong> (${Number(cur).toFixed(1)} A / ${Number(lim).toFixed(1)} A cap)</span>
         <span>ESP32 HIL: <strong>1.00 kHz</strong> · Watchdog <strong>6s OK</strong>${voltBadge}</span>
         <span>ƒ ${freq.toFixed(2)} Hz · PF ${pf.toFixed(2)}</span>
-        <span>Imb ${imb} A</span>`;
+        <span>Imb ${imb} A</span>
+        <span>💰 ${tariff}</span>`;
     }
     card.querySelectorAll(".pwm-bay-btn").forEach((b) => {
       const act = b.dataset.bay === bay.evse_id;

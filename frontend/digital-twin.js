@@ -278,6 +278,8 @@
     const voltV = Number(snap.grid_voltage_v || 400).toFixed(0);
     const managedKw = Number(snap.managed_power_kw || 0).toFixed(1);
     const tariffTier = String(snap.tariff_tier || "standard");
+    const netBaseA = Number(snap.net_base_load_a || 0).toFixed(1);
+    const totalEnergy = Number(snap.total_energy_kwh || 0).toFixed(2);
     const freqHz = Number(snap.frequency_hz || 50).toFixed(2);
     const pf = Number(snap.power_factor || 0.98).toFixed(2);
     const derating = Number(tempC) >= 65;
@@ -305,7 +307,7 @@
       const imb = (Math.max(...phVals) - Math.min(...phVals)).toFixed(1);
       const ph = `L1 ${phVals[0].toFixed(0)} · L2 ${phVals[1].toFixed(0)} · L3 ${phVals[2].toFixed(0)} · Imb ${imb} A`;
       const headroomA = Math.max(0, Number(limitA) - Number(totalA)).toFixed(1);
-      hud.innerHTML = `<span class="twin-live-dot"></span><strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>⚡ ${managedKw} kW</span><span style="color:#fcd34d;">💰 ${tariffTier}</span><span>EVs: ${connCount}/4</span>${connCount ? `<span>EV Load: ${evLoadA} A</span>` : ""}${faultedCount ? `<span style="color:#f87171;">Faults: ${faultedCount}</span>` : ""}<span>Peak EV: ${peakEvA} A</span><span>Avg SoC: ${avgSoc}%</span>${connCount ? `<span>Min SoC: ${minSoc}%</span>` : ""}${connCount ? `<span>Ready: ${readyCount}/${connCount}</span>` : ""}<span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A (SoC ${bessSoc}%)${Number(v2gA) > 0 ? ` · ⚡V2G ${v2gA}A` : ""}</span><span style="color:${tempColor};">🌡 ${tempC}°C${derating ? ' ⚠ DERATING' : ''}</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">ƒ ${freqHz} Hz · PF ${pf}</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A (${Math.round((Number(headroomA) / Number(limitA)) * 100)}%)</span><span style="color:${stale ? '#f87171' : '#64748b'};">⏱ ${new Date().toLocaleTimeString()}${stale ? ' · stale ' + ageS.toFixed(0) + 's' : ''}</span>`;
+      hud.innerHTML = `<span class="twin-live-dot"></span><strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>⚡ ${managedKw} kW</span><span style="color:#fcd34d;">💰 ${tariffTier}</span><span>🔋 ${totalEnergy} kWh</span><span>EVs: ${connCount}/4</span>${connCount ? `<span>EV Load: ${evLoadA} A</span>` : ""}${faultedCount ? `<span style="color:#f87171;">Faults: ${faultedCount}</span>` : ""}<span>Peak EV: ${peakEvA} A</span><span>Avg SoC: ${avgSoc}%</span>${connCount ? `<span>Min SoC: ${minSoc}%</span>` : ""}${connCount ? `<span>Ready: ${readyCount}/${connCount}</span>` : ""}<span>Base: ${baseA} A</span><span>Net Base: ${netBaseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A (SoC ${bessSoc}%)${Number(v2gA) > 0 ? ` · ⚡V2G ${v2gA}A` : ""}</span><span style="color:${tempColor};">🌡 ${tempC}°C${derating ? ' ⚠ DERATING' : ''}</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">ƒ ${freqHz} Hz · PF ${pf}</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A (${Math.round((Number(headroomA) / Number(limitA)) * 100)}%)</span><span style="color:${stale ? '#f87171' : '#64748b'};">⏱ ${new Date().toLocaleTimeString()}${stale ? ' · stale ' + ageS.toFixed(0) + 's' : ''}</span>`;
     }
     const hint = document.getElementById("twin-hint");
     if (hint) hint.textContent = lbl("Click cars · ←/→ bays · S solar · F fault · R reset", "Araçlara tıkla · ←/→ bölmeler · S güneş · F arıza · R sıfırla");

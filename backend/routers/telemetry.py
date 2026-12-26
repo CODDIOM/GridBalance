@@ -56,6 +56,7 @@ def health_live(request: Request) -> dict:
         "status": "alive",
         "version": APP_VERSION,
         "environment": environment(),
+        "mqtt_connected": bool(core.mqtt and core.mqtt.connected),
         "timestamp": _dt.datetime.now(_dt.timezone.utc).isoformat(),
         "uptime_s": round(core.uptime_s(), 1),
         "control_loop_age_s": (None if loop_age is None else round(loop_age, 2)),
