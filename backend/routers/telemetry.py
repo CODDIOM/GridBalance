@@ -169,6 +169,8 @@ def build_summary_payload(core: Any, snap: SystemSnapshot) -> dict:
         "phase_imbalance_a": snap.phase_imbalance_a,
         "mqtt_connected": snap.mqtt_connected,
         "agent_mode": snap.agent_mode,
+        "agent_apply_count": snap.agent_apply_count,
+        "agent_insight_count": len(snap.agent_insights or []),
         "transformer_temp_c": snap.transformer_temp_c,
         "voltage_v": snap.voltage_v,
         "frequency_hz": round(50.0 - max(0.0, (400.0 - core.voltage_v) * 0.005), 2),
