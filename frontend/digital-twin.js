@@ -282,6 +282,7 @@
     const hud = document.getElementById("twin-hud");
     if (hud) {
       const connCount = (snap.evses || []).filter((e) => e && e.connected_vehicle).length;
+      const peakEvA = (snap.evses || []).reduce((m, e) => Math.max(m, Number(e && e.current_a || 0)), 0).toFixed(1);
       const ratio = Number(limitA) > 0 ? Number(totalA) / Number(limitA) : 0;
       hud.classList.toggle("warn", ratio >= 0.85 && ratio < 0.99);
       hud.classList.toggle("crit", ratio >= 0.99);
@@ -292,7 +293,7 @@
       const imb = (Math.max(...phVals) - Math.min(...phVals)).toFixed(1);
       const ph = `L1 ${phVals[0].toFixed(0)} · L2 ${phVals[1].toFixed(0)} · L3 ${phVals[2].toFixed(0)} · Imb ${imb} A`;
       const headroomA = Math.max(0, Number(limitA) - Number(totalA)).toFixed(1);
-      hud.innerHTML = `<span class="twin-live-dot"></span><strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>EVs: ${connCount}/4</span><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span style="color:${tempColor};">🌡 ${tempC}°C${derating ? ' ⚠ DERATING' : ''}</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A (${Math.round((Number(headroomA) / Number(limitA)) * 100)}%)</span><span style="color:${stale ? '#f87171' : '#64748b'};">⏱ ${new Date().toLocaleTimeString()}${stale ? ' · stale ' + ageS.toFixed(0) + 's' : ''}</span>`;
+      hud.innerHTML = `<span class="twin-live-dot"></span><strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>EVs: ${connCount}/4</span><span>Peak EV: ${peakEvA} A</span><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span style="color:${tempColor};">🌡 ${tempC}°C${derating ? ' ⚠ DERATING' : ''}</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A (${Math.round((Number(headroomA) / Number(limitA)) * 100)}%)</span><span style="color:${stale ? '#f87171' : '#64748b'};">⏱ ${new Date().toLocaleTimeString()}${stale ? ' · stale ' + ageS.toFixed(0) + 's' : ''}</span>`;
     }
     const hint = document.getElementById("twin-hint");
     if (hint) hint.textContent = lbl("Click cars · ←/→ bays · S solar · F fault · R reset", "Araçlara tıkla · ←/→ bölmeler · S güneş · F arıza · R sıfırla");
