@@ -252,6 +252,7 @@
       const tempColor = Number(tempC) >= 85 ? "#f87171" : Number(tempC) >= 70 ? "#fbbf24" : "#cbd5e1";
     const hud = document.getElementById("twin-hud");
     if (hud) {
+      const connCount = (snap.evses || []).filter((e) => e && e.connected_vehicle).length;
       const ratio = Number(limitA) > 0 ? Number(totalA) / Number(limitA) : 0;
       hud.classList.toggle("warn", ratio >= 0.85 && ratio < 0.99);
       hud.classList.toggle("crit", ratio >= 0.99);
@@ -260,7 +261,7 @@
       const phases = (snap.phase_loads_a && typeof snap.phase_loads_a === "object") ? snap.phase_loads_a : { L1: 0, L2: 0, L3: 0 };
       const ph = `L1 ${Number(phases.L1 || 0).toFixed(0)} · L2 ${Number(phases.L2 || 0).toFixed(0)} · L3 ${Number(phases.L3 || 0).toFixed(0)}`;
       const headroomA = Math.max(0, Number(limitA) - Number(totalA)).toFixed(1);
-      hud.innerHTML = `<strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span style="color:${tempColor};">🌡 ${tempC}°C</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A</span><span style="color:#64748b;">⏱ ${new Date().toLocaleTimeString()}</span>`;
+      hud.innerHTML = `<strong style="color:#5eead4;">⚡ Feeder: ${totalA} / ${limitA} A</strong><span>EVs: ${connCount}/4</span><span>Base: ${baseA} A</span><span style="color:#fcd34d;">☀ ${solarA}A · 🔋 ${bessA}A</span><span style="color:${tempColor};">🌡 ${tempC}°C</span><span>⚡ ${voltV}V</span><span style="color:#94a3b8;">${ph}</span><span style="color:#5eead4;">Headroom ${headroomA} A</span><span style="color:#64748b;">⏱ ${new Date().toLocaleTimeString()}</span>`;
     }
     const hint = document.getElementById("twin-hint");
     if (hint) hint.textContent = lbl("Click cars · ←/→ keys · T opens twin", "Araçlara tıkla · ←/→ tuşları · T ikizi açar");
