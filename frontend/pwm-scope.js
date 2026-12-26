@@ -215,6 +215,18 @@
     renderPwmScope(window._lastSnapshot);
   }
 
+  document.addEventListener("keydown", (ev) => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const tag = (ev.target && ev.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (ev.key === "t" || ev.key === "T") {
+      if (typeof window.openDigitalTwinModal === "function") {
+        window.openDigitalTwinModal();
+        ev.preventDefault();
+      }
+    }
+  });
+
   window.openDigitalTwinModal = openDigitalTwinModal;
   window.runGridResilienceDemo = runGridResilienceDemo;
   window.renderPwmScope = renderPwmScope;
