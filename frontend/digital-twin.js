@@ -48,6 +48,9 @@
       .twin-bay-slot.selected .twin-bay-pill { border-color:#2dd4bf; box-shadow:0 0 0 2px rgba(45,212,191,0.35); }
       .twin-car-img { width:100%; height:auto; display:block; pointer-events:none; filter:drop-shadow(0 8px 10px rgba(15,23,42,0.28)); transition:opacity .32s ease, transform .32s cubic-bezier(.22,1,.36,1); }
       .twin-bay-slot.empty .twin-car-img { opacity:0; transform:translate(16px,12px) scale(0.88); }
+      .twin-soc-bar { position:absolute; bottom:-6px; left:50%; transform:translateX(-50%); width:62%; height:4px; border-radius:2px; background:rgba(15,23,42,0.18); overflow:hidden; pointer-events:none; }
+      .twin-soc-fill { height:100%; border-radius:2px; background:linear-gradient(90deg,#14b8a6,#2dd4bf); transition:width .35s ease; }
+      .twin-bay-slot.empty .twin-soc-bar { opacity:0; }
       .twin-cable { position:absolute; bottom:14%; left:50%; width:3px; height:22%; transform:translateX(-50%); border-radius:2px; background:linear-gradient(180deg,#2dd4bf,rgba(45,212,191,0.15)); opacity:0; pointer-events:none; transition:opacity .25s ease; }
       .twin-bay-slot.charging .twin-cable { opacity:1; animation:twinCablePulse 0.9s ease-in-out infinite; }
       @keyframes twinCablePulse { 0%,100% { opacity:0.35; } 50% { opacity:1; } }
@@ -78,6 +81,7 @@
         <img class="twin-car-img" data-twin-car="${b.id}" src="${base}car-togg.png" alt="${b.id} EV" />
         <span class="twin-cable" data-twin-cable="${b.id}"></span>
         <span class="twin-phase-badge" data-twin-phase="${b.id}"></span>
+        <span class="twin-soc-bar" data-twin-soc="${b.id}"><span class="twin-soc-fill" data-twin-socfill="${b.id}" style="width:50%;"></span></span>
         <span class="twin-empty-tag" data-twin-empty="${b.id}">+ ${String(b.id).toUpperCase()}</span>
         <span class="twin-bay-model" data-twin-model="${b.id}"></span>
       </div>`
@@ -147,6 +151,20 @@
         if (typeof toggleEvseCapPin === "function") await toggleEvseCapPin(selectedId, raw ? Number(raw) : null);
         setTimeout(() => patchTwinScene(window._lastSnapshot), 220);
       });
+    });
+
+    dlg.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+        const idx = BAYS.findIndex((b) => b.id === selectedId);
+        const next = ev.key === "ArrowRight" ? (idx + 1) % BAYS.length : (idx - 1 + BAYS.length) % BAYS.length;
+        selectedId = BAYS[next].id;
+        patchTwinScene(window._lastSnapshot);
+        ev.preventDefault();
+      } else if (ev.key === "Enter") {
+        const plugBtn = document.getElementById("twin-plug-btn");
+        if (plugBtn) plugBtn.click();
+        ev.preventDefault();
+      }
     });
 
     document.getElementById("twin-btn-solar")?.addEventListener("click", async () => {
@@ -227,6 +245,8 @@
       if (emptyEl) emptyEl.textContent = lbl("+ Plug EV", "+ Araç Bağla");
       const phaseBadge = dlg.querySelector(`[data-twin-phase="${b.id}"]`);
       if (phaseBadge) phaseBadge.textContent = isConn ? (Number(e.phases) === 1 ? `${e.assigned_phase || "L1"} · 1P` : "3P") : "";
+      const socFill = dlg.querySelector(`[data-twin-socfill="${b.id}"]`);
+      if (socFill) socFill.style.width = `${Math.max(0, Math.min(100, Number(e.soc_pct || 0)))}%`;
       if (mdlEl) mdlEl.textContent = `${model}${e.manual_cap_a != null ? ` 📌${Number(e.manual_cap_a).toFixed(0)}A` : ""}`;
     });
 
