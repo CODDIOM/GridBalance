@@ -427,7 +427,7 @@
     return { version, health_status: "ok", active_scenario: summary.active_scenario, dataset_hour: summary.dataset_hour,
       epdk_active_tier: epdk.active_tier, epdk_rate_tl_per_kwh: epdk.active_rate_tl_per_kwh, peak_shaving_kw: eff.peak_shaving_kw,
       solar_share_pct: summary.solar_share_pct, avg_soc_pct: summary.avg_soc_pct, co2_avoided_kg: summary.co2_avoided_kg, co2_avoided_trees_eq: summary.co2_avoided_trees_eq, estimated_cost_saved_tl: summary.estimated_cost_saved_tl,
-      managed_power_kw: summary.managed_power_kw, unmanaged_power_kw: summary.unmanaged_power_kw, phase_imbalance_a: summary.phase_imbalance_a, mqtt_connected: summary.mqtt_connected, agent_mode: summary.agent_mode, transformer_temp_c: summary.transformer_temp_c, voltage_v: summary.voltage_v, frequency_hz: Number((50 - Math.max(0, (400 - (summary.voltage_v || 400)) * 0.005)).toFixed(2)), power_factor: 0.98 };
+      managed_power_kw: summary.managed_power_kw, unmanaged_power_kw: summary.unmanaged_power_kw, headroom_a: Number(Math.max(0, (summary.feeder_limit_a || 100) - (summary.managed_total_a || 0)).toFixed(2)), phase_imbalance_a: summary.phase_imbalance_a, mqtt_connected: summary.mqtt_connected, agent_mode: summary.agent_mode, transformer_temp_c: summary.transformer_temp_c, voltage_v: summary.voltage_v, frequency_hz: Number((50 - Math.max(0, (400 - (summary.voltage_v || 400)) * 0.005)).toFixed(2)), power_factor: 0.98 };
   }
   function demoKpis(snap, version) {
     const k = (snap && snap.kpis) || {}, exceed = Number(k.exceedance_pct || 0), avgMs = Number(k.avg_throttle_latency_ms || 0);

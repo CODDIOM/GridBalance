@@ -82,6 +82,7 @@ def _overview_payload(request: Request, snap: SystemSnapshot) -> dict:
         "estimated_cost_saved_tl": summary.get("estimated_cost_saved_tl", 0.0),
         "managed_power_kw": summary.get("managed_power_kw", 0.0),
         "unmanaged_power_kw": summary.get("unmanaged_power_kw", 0.0),
+        "headroom_a": round(max(0.0, core.load_balancer.effective_feeder_limit(core.transformer_temp_c, core.voltage_v) - core.base_load_a), 2),
         "phase_imbalance_a": summary.get("phase_imbalance_a", 0.0),
         "mqtt_connected": summary.get("mqtt_connected", False),
         "agent_mode": summary.get("agent_mode", "shadow"),
