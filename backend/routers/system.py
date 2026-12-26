@@ -93,6 +93,7 @@ def _overview_payload(request: Request, snap: SystemSnapshot) -> dict:
         "phase_loads_a": summary.get("phase_loads_a", {"L1": 0.0, "L2": 0.0, "L3": 0.0}),
         "auto_bess_enabled": summary.get("auto_bess_enabled", False),
         "auto_thermal_enabled": summary.get("auto_thermal_enabled", False),
+        "admin_override": snap.admin_override,
         "phase_imbalance_a": summary.get("phase_imbalance_a", 0.0),
         "mqtt_connected": summary.get("mqtt_connected", False),
         "agent_mode": summary.get("agent_mode", "shadow"),
