@@ -42,10 +42,19 @@ def health(request: Request) -> dict:
     }
 
 @router.get("/api/health/live")
-def health_live() -> dict:
+def health_live(request: Request) -> dict:
     """Lightweight liveness probe: always 200 as long as the process is up."""
     import datetime as _dt
-    return {"status": "alive", "version": APP_VERSION, "environment": environment(), "timestamp": _dt.datetime.now(_dt.timezone.utc).isoformat()}
+    core = request.app.state.core
+    loop_age = core.loop_age_s()
+    return {
+        "status": "alive",
+        "version": APP_VERSION,
+        "environment": environment(),
+        "timestamp": _dt.datetime.now(_dt.timezone.utc).isoformat(),
+        "uptime_s": round(core.uptime_s(), 1),
+        "control_loop_age_s": (None if loop_age is None else round(loop_age, 2)),
+    }
 
 
 @router.get("/api/health/ready")
