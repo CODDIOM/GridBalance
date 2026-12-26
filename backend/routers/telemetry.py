@@ -37,6 +37,8 @@ def health(request: Request) -> dict:
         "active_scenario": core.active_scenario,
         "dataset_hour": core.dataset_hour,
         "feeder_limit_a": core.feeder_limit_a,
+        "uptime_s": round(core.uptime_s(), 1),
+        "control_loop_age_s": (None if core.loop_age_s() is None else round(core.loop_age_s(), 2)),
     }
 
 @router.get("/api/health/live")
